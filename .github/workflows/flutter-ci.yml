@@ -23,4 +23,4 @@ jobs:
       - run: dart format .
       - run: flutter analyze
       - run: flutter test
-      - run: flutter build apk --debug --stacktrace
+      - run: flutter build apk --debug --verbose
