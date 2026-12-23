@@ -27,11 +27,12 @@ tags: [handoff, flutter, task-1, engineering]
 
 - 初始测试在实现缺失时按预期失败；实现与复核修复后 7 项测试通过。
 - `flutter analyze`：No issues found。
-- Android debug APK 构建成功；大小 152,315,706 bytes，SHA-256 `9491AB7D42A409757748F68674C43A1CDC046C03117A60EF97AAAB6F64FA9787`。远端 CI 在分支推送前未执行。
+- Android debug APK 构建成功；大小 152,315,706 bytes，SHA-256 `9491AB7D42A409757748F68674C43A1CDC046C03117A60EF97AAAB6F64FA9787`。
+- 远端 GitHub Actions run 51328473773 全部通过；CI 固定 Java17 并使用 checkout/setup-java v5。
 - 官方 Gradle/Maven 下载受阻，分别使用腾讯 Gradle 镜像和 storage.flutter-io.cn 后通过。完整证据见 `docs/qa/reports/2026-12-23-flutter-task1-skeleton.md`。
 - 独立复核发现 GoRouter 未 dispose 与交接状态滞后，已补生命周期测试并修复；CI 重新生成后的格式问题已修正。
 
 ## 4. 下一步
 
-1. 提交并推送 Task 1 功能分支，观察远端 CI。
+1. Task 1 本地与远端 CI 均完成，功能分支已推送；是否合并 main 由维护者决定。
 2. Task 2 再实现权限、MediaStore 与 Drift 曲库，不提前展开其他功能。

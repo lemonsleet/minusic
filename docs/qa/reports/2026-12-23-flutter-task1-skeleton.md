@@ -29,4 +29,6 @@
 - CI 重新生成 Drift 后格式检查失败已改为生成后 format。
 - 补 Provider 生命周期、数据库注入及 ThemeExtension copyWith/lerp 测试。
 
-未执行：真机安装、权限、扫描、播放、后台、格式、断连和覆盖升级验证；远端 CI 在分支推送前未执行。
+远端 CI：Actions run 51328473773 全部通过（checkout/setup-java v5、生成、格式、分析、7项测试、debug APK）。此前 runner 默认 Java 25 与 Kotlin 不兼容，已通过 setup-java 固定17修复。
+
+未执行：真机安装、权限、扫描、播放、后台、格式、断连和覆盖升级验证。
