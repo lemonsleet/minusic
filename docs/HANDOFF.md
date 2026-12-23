@@ -3,38 +3,35 @@ id: DOC-HANDOFF
 title: 项目跨会话交接
 status: current
 owner: 项目维护者
-version: 2.0.0
+version: 3.0.0
 updated: 2026-12-23
-supersedes: 1.x
-tags: [handoff, architecture, flutter, review]
+supersedes: 2.x
+tags: [handoff, flutter, task-1, engineering]
 ---
 
 # 项目跨会话交接
 
 ## 1. 当前状态
 
-- 当前阶段：视觉与交互基线已确认；Flutter 技术方向已认可，正式技术文档待维护者审批；产品编码未开始。
-- 无 Git 基线，本轮没有 commit/push，也没有创建 Flutter 产品工程。
-- 已选技术：feature-first、Riverpod、go_router、Drift、Kotlin MediaStore、just_audio_background；sqflite 仅保留在探针，不改探针。
+- 技术方案与开工已获批准；Task 1 工程骨架正在 `feat/task-1-project-skeleton` 分支实施。
+- GitHub 公开仓库：`https://github.com/lemonsleet/minusic`，main 已初始化并采用 MIT。
+- 正式 Flutter 工程位于 `app/`；minSdk26、compile/targetSdk35。探针未修改。
 
-## 2. 本轮完成
+## 2. Task 1 实际范围
 
-- 新建 `docs/superpowers/specs/2026-12-23-flutter-technical-design.md` 与 `plans/2026-12-23-flutter-technical-implementation.md`。
-- 重写 `docs/arch/ARCHITECTURE.md`：feature-first、分层、Riverpod、路由、扫描/播放、数据与性能。
-- 重写 `docs/arch/DATA.md`：Drift 表、去重、事务、索引、迁移、备份恢复。
-- 重写 `docs/arch/API.yaml`：权限、曲库、播放、收藏、来源、备份接口与错误。
-- 重写 `docs/eng/PLAN.md`、`TEST-PLAN.md`，形成 7 个实施阶段和分层验收。
-- 重写根 `AGENTS.md`，删除桌面/旧 P0/迷你播放器/全局文档路径等过时约定，加入当前技术和设计基线。
-- 独立技术复核后修正审批状态、最近任务续播门禁、备份快照、跨来源 identityKey、跨 feature 写入口、/sources 路由与 schema；补 MetadataReader 多值标签/封面和通知权限 Manifest/首播请求。
-- 验证：`python scripts/validate_design.py` 通过；技术关键文本检查通过；API YAML 解析及权限/队列归属断言通过。未执行 Flutter/Android 真机验证。
+- Riverpod ProviderScope、go_router、Drift AppDatabase/SettingsEntries、中文 ARB、语义 ThemeExtension。
+- 启动页只显示工程骨架状态，不实现权限、扫描、播放或产品页面。
+- 测试覆盖主题、数据库读写、本地化、中文启动与 Provider 生命周期；CI 含生成、格式、分析、测试和 debug APK。
 
-## 3. 接续依据
+## 3. 已执行验证
 
-1. 先读 `docs/INDEX.md`、本文件和 `docs/superpowers/specs/2026-12-23-flutter-technical-design.md`。
-2. 审阅 `docs/arch/ARCHITECTURE.md`、`DATA.md`、`API.yaml` 与 M1 实施计划。
-3. 维护者批准正式技术文档与开工后，从 Task 1 工程骨架开始，按 RED→GREEN 逐任务验收。
-4. 探针仅作技术证据；真实产品权限、格式、后台、断连、升级保留仍需重新验证。
+- 初始测试在实现缺失时按预期失败；实现与复核修复后 7 项测试通过。
+- `flutter analyze`：No issues found。
+- Android debug APK 构建成功；大小 152,315,706 bytes，SHA-256 `9491AB7D42A409757748F68674C43A1CDC046C03117A60EF97AAAB6F64FA9787`。远端 CI 在分支推送前未执行。
+- 官方 Gradle/Maven 下载受阻，分别使用腾讯 Gradle 镜像和 storage.flutter-io.cn 后通过。完整证据见 `docs/qa/reports/2026-12-23-flutter-task1-skeleton.md`。
+- 独立复核发现 GoRouter 未 dispose 与交接状态滞后，已补生命周期测试并修复；CI 重新生成后的格式问题已修正。
 
-## 4. 等待维护者决定
+## 4. 下一步
 
-- 是否批准当前技术文档与 M1 开工计划。开工前还需确定正式工程目录、minSdk/targetSdk 与 Git 策略，不自行初始化/提交/推送。
+1. 提交并推送 Task 1 功能分支，观察远端 CI。
+2. Task 2 再实现权限、MediaStore 与 Drift 曲库，不提前展开其他功能。

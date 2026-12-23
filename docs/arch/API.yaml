@@ -1,6 +1,6 @@
 # 内部模块与平台接口（非公网、非远程 API）
 version: 2.0.0
-status: review
+status: approved
 scope: Android P0 Flutter product; no network API
 conventions:
   identity: stable IDs, never list indices

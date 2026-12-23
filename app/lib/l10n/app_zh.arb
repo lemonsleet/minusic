@@ -1,0 +1,11 @@
+{
+  "@@locale": "zh",
+  "appName": "minusic",
+  "@appName": {
+    "description": "Application name"
+  },
+  "appReady": "工程骨架已就绪",
+  "@appReady": {
+    "description": "Message shown by the initial engineering shell"
+  }
+}

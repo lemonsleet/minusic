@@ -1,7 +1,7 @@
 ---
 id: DOC-FLUTTER-TECHNICAL-DESIGN
 title: Android 本地音乐播放器 Flutter 技术设计
-status: review
+status: approved
 owner: 项目维护者
 version: 1.0.0
 updated: 2026-12-23
@@ -11,7 +11,7 @@ tags: [flutter, architecture, riverpod, drift, go-router, android]
 
 # Android 本地音乐播放器 Flutter 技术设计
 
-> 状态：技术方向已认可，正式文本待维护者批准；本文不授权编码。
+> 状态：维护者已批准技术方向与开工；按实施计划逐任务验收。
 
 ## 已确认技术方向
 

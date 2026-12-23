@@ -1,7 +1,7 @@
 ---
 id: DOC-ARCH-ARCHITECTURE
 title: Android 本地音乐播放器技术架构
-status: review
+status: approved
 owner: 项目维护者
 version: 2.0.0
 updated: 2026-12-23
@@ -11,7 +11,7 @@ tags: [flutter, feature-first, riverpod, drift, go-router, android]
 
 # Android 本地音乐播放器技术架构
 
-> 状态：待维护者批准正式文本。方向已与维护者确认；本文不授权编码。数据与接口详见 [DATA](DATA.md) 和 [API](API.yaml)，任务见 [PLAN](../eng/PLAN.md)，验收见 [TEST-PLAN](../eng/TEST-PLAN.md)。
+> 状态：维护者已批准技术方向与开工；按实施计划逐任务验收。数据与接口详见 [DATA](DATA.md) 和 [API](API.yaml)，任务见 [PLAN](../eng/PLAN.md)，验收见 [TEST-PLAN](../eng/TEST-PLAN.md)。
 
 ## 1. 目标与硬约束
 

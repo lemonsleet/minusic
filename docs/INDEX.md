@@ -30,10 +30,10 @@
 | docs/superpowers/specs/2026-12-23-player-density-startup-settings-design.md | 播放区下沉、启动与设置精简设计 | approved |
 | docs/superpowers/plans/2026-12-23-player-density-startup-settings.md | 播放区、启动与设置施工计划 | superseded |
 | docs/superpowers/specs/2026-12-23-flutter-technical-design.md | Flutter 技术设计 | approved(方向) |
-| docs/superpowers/plans/2026-12-23-flutter-technical-implementation.md | Flutter M1 实施计划 | review(待批准开工) |
-| docs/arch/ARCHITECTURE.md | feature-first 技术架构 | review(正式文本待批准) |
-| docs/arch/DATA.md | Drift 数据与迁移 | review |
-| docs/arch/API.yaml | 内部模块与平台接口 | review |
+| docs/superpowers/plans/2026-12-23-flutter-technical-implementation.md | Flutter M1 实施计划 | active(Task 1) |
+| docs/arch/ARCHITECTURE.md | feature-first 技术架构 | approved |
+| docs/arch/DATA.md | Drift 数据与迁移 | approved |
+| docs/arch/API.yaml | 内部模块与平台接口 | approved |
 | docs/arch/SECURITY.md | 权限、隐私与安全边界 | approved |
 | docs/arch/SLO.yaml | 性能预算候选值 | draft |
 | docs/arch/schema.sql | Drift DATA v2 关系示意（非执行脚本） | review |

@@ -1,7 +1,7 @@
 ---
 id: DOC-ARCH-DATA
 title: Drift 数据模型与一致性规则
-status: review
+status: approved
 owner: 项目维护者
 version: 2.0.0
 updated: 2026-12-23
