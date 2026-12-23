@@ -21,3 +21,7 @@ docs/ INDEX STATUS HANDOFF CONVENTIONS
   release/ RUNBOOK PRIVACY LICENSES notes/
 ```
 约定：先文档确认再编码；旧版归档不删；单一事实来源见 INDEX。
+
+## 许可证
+
+本项目采用 [MIT License](LICENSE)；第三方依赖许可见 [docs/release/LICENSES.md](docs/release/LICENSES.md)。
