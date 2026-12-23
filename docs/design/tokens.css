@@ -1,0 +1,26 @@
+:root {
+  --bg: #F4F6F7;
+  --surface: #FFFFFF;
+  --text: #172027;
+  --muted: #66727A;
+  --line: #E4E9EC;
+  --accent: #477585;
+  --accent-ink: #FFFFFF;
+  --danger: #B4483C;
+  --vinyl: #101418;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --radius-row: 12px;
+  --radius-card: 16px;
+  --radius-input: 14px;
+  --radius-nav: 31px;
+  --radius-cover: 9px;
+  --shadow-nav: 0 12px 34px rgba(25, 43, 51, .20);
+  --shadow-card: 0 5px 16px rgba(30, 50, 60, .07);
+  --font-body: system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+  --font-data: ui-monospace, Menlo, Consolas, monospace;
+}

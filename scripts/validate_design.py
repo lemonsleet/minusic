@@ -1,0 +1,157 @@
+from __future__ import annotations
+
+import json
+import re
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+DESIGN = ROOT / "docs" / "design"
+errors: list[str] = []
+
+def require(condition: bool, message: str) -> None:
+    if not condition:
+        errors.append(message)
+
+def text(path: Path) -> str:
+    if not path.is_file():
+        errors.append(f"missing file: {path.relative_to(ROOT)}")
+        return ""
+    return path.read_text(encoding="utf-8")
+
+for rel in [
+    "docs/design/DESIGN.md", "docs/design/PAGES.md", "docs/design/FLOWS.md",
+    "docs/design/UX.md", "docs/design/MOTION.md", "docs/design/A11Y.md",
+    "docs/design/IMPLEMENTATION-HANDOFF.md", "docs/design/tokens.json",
+    "docs/design/tokens.css", "docs/design/prototype.html",
+]:
+    require((ROOT / rel).is_file(), f"required deliverable absent: {rel}")
+
+json_path = DESIGN / "tokens.json"
+if json_path.is_file():
+    try:
+        tokens = json.loads(json_path.read_text(encoding="utf-8"))
+        serialized = json.dumps(tokens, ensure_ascii=False)
+        for value in ["#F4F6F7", "#FFFFFF", "#172027", "#66727A", "#E4E9EC", "#477585", "#B4483C", "#101418"]:
+            require(value in serialized, f"missing approved token value: {value}")
+        for legacy in ["dark mode", "Righteous", "Poppins", "#1E1B4B", "#22C55E"]:
+            require(legacy not in serialized, f"legacy token remains: {legacy}")
+    except (json.JSONDecodeError, UnicodeDecodeError) as exc:
+        errors.append(f"invalid tokens.json: {exc}")
+
+def contrast(hex_a: str, hex_b: str) -> float:
+    def luminance(value: str) -> float:
+        channels = [int(value[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+        linear = [c / 12.92 if c <= .04045 else ((c + .055) / 1.055) ** 2.4 for c in channels]
+        return .2126 * linear[0] + .7152 * linear[1] + .0722 * linear[2]
+    high, low = sorted([luminance(hex_a), luminance(hex_b)], reverse=True)
+    return (high + .05) / (low + .05)
+
+for background in ["#FFFFFF", "#F4F6F7"]:
+    require(contrast("#477585", background) >= 4.5, f"accent contrast below 4.5 on {background}")
+
+css = text(DESIGN / "tokens.css")
+for value in ["#F4F6F7", "#172027", "#66727A", "#477585"]:
+    require(value in css, f"prototype CSS does not mirror token: {value}")
+
+pages = text(DESIGN / "PAGES.md")
+page_ids = [
+    "PAGE-ONBOARDING", "PAGE-LIBRARY", "PAGE-ARTISTS", "PAGE-ARTIST-DETAIL",
+    "PAGE-GENRES", "PAGE-GENRE-DETAIL", "PAGE-SEARCH", "PAGE-MINE",
+    "PAGE-FAVORITES", "PAGE-RECENT", "PAGE-PLAYLISTS", "PAGE-PLAYLIST-DETAIL",
+    "PAGE-PLAYER", "PAGE-TRACK-INFO", "PAGE-SETTINGS", "PAGE-SOURCES",
+    "PAGE-BACKUP", "PAGE-RESTORE",
+]
+for page_id in page_ids:
+    require(page_id in pages, f"missing P0 page contract: {page_id}")
+for forbidden in ["PAGE-ALBUM", "PAGE-LYRICS", "PAGE-QUEUE", "PAGE-M3U"]:
+    require(forbidden not in pages, f"deferred page exposed in PAGES: {forbidden}")
+for required in ["360", "480", "2.0", "整包替换", "多类归属", "下一首播放", "添加到队列"]:
+    require(required in pages, f"missing approved page behavior: {required}")
+
+design = text(DESIGN / "DESIGN.md")
+for required in ["208dp", "72dp", "64dp", "56dp", "8dp"]:
+    require(required in design, f"missing compact navigation dimension: {required}")
+require("播放页仅保留中央主按钮" in pages, "player must keep only the persistent central primary button")
+require("首页 / 播放暂停" in pages, "detail pages must expose Home and play/pause slots")
+for required in ["启动即请求", "顺序播放 → 随机播放 → 列表循环 → 单曲循环", "外观 → 本地备份与恢复 → 关于与第三方许可"]:
+    require(required in design, f"missing density/startup/settings contract: {required}")
+for forbidden in ["| Snackbar |", "提供“前进 10 秒 / 后退 10 秒”按钮", "循环在关闭/列表循环/单曲循环间切换"]:
+    require(forbidden not in design, f"retired playback/feedback contract remains in DESIGN: {forbidden}")
+    require(forbidden not in pages, f"retired playback/feedback contract remains in PAGES: {forbidden}")
+
+motion = text(DESIGN / "MOTION.md")
+for required in ["140ms", "160ms", "260ms", "16dp", "100ms"]:
+    require(required in motion, f"missing persistent player navigation motion value: {required}")
+require("当前封面共享元素扩展" not in motion, "legacy moving-cover transition remains in MOTION")
+require("24 秒" in motion, "missing continuous slow disc rotation")
+
+flows = text(DESIGN / "FLOWS.md")
+require("启动即请求系统权限" in flows, "startup must request system permission before onboarding")
+for flow_id in ["FLOW-ONBOARDING", "FLOW-SEARCH", "FLOW-ORGANIZE", "FLOW-RECONNECT", "FLOW-BACKUP"]:
+    require(flow_id in flows, f"missing flow: {flow_id}")
+for page_id in ["PAGE-ONBOARDING", "PAGE-SEARCH", "PAGE-PLAYLIST-DETAIL", "PAGE-SOURCES", "PAGE-RESTORE"]:
+    require(page_id in flows, f"flow does not reference {page_id}")
+
+prototype = text(DESIGN / "prototype.html")
+for screen in ["onboarding", "library", "artists", "genres", "search", "mine", "playlists", "player", "settings", "sources", "backup", "restore"]:
+    require(f'data-screen="{screen}"' in prototype, f"prototype missing screen: {screen}")
+for flow_id in ["onboarding", "search", "organize", "reconnect", "backup"]:
+    require(f'data-flow="{flow_id}"' in prototype, f"prototype missing flow: {flow_id}")
+for required in ["视觉交互演示", "不执行真实音频、文件或备份操作"]:
+    require(required in prototype, f"prototype disclosure absent: {required}")
+for required in ["fail-safety", "fail-replace", "分类变更预览", "genreCount", "手动分类 / 当前", "设置 / 当前"]:
+    require(required in prototype, f"prototype regression absent: {required}")
+require("function top(" not in prototype, "global top function can prevent prototype startup")
+for required in [
+    "width:208px", "height:62px", "grid-template-columns:72px 64px 72px",
+    "width:56px", "top:-8px", "bottom:12px", 'id="discBtn"',
+    "if(!navEl)buildNav()", 'setAttribute("data-action","play")',
+    "discEl.disabled=loading||unavailable", 'value="no-cover"', "if(entering||leaving)",
+    'id="navLeft"', 'id="navRight"', "animation:spin 24s linear infinite",
+    'data-action="player-more"', 'feedbackBlock("playerFeedback")', "function feedbackBlock(",
+    ".nav-slot.transport-icon", 'data-action="playback-mode"', "permissionState", "MODES",
+]:
+    require(required in prototype, f"persistent navigation prototype regression: {required}")
+for forbidden in ["class=\"snackbar\"", "seek-back", "seek-forward", "class=\"controls\"", "class=\"seek-alt\"", "class=\"secondary-actions\"", ".controls{", ".seek-alt{", ".secondary-actions{", "shell.inert=inPlayer"]:
+    require(forbidden not in prototype, f"retired prototype structure remains: {forbidden}")
+require('data-action="shuffle"' not in prototype and 'data-action="repeat"' not in prototype, "separate shuffle/repeat controls remain")
+require('data-go="sources"' not in prototype.split('case "settings"')[1].split('case "sources"')[0], "settings still exposes Sources entry")
+require("过滤 30 秒以下" not in prototype, "30-second setting remains in prototype")
+
+documented_flows = {}
+for match in re.finditer(r"^## (FLOW-[A-Z]+)[^\n]*\n(.*?)(?=^## |\Z)", flows, re.MULTILINE | re.DOTALL):
+    documented_flows[match.group(1).removeprefix("FLOW-").lower()] = len(re.findall(r"^\| \d+ \|", match.group(2), re.MULTILINE))
+prototype_flows = {}
+for match in re.finditer(r"(\w+):\{title:.*?steps:\[(.*?)\]\}", prototype, re.DOTALL):
+    prototype_flows[match.group(1)] = len(re.findall(r'\["[a-z-]+",', match.group(2)))
+for flow_id, count in documented_flows.items():
+    require(prototype_flows.get(flow_id) == count, f"flow step mismatch: {flow_id} docs={count} prototype={prototype_flows.get(flow_id)}")
+
+core_docs = [
+    DESIGN / name for name in [
+        "DESIGN.md", "PAGES.md", "FLOWS.md", "UX.md", "MOTION.md", "A11Y.md",
+        "IMPLEMENTATION-HANDOFF.md", "approved.md",
+    ] if (DESIGN / name).is_file()
+]
+core_docs += [ROOT / rel for rel in [
+    "docs/product/PRD.md", "docs/product/ROADMAP.md", "docs/product/REQUIREMENTS.yaml",
+    "docs/INDEX.md", "docs/HANDOFF.md",
+]]
+link_re = re.compile(r"\[[^]]*\]\(<?([^)>]+?)>?\)")
+for doc in core_docs:
+    body = text(doc)
+    for target in link_re.findall(body):
+        if target.startswith(("http://", "https://", "mailto:", "#", "data:")):
+            continue
+        target = target.split("#", 1)[0].strip()
+        if not target:
+            continue
+        require((doc.parent / target).resolve().exists(), f"broken link in {doc.name}: {target}")
+
+if errors:
+    print(f"DESIGN VALIDATION FAILED: {len(errors)} issue(s)")
+    for error in errors:
+        print(f"- {error}")
+    sys.exit(1)
+print("DESIGN VALIDATION PASSED: tokens, pages, flows, prototype and links are consistent")

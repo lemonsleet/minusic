@@ -1,0 +1,58 @@
+# 需求清单（ID 稳定，验收可测）
+requirements:
+  - id: REQ-001
+    title: 授权后自动扫描本地音频
+    priority: P0
+    status: approved
+    acceptance: 未决定权限时启动即请求；同意后扫描全部音频并增量入库；拒绝才显示首次使用页，可手动补充；不改原文件
+    source: M0-DECISIONS
+  - id: REQ-002
+    title: 时长过滤（后置；首发纳入全部音频）
+    priority: P1
+    status: deferred
+    acceptance: 首发无过滤设置；后续过滤只影响自动入库，不动收藏/列表/原文件
+  - id: REQ-003
+    title: 按歌名/歌手/分类浏览与搜索
+    priority: P0
+    status: approved
+  - id: REQ-004
+    title: 播放/后台/锁屏/系统媒体控制
+    priority: P0
+    status: approved
+    acceptance: 系统媒体控件可控；断连防外放；划掉最近任务续播仅作可选记录项，非发布门禁
+  - id: REQ-005
+    title: 固定三槽底部控制与无 Toast 播放页
+    priority: P0
+    status: design-pending
+    acceptance: 首页/我的为音乐/唱片/我的；详情页为首页/播放暂停；播放页为纯图标上一首/播放暂停/下一首且垂直对齐；单播放模式按钮；控制区下沉约56dp；全应用使用内嵌反馈
+  - id: REQ-006
+    title: 收藏/最近/歌单/手动分类
+    priority: P0
+    status: approved
+  - id: REQ-007
+    title: 预置多配色（后续）
+    priority: P1
+    status: deferred
+  - id: REQ-008
+    title: 歌词/队列/无缝/EQ/ReplayGain
+    priority: P1
+    status: deferred
+  - id: REQ-009
+    title: 本地备份与整包替换恢复
+    priority: P0
+    status: design-pending
+    acceptance: 导出包含收藏/歌单/手动分类/最近播放/设置；恢复前预览差异并自动安全备份，失败保留原数据
+  - id: REQ-010
+    title: 多值流派多类归属
+    priority: P0
+    status: design-pending
+    acceptance: 同一歌曲可归属多个预置分类；保留全部原标签；手动归类支持多选
+  - id: REQ-011
+    title: 基础入队操作
+    priority: P0
+    status: design-pending
+    acceptance: 保留下一首播放/添加到队列及反馈；不提供队列查看、排序或清空页面
+  - id: REQ-012
+    title: 专辑/文件夹/歌词/完整队列/M3U/深色模式
+    priority: P1
+    status: deferred

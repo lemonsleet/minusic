@@ -1,0 +1,65 @@
+<!DOCTYPE html><html lang="zh"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>方向3 波形 Waveform</title><style>
+*{margin:0;padding:0;box-sizing:border-box}body{background:#EDEFF2;font-family:"SF Pro Text","Helvetica Neue",Arial,"PingFang SC",sans-serif;padding:36px;color:#101418}
+h1{font-size:20px;font-weight:800}.tag{font-size:12px;color:#5c6670;margin:4px 0 24px;max-width:780px}
+.board{display:flex;gap:28px;flex-wrap:wrap;justify-content:center}
+.phone{width:340px;height:700px;background:#F8F9FB;border-radius:30px;overflow:hidden;box-shadow:0 18px 50px rgba(20,30,40,.18);display:flex;flex-direction:column;border:1px solid #dfe3e8}
+.scr{flex:1;overflow:hidden;display:flex;flex-direction:column;padding:18px 16px 10px}.cap{font-size:11px;color:#7a838c;text-align:center;margin-top:10px}
+.hd{font-size:22px;font-weight:800;letter-spacing:-.3px}.sub{font-size:12px;color:#5c6670;margin:2px 0 12px}
+.mono{font-family:ui-monospace,Menlo,Consolas,monospace}
+.wf{display:flex;align-items:center;gap:2px;height:64px;margin:14px 0 4px;cursor:pointer}
+.wf i{flex:1;background:#c6ccd4;border-radius:1px}.wf i.on{background:#0B66D0}
+.np-top{display:flex;gap:12px;align-items:center}.np-top img{width:56px;height:56px;border-radius:8px}.np-top b{font-size:17px;display:block}.np-top span{font-size:12px;color:#5c6670}
+.tm{display:flex;justify-content:space-between;font-size:11px;color:#7a838c}
+.ct{display:flex;justify-content:space-between;align-items:center;margin:16px 2px}.play{width:54px;height:54px;border-radius:14px;background:#0B66D0;color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.ico{cursor:pointer;color:#414a54;font-size:17px}
+.nav{display:flex;justify-content:space-around;border-top:1px solid #dfe3e8;padding:10px 0 6px;font-size:11px;color:#7a838c}.nav div{cursor:pointer}.nav .on{color:#0B66D0;font-weight:700}
+.trow{display:flex;gap:10px;align-items:center;padding:8px 4px;cursor:pointer;border-radius:8px}.trow:active{background:#eef1f5}
+.trow img{width:36px;height:36px;border-radius:6px}.trow .rt{flex:1;min-width:0}.trow b{font-size:13px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.trow span{font-size:11px;color:#7a838c}
+.mini{display:flex;align-items:center;gap:1px;height:20px;width:64px}.mini i{flex:1;background:#c6ccd4;border-radius:1px}.mini i.on{background:#0B66D0}
+.pill{display:inline-block;font-size:11px;border:1px solid #dfe3e8;border-radius:6px;padding:4px 10px;margin:0 6px 8px 0;color:#414a54;cursor:pointer}.pill.on{background:#0B66D0;color:#fff;border-color:#0B66D0}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body><h1>方向 3 · 波形 Waveform</h1><div class="tag">时间有形状：进度是一条可刮擦的波形，列表每行带迷你波形；浅色冷灰技术流+单一信号蓝=正在播放。主屏=波形播放器，库=带波形的密集表。</div><div class="board" id="b"></div>
+<script>const COVERS=[
+ {a:'#5A1F2B',b:'#C9A24B',k:'arc'},
+ {a:'#04252B',b:'#28D6E0',k:'ridge'},
+ {a:'#B4552D',b:'#F2E3C6',k:'sun'},
+ {a:'#20224A',b:'#8A8FC9',k:'smoke'},
+ {a:'#D62F7E',b:'#F28C28',k:'block'},
+ {a:'#7C9082',b:'#F4F1E8',k:'keys'}
+];
+function cover(i){const c=COVERS[i%6];let inner='';
+ if(c.k==='arc')inner='<circle cx="50" cy="62" r="34" fill="none" stroke="'+c.b+'" stroke-width="2"/><circle cx="50" cy="62" r="22" fill="none" stroke="'+c.b+'" stroke-width="1.4"/><circle cx="50" cy="62" r="10" fill="'+c.b+'"/>';
+ if(c.k==='ridge')inner=[0,1,2,3,4,5].map(n=>'<rect x="12" y="'+(20+n*11)+'" width="'+(76-n*9)+'" height="4" rx="2" fill="'+c.b+'" opacity="'+(1-n*0.13)+'"/>').join('');
+ if(c.k==='sun')inner='<circle cx="50" cy="40" r="16" fill="'+c.b+'"/><path d="M8 78 L34 50 L52 70 L70 44 L92 78 Z" fill="'+c.a+'" opacity="0.85"/>';
+ if(c.k==='smoke')inner='<circle cx="60" cy="42" r="20" fill="'+c.b+'" opacity="0.5"/><rect x="20" y="58" width="60" height="3" fill="'+c.b+'" transform="rotate(-18 50 60)"/>';
+ if(c.k==='block')inner='<rect x="12" y="12" width="36" height="36" fill="'+c.b+'"/><rect x="52" y="52" width="36" height="36" fill="'+c.b+'" opacity="0.75"/><rect x="52" y="12" width="36" height="36" fill="'+c.a+'"/>';
+ if(c.k==='keys')inner=[0,1,2,3,4,5,6].map(n=>'<rect x="'+(14+n*10.5)+'" y="30" width="7" height="40" fill="'+c.a+'" opacity="0.8"/>').join('');
+ const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="'+c.a+'"/>'+inner+'</svg>';
+ return 'data:image/svg+xml;base64,'+btoa(svg);}
+const TRACKS=[
+ {t:'七里香',ar:'周杰伦',g:'流行',c:4,d:'4:57'},
+ {t:'渡口',ar:'蔡琴',g:'民谣',c:2,d:'3:47'},
+ {t:'夜曲',ar:'周杰伦',g:'流行',c:3,d:'3:44'},
+ {t:'Gymnopédie No.1',ar:'Satie',g:'古典',c:0,d:'2:30'},
+ {t:'Weightless',ar:'Marconi Union',g:'轻音乐',c:5,d:'8:02'},
+ {t:'Take Five',ar:'Dave Brubeck',g:'爵士',c:3,d:'5:24'},
+ {t:'Midnight City',ar:'M83',g:'电子',c:1,d:'4:03'},
+ {t:'青花瓷',ar:'周杰伦',g:'流行',c:2,d:'3:59'}
+];
+function wave(seed,n){let x=seed*9301+49297;const a=[];for(let i=0;i<n;i++){x=(x*9301+49297)%233280;const r=x/233280;a.push(0.25+0.75*Math.abs(Math.sin(i*0.35+seed))* (0.5+r*0.5));}return a;}
+function wfHTML(seed,n,frac,cls){return "<div class="+cls+">"+wave(seed,n).map((h,i)=>"<i class="+(i/n<frac?"on":"")+" style=\"height:"+Math.round(h*100)+"%\"></i>").join("")+"</div>";}
+function el(h){const d=document.createElement("div");d.innerHTML=h;return d.firstElementChild}
+function phone(init){const p=el("<div class=phone><div class=scr></div><div class=nav></div></div>");const scr=p.querySelector(".scr"),nav=p.querySelector(".nav");let st={s:init,cur:0,play:false,frac:0.38};
+ function render(){const t=TRACKS[st.cur];let h="";
+  if(st.s==="np"){h="<div class=np-top><img src=\""+cover(t.c)+"\"><div><b>"+t.t+"</b><span>"+t.ar+" · "+t.g+"</span></div></div>"+wfHTML(t.c+3,48,st.frac,"wf")+"<div class=\"tm mono\"><span>1:52</span><span>"+t.d+"</span></div><div class=ct><span class=ico>⇄</span><span class=ico>⏮</span><div class=play id=pp>"+(st.play?"❚❚":"▶")+"</div><span class=ico>⏭</span><span class=ico>↻</span></div><div class=\"sub mono\">FLAC · 44.1kHz · 本地</div>";}
+  if(st.s==="lib"){h="<div class=hd>音乐库</div><div class=sub>"+TRACKS.length+" 首 · 本地离线</div><div>"+TRACKS.map((x,i)=>"<div class=trow data-i="+i+"><img src=\""+cover(x.c)+"\"><div class=rt><b>"+x.t+"</b><span>"+x.ar+"</span></div>"+wfHTML(x.c+3,16,i===st.cur?st.frac:0,"mini")+"<span class=\"mono\" style=\"font-size:11px;color:#7a838c\">"+x.d+"</span></div>").join("")+"</div>";}
+  if(st.s==="genre"){h="<div class=hd>分类</div><div class=sub>风格</div><div>"+["古典","轻音乐","流行","爵士","电子"].map((g,i)=>"<span class=pill"+(i===2?" on":"")+">"+g+"</span>").join("")+"</div><div>"+TRACKS.filter(x=>x.g==="流行").map(x=>"<div class=trow><img src=\""+cover(x.c)+"\"><div class=rt><b>"+x.t+"</b><span>"+x.ar+"</span></div>"+wfHTML(x.c+3,16,0,"mini")+"</div>").join("")+"</div>";}
+  if(st.s==="queue"){h="<div class=hd>队列</div><div class=sub>接下来 · 波形预览</div><div>"+TRACKS.map((x,i)=>"<div class=trow><img src=\""+cover(x.c)+"\"><div class=rt><b>"+x.t+"</b><span>"+x.ar+"</span></div>"+wfHTML(x.c+3,16,i===0?st.frac:0,"mini")+"</div>").join("")+"</div>";}
+  scr.innerHTML=h;nav.innerHTML=["lib","np","genre","queue"].map(s=>"<div data-s="+s+" class="+(st.s===s?"on":"")+">"+{lib:"库",np:"波形",genre:"分类",queue:"队列"}[s]+"</div>").join("");
+  scr.querySelectorAll(".trow[data-i]").forEach(c=>c.onclick=()=>{st.cur=+c.dataset.i;st.s="np";render();});
+  const w=scr.querySelector(".wf");if(w)w.onclick=e=>{const r=w.getBoundingClientRect();st.frac=(e.clientX-r.left)/r.width;render();};
+  const pp=scr.querySelector("#pp");if(pp)pp.onclick=()=>{st.play=!st.play;render();};
+  nav.querySelectorAll("div").forEach(n=>n.onclick=()=>{st.s=n.dataset.s;render();});}
+ render();return p;}
+["np","lib","genre","queue"].forEach(s=>{const w=el("<div></div>");w.appendChild(phone(s));w.appendChild(el("<div class=cap>"+{np:"正在播放 · 波形刮擦",lib:"音乐库 · 密集表",genre:"分类",queue:"队列"}[s]+"</div>"));document.getElementById("b").appendChild(w);});
+</script></body></html>

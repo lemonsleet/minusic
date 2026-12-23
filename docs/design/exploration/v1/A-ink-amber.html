@@ -1,0 +1,61 @@
+<!DOCTYPE html><html lang="zh"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>方向A 墨黑·琥珀</title><style>
+:root{--bg:#0B0A08;--fg:#F5F1E8;--accent:#E8A33D;--card:#181510;--muted:#9A917F;--line:#2A251C;--on-accent:#1A1408}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{background:#111;display:flex;gap:40px;justify-content:center;padding:40px;font-family:'Noto Sans SC',sans-serif;flex-wrap:wrap}
+.phone{width:375px;height:780px;background:var(--bg);color:var(--fg);border-radius:36px;overflow:hidden;position:relative;box-shadow:0 20px 60px rgba(0,0,0,.5);border:1px solid var(--line)}
+.screen{height:100%;display:flex;flex-direction:column;padding:20px 18px 12px}
+.status{display:flex;justify-content:space-between;font-size:12px;opacity:.7;margin-bottom:14px}
+.h1{font-family:'Noto Serif SC',serif;font-size:26px;font-weight:700;letter-spacing:.5px}
+.sub{color:var(--muted);font-size:13px;margin-top:2px}
+.search{margin:14px 0;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;gap:8px;align-items:center;color:var(--muted);font-size:14px}
+.row{display:flex;align-items:center;gap:12px;padding:10px 6px;border-radius:12px;cursor:pointer;transition:background .2s}
+.row:hover{background:var(--card)}
+.art{width:46px;height:46px;border-radius:10px;flex:none;background:linear-gradient(135deg,#3A2E1B,#E8A33D)}
+.rt{flex:1;min-width:0}.rt b{display:block;font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rt span{font-size:12px;color:var(--muted)}
+.dur{font-size:12px;color:var(--muted)}
+.nav{margin-top:auto;display:flex;justify-content:space-around;padding:10px 0 4px;border-top:1px solid var(--line)}
+.nav div{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10px;color:var(--muted);cursor:pointer}
+.nav .on{color:var(--accent)}
+.np-art{width:100%;aspect-ratio:1;border-radius:20px;background:linear-gradient(135deg,#3A2E1B,#E8A33D);box-shadow:0 16px 48px rgba(232,163,61,.25);margin:8px 0 18px}
+.np-title{font-family:'Noto Serif SC',serif;font-size:22px;font-weight:700}
+.np-artist{color:var(--muted);font-size:14px;margin-top:2px}
+.prog{height:4px;background:var(--card);border-radius:2px;margin:18px 0 6px;position:relative}
+.prog i{position:absolute;left:0;top:0;bottom:0;width:38%;background:var(--accent);border-radius:2px}
+.times{display:flex;justify-content:space-between;font-size:11px;color:var(--muted)}
+.ctrl{display:flex;justify-content:space-between;align-items:center;margin:16px 4px}
+.ctrl svg{cursor:pointer}
+.play{width:62px;height:62px;border-radius:50%;background:var(--accent);color:var(--on-accent);display:flex;align-items:center;justify-content:center;cursor:pointer;transition:transform .15s}
+.play:active{transform:scale(.94)}
+.chip{display:inline-flex;align-items:center;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:12px;color:var(--muted);margin-right:8px}
+.np-art{border-radius:8px}.h1,.np-title{font-weight:600}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<!-- 音乐库 -->
+<div class="phone"><div class="screen">
+<div class="status"><span>9:41</span><span>●●●</span></div>
+<div class="h1">音乐库</div><div class="sub">38 首 · 本地离线</div>
+<div class="search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>搜索歌名 / 歌手 / 分类</div>
+<div class="row"><div class="art"></div><div class="rt"><b>七里香</b><span>周杰伦 · 流行</span></div><span class="dur">4:57</span></div>
+<div class="row"><div class="art" style="background:linear-gradient(135deg,#20242C,#5A6B7C)"></div><div class="rt"><b>渡口</b><span>蔡琴 · 民谣</span></div><span class="dur">3:47</span></div>
+<div class="row"><div class="art" style="background:linear-gradient(135deg,#2C2020,#8A5A4A)"></div><div class="rt"><b>夜曲</b><span>周杰伦 · 流行</span></div><span class="dur">3:44</span></div>
+<div class="row"><div class="art" style="background:linear-gradient(135deg,#20242C,#5A6B7C)"></div><div class="rt"><b>Classical Piece</b><span>未知歌手 · 古典</span></div><span class="dur">2:30</span></div>
+<div class="nav"><div class="on">库</div><div>歌手</div><div>分类</div><div>设置</div></div>
+</div></div>
+<!-- 正在播放 -->
+<div class="phone"><div class="screen">
+<div class="status"><span>9:41</span><span>●●●</span></div>
+<div class="np-art"></div>
+<div class="np-title">七里香</div><div class="np-artist">周杰伦 · 专辑《七里香》</div>
+<div class="prog"><i></i></div><div class="times"><span>1:52</span><span>4:57</span></div>
+<div class="ctrl">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="2"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg>
+<svg width="26" height="26" viewBox="0 0 24 24" fill="var(--fg)"><path d="M19 20 9 12l10-8v16zM5 4h2v16H5z"/></svg>
+<div class="play"><svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></div>
+<svg width="26" height="26" viewBox="0 0 24 24" fill="var(--fg)"><path d="M5 4l10 8-10 8V4zM17 4h2v16h-2z"/></svg>
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="2"><path d="m17 2 4 4-4 4M3 11v-1a4 4 0 0 1 4-4h14M7 22l-4-4 4-4M21 13v1a4 4 0 0 1-4 4H3"/></svg>
+</div>
+<div><span class="chip">♥ 收藏</span><span class="chip">歌词</span><span class="chip">队列</span></div>
+<div class="nav"><div>库</div><div>歌手</div><div>分类</div><div>设置</div></div>
+</div></div>
+</body></html>

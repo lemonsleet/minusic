@@ -1,0 +1,109 @@
+# 内部模块与平台接口（非公网、非远程 API）
+version: 2.0.0
+status: review
+scope: Android P0 Flutter product; no network API
+conventions:
+  identity: stable IDs, never list indices
+  request: mutating bridge/player operations carry request_id + schema_version
+  stale_results: discard results whose request_id is older than current intent
+  errors: adapters return typed failures; UI receives localized recovery actions
+modules:
+  permission:
+    owner: features/onboarding/data
+    methods:
+      status(): Future<PermissionSnapshot>
+      request(): Future<PermissionSnapshot>
+      openSystemSettings(): Future<bool>
+      requestNotifications(): Future<PermissionSnapshot>
+    states: [undetermined, granted, denied, denied_permanent]
+    rules:
+      - undetermined may request once; granted starts full scan immediately
+      - denied/permanent shows onboarding; granted startup never re-requests
+  library:
+    owner: features/library/data
+    methods:
+      scanAll(request_id): Stream<ScanProgress>
+      reconcile(request_id): Stream<ScanProgress>
+      importSaf(request_id, uris): Future<ImportResult>
+      watchTracks(query): Stream<List<Track>>
+      retryFailures(request_id): Stream<ScanProgress>
+      saveGenreOverrides(trackId, changedGenreIds): Future<GenreEditResult>
+    query_fields: [search, artistId, genreIds, favoritesOnly, sort, cursor, limit]
+    rules:
+      - scan is incremental; bad files do not abort committed batches
+      - all audio is included in P0; no duration filter
+      - reconnect only auto-links reliable unique matches
+  playback:
+    owner: features/player/data + features/player/domain
+    methods:
+      play(request_id, trackId, sourceQuery): Future<PlaybackSnapshot>
+      togglePlayPause(request_id): Future<PlaybackSnapshot>
+      next(request_id): Future<PlaybackSnapshot>
+      previous(request_id): Future<PlaybackSnapshot>
+      seek(request_id, positionMs): Future<PlaybackSnapshot>
+      setMode(request_id, mode): Future<PlaybackSnapshot>
+      queueNext(trackId): Future<QueueEditResult>
+      appendQueue(trackId): Future<QueueEditResult>
+      watchSnapshot(): Stream<PlaybackSnapshot>
+    snapshot_fields: [currentTrackId, status, positionMs, durationMs, queueVersion, mode, error]
+    status_values: [idle, loading, playing, paused, seeking, error, device_lost]
+    mode_values: [sequence, shuffle, list, one]
+    rules:
+      - new track replaces old only after successful load
+      - previous restarts current after 3 seconds, otherwise moves back
+      - output disconnection pauses; focus return never auto-plays after user pause
+  collections:
+    owner: features/collections/data
+    methods:
+      toggleFavorite(trackId): Future<FavoriteResult>
+      watchFavorites(): Stream<List<Track>>
+      watchRecent(): Stream<List<HistoryGroup>>
+      watchPlaylists(): Stream<List<PlaylistSummary>>
+      savePlaylist(input): Future<PlaylistResult>
+
+    rules:
+      - only changed manual genres are submitted
+      - duplicate playlist items have independent itemId
+      - queue edits are executed through player QueueService and have scoped undo for latest operation only
+      - collections never owns a second queue/classification writer
+  sources:
+    owner: features/library/data
+    methods:
+      watchSources(): Stream<List<SourceSnapshot>>
+      reconnect(request_id, sourceId): Stream<ReconnectProgress>
+      confirmMatches(request_id, resolutions): Future<ReconnectResult>
+    entry: library failure summary or track information; never Settings
+    rules:
+      - offline/revoked sources and user references are retained
+      - removal does not delete audio files or user references
+  backup:
+    owner: features/backup/data + features/backup/domain
+    methods:
+      exportBackup(request_id): Future<BackupArtifact>
+      inspectBackup(request_id, uri): Future<RestorePreview>
+      createSafetyBackup(request_id): Future<BackupArtifact>
+      replaceAll(request_id, artifact): Future<RestoreResult>
+    rules:
+      - no replacement before safety backup succeeds
+      - replacement is one transaction; failure rolls back
+      - restored sources may require fresh permission; references remain
+errors:
+  permission_denied: user has not granted audio access; retry or manual SAF
+  permission_permanent: open system settings; do not repeatedly request
+  source_offline: source unavailable; retain references and offer reconnect/reselect
+  decode_failed: track cannot decode; keep current successful playback
+  unsupported_format: show format reason; never pretend support
+  stale_request: discard silently; latest user intent wins
+  io_error: actionable I/O failure with retry; no generic-only error text
+  backup_invalid: reject before reading/replacing user data
+  backup_safety_failed: stop restore; current data unchanged
+platform_channels:
+  local_music/library:
+    type: MethodChannel + EventChannel
+    methods: [scanAll, reconcile, importSaf, retryFailures]
+    events: [scanProgress, mediaStoreChanged, sourceAvailabilityChanged]
+  system_permissions:
+    implementation: permission_handler
+  audio:
+    implementation: just_audio + just_audio_background + audio_session
+    bootstrap: JustAudioBackground.init before runApp; MainActivity extends AudioServiceActivity

@@ -1,0 +1,51 @@
+# 文档索引（单一事实来源）
+| 路径 | 用途 | 状态 |
+|---|---|---|
+| CONTRIBUTING.md | 维护者与 AI 的贡献、验证和完成约定 | approved |
+| docs/HANDOFF.md | 跨会话交接 | 常更 |
+| docs/STATUS.md | 进度/阻塞 | 常更 |
+| docs/CONVENTIONS.md | 文档/协作规范 | approved |
+| docs/eng/AGENT-WORKFLOW.md | 单人会话执行与跨会话接续流程 | approved |
+| docs/templates/HANDOFF.md | 跨会话交接模板 | approved |
+| docs/product/PRD.md | 产品规划 | approved |
+| docs/product/REQUIREMENTS.yaml | 需求清单 | draft |
+| docs/product/ROADMAP.md | 里程碑 | draft |
+| docs/product/CHANGES.md | 需求变更 | 持续 |
+| docs/product/M0-DECISIONS.md | M0 决策 | approved |
+| docs/product/M0-VALIDATION.md | M0 验证 | 部分执行 |
+| docs/product/FUTURE-PAGES.md | 后续页面与能力候选 | proposed(不影响P0) |
+| docs/adr/ | 决策记录 | accepted |
+| docs/design/DESIGN.md | 设计系统/组件/适配 | review(完整设计包待审批) |
+| docs/design/PAGES.md | P0 页面/路由/状态矩阵 | review |
+| docs/design/FLOWS.md | 五条主流程与异常分支 | review |
+| docs/design/UX.md | Android 跨页交互契约 | review |
+| docs/design/UX-desktop-baseline.md | 桌面基线 | archived |
+| docs/design/IMPLEMENTATION-HANDOFF.md | 设计→开发唯一入口 | review(开工待审批) |
+| docs/design/MOTION.md | 动效、打断与减少动态契约 | review |
+| docs/design/A11Y.md | 无障碍与适配验收 | review |
+| docs/superpowers/specs/2026-12-23-compact-persistent-player-nav-design.md | 紧凑导航与原位播放控制设计 | approved |
+| docs/superpowers/plans/2026-12-23-compact-persistent-player-nav.md | 紧凑导航历史施工计划 | superseded |
+| docs/superpowers/specs/2026-12-23-contextual-player-controls-design.md | 上下文底部控制与无 Toast 播放页设计 | approved |
+| docs/superpowers/plans/2026-12-23-contextual-player-controls.md | 上下文底部控制历史施工计划 | superseded |
+| docs/superpowers/specs/2026-12-23-player-density-startup-settings-design.md | 播放区下沉、启动与设置精简设计 | approved |
+| docs/superpowers/plans/2026-12-23-player-density-startup-settings.md | 播放区、启动与设置施工计划 | superseded |
+| docs/superpowers/specs/2026-12-23-flutter-technical-design.md | Flutter 技术设计 | approved(方向) |
+| docs/superpowers/plans/2026-12-23-flutter-technical-implementation.md | Flutter M1 实施计划 | review(待批准开工) |
+| docs/arch/ARCHITECTURE.md | feature-first 技术架构 | review(正式文本待批准) |
+| docs/arch/DATA.md | Drift 数据与迁移 | review |
+| docs/arch/API.yaml | 内部模块与平台接口 | review |
+| docs/arch/SECURITY.md | 权限、隐私与安全边界 | approved |
+| docs/arch/SLO.yaml | 性能预算候选值 | draft |
+| docs/arch/schema.sql | Drift DATA v2 关系示意（非执行脚本） | review |
+| docs/design/approved.md | 视觉方向与审批状态 | review |
+| docs/design/tokens.json | 设计令牌权威源 | review |
+| docs/design/tokens.css | 原型令牌镜像 | review |
+| docs/design/prototype.html | 当前可交互设计原型 | review |
+| docs/eng/CONVENTIONS.md | 工程约定 | approved |
+| docs/eng/RELEASE.md | 发布要求 | draft |
+| docs/eng/ | 计划/规范/测试/发布 | draft |
+| docs/qa/BUGS.md | 缺陷 | 持续 |
+| docs/release/ | 发布/隐私/许可 | draft |
+| scripts/validate_design.py | 设计 Tokens/页面/流程/原型/链接检查 | active |
+规则：新文档登记本索引；superseded 保留并链接替代者。
+注：docs/archive/08-… 为被本 INDEX 取代的旧索引；HANDOFF.md(原00) 为历史交接，当前以 INDEX/STATUS 为准。

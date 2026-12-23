@@ -1,0 +1,8 @@
+# 性能预算（M0 校准）
+cold_start_p95_ms: 2000
+search_first_screen_p95_ms: 250
+play_start_p95_ms: 500
+frame_p95_ms: 16.7
+idle_workset_mb: 350
+soak_hours: 24
+note: 真机实测后修订；小库结果不代表万首。
