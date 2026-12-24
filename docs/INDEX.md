@@ -45,6 +45,7 @@
 | docs/eng/RELEASE.md | 发布要求 | draft |
 | docs/eng/ | 计划/规范/测试/发布 | draft |
 | docs/qa/BUGS.md | 缺陷 | 持续 |
+| docs/qa/evidence/README.md | 项目证据元数据与提交前清理规范 | approved |
 | docs/qa/reports/2026-12-24-flutter-task2-library-scanning.md | Task 2 实现、自动验证与真机阻塞 | current |
 | docs/release/ | 发布/隐私/许可 | draft |
 | scripts/validate_design.py | 设计 Tokens/页面/流程/原型/链接检查 | active |
