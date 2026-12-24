@@ -23,6 +23,7 @@
 | `dart run drift_dev make-migrations` | 成功 | 生成 v5、v6 schema 与迁移步骤 |
 | `flutter build apk --debug` | 成功 | exit 0；`app-debug.apk` 189,808,550 bytes；SHA-256 `8DE6BB46C8A57CBF86673976BCD972157620FC4D38A4032AC5F8C0BD74789AB8` |
 | `./gradlew.bat testDebugUnitTest` | BUILD SUCCESSFUL | exit 0；本次未修改 Kotlin 源 |
+| GitHub Actions `flutter-ci` run 51553740551 | 通过 | 提交 e2181b4；gen-l10n、build_runner、format、analyze、flutter test、gradle unit tests、debug APK 全通过 |
 
 构建时 Flutter 提示 `integration_test` 与 `sqflite_android` 建议 compileSdk 36，当前项目仍为 35；该提示为既有工具链警告，APK 构建成功。
 

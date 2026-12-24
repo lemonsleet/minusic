@@ -14,7 +14,7 @@ tags: [handoff, flutter, task-4, app-shell, player]
 ## 1. 当前状态
 
 - **Task 4 完成**：AppShell、固定三槽与播放页的代码、自动验证与独立复核均通过。
-- 分支 `feat/task-4-app-shell-player`，BASE `d2a0e97`（Task 3 文档提交）。
+- 分支 `feat/task-4-app-shell-player`，BASE `d2a0e97`（Task 3 文档提交）；实现提交 `e2181b4` 已推送，GitHub Actions run `51553740551` 通过。
 - 下一任务 Task 5：浏览、收藏、最近、歌单与来源恢复。
 
 ## 2. Task 4 交付
