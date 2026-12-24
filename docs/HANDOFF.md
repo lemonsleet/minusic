@@ -3,48 +3,50 @@ id: DOC-HANDOFF
 title: 项目跨会话交接
 status: current
 owner: 项目维护者
-version: 9.0.0
+version: 10.0.0
 updated: 2026-12-24
-supersedes: 8.x
-tags: [handoff, flutter, task-4, app-shell, player]
+supersedes: 9.x
+tags: [handoff, flutter, task-5, browse, collections, sources]
 ---
 
 # 项目跨会话交接
 
 ## 1. 当前状态
 
-- **Task 4 完成**：AppShell、固定三槽与播放页的代码、自动验证与独立复核均通过。
-- 分支 `feat/task-4-app-shell-player`，BASE `d2a0e97`（Task 3 文档提交）；实现提交 `e2181b4` 已推送，GitHub Actions run `51553740551` 通过。
-- 下一任务 Task 5：浏览、收藏、最近、歌单与来源恢复。
+- **Task 5 实现与验证已交付**：浏览、收藏、最近、完整歌单、多值/手动分类、来源恢复及 scoped undo。
+- 分支 `feat/task-5-browse-collections`，BASE `1213a00`（Task 4 文档提交）；实现提交 `cc667c1248e3e3accb37d6dfa9ee16a431498845` 已推送。
+- 下一动作：独立代码/设计复核并处理 Critical/Important；复核后进入 Task 6（精简设置与本地备份恢复）。
 
-## 2. Task 4 交付
+## 2. Task 5 交付
 
-- `StartupController` 统一权限启动、扫描触发、撤权取消/来源标记、MediaStore 对账与已持久化曲库的冷启动显示；移除旧 `PermissionGate` 页面切换。
-- GoRouter：`/startup`、`/onboarding`、`StatefulShellRoute.indexedStack` 的 `/library` 与 `/mine` 分支；播放页与歌曲信息嵌在分支下（`/library/player`、`/mine/player`、`/library/tracks/:trackId`），`/player` 重定向到 `/library/player`。分支状态在进入播放页并返回后保留。
-- `AppShell` + `FloatingNavBar`：208×62dp 底座、56dp 中央按钮上凸 8dp、根页双 Tab、详情页首页/播放暂停/空槽、播放页 48dp 上一首/下一首；中央按钮不使用 Hero。
-- 播放页：圆形封面 24 秒旋转、单模式按钮四态循环、收藏与撤销、更多菜单（加入歌单、歌曲信息）、进度拖动、内嵌错误/重试/断连继续、通知拒绝说明；无 Toast/Snackbar、无 ±10 秒按钮。
-- 数据：Drift v5 favorites、v6 playlists/playlist_items；`FavoriteRepository`、`PlaylistRepository` 与 DAO；逐步迁移与组合迁移测试。
-- 动效：进入播放页 260ms 淡入 + 16dp 上移；系统减少动态无位移/不旋转；App 后台暂停装饰动画；快速点击使用唯一 requestId。
-- 更多菜单使用根 Navigator，避免被固定底座遮挡。
+- 数据：Drift v7 `play_history`、`genre_overrides`、`genre_aliases`；预置 9 类与未分类、明确别名映射、原始标签全保留；组合迁移与 v6→v7 用户数据保留测试。
+- 浏览：歌手列表/详情、分类列表/详情、分组搜索、筛选 Chips、四种稳定排序、keyset 分页、多选与批量分类/加入歌单。
+- 收藏/最近/歌单：收藏时间排序与撤销；最近按天分组、30 秒或过半计入且拖动不计；歌单新建、重名、改名、删除、重复项、拖拽排序、移出与撤销；队列使用当前可见列表。
+- 来源：失败摘要与歌曲信息进入 `/sources`，状态、刷新对账、添加文件/目录、移除、失败明细、撤权系统设置；`scanAllForReconcile` 保留 pending，仅将未重新出现的文件标 offline，用户引用不删除。
+- 播放/反馈：`PlaybackEngine.playTracks` 支持显式队列；`queueNext`/`appendQueue` 与只撤销最后一次队列编辑；全应用内嵌反馈，不可撤销操作不提供撤销。
+- 路由：`/library` 与 `/mine` 两个 StatefulShell 分支下均注册 artists、genres、search、favorites、recent、playlists、sources、tracks 等详情，固定三槽保留。
+- 单一写入口：FavoriteRepository、PlaylistRepository、HistoryRepository、ClassificationService、SourcesRepository/LibraryRepository、PlaybackEngine；UI 不直接写 Drift。
 
 ## 3. 验证
 
-- `flutter analyze`：No issues found（exit 0）。
-- `flutter test`：**134/134 passed**（exit 0）；其中 Task 4 shell/player 26 项。
-- `dart run build_runner build --delete-conflicting-outputs`、`dart run drift_dev make-migrations` 成功；v5/v6 schema 与迁移步骤已生成。
-- `flutter build apk --debug` 成功：189,808,550 bytes，SHA-256 `8DE6BB46C8A57CBF86673976BCD972157620FC4D38A4032AC5F8C0BD74789AB8`。
-- `./gradlew.bat testDebugUnitTest`：BUILD SUCCESSFUL（exit 0）。
-- 独立复核 2 Critical、13 Important、7 Minor；Critical/Important 全部修复并补回归测试（2× 小屏叠加反馈/错误、语义 tap、根页无曲入口、双击防重入、减少动态转场、暂停旋转、拖动预览、seek 失败、模式/收藏竞态、安全区、下划点、面板关闭、索引、v5→v6 数据保留）。
-- 报告：`docs/qa/reports/2026-12-24-flutter-task4-app-shell-player.md`。
+- `dart run build_runner build --delete-conflicting-outputs`：0。
+- `dart run drift_dev make-migrations`：0；v7 schema 与迁移步骤已生成。
+- `flutter gen-l10n`：0；`dart format --output=none --set-exit-if-changed .`：0。
+- `flutter analyze`：No issues found（0）。
+- `flutter test`：**180/180 passed**（0）；数据/迁移专项 64/64，浏览页面 5/5，collections 页面 5/5。
+- `./gradlew.bat testDebugUnitTest`：BUILD SUCCESSFUL（0）。
+- `flutter build apk --debug`：成功（0）；152,320,683 bytes，SHA-256 `155B9BCE4ABC5CB82F5AE846A36399FED35E639C89A563B14179A6F0FD0E1FFB`。
+- Android 15（2201122C，API 35）`integration_test/collections_test.dart`：1/1 passed；内存数据库，不改真实曲库。USB 安装确认按既有授权点击“继续安装”。
+- 报告：`docs/qa/reports/2026-12-24-flutter-task5-browse-collections.md`。
 
-## 4. 未覆盖与注意
+## 4. 未完成与注意
 
-- 本会话没有连接 Android 真机；TalkBack 真机录屏、系统键盘、真实生命周期与 2× 真机截图未执行。Widget 测试覆盖了 360/390/480dp、2.0× 字体、语义、减少动态、过渡中断与快速点击，但不能替代真机证据。
-- 歌单仅实现播放页所需的“加入歌单/新建并加入”；改名、删除、排序、歌单详情与完整“我的”卡片属于 Task 5。`MinePage` 目前只有标题，`TrackInfoPage` 只有已持久化元数据（无来源/格式/重选来源）。
-- 构建时 Flutter 提示 `integration_test` 与 `sqflite_android` 建议 compileSdk 36，项目仍为 35；为既有警告，APK 构建成功。
-- 新增数据表：favorites、playlists、playlist_items；后续 Task 5 请复用这两个 Repository，不要新增第二写入口。
+- 三个实现子代理均因配额中断，未完成独立复核；主会话自查不能替代独立复核。
+- 两版 APK 覆盖升级真机未测；真实 UI、TalkBack、系统键盘、生命周期、2× 真机与长曲库性能未验收。第二次 UI 冒烟安装被系统取消，已按规则停止，不记界面通过。
+- 构建仍提示 integration_test/sqflite_android 建议 compileSdk 36；项目保持 35，构建成功。
+- 设置、备份恢复属于 Task 6；专辑/歌词/完整队列管理不在 P0，未加入口。
 
 ## 5. 下一步
 
-1. 下一任务 Task 5：按 docs/superpowers/plans 的 Task 5 实现歌手/分类/搜索、收藏/最近/歌单完整页面与来源恢复；复用已有 FavoriteRepository / PlaylistRepository。
-2. 完成后同步 STATUS/INDEX/HANDOFF/CHANGELOG 与 QA 报告。
+1. 独立代码/设计复核，重点：genre override 与未分类语义、来源对账、播放历史计时、撤销竞态、分页与 2× 布局；发现问题写 BUGS 并补回归。
+2. 复核无未修复 Critical/Important 后进入 Task 6；两版覆盖升级与完整真机矩阵留 Task 7。
