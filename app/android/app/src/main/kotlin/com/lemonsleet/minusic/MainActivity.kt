@@ -10,6 +10,7 @@ import io.flutter.plugin.common.MethodChannel
 class MainActivity : AudioServiceActivity() {
     private lateinit var libraryBridge: LibraryBridge
     private var pickerResult: MethodChannel.Result? = null
+    private var pendingBackupContents: String? = null
 
     override fun configureFlutterEngine(engine: FlutterEngine) {
         super.configureFlutterEngine(engine)
@@ -26,6 +27,15 @@ class MainActivity : AudioServiceActivity() {
                 when (call.method) {
                     "pickAudioFiles" -> pickAudioFiles(result)
                     "pickAudioDirectory" -> pickAudioDirectory(result)
+                    "createBackupDocument" -> createBackupDocument(
+                        call.argument<String>("fileName").orEmpty(),
+                        call.argument<String>("contents").orEmpty(),
+                        result,
+                    )
+                    "readBackupDocument" -> readBackupDocument(
+                        call.argument<String>("uri").orEmpty(),
+                        result,
+                    )
                     else -> result.notImplemented()
                 }
             }
@@ -56,9 +66,46 @@ class MainActivity : AudioServiceActivity() {
         startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT_TREE), REQUEST_DIRECTORY)
     }
 
+    private fun createBackupDocument(fileName: String, contents: String, result: MethodChannel.Result) {
+        if (pickerResult != null) {
+            result.error("picker_active", "Another picker is already open", null)
+            return
+        }
+        pickerResult = result
+        pendingBackupContents = contents
+        startActivityForResult(
+            Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+                addCategory(Intent.CATEGORY_OPENABLE)
+                type = "application/json"
+                putExtra(Intent.EXTRA_TITLE, fileName)
+            },
+            REQUEST_BACKUP_CREATE,
+        )
+    }
+
+    private fun readBackupDocument(rawUri: String, result: MethodChannel.Result) {
+        if (pickerResult != null) {
+            result.error("picker_active", "Another picker is already open", null)
+            return
+        }
+        pickerResult = result
+        startActivityForResult(
+            Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                addCategory(Intent.CATEGORY_OPENABLE)
+                type = "application/json"
+            },
+            REQUEST_BACKUP_OPEN,
+        )
+    }
+
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
         val result = pickerResult ?: return
+        if (requestCode == REQUEST_BACKUP_CREATE || requestCode == REQUEST_BACKUP_OPEN) {
+            pickerResult = null
+            handleBackupResult(requestCode, resultCode, data, result)
+            return
+        }
         if (requestCode != REQUEST_FILES && requestCode != REQUEST_DIRECTORY) return
         pickerResult = null
         if (resultCode != Activity.RESULT_OK || data == null) {
@@ -84,6 +131,42 @@ class MainActivity : AudioServiceActivity() {
         result.success(if (requestCode == REQUEST_FILES) uris else uris.firstOrNull())
     }
 
+    private fun handleBackupResult(
+        requestCode: Int,
+        resultCode: Int,
+        data: Intent?,
+        result: MethodChannel.Result,
+    ) {
+        val uri = data?.data
+        if (resultCode != Activity.RESULT_OK || uri == null) {
+            pendingBackupContents = null
+            result.success(null)
+            return
+        }
+        try {
+            if (requestCode == REQUEST_BACKUP_CREATE) {
+                val contents = pendingBackupContents.orEmpty()
+                pendingBackupContents = null
+                contentResolver.takePersistableUriPermission(
+                    uri,
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
+                )
+                contentResolver.openOutputStream(uri, "wt")?.use { stream ->
+                    stream.write(BackupDocumentOps.encode(contents))
+                } ?: throw IllegalStateException("cannot open backup for writing")
+                result.success(uri.toString())
+            } else {
+                contentResolver.openInputStream(uri)?.use { stream ->
+                    result.success(BackupDocumentOps.decode(stream))
+                } ?: throw IllegalStateException("cannot open backup for reading")
+            }
+        } catch (error: BackupDocumentTooLarge) {
+            result.error("backup_too_large", error.message, null)
+        } catch (error: Exception) {
+            result.error("backup_io_error", error.message, null)
+        }
+    }
+
     override fun onDestroy() {
         if (::libraryBridge.isInitialized) libraryBridge.dispose()
         super.onDestroy()
@@ -92,5 +175,7 @@ class MainActivity : AudioServiceActivity() {
     private companion object {
         const val REQUEST_FILES = 4101
         const val REQUEST_DIRECTORY = 4102
+        const val REQUEST_BACKUP_CREATE = 4103
+        const val REQUEST_BACKUP_OPEN = 4104
     }
 }
