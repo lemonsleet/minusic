@@ -15,11 +15,22 @@ class LibraryPage extends ConsumerWidget {
     final state = ref.watch(libraryControllerProvider);
     final tracks = ref.watch(tracksProvider);
     final progress = state.progress;
-    return Scaffold(
-      appBar: AppBar(title: Text(l10n.allSongs)),
-      body: SafeArea(
+    return SafeArea(
+      bottom: false,
+      child: Padding(
+        padding: EdgeInsets.only(bottom: 122 + MediaQuery.viewPaddingOf(context).bottom),
         child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(18, 12, 18, 8),
+              child: Text(
+                l10n.allSongs,
+                style: Theme.of(
+                  context,
+                ).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w800),
+              ),
+            ),
             if (state.isScanning)
               Semantics(
                 liveRegion: true,

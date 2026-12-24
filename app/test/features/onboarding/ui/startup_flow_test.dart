@@ -3,13 +3,12 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:minusic/app.dart';
 import 'package:minusic/features/library/data/library_models.dart';
 import 'package:minusic/features/library/data/library_repository.dart';
 import 'package:minusic/features/library/ui/library_controller.dart';
 import 'package:minusic/features/onboarding/data/permission_repository.dart';
 import 'package:minusic/features/onboarding/ui/permission_controller.dart';
-import 'package:minusic/features/onboarding/ui/permission_gate.dart';
-import 'package:minusic/l10n/app_localizations.dart';
 
 class FakePermissionRepository implements AudioPermissionRepository {
   FakePermissionRepository(this.initial, {this.afterRequest});
@@ -90,14 +89,13 @@ Future<void> pumpGate(
         audioPermissionRepositoryProvider.overrideWithValue(permission),
         libraryRepositoryProvider.overrideWithValue(library),
       ],
-      child: const MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: PermissionGate(),
-      ),
+      child: const MinusicApp(),
     ),
   );
   await tester.pump();
+  for (var i = 0; i < 8; i++) {
+    await tester.pump(const Duration(milliseconds: 100));
+  }
 }
 
 void main() {
@@ -218,7 +216,7 @@ void main() {
 
     await pumpGate(tester, permission, library);
     await tester.pump();
-    final container = ProviderScope.containerOf(tester.element(find.byType(PermissionGate)));
+    final container = ProviderScope.containerOf(tester.element(find.byType(MinusicApp)));
     await container.read(libraryControllerProvider.notifier).importFiles();
     expect(library.scanCalls, 1);
 
@@ -239,7 +237,7 @@ void main() {
     await pumpGate(tester, permission, library);
     await tester.pump();
     permission.initial = AudioPermissionStatus.denied;
-    final container = ProviderScope.containerOf(tester.element(find.byType(PermissionGate)));
+    final container = ProviderScope.containerOf(tester.element(find.byType(MinusicApp)));
     await container.read(permissionControllerProvider.notifier).refreshFromSystem();
     await tester.pump();
 

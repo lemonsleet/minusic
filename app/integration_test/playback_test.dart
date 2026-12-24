@@ -230,11 +230,7 @@ void main() {
     // Host step (adb): broadcast android.media.AUDIO_BECOMING_NOISY, the
     // same intent Android sends when the output device is disconnected.
     debugPrint('TASK3_DISCONNECT_READY');
-    await waitForStatus(
-      controller,
-      PlaybackStatus.deviceLost,
-      timeout: const Duration(minutes: 5),
-    );
+    await waitForStatus(controller, PlaybackStatus.deviceLost, timeout: const Duration(minutes: 5));
     debugPrint('TASK3_DISCONNECT_PAUSED');
     await controller.togglePlayPause('disconnect-2');
     expect(controller.snapshot.status, PlaybackStatus.playing);

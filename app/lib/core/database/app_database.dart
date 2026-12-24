@@ -1,6 +1,8 @@
 import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:minusic/features/collections/data/favorite_dao.dart';
+import 'package:minusic/features/collections/data/playlist_dao.dart';
 import 'package:minusic/features/library/data/library_dao.dart';
 import 'app_database.steps.dart';
 
@@ -138,6 +140,34 @@ class PlaybackSnapshots extends Table {
   Set<Column<Object>> get primaryKey => {id};
 }
 
+class Favorites extends Table {
+  TextColumn get trackId => text().references(Tracks, #id)();
+  IntColumn get addedAt => integer()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {trackId};
+}
+
+class Playlists extends Table {
+  TextColumn get id => text()();
+  TextColumn get name => text()();
+  IntColumn get createdAt => integer()();
+  IntColumn get updatedAt => integer()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
+class PlaylistItems extends Table {
+  TextColumn get itemId => text()();
+  TextColumn get playlistId => text().references(Playlists, #id)();
+  TextColumn get trackId => text().references(Tracks, #id)();
+  IntColumn get position => integer()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {itemId};
+}
+
 @DriftDatabase(
   tables: [
     SettingsEntries,
@@ -150,6 +180,9 @@ class PlaybackSnapshots extends Table {
     TrackGenreTags,
     ScanJobs,
     PlaybackSnapshots,
+    Favorites,
+    Playlists,
+    PlaylistItems,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -158,6 +191,8 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTest(super.executor);
 
   late final LibraryDao libraryDao = LibraryDao(this);
+  late final FavoriteDao favoriteDao = FavoriteDao(this);
+  late final PlaylistDao playlistDao = PlaylistDao(this);
 
   static QueryExecutor _openConnection() {
     return driftDatabase(
@@ -167,7 +202,7 @@ class AppDatabase extends _$AppDatabase {
   }
 
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 6;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -175,6 +210,7 @@ class AppDatabase extends _$AppDatabase {
       await migrator.createAll();
       await _createLibraryIndexes();
       await _createRawTagIndex();
+      await _createCollectionIndexes();
     },
     onUpgrade: stepByStep(
       from1To2: (migrator, schema) async {
@@ -193,6 +229,14 @@ class AppDatabase extends _$AppDatabase {
       },
       from3To4: (migrator, schema) async {
         await migrator.createTable(schema.playbackSnapshot);
+      },
+      from4To5: (migrator, schema) async {
+        await migrator.createTable(schema.favorites);
+      },
+      from5To6: (migrator, schema) async {
+        await migrator.createTable(schema.playlists);
+        await migrator.createTable(schema.playlistItems);
+        await _createCollectionIndexes();
       },
     ),
     beforeOpen: (details) async {
@@ -216,6 +260,12 @@ class AppDatabase extends _$AppDatabase {
   Future<void> _createRawTagIndex() async {
     await customStatement(
       'CREATE INDEX IF NOT EXISTS idx_track_genre_tags_track ON track_genre_tags(track_id, position)',
+    );
+  }
+
+  Future<void> _createCollectionIndexes() async {
+    await customStatement(
+      'CREATE INDEX IF NOT EXISTS idx_playlist_items_position ON playlist_items(playlist_id, position)',
     );
   }
 

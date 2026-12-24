@@ -2,6 +2,8 @@
 格式 Keep-a-Changelog；版本 SemVer。
 ## [Unreleased]
 ### Added
+- Task 4 AppShell、固定三槽与播放页：208×62dp 底座、56dp 中央锚点、48dp 切歌、单模式循环、收藏撤销、加入歌单/歌曲信息、内嵌反馈、减少动态、360/390/480 与 2.0× 适配；独立复核 Critical/Important 已修复。
+- Drift v5 favorites、v6 playlists/playlist_items 与逐步迁移；StartupController 统一权限启动与分支路由。
 - Task 3 播放引擎、四态队列、后台媒体服务、通知/断连、Drift v4 快照恢复与真机测试入口；独立复核问题已修复。
 - Task 3 真机验收（Android 15）全部通过：播放/切歌/恢复、坏源恢复、Home 后台、系统媒体控制、8 种格式、蓝牙耳机断连自动暂停与手动恢复；修复 BUG-005（just_audio_background 单实例，改为单播放器+失败恢复旧曲）。Task 3 完成。
 - Task 2 权限四态、MediaStore/SAF、内容身份、元数据、Drift v3 曲库、keyset 分页及自动验证；真机门禁待 USB 安装授权。

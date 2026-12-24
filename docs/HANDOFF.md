@@ -3,34 +3,48 @@ id: DOC-HANDOFF
 title: 项目跨会话交接
 status: current
 owner: 项目维护者
-version: 8.0.0
+version: 9.0.0
 updated: 2026-12-24
-supersedes: 7.x
-tags: [handoff, flutter, task-3, playback, device]
+supersedes: 8.x
+tags: [handoff, flutter, task-4, app-shell, player]
 ---
 
 # 项目跨会话交接
 
 ## 1. 当前状态
 
-- **Task 3 完成**：代码、独立复核、自动验证与真机验收全部通过。分支 `feat/task-3-playback-engine`，BASE `e1df96f`，已推送。
-- 下一任务 Task 4：AppShell、固定三槽与播放页（按 docs/superpowers/plans/2026-12-23-flutter-technical-implementation.md 执行）。
+- **Task 4 完成**：AppShell、固定三槽与播放页的代码、自动验证与独立复核均通过。
+- 分支 `feat/task-4-app-shell-player`，BASE `d2a0e97`（Task 3 文档提交）。
+- 下一任务 Task 5：浏览、收藏、最近、歌单与来源恢复。
 
-## 2. Task 3 交付
+## 2. Task 4 交付
 
-- 四态队列、未播尾段随机、手动段、requestId/queueVersion、加载中队列 rebase、自然坏曲一轮推进。
-- **单播放器**适配器（BUG-005）：just_audio_background 只允许一个 AudioPlayer；失败切歌用旧曲目+位置恢复并保持原播放/暂停状态，恢复后事件携带当前 requestId。
-- `initializePlaybackBackground()` 由 main 与 integration_test 共用；通知权限并发去重、焦点/断连、Drift v4 快照、串行保存与 dispose flush。
+- `StartupController` 统一权限启动、扫描触发、撤权取消/来源标记、MediaStore 对账与已持久化曲库的冷启动显示；移除旧 `PermissionGate` 页面切换。
+- GoRouter：`/startup`、`/onboarding`、`StatefulShellRoute.indexedStack` 的 `/library` 与 `/mine` 分支；播放页与歌曲信息嵌在分支下（`/library/player`、`/mine/player`、`/library/tracks/:trackId`），`/player` 重定向到 `/library/player`。分支状态在进入播放页并返回后保留。
+- `AppShell` + `FloatingNavBar`：208×62dp 底座、56dp 中央按钮上凸 8dp、根页双 Tab、详情页首页/播放暂停/空槽、播放页 48dp 上一首/下一首；中央按钮不使用 Hero。
+- 播放页：圆形封面 24 秒旋转、单模式按钮四态循环、收藏与撤销、更多菜单（加入歌单、歌曲信息）、进度拖动、内嵌错误/重试/断连继续、通知拒绝说明；无 Toast/Snackbar、无 ±10 秒按钮。
+- 数据：Drift v5 favorites、v6 playlists/playlist_items；`FavoriteRepository`、`PlaylistRepository` 与 DAO；逐步迁移与组合迁移测试。
+- 动效：进入播放页 260ms 淡入 + 16dp 上移；系统减少动态无位移/不旋转；App 后台暂停装饰动画；快速点击使用唯一 requestId。
+- 更多菜单使用根 Navigator，避免被固定底座遮挡。
 
 ## 3. 验证
 
-- Flutter 90/90、播放专项 42/42、原生 10/10；analyze、`:app:lintDebug`、设计校验、debug APK 通过。
-- CI：51511615204、51514241339、51524882441、51528790274 通过。
-- 真机 Android 15（Xiaomi 2201122C）五项通过：播放/切歌/定位/暂停/快照恢复；坏源恢复旧曲；Home 后台（36 秒仍 PLAYING）与系统媒体暂停/播放；格式 AAC/ALAC/M4A/OGG/OPUS/WAV/FLAC/MP3；蓝牙 A2DP 耳机断开后自动暂停（deviceLost）并可手动恢复。
-- 报告：`docs/qa/reports/2026-12-24-flutter-task3-playback-engine.md`；缺陷：`docs/qa/BUGS.md` BUG-005（已关闭）。
+- `flutter analyze`：No issues found（exit 0）。
+- `flutter test`：**134/134 passed**（exit 0）；其中 Task 4 shell/player 26 项。
+- `dart run build_runner build --delete-conflicting-outputs`、`dart run drift_dev make-migrations` 成功；v5/v6 schema 与迁移步骤已生成。
+- `flutter build apk --debug` 成功：189,808,550 bytes，SHA-256 `8DE6BB46C8A57CBF86673976BCD972157620FC4D38A4032AC5F8C0BD74789AB8`。
+- `./gradlew.bat testDebugUnitTest`：BUILD SUCCESSFUL（exit 0）。
+- 独立复核 2 Critical、13 Important、7 Minor；Critical/Important 全部修复并补回归测试（2× 小屏叠加反馈/错误、语义 tap、根页无曲入口、双击防重入、减少动态转场、暂停旋转、拖动预览、seek 失败、模式/收藏竞态、安全区、下划点、面板关闭、索引、v5→v6 数据保留）。
+- 报告：`docs/qa/reports/2026-12-24-flutter-task4-app-shell-player.md`。
 
 ## 4. 未覆盖与注意
 
-- 最近任务续播为可选项，未测；API 32 与真实大曲库性能未覆盖。
-- 真机复测注意：`flutter test` 在 MIUI 上先卸载再安装，运行时权限被清空，需 `adb install -r` + `pm grant READ_MEDIA_AUDIO` / `POST_NOTIFICATIONS`；MIUI 会间歇性 `INSTALL_FAILED_USER_RESTRICTED`，重试可成功。
-- 断连真机用例：`flutter test integration_test/playback_test.dart -d ae7b51b1 --plain-name 'output disconnect pauses and explicit resume works'`，需在 `TASK3_DISCONNECT_READY` 后物理断开输出（等待窗口 5 分钟）。
+- 本会话没有连接 Android 真机；TalkBack 真机录屏、系统键盘、真实生命周期与 2× 真机截图未执行。Widget 测试覆盖了 360/390/480dp、2.0× 字体、语义、减少动态、过渡中断与快速点击，但不能替代真机证据。
+- 歌单仅实现播放页所需的“加入歌单/新建并加入”；改名、删除、排序、歌单详情与完整“我的”卡片属于 Task 5。`MinePage` 目前只有标题，`TrackInfoPage` 只有已持久化元数据（无来源/格式/重选来源）。
+- 构建时 Flutter 提示 `integration_test` 与 `sqflite_android` 建议 compileSdk 36，项目仍为 35；为既有警告，APK 构建成功。
+- 新增数据表：favorites、playlists、playlist_items；后续 Task 5 请复用这两个 Repository，不要新增第二写入口。
+
+## 5. 下一步
+
+1. 下一任务 Task 5：按 docs/superpowers/plans 的 Task 5 实现歌手/分类/搜索、收藏/最近/歌单完整页面与来源恢复；复用已有 FavoriteRepository / PlaylistRepository。
+2. 完成后同步 STATUS/INDEX/HANDOFF/CHANGELOG 与 QA 报告。

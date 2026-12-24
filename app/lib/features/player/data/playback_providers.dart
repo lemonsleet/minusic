@@ -7,6 +7,7 @@ import 'package:minusic/features/player/data/notification_permission_repository.
 import 'package:minusic/features/player/data/playback_snapshot_repository.dart';
 import 'package:minusic/features/player/domain/playback_audio_gateway.dart';
 import 'package:minusic/features/player/domain/playback_controller.dart';
+import 'package:minusic/features/player/domain/playback_engine.dart';
 import 'package:minusic/features/player/domain/playback_models.dart';
 
 final playbackTrackResolverProvider = Provider<PlaybackTrackResolver>(
@@ -33,7 +34,7 @@ final playbackSnapshotRepositoryProvider = Provider<PlaybackSnapshotRepository>(
   (ref) => DriftPlaybackSnapshotRepository(ref.watch(appDatabaseProvider)),
 );
 
-final playbackControllerProvider = FutureProvider<PlaybackController>((ref) async {
+final playbackEngineProvider = FutureProvider<PlaybackEngine>((ref) async {
   final controller = PlaybackController(
     trackResolver: ref.watch(playbackTrackResolverProvider),
     audioGateway: await ref.watch(playbackAudioGatewayProvider.future),
@@ -46,7 +47,7 @@ final playbackControllerProvider = FutureProvider<PlaybackController>((ref) asyn
 });
 
 final playbackSnapshotProvider = StreamProvider<PlaybackSnapshot>((ref) async* {
-  final controller = await ref.watch(playbackControllerProvider.future);
-  yield controller.snapshot;
-  yield* controller.watchSnapshot();
+  final engine = await ref.watch(playbackEngineProvider.future);
+  yield engine.snapshot;
+  yield* engine.watchSnapshot();
 });

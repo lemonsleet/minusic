@@ -13,10 +13,16 @@ class TrackingGoRouter extends Fake implements GoRouter {
 }
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
   test('appRouterProvider disposes its router with the container', () {
     final router = TrackingGoRouter();
     final container = ProviderContainer(
-      overrides: [appRouterFactoryProvider.overrideWithValue(() => router)],
+      overrides: [
+        appRouterFactoryProvider.overrideWithValue(
+          ({required ref, required refreshListenable}) => router,
+        ),
+      ],
     );
 
     expect(container.read(appRouterProvider), same(router));

@@ -52,7 +52,7 @@ void main() {
     await database.close();
   });
 
-  test('schema v4 persists a paused snapshot and restores its queue', () async {
+  test('schema v6 persists a paused snapshot and restores its queue', () async {
     final queue = QueueEngine()..replaceSource([track('a'), track('b')], 'b');
     queue.setMode(PlaybackMode.list);
     final snapshot = PlaybackSnapshot(
@@ -67,7 +67,7 @@ void main() {
     await repository.save(snapshot, queue.snapshot);
     final restored = await repository.read();
 
-    expect(database.schemaVersion, 4);
+    expect(database.schemaVersion, 6);
     expect(restored!.snapshot.status, PlaybackStatus.paused);
     expect(restored.snapshot.positionMs, 2345);
     expect(restored.queue.current!.track.id, 'b');

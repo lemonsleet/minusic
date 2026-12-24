@@ -30,7 +30,7 @@
 | docs/superpowers/specs/2026-12-23-player-density-startup-settings-design.md | 播放区下沉、启动与设置精简设计 | approved |
 | docs/superpowers/plans/2026-12-23-player-density-startup-settings.md | 播放区、启动与设置施工计划 | superseded |
 | docs/superpowers/specs/2026-12-23-flutter-technical-design.md | Flutter 技术设计 | approved(方向) |
-| docs/superpowers/plans/2026-12-23-flutter-technical-implementation.md | Flutter M1 实施计划 | active(Task 3 真机阻塞) |
+| docs/superpowers/plans/2026-12-23-flutter-technical-implementation.md | Flutter M1 实施计划 | active(Task 4 完成，下一 Task 5) |
 | docs/arch/ARCHITECTURE.md | feature-first 技术架构 | approved |
 | docs/arch/DATA.md | Drift 数据与迁移 | approved |
 | docs/arch/API.yaml | 内部模块与平台接口 | approved |
@@ -48,6 +48,7 @@
 | docs/qa/evidence/README.md | 项目证据元数据与提交前清理规范 | approved |
 | docs/qa/reports/2026-12-24-flutter-task2-library-scanning.md | Task 2 实现、自动验证与真机阻塞 | current |
 | docs/qa/reports/2026-12-24-flutter-task3-playback-engine.md | Task 3 实现、复核、自动验证与真机阻塞 | current |
+| docs/qa/reports/2026-12-24-flutter-task4-app-shell-player.md | Task 4 AppShell、固定三槽、播放页与自动验证 | current |
 | docs/release/ | 发布/隐私/许可 | draft |
 | scripts/validate_design.py | 设计 Tokens/页面/流程/原型/链接检查 | active |
 规则：新文档登记本索引；superseded 保留并链接替代者。

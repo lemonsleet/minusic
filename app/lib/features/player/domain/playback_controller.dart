@@ -2,10 +2,11 @@ import 'dart:async';
 
 import 'package:minusic/features/library/data/library_models.dart';
 import 'package:minusic/features/player/domain/playback_audio_gateway.dart';
+import 'package:minusic/features/player/domain/playback_engine.dart';
 import 'package:minusic/features/player/domain/playback_models.dart';
 import 'package:minusic/features/player/domain/queue_engine.dart';
 
-class PlaybackController {
+class PlaybackController implements PlaybackEngine {
   PlaybackController({
     required PlaybackTrackResolver trackResolver,
     required PlaybackAudioGateway audioGateway,
@@ -37,8 +38,14 @@ class PlaybackController {
   Object? _persistenceError;
   final _naturalAttempted = <String>{};
 
+  @override
   PlaybackSnapshot get snapshot => _snapshot;
+
+  @override
+  Track? get currentTrack => _queue.current?.track;
+
   Object? get persistenceError => _persistenceError;
+  @override
   Stream<PlaybackSnapshot> watchSnapshot() => _snapshots.stream;
 
   Future<void> restore() async {
@@ -68,6 +75,7 @@ class PlaybackController {
     return _loadCandidate(requestId, candidate, candidate.current!, 0);
   }
 
+  @override
   Future<PlaybackSnapshot> togglePlayPause(String requestId) async {
     final current = _queue.current;
     if (current == null) return _snapshot;
@@ -98,6 +106,7 @@ class PlaybackController {
     return _snapshot;
   }
 
+  @override
   Future<PlaybackSnapshot> next(String requestId, {bool naturalEnd = false}) async {
     _begin(requestId);
     if (naturalEnd) {
@@ -127,6 +136,7 @@ class PlaybackController {
     return _loadCandidate(requestId, candidate, navigation.entry, 0, naturalEnd: naturalEnd);
   }
 
+  @override
   Future<PlaybackSnapshot> previous(String requestId) async {
     _begin(requestId);
     _naturalAttempted.clear();
@@ -137,12 +147,20 @@ class PlaybackController {
     return _loadCandidate(requestId, candidate, navigation.entry, 0);
   }
 
+  @override
   Future<PlaybackSnapshot> seek(String requestId, int positionMs) async {
     if (_queue.current == null) return _snapshot;
     _begin(requestId);
     final previousStatus = _snapshot.status;
     _emit(_snapshot.copyWith(requestId: requestId, status: PlaybackStatus.seeking), persist: false);
-    await _audioGateway.seek(requestId, _snapshot.queueVersion, positionMs);
+    try {
+      await _audioGateway.seek(requestId, _snapshot.queueVersion, positionMs);
+    } catch (_) {
+      if (_isCurrent(requestId)) {
+        _emit(_snapshot.copyWith(requestId: requestId, status: previousStatus));
+      }
+      return _snapshot;
+    }
     if (!_isCurrent(requestId)) return _snapshot;
     _emit(
       _snapshot.copyWith(
@@ -156,14 +174,29 @@ class PlaybackController {
     return _snapshot;
   }
 
+  @override
   Future<PlaybackSnapshot> setMode(String requestId, PlaybackMode mode) async {
     _begin(requestId);
     _queue.setMode(mode);
     await _audioGateway.retag(requestId, _queue.snapshot.version);
+    if (!_isCurrent(requestId)) return _snapshot;
     _emit(
       _snapshot.copyWith(requestId: requestId, mode: mode, queueVersion: _queue.snapshot.version),
     );
     return _snapshot;
+  }
+
+  @override
+  Future<PlaybackSnapshot> retryCurrent(String requestId) async {
+    final entry = _queue.current;
+    if (entry == null) return _snapshot;
+    _begin(requestId);
+    return _loadCandidate(
+      requestId,
+      QueueEngine.fromSnapshot(_queue.snapshot),
+      entry,
+      _snapshot.positionMs,
+    );
   }
 
   Future<QueueEditResult> queueNext(String trackId) => _editQueue(trackId, playNext: true);

@@ -229,6 +229,312 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'重试'**
   String get retryFailures;
+
+  /// No description provided for @nowPlaying.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在播放'**
+  String get nowPlaying;
+
+  /// No description provided for @navMusic.
+  ///
+  /// In zh, this message translates to:
+  /// **'音乐'**
+  String get navMusic;
+
+  /// No description provided for @navMine.
+  ///
+  /// In zh, this message translates to:
+  /// **'我的'**
+  String get navMine;
+
+  /// No description provided for @navHome.
+  ///
+  /// In zh, this message translates to:
+  /// **'首页'**
+  String get navHome;
+
+  /// No description provided for @previousTrack.
+  ///
+  /// In zh, this message translates to:
+  /// **'上一首'**
+  String get previousTrack;
+
+  /// No description provided for @nextTrack.
+  ///
+  /// In zh, this message translates to:
+  /// **'下一首'**
+  String get nextTrack;
+
+  /// No description provided for @openPlayerFor.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前播放，{title}，点按打开正在播放'**
+  String openPlayerFor(String title);
+
+  /// No description provided for @openPlayerForState.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前播放，{title}，{state}，点按打开正在播放'**
+  String openPlayerForState(String title, String state);
+
+  /// No description provided for @pausedState.
+  ///
+  /// In zh, this message translates to:
+  /// **'已暂停'**
+  String get pausedState;
+
+  /// No description provided for @openPlayerEmpty.
+  ///
+  /// In zh, this message translates to:
+  /// **'尚未选择歌曲，点按打开正在播放'**
+  String get openPlayerEmpty;
+
+  /// No description provided for @playTrack.
+  ///
+  /// In zh, this message translates to:
+  /// **'播放{title}'**
+  String playTrack(String title);
+
+  /// No description provided for @pauseTrack.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂停{title}'**
+  String pauseTrack(String title);
+
+  /// No description provided for @loadingTrack.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在加载{title}'**
+  String loadingTrack(String title);
+
+  /// No description provided for @unavailableTrack.
+  ///
+  /// In zh, this message translates to:
+  /// **'{title}暂不可播放'**
+  String unavailableTrack(String title);
+
+  /// No description provided for @modeSequence.
+  ///
+  /// In zh, this message translates to:
+  /// **'顺序播放'**
+  String get modeSequence;
+
+  /// No description provided for @modeShuffle.
+  ///
+  /// In zh, this message translates to:
+  /// **'随机播放'**
+  String get modeShuffle;
+
+  /// No description provided for @modeList.
+  ///
+  /// In zh, this message translates to:
+  /// **'列表循环'**
+  String get modeList;
+
+  /// No description provided for @modeOne.
+  ///
+  /// In zh, this message translates to:
+  /// **'单曲循环'**
+  String get modeOne;
+
+  /// No description provided for @playbackMode.
+  ///
+  /// In zh, this message translates to:
+  /// **'播放模式：{label}，点击切换'**
+  String playbackMode(String label);
+
+  /// No description provided for @favoriteTrack.
+  ///
+  /// In zh, this message translates to:
+  /// **'收藏{title}'**
+  String favoriteTrack(String title);
+
+  /// No description provided for @unfavoriteTrack.
+  ///
+  /// In zh, this message translates to:
+  /// **'取消收藏{title}'**
+  String unfavoriteTrack(String title);
+
+  /// No description provided for @favoriteStateOn.
+  ///
+  /// In zh, this message translates to:
+  /// **'已收藏{title}，已收藏，点按取消'**
+  String favoriteStateOn(String title);
+
+  /// No description provided for @favoriteStateOff.
+  ///
+  /// In zh, this message translates to:
+  /// **'未收藏{title}，未收藏，点按收藏'**
+  String favoriteStateOff(String title);
+
+  /// No description provided for @moreTrackActions.
+  ///
+  /// In zh, this message translates to:
+  /// **'更多歌曲操作'**
+  String get moreTrackActions;
+
+  /// No description provided for @trackInfo.
+  ///
+  /// In zh, this message translates to:
+  /// **'歌曲信息'**
+  String get trackInfo;
+
+  /// No description provided for @addToPlaylist.
+  ///
+  /// In zh, this message translates to:
+  /// **'加入歌单'**
+  String get addToPlaylist;
+
+  /// No description provided for @newPlaylist.
+  ///
+  /// In zh, this message translates to:
+  /// **'新建歌单'**
+  String get newPlaylist;
+
+  /// No description provided for @playlistName.
+  ///
+  /// In zh, this message translates to:
+  /// **'歌单名称'**
+  String get playlistName;
+
+  /// No description provided for @create.
+  ///
+  /// In zh, this message translates to:
+  /// **'创建'**
+  String get create;
+
+  /// No description provided for @addedToPlaylist.
+  ///
+  /// In zh, this message translates to:
+  /// **'已加入歌单《{name}》'**
+  String addedToPlaylist(String name);
+
+  /// No description provided for @noPlaylists.
+  ///
+  /// In zh, this message translates to:
+  /// **'还没有歌单，先新建一个'**
+  String get noPlaylists;
+
+  /// No description provided for @playlistLoadFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'歌单暂时无法读取'**
+  String get playlistLoadFailed;
+
+  /// No description provided for @trackInfoUnavailable.
+  ///
+  /// In zh, this message translates to:
+  /// **'歌曲信息暂不可用'**
+  String get trackInfoUnavailable;
+
+  /// No description provided for @favorited.
+  ///
+  /// In zh, this message translates to:
+  /// **'已收藏《{title}》'**
+  String favorited(String title);
+
+  /// No description provided for @unfavorited.
+  ///
+  /// In zh, this message translates to:
+  /// **'已取消收藏《{title}》'**
+  String unfavorited(String title);
+
+  /// No description provided for @undo.
+  ///
+  /// In zh, this message translates to:
+  /// **'撤销'**
+  String get undo;
+
+  /// No description provided for @undone.
+  ///
+  /// In zh, this message translates to:
+  /// **'已撤销上一项操作'**
+  String get undone;
+
+  /// No description provided for @retry.
+  ///
+  /// In zh, this message translates to:
+  /// **'重试'**
+  String get retry;
+
+  /// No description provided for @playbackFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'音频暂时无法播放'**
+  String get playbackFailed;
+
+  /// No description provided for @deviceLost.
+  ///
+  /// In zh, this message translates to:
+  /// **'输出设备已断开，播放已暂停'**
+  String get deviceLost;
+
+  /// No description provided for @resume.
+  ///
+  /// In zh, this message translates to:
+  /// **'继续播放'**
+  String get resume;
+
+  /// No description provided for @notificationDenied.
+  ///
+  /// In zh, this message translates to:
+  /// **'通知权限未开启，后台媒体控制可能不可用'**
+  String get notificationDenied;
+
+  /// No description provided for @progressLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'播放进度，{position}，共{duration}'**
+  String progressLabel(String position, String duration);
+
+  /// No description provided for @unknownDuration.
+  ///
+  /// In zh, this message translates to:
+  /// **'--:--'**
+  String get unknownDuration;
+
+  /// No description provided for @unknownArtist.
+  ///
+  /// In zh, this message translates to:
+  /// **'未知歌手'**
+  String get unknownArtist;
+
+  /// No description provided for @unknownGenre.
+  ///
+  /// In zh, this message translates to:
+  /// **'未分类'**
+  String get unknownGenre;
+
+  /// No description provided for @album.
+  ///
+  /// In zh, this message translates to:
+  /// **'专辑'**
+  String get album;
+
+  /// No description provided for @genres.
+  ///
+  /// In zh, this message translates to:
+  /// **'分类'**
+  String get genres;
+
+  /// No description provided for @duration.
+  ///
+  /// In zh, this message translates to:
+  /// **'时长'**
+  String get duration;
+
+  /// No description provided for @format.
+  ///
+  /// In zh, this message translates to:
+  /// **'格式'**
+  String get format;
+
+  /// No description provided for @availability.
+  ///
+  /// In zh, this message translates to:
+  /// **'可用状态'**
+  String get availability;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

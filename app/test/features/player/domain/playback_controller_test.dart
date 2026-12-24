@@ -77,6 +77,9 @@ class FakeAudioGateway implements PlaybackAudioGateway {
   var playCalls = 0;
   var pauseCalls = 0;
   var deferLoads = false;
+  var failSeek = false;
+  var deferRetag = false;
+  final retagGates = <Completer<void>>[];
 
   @override
   Stream<PlaybackAudioEvent> get events => _events.stream;
@@ -123,10 +126,19 @@ class FakeAudioGateway implements PlaybackAudioGateway {
   @override
   Future<void> seek(String requestId, int queueVersion, int positionMs) async {
     seekCalls.add(positionMs);
+    if (failSeek) throw StateError('seek_failed');
   }
 
   @override
-  Future<void> retag(String requestId, int queueVersion) async {}
+  Future<void> retag(String requestId, int queueVersion) async {
+    if (deferRetag) {
+      final gate = Completer<void>();
+      retagGates.add(gate);
+      await gate.future;
+    }
+  }
+
+  void completeRetag(int index) => retagGates[index].complete();
 
   @override
   Future<void> discard(String requestId) async {
@@ -423,5 +435,35 @@ void main() {
 
     expect(store.saves.last.snapshot.positionMs, 1250);
     expect(store.saves.last.snapshot.status, PlaybackStatus.paused);
+  });
+
+  test('a failed seek restores the previous real position and status', () async {
+    await controller.play('r1', 'a', const TrackQuery());
+    final before = controller.snapshot.positionMs;
+    audio.failSeek = true;
+
+    final result = await controller.seek('r2', 5000);
+
+    expect(result.positionMs, before);
+    expect(controller.snapshot.positionMs, before);
+    expect(controller.snapshot.status, PlaybackStatus.playing);
+  });
+
+  test('a stale mode completion cannot overwrite the latest intent', () async {
+    await controller.play('r1', 'a', const TrackQuery());
+    audio.deferRetag = true;
+    final first = controller.setMode('m1', PlaybackMode.shuffle);
+    await pumpEventQueue();
+    final second = controller.setMode('m2', PlaybackMode.list);
+    await pumpEventQueue();
+    expect(audio.retagGates, hasLength(2));
+
+    audio.completeRetag(1);
+    await second;
+    expect(controller.snapshot.mode, PlaybackMode.list);
+
+    audio.completeRetag(0);
+    await first;
+    expect(controller.snapshot.mode, PlaybackMode.list);
   });
 }

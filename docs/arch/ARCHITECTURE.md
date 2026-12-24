@@ -117,7 +117,7 @@ Drift DAO / MethodChannel / Plugin / SAF
 ### 7.1 启动、权限与扫描
 
 1. 初始化 Flutter binding 与 JustAudioBackground，再 runApp。
-2. 首帧后 PermissionGate 检查状态；undetermined 请求，granted 直接扫描，denied/permanent 进入首次使用页。
+2. 首帧后 StartupController 检查状态；undetermined 请求，granted 直接扫描，denied/permanent 进入首次使用页；路由与固定 AppShell 共享该状态。
 3. Kotlin `MetadataReader` 经 ContentResolver/FileDescriptor 读取音频：MediaMetadataRetriever 提供常规标签、时长和内嵌封面；ID3/Vorbis comment 读取器保留多值 genre/rawTag。内嵌标签优先，MediaStore 字段为降级来源；读不到时标题用文件名、歌手为未知、分类为未分类。封面优先内嵌图，再尝试 MediaStore 缩略图，最后使用占位。
 4. MediaStore 桥返回稳定来源、URI 与基础字段，并交由 MetadataReader 补齐；不能声称 MediaStore GENRE 能提供多值原始标签。
 5. 解析与 DAO 分批提交，UI 通过 Drift Stream 增量显示；失败项进入 scan_jobs/失败摘要，不中断成功批次。
