@@ -14,31 +14,48 @@ Track track(String id) => Track(
   durationMs: 10000,
 );
 
+class LoadCall {
+  const LoadCall(this.trackId, this.positionMs);
+
+  final String trackId;
+  final int positionMs;
+
+  @override
+  bool operator ==(Object other) =>
+      other is LoadCall && other.trackId == trackId && other.positionMs == positionMs;
+
+  @override
+  int get hashCode => Object.hash(trackId, positionMs);
+}
+
 class FakePlayer implements PlaybackPlayer {
-  final _events = StreamController<PlaybackPlayerEvent>.broadcast();
-  final completer = Completer<int>();
+  final _events = StreamController<PlaybackPlayerEvent>.broadcast(sync: true);
+  final setTrackCalls = <LoadCall>[];
+  final failingTracks = <String>{};
+  Completer<void>? loadGate;
   var pauseCalls = 0;
   var playCalls = 0;
   var disposed = false;
-  var failLoad = false;
-  var deferLoad = false;
-  Completer<void>? pauseCompleter;
 
   @override
   Stream<PlaybackPlayerEvent> get events => _events.stream;
 
+  void emitPosition(int positionMs) => _events.add(
+    PlaybackPlayerEvent(type: PlaybackAudioEventType.position, positionMs: positionMs),
+  );
+
   @override
-  Future<int> setTrack(Track track, int initialPositionMs) {
-    if (failLoad) return Future.error(Exception('decode'));
-    if (deferLoad) return completer.future;
-    return Future.value(track.durationMs ?? 0);
+  Future<int> setTrack(Track track, int initialPositionMs) async {
+    setTrackCalls.add(LoadCall(track.id, initialPositionMs));
+    final gate = loadGate;
+    if (gate != null) await gate.future;
+    if (failingTracks.contains(track.id)) throw Exception('decode');
+    return track.durationMs ?? 0;
   }
 
   @override
   Future<void> pause() async {
     pauseCalls += 1;
-    final delay = pauseCompleter;
-    if (delay != null) await delay.future;
   }
 
   @override
@@ -58,16 +75,11 @@ class FakePlayer implements PlaybackPlayer {
 
 class FakePlayerFactory implements PlaybackPlayerFactory {
   final players = <FakePlayer>[];
-  var failNext = false;
-  var deferNext = false;
+  final failingOnCreate = <String>{};
 
   @override
   PlaybackPlayer create() {
-    final player = FakePlayer()
-      ..failLoad = failNext
-      ..deferLoad = deferNext;
-    failNext = false;
-    deferNext = false;
+    final player = FakePlayer()..failingTracks.addAll(failingOnCreate);
     players.add(player);
     return player;
   }
@@ -80,7 +92,6 @@ class FakeSession implements AudioSessionDriver {
   @override
   Stream<PlaybackAudioEventType> get events => _events.stream;
 
-  @override
   @override
   Future<void> setActive(bool active) async {
     activeCalls.add(active);
@@ -107,66 +118,105 @@ void main() {
     await gateway.dispose();
   });
 
-  test('failed candidate leaves the active player untouched', () async {
+  test('a failed load restores the previous source at its position and resumes', () async {
     await gateway.load(track: track('a'), requestId: 'r1', queueVersion: 1);
-    final active = factory.players.single;
-    factory.failNext = true;
+    await gateway.play('r1', 1);
+    final player = factory.players.single;
+    player.emitPosition(4000);
+    player.failingTracks.add('b');
 
     await expectLater(
       gateway.load(track: track('b'), requestId: 'r2', queueVersion: 2),
       throwsException,
     );
 
-    expect(active.pauseCalls, 0);
-    expect(active.disposed, isFalse);
+    expect(player.setTrackCalls, const [LoadCall('a', 0), LoadCall('b', 0), LoadCall('a', 4000)]);
+    expect(player.playCalls, 2);
+    expect(player.pauseCalls, 0);
+  });
+
+  test('a failed load keeps a paused previous track paused', () async {
+    await gateway.load(track: track('a'), requestId: 'r1', queueVersion: 1);
+    final player = factory.players.single;
+    player.emitPosition(2500);
+    player.failingTracks.add('b');
+
+    await expectLater(
+      gateway.load(track: track('b'), requestId: 'r2', queueVersion: 2),
+      throwsException,
+    );
+
+    expect(player.setTrackCalls, const [LoadCall('a', 0), LoadCall('b', 0), LoadCall('a', 2500)]);
+    expect(player.playCalls, 0);
+  });
+
+  test('progress of a restored track carries the failed request id', () async {
+    await gateway.load(track: track('a'), requestId: 'r1', queueVersion: 1);
     await gateway.play('r1', 1);
-    expect(active.playCalls, 1);
+    final player = factory.players.single;
+    player.failingTracks.add('b');
+    await expectLater(
+      gateway.load(track: track('b'), requestId: 'r2', queueVersion: 2),
+      throwsException,
+    );
+    final events = <PlaybackAudioEvent>[];
+    final subscription = gateway.events.listen(events.add);
+
+    player.emitPosition(4200);
+    await Future<void>.delayed(Duration.zero);
+    await subscription.cancel();
+
+    expect(events.single.trackId, 'a');
+    expect(events.single.requestId, 'r2');
+    expect(events.single.queueVersion, 1);
   });
 
-  test('successful candidate pauses and disposes the previous player', () async {
-    await gateway.load(track: track('a'), requestId: 'r1', queueVersion: 1);
-    final previous = factory.players.single;
+  test('a failed first load has nothing to restore', () async {
+    factory.failingOnCreate.add('a');
+    await expectLater(
+      gateway.load(track: track('a'), requestId: 'r1', queueVersion: 1),
+      throwsException,
+    );
 
-    await gateway.load(track: track('b'), requestId: 'r2', queueVersion: 2);
-
-    expect(previous.pauseCalls, 1);
-    expect(previous.disposed, isTrue);
-    await gateway.play('r2', 2);
-    expect(factory.players.last.playCalls, 1);
+    expect(factory.players.single.setTrackCalls.map((call) => call.trackId), ['a']);
   });
 
-  test('discard disposes a pending candidate without replacing active audio', () async {
-    await gateway.load(track: track('a'), requestId: 'r1', queueVersion: 1);
-    final active = factory.players.single;
-    factory.deferNext = true;
-    final pending = gateway.load(track: track('b'), requestId: 'r2', queueVersion: 2);
-    final candidate = factory.players.last;
+  test('successful loads reuse one player', () async {
+    for (final (index, id) in ['a', 'b', 'c'].indexed) {
+      await gateway.load(track: track(id), requestId: 'r$index', queueVersion: index + 1);
+    }
 
-    await gateway.discard('r2');
-    candidate.completer.complete(10000);
-    await expectLater(pending, throwsStateError);
-
-    expect(candidate.disposed, isTrue);
-    expect(active.disposed, isFalse);
+    expect(factory.players.length, 1);
+    expect(factory.players.single.setTrackCalls.map((call) => call.trackId), ['a', 'b', 'c']);
   });
 
-  test('a newer load during old-player pause cannot corrupt the active player', () async {
+  test('a stale load never restores its old source over a newer load', () async {
     await gateway.load(track: track('a'), requestId: 'r1', queueVersion: 1);
-    final original = factory.players.single;
-    original.pauseCompleter = Completer<void>();
+    final player = factory.players.single;
+    final olderGate = Completer<void>();
+    player.loadGate = olderGate;
     final older = gateway.load(track: track('b'), requestId: 'r2', queueVersion: 2);
-    await pumpEventQueue();
-    factory.failNext = true;
+    final newerGate = Completer<void>();
+    player.loadGate = newerGate;
     final newer = gateway.load(track: track('c'), requestId: 'r3', queueVersion: 3);
-    original.pauseCompleter!.complete();
+    player.failingTracks.add('b');
+    olderGate.complete();
 
     await expectLater(older, throwsStateError);
-    await expectLater(newer, throwsException);
-    await gateway.play('r3', 3);
+    newerGate.complete();
+    await newer;
 
-    expect(original.disposed, isFalse);
-    expect(original.playCalls, 2);
-    expect(factory.players.last.disposed, isTrue);
+    expect(player.setTrackCalls.map((call) => call.trackId), ['a', 'b', 'c']);
+    expect(factory.players.length, 1);
+  });
+
+  test('discard never stops the current player', () async {
+    await gateway.load(track: track('a'), requestId: 'r1', queueVersion: 1);
+
+    await gateway.discard('r1');
+
+    expect(factory.players.single.disposed, isFalse);
+    expect(factory.players.single.pauseCalls, 0);
   });
 
   test('dispose releases audio focus', () async {

@@ -183,16 +183,6 @@ class AndroidAudioSessionDriver implements AudioSessionDriver {
   }
 }
 
-class _BoundPlayer {
-  _BoundPlayer(this.player, this.trackId, this.requestId, this.queueVersion);
-
-  final PlaybackPlayer player;
-  final String trackId;
-  String requestId;
-  int queueVersion;
-  StreamSubscription<PlaybackPlayerEvent>? subscription;
-}
-
 class JustAudioPlaybackGateway implements PlaybackAudioGateway {
   JustAudioPlaybackGateway({
     required PlaybackPlayerFactory factory,
@@ -207,16 +197,39 @@ class JustAudioPlaybackGateway implements PlaybackAudioGateway {
     session: await AndroidAudioSessionDriver.create(),
   );
 
+  /// just_audio_background exposes exactly one player per engine. This gateway
+  /// therefore keeps one player for its whole lifetime: a new source replaces
+  /// the old one only inside this player, and a failed load puts the previous
+  /// source back at its last known position.
   final PlaybackPlayerFactory _factory;
   final AudioSessionDriver _session;
   final _events = StreamController<PlaybackAudioEvent>.broadcast(sync: true);
   late final StreamSubscription<PlaybackAudioEventType> _sessionSubscription;
-  _BoundPlayer? _active;
-  _BoundPlayer? _pending;
+  PlaybackPlayer? _player;
+  StreamSubscription<PlaybackPlayerEvent>? _playerSubscription;
+  Track? _currentTrack;
+  var _currentPositionMs = 0;
+  var _playing = false;
+  var _requestId = '';
+  var _queueVersion = 0;
+  var _loadSerial = 0;
   var _disposed = false;
 
   @override
   Stream<PlaybackAudioEvent> get events => _events.stream;
+
+  PlaybackPlayer _requirePlayer() {
+    final existing = _player;
+    if (existing != null) return existing;
+    final created = _factory.create();
+    _playerSubscription = created.events.listen((event) {
+      if (event.type == PlaybackAudioEventType.position) {
+        _currentPositionMs = event.positionMs;
+      }
+      _onPlayerEvent(event);
+    });
+    return _player = created;
+  }
 
   @override
   Future<int> load({
@@ -226,94 +239,97 @@ class JustAudioPlaybackGateway implements PlaybackAudioGateway {
     int initialPositionMs = 0,
     bool playAfterLoad = false,
   }) async {
-    final previousPending = _pending;
-    _pending = null;
-    if (previousPending != null) await previousPending.player.dispose();
-    final bound = _BoundPlayer(_factory.create(), track.id, requestId, queueVersion);
-    bound.subscription = bound.player.events.listen((event) => _onPlayerEvent(bound, event));
-    _pending = bound;
+    final serial = ++_loadSerial;
+    final player = _requirePlayer();
+    final previousTrack = _currentTrack;
+    final previousPositionMs = _currentPositionMs;
+    final wasPlaying = _playing;
     try {
-      final duration = await bound.player.setTrack(track, initialPositionMs);
-      if (_disposed || !identical(_pending, bound)) {
-        await bound.player.dispose();
-        throw StateError('stale_request');
+      final durationMs = await player.setTrack(track, initialPositionMs);
+      if (_disposed || serial != _loadSerial) throw StateError('stale_request');
+      _currentTrack = track;
+      _currentPositionMs = initialPositionMs;
+      _requestId = requestId;
+      _queueVersion = queueVersion;
+      if (playAfterLoad) {
+        _playing = true;
+        await player.play();
       }
-      final previous = _active;
-      if (previous != null) {
-        await previous.player.pause();
-        if (_disposed || !identical(_pending, bound)) {
-          await previous.player.play();
-          await bound.player.dispose();
-          throw StateError('stale_request');
+      return durationMs;
+    } catch (_) {
+      // A stale load belongs to a newer request, which owns the player. Only
+      // the latest load may put the previous source back.
+      if (_disposed) rethrow;
+      if (serial != _loadSerial) throw StateError('stale_request');
+      if (!_disposed && serial == _loadSerial && previousTrack != null) {
+        try {
+          await player.setTrack(previousTrack, previousPositionMs);
+          if (!_disposed && serial == _loadSerial && wasPlaying) await player.play();
+          // The caller already moved its active requestId to this failed
+          // request and kept the old queueVersion; tag the restored audio the
+          // same way so progress events stay accepted instead of being
+          // discarded as stale.
+          if (!_disposed && serial == _loadSerial) _requestId = requestId;
+        } catch (_) {
+          // The previous source is gone as well; the caller reports the failure.
         }
       }
-      _active = bound;
-      if (identical(_pending, bound)) _pending = null;
-      if (previous != null) {
-        unawaited(previous.player.dispose().catchError((Object _) {}));
-      }
-      if (playAfterLoad) await bound.player.play();
-      return duration;
-    } catch (_) {
-      if (identical(_pending, bound)) _pending = null;
-      await bound.player.dispose();
       rethrow;
     }
   }
 
   @override
   Future<void> play(String requestId, int queueVersion) async {
-    final active = _active;
-    if (active == null) return;
-    _retag(active, requestId, queueVersion);
+    final player = _player;
+    if (player == null) return;
+    _retag(requestId, queueVersion);
+    _playing = true;
     await _session.setActive(true);
-    await active.player.play();
+    await player.play();
   }
 
   @override
   Future<void> pause(String requestId, int queueVersion) async {
-    final active = _active;
-    if (active == null) return;
-    _retag(active, requestId, queueVersion);
-    await active.player.pause();
+    final player = _player;
+    if (player == null) return;
+    _retag(requestId, queueVersion);
+    _playing = false;
+    await player.pause();
     await _session.setActive(false);
   }
 
   @override
   Future<void> seek(String requestId, int queueVersion, int positionMs) async {
-    final active = _active;
-    if (active == null) return;
-    _retag(active, requestId, queueVersion);
-    await active.player.seek(positionMs);
+    final player = _player;
+    if (player == null) return;
+    _retag(requestId, queueVersion);
+    await player.seek(positionMs);
   }
 
   @override
   Future<void> retag(String requestId, int queueVersion) async {
-    final active = _active;
-    if (active != null) _retag(active, requestId, queueVersion);
+    if (_player != null) _retag(requestId, queueVersion);
   }
 
-  void _retag(_BoundPlayer active, String requestId, int queueVersion) {
-    active.requestId = requestId;
-    active.queueVersion = queueVersion;
+  void _retag(String requestId, int queueVersion) {
+    _requestId = requestId;
+    _queueVersion = queueVersion;
   }
 
+  /// There is no separate candidate to discard: a stale load releases nothing
+  /// and never restores over the newer request.
   @override
-  Future<void> discard(String requestId) async {
-    final pending = _pending;
-    if (pending == null || pending.requestId != requestId) return;
-    _pending = null;
-    await pending.player.dispose();
-  }
+  Future<void> discard(String requestId) async {}
 
-  void _onPlayerEvent(_BoundPlayer bound, PlaybackPlayerEvent event) {
-    if (_disposed || (!identical(bound, _active) && !identical(bound, _pending))) return;
+  void _onPlayerEvent(PlaybackPlayerEvent event) {
+    final track = _currentTrack;
+    if (_disposed || track == null) return;
     _events.add(
       PlaybackAudioEvent(
         type: event.type,
-        requestId: bound.requestId,
-        queueVersion: bound.queueVersion,
-        trackId: bound.trackId,
+        requestId: _requestId,
+        queueVersion: _queueVersion,
+        trackId: track.id,
         positionMs: event.positionMs,
         durationMs: event.durationMs,
         error: event.error,
@@ -322,14 +338,14 @@ class JustAudioPlaybackGateway implements PlaybackAudioGateway {
   }
 
   void _onSessionEvent(PlaybackAudioEventType type) {
-    final active = _active;
-    if (active == null || _disposed) return;
+    final track = _currentTrack;
+    if (_disposed || track == null || _player == null) return;
     _events.add(
       PlaybackAudioEvent(
         type: type,
-        requestId: active.requestId,
-        queueVersion: active.queueVersion,
-        trackId: active.trackId,
+        requestId: _requestId,
+        queueVersion: _queueVersion,
+        trackId: track.id,
       ),
     );
   }
@@ -339,12 +355,11 @@ class JustAudioPlaybackGateway implements PlaybackAudioGateway {
     if (_disposed) return;
     _disposed = true;
     await _sessionSubscription.cancel();
-    final active = _active;
-    final pending = _pending;
-    _active = null;
-    _pending = null;
-    if (active != null) await active.player.dispose();
-    if (pending != null) await pending.player.dispose();
+    await _playerSubscription?.cancel();
+    final player = _player;
+    _player = null;
+    _currentTrack = null;
+    if (player != null) await player.dispose();
     await _session.setActive(false);
     await _session.dispose();
     await _events.close();
