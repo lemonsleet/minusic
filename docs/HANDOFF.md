@@ -37,6 +37,7 @@ tags: [handoff, flutter, task-5, browse, collections, sources]
 - `./gradlew.bat testDebugUnitTest`：BUILD SUCCESSFUL（0）。
 - `flutter build apk --debug`：成功（0）；152,320,683 bytes，SHA-256 `155B9BCE4ABC5CB82F5AE846A36399FED35E639C89A563B14179A6F0FD0E1FFB`。
 - Android 15（2201122C，API 35）`integration_test/collections_test.dart`：1/1 passed；内存数据库，不改真实曲库。USB 安装确认按既有授权点击“继续安装”。
+- GitHub Actions run `51576181351` 通过（首次 Maven 429，获准重跑后全部步骤通过）。
 - 报告：`docs/qa/reports/2026-12-24-flutter-task5-browse-collections.md`。
 
 ## 4. 未完成与注意

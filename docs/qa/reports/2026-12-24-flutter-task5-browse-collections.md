@@ -36,6 +36,8 @@ tags: [task-5, flutter, drift, android, verification]
 
 关键覆盖：v1→v7 组合迁移与 v6→v7 收藏/重复歌单项保留；预置映射与未分类计数；手动覆盖与恢复自动；重复歌单项独立 itemId、移动、移出与撤销；最近 30 秒/过半且拖动不计；来源对账失联但引用保留；搜索/空态/失联/2.0× 字体；无 Toast/Snackbar。
 
+- GitHub Actions run `51576181351`：首次 Gradle 依赖下载遇 Maven Central HTTP 429；维护者允许重跑后，生成、格式、分析、测试、原生单测与 APK 构建全部通过。
+
 ## 3. 设备证据
 
 - `integration_test/collections_test.dart` 在真实 Android 15 设备上验证：重扫保留手动分类与原始标签；对账后消失文件标为 offline；收藏、重复歌单项与最近记录保留；移出后撤销恢复顺序。
