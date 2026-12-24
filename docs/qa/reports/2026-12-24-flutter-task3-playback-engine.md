@@ -20,7 +20,7 @@
 - `./gradlew.bat :app:lintDebug`：BUILD SUCCESSFUL。全模块 `lintDebug` 另会在第三方 audio_session 0.1.25 源码报告 19 个既有 lint 错误；未修改 Pub Cache。
 - `dart run build_runner build --delete-conflicting-outputs` 与 `dart run drift_dev make-migrations` 成功；v1–v4 组合迁移和 v3→v4 设置保留通过。
 - 独立复核发现 1 Critical + 3 Important + 4 Minor，均完成一轮 RED→GREEN 修复：交接 await 竞态、队列编辑覆盖、未播段随机、自然坏曲推进、保存 flush、焦点释放、通知并发和证据措辞。
-- GitHub Actions：`51511615204`（ff6dd52）、`51514241339`（3307c4c）、`51524882441`（382ba06，第 2 次运行；首次因 Maven Central 429 限流失败，与代码无关）全部通过。
+- GitHub Actions：`51511615204`（ff6dd52）、`51514241339`（3307c4c）、`51524882441`（382ba06，第 2 次运行；首次因 Maven Central 429 限流失败，与代码无关）全部通过；完成记录提交 `87ba2e8` 的 run `51528790274` 同样通过。
 
 ## 真机验收（Xiaomi 2201122C，Android 15 / API 35，adb `ae7b51b1`）
 
