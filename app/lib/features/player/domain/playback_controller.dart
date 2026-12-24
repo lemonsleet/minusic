@@ -33,8 +33,12 @@ class PlaybackController {
   var _resumeOnFocusGain = false;
   var _disposed = false;
   var _lastPersistedPositionMs = 0;
+  Future<void> _writeQueue = Future.value();
+  Object? _persistenceError;
+  final _naturalAttempted = <String>{};
 
   PlaybackSnapshot get snapshot => _snapshot;
+  Object? get persistenceError => _persistenceError;
   Stream<PlaybackSnapshot> watchSnapshot() => _snapshots.stream;
 
   Future<void> restore() async {
@@ -49,6 +53,7 @@ class PlaybackController {
 
   Future<PlaybackSnapshot> play(String requestId, String trackId, TrackQuery sourceQuery) async {
     _begin(requestId);
+    _naturalAttempted.clear();
     _emit(_snapshot.copyWith(requestId: requestId, error: null), persist: false);
     final notificationGranted = await _notificationPermission.ensureForPlayback();
     final tracks = await _trackResolver.loadQueue(sourceQuery);
@@ -67,6 +72,7 @@ class PlaybackController {
     final current = _queue.current;
     if (current == null) return _snapshot;
     _begin(requestId);
+    _naturalAttempted.clear();
     if (_snapshot.status == PlaybackStatus.playing) {
       await _audioGateway.pause(requestId, _snapshot.queueVersion);
       if (!_isCurrent(requestId)) return _snapshot;
@@ -94,6 +100,12 @@ class PlaybackController {
 
   Future<PlaybackSnapshot> next(String requestId, {bool naturalEnd = false}) async {
     _begin(requestId);
+    if (naturalEnd) {
+      final current = _queue.current;
+      if (current != null) _naturalAttempted.add(current.entryId);
+    } else {
+      _naturalAttempted.clear();
+    }
     final candidate = QueueEngine.fromSnapshot(_queue.snapshot);
     final navigation = candidate.next(naturalEnd: naturalEnd);
     if (navigation == null) {
@@ -103,11 +115,21 @@ class PlaybackController {
       return _snapshot;
     }
     if (navigation.restart) return _restart(requestId);
-    return _loadCandidate(requestId, candidate, navigation.entry, 0);
+    if (naturalEnd) {
+      if (_naturalAttempted.contains(navigation.entry.entryId)) {
+        await _audioGateway.pause(requestId, _snapshot.queueVersion);
+        if (!_isCurrent(requestId)) return _snapshot;
+        _emit(_snapshot.copyWith(requestId: requestId, status: PlaybackStatus.paused));
+        return _snapshot;
+      }
+      _naturalAttempted.add(navigation.entry.entryId);
+    }
+    return _loadCandidate(requestId, candidate, navigation.entry, 0, naturalEnd: naturalEnd);
   }
 
   Future<PlaybackSnapshot> previous(String requestId) async {
     _begin(requestId);
+    _naturalAttempted.clear();
     final candidate = QueueEngine.fromSnapshot(_queue.snapshot);
     final navigation = candidate.previous(_snapshot.positionMs);
     if (navigation == null) return _snapshot;
@@ -161,11 +183,13 @@ class PlaybackController {
     String requestId,
     QueueEngine candidate,
     QueueEntry entry,
-    int initialPositionMs,
-  ) async {
+    int initialPositionMs, {
+    bool naturalEnd = false,
+  }) async {
     final previousStatus = _snapshot.status == PlaybackStatus.loading
         ? PlaybackStatus.paused
         : _snapshot.status;
+    final baseVersion = _queue.snapshot.version;
     _emit(
       _snapshot.copyWith(requestId: requestId, status: PlaybackStatus.loading, error: null),
       persist: false,
@@ -180,6 +204,9 @@ class PlaybackController {
       if (!_isCurrent(requestId)) {
         await _audioGateway.discard(requestId);
         return _snapshot;
+      }
+      if (_queue.snapshot.version != baseVersion) {
+        candidate.rebasePendingFrom(_queue.snapshot);
       }
       _queue = candidate;
       _needsAudioLoad = false;
@@ -201,6 +228,21 @@ class PlaybackController {
       _emit(_snapshot.copyWith(status: PlaybackStatus.playing));
     } catch (_) {
       if (_isCurrent(requestId)) {
+        if (naturalEnd) {
+          if (_queue.snapshot.version != baseVersion) {
+            candidate.rebasePendingFrom(_queue.snapshot);
+          }
+          _queue = candidate;
+          _emit(
+            _snapshot.copyWith(
+              currentTrackId: entry.track.id,
+              status: PlaybackStatus.error,
+              queueVersion: candidate.snapshot.version,
+              error: 'decode_failed',
+            ),
+          );
+          return next(_internalRequest('natural-failure'), naturalEnd: true);
+        }
         _emit(
           _snapshot.copyWith(
             requestId: requestId,
@@ -300,7 +342,14 @@ class PlaybackController {
     if (persist) _lastPersistedPositionMs = value.positionMs;
     if (!_snapshots.isClosed) _snapshots.add(value);
     if (persist) {
-      unawaited(_snapshotRepository.save(value, _queue.snapshot).catchError((Object _) {}));
+      final queue = _queue.snapshot;
+      _writeQueue = _writeQueue.then((_) async {
+        try {
+          await _snapshotRepository.save(value, queue);
+        } catch (error) {
+          _persistenceError = error;
+        }
+      });
     }
   }
 
@@ -308,6 +357,17 @@ class PlaybackController {
     if (_disposed) return;
     _disposed = true;
     await _eventSubscription.cancel();
+    _writeQueue = _writeQueue.then((_) async {
+      try {
+        await _snapshotRepository.save(
+          _snapshot.copyWith(status: PlaybackStatus.paused),
+          _queue.snapshot,
+        );
+      } catch (error) {
+        _persistenceError = error;
+      }
+    });
+    await _writeQueue;
     await _audioGateway.dispose();
     await _snapshots.close();
   }

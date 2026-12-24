@@ -58,16 +58,31 @@ class NotificationPermissionRepository implements PlaybackNotificationPermission
 
   final NotificationPermissionGateway _gateway;
   final NotificationRequestStore _store;
+  Future<bool>? _inFlight;
 
   @override
-  Future<bool> ensureForPlayback() async {
-    if (_gateway.sdkInt < 33) return true;
-    final current = await _gateway.status();
-    if (_granted(current)) return true;
-    if (await _store.wasRequested()) return false;
-    final result = await _gateway.request();
-    await _store.markRequested();
-    return _granted(result);
+  Future<bool> ensureForPlayback() {
+    final pending = _inFlight;
+    if (pending != null) return pending;
+    final future = _ensure();
+    _inFlight = future;
+    return future.whenComplete(() {
+      if (identical(_inFlight, future)) _inFlight = null;
+    });
+  }
+
+  Future<bool> _ensure() async {
+    try {
+      if (_gateway.sdkInt < 33) return true;
+      final current = await _gateway.status();
+      if (_granted(current)) return true;
+      if (await _store.wasRequested()) return false;
+      final result = await _gateway.request();
+      await _store.markRequested();
+      return _granted(result);
+    } catch (_) {
+      return false;
+    }
   }
 
   bool _granted(PermissionStatus status) => status.isGranted || status.isLimited;

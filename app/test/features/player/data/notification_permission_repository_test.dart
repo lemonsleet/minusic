@@ -78,4 +78,24 @@ void main() {
     expect(await repository.ensureForPlayback(), isFalse);
     expect(gateway.requestCalls, 1);
   });
+
+  test('concurrent first playback calls share one permission request', () async {
+    final gateway = FakeNotificationGateway(
+      33,
+      PermissionStatus.granted,
+      statusResult: PermissionStatus.denied,
+    );
+    final repository = NotificationPermissionRepository(
+      gateway: gateway,
+      store: FakeNotificationRequestStore(),
+    );
+
+    final results = await Future.wait([
+      repository.ensureForPlayback(),
+      repository.ensureForPlayback(),
+    ]);
+
+    expect(results, [true, true]);
+    expect(gateway.requestCalls, 1);
+  });
 }

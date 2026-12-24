@@ -43,7 +43,7 @@ void main() {
         ..setMode(PlaybackMode.shuffle);
 
       expect(engine.current!.track.id, 'b');
-      expect(engine.snapshot.source.map((entry) => entry.track.id), isNot(['a', 'b', 'c']));
+      expect(engine.snapshot.source.take(2).map((entry) => entry.track.id), ['a', 'b']);
       expect(engine.snapshot.originalSource.map((entry) => entry.track.id), ['a', 'b', 'c']);
     });
   });
@@ -101,5 +101,16 @@ void main() {
     final restored = QueueEngine.fromSnapshot(QueueSnapshot.decode(engine.snapshot.encode()));
 
     expect(restored.previous(0)!.entry.track.id, 'a');
+  });
+
+  test('shuffle only reorders the unplayed source tail', () {
+    final engine = QueueEngine(random: Random(3))
+      ..replaceSource([track('a'), track('b'), track('c'), track('d')], 'a');
+    engine.next();
+    engine.setMode(PlaybackMode.shuffle);
+
+    expect(engine.current!.track.id, 'b');
+    expect(engine.snapshot.source.take(2).map((entry) => entry.track.id), ['a', 'b']);
+    expect(engine.snapshot.source.skip(2).map((entry) => entry.track.id), containsAll(['c', 'd']));
   });
 }

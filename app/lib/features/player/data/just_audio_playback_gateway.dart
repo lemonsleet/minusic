@@ -241,10 +241,17 @@ class JustAudioPlaybackGateway implements PlaybackAudioGateway {
       final previous = _active;
       if (previous != null) {
         await previous.player.pause();
-        await previous.player.dispose();
+        if (_disposed || !identical(_pending, bound)) {
+          await previous.player.play();
+          await bound.player.dispose();
+          throw StateError('stale_request');
+        }
       }
       _active = bound;
-      _pending = null;
+      if (identical(_pending, bound)) _pending = null;
+      if (previous != null) {
+        unawaited(previous.player.dispose().catchError((Object _) {}));
+      }
       if (playAfterLoad) await bound.player.play();
       return duration;
     } catch (_) {
@@ -338,6 +345,7 @@ class JustAudioPlaybackGateway implements PlaybackAudioGateway {
     _pending = null;
     if (active != null) await active.player.dispose();
     if (pending != null) await pending.player.dispose();
+    await _session.setActive(false);
     await _session.dispose();
     await _events.close();
   }

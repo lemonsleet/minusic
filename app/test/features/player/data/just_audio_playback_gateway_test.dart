@@ -22,6 +22,7 @@ class FakePlayer implements PlaybackPlayer {
   var disposed = false;
   var failLoad = false;
   var deferLoad = false;
+  Completer<void>? pauseCompleter;
 
   @override
   Stream<PlaybackPlayerEvent> get events => _events.stream;
@@ -36,6 +37,8 @@ class FakePlayer implements PlaybackPlayer {
   @override
   Future<void> pause() async {
     pauseCalls += 1;
+    final delay = pauseCompleter;
+    if (delay != null) await delay.future;
   }
 
   @override
@@ -72,12 +75,16 @@ class FakePlayerFactory implements PlaybackPlayerFactory {
 
 class FakeSession implements AudioSessionDriver {
   final _events = StreamController<PlaybackAudioEventType>.broadcast();
+  final activeCalls = <bool>[];
 
   @override
   Stream<PlaybackAudioEventType> get events => _events.stream;
 
   @override
-  Future<void> setActive(bool active) async {}
+  @override
+  Future<void> setActive(bool active) async {
+    activeCalls.add(active);
+  }
 
   @override
   Future<void> dispose() async {
@@ -87,11 +94,13 @@ class FakeSession implements AudioSessionDriver {
 
 void main() {
   late FakePlayerFactory factory;
+  late FakeSession session;
   late JustAudioPlaybackGateway gateway;
 
   setUp(() {
     factory = FakePlayerFactory();
-    gateway = JustAudioPlaybackGateway(factory: factory, session: FakeSession());
+    session = FakeSession();
+    gateway = JustAudioPlaybackGateway(factory: factory, session: session);
   });
 
   tearDown(() async {
@@ -139,5 +148,33 @@ void main() {
 
     expect(candidate.disposed, isTrue);
     expect(active.disposed, isFalse);
+  });
+
+  test('a newer load during old-player pause cannot corrupt the active player', () async {
+    await gateway.load(track: track('a'), requestId: 'r1', queueVersion: 1);
+    final original = factory.players.single;
+    original.pauseCompleter = Completer<void>();
+    final older = gateway.load(track: track('b'), requestId: 'r2', queueVersion: 2);
+    await pumpEventQueue();
+    factory.failNext = true;
+    final newer = gateway.load(track: track('c'), requestId: 'r3', queueVersion: 3);
+    original.pauseCompleter!.complete();
+
+    await expectLater(older, throwsStateError);
+    await expectLater(newer, throwsException);
+    await gateway.play('r3', 3);
+
+    expect(original.disposed, isFalse);
+    expect(original.playCalls, 2);
+    expect(factory.players.last.disposed, isTrue);
+  });
+
+  test('dispose releases audio focus', () async {
+    await gateway.load(track: track('a'), requestId: 'r1', queueVersion: 1);
+    await gateway.play('r1', 1);
+
+    await gateway.dispose();
+
+    expect(session.activeCalls, [true, false]);
   });
 }

@@ -65,16 +65,19 @@ void main() {
       addTearDown(fixture.database.close);
       final tracks = await fixture.library.loadTracks(const TrackQuery(limit: 100000));
       expect(tracks, isNotEmpty);
-      final controller = await fixture.controller();
-      addTearDown(controller.dispose);
+    final controller = await fixture.controller();
+    addTearDown(controller.dispose);
+    debugPrint('TASK3_FIXTURE_READY');
 
-      final started = await controller.play(
+    debugPrint('TASK3_PLAY_START');
+    final started = await controller.play(
         'device-play-1',
         tracks.first.id,
         const TrackQuery(limit: 100000),
       );
       expect(started.status, PlaybackStatus.playing);
-      expect(started.notificationDenied, isFalse, reason: '请先授予通知权限以验收媒体控制');
+    expect(started.notificationDenied, isFalse, reason: '请先授予通知权限以验收媒体控制');
+    debugPrint('TASK3_PLAYED');
       await Future<void>.delayed(const Duration(seconds: 2));
       expect(controller.snapshot.positionMs, greaterThan(0));
 
@@ -85,8 +88,9 @@ void main() {
       await Future<void>.delayed(const Duration(milliseconds: 300));
       await controller.dispose();
 
-      final restored = await fixture.controller();
-      addTearDown(restored.dispose);
+    final restored = await fixture.controller();
+    addTearDown(restored.dispose);
+    debugPrint('TASK3_RESTORED');
       expect(restored.snapshot.currentTrackId, tracks.first.id);
       expect(restored.snapshot.status, PlaybackStatus.paused);
       expect(restored.snapshot.positionMs, greaterThanOrEqualTo(1000));

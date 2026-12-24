@@ -49,9 +49,9 @@ class QueueEngine {
       ..clear()
       ..addAll(tracks.map((track) => QueueEntry(entryId: 'source:${track.id}', track: track)));
     _source = List.of(_originalSource);
-    if (_mode == PlaybackMode.shuffle) _shuffleSource();
     _sourceCursor = _source.indexWhere((entry) => entry.track.id == trackId);
     _current = _source[_sourceCursor];
+    if (_mode == PlaybackMode.shuffle) _shuffleSource();
     _version += 1;
   }
 
@@ -82,6 +82,24 @@ class QueueEngine {
       _sourceCursor = _source.indexWhere((entry) => entry.entryId == currentSourceId);
     }
     _version += 1;
+  }
+
+  void rebasePendingFrom(QueueSnapshot latest) {
+    if (latest.version == _version) return;
+    _manual
+      ..clear()
+      ..addAll(latest.manual);
+    if (latest.manualSerial > _manualSerial) _manualSerial = latest.manualSerial;
+    if (latest.mode != _mode) {
+      _mode = latest.mode;
+      if (_mode == PlaybackMode.shuffle) {
+        _shuffleSource();
+      } else {
+        _source = List.of(_originalSource);
+        _sourceCursor = _source.indexWhere((entry) => entry.entryId == _current?.entryId);
+      }
+    }
+    _version = (latest.version > _version ? latest.version : _version) + 1;
   }
 
   QueueNavigation? next({bool naturalEnd = false}) {
@@ -137,15 +155,12 @@ class QueueEngine {
   }
 
   void _shuffleSource() {
-    final currentSourceId = _currentSourceId;
-    for (var index = _source.length - 1; index > 0; index -= 1) {
-      final other = _random.nextInt(index + 1);
+    final firstUnplayed = _sourceCursor + 1;
+    for (var index = _source.length - 1; index > firstUnplayed; index -= 1) {
+      final other = firstUnplayed + _random.nextInt(index - firstUnplayed + 1);
       final entry = _source[index];
       _source[index] = _source[other];
       _source[other] = entry;
-    }
-    if (currentSourceId != null) {
-      _sourceCursor = _source.indexWhere((entry) => entry.entryId == currentSourceId);
     }
   }
 }

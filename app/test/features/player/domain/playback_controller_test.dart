@@ -44,12 +44,15 @@ class FakeNotificationPermission implements PlaybackNotificationPermission {
 class FakeSnapshotRepository implements PlaybackSnapshotRepository {
   PersistedPlayback? stored;
   final saves = <PersistedPlayback>[];
+  Completer<void>? saveGate;
 
   @override
   Future<PersistedPlayback?> read() async => stored;
 
   @override
   Future<void> save(PlaybackSnapshot snapshot, QueueSnapshot queue) async {
+    final gate = saveGate;
+    if (gate != null) await gate.future;
     stored = PersistedPlayback(snapshot: snapshot, queue: queue, updatedAt: saves.length + 1);
     saves.add(stored!);
   }
@@ -183,6 +186,7 @@ void main() {
     expect(audio.loadCalls.single.requestId, 'r1');
     expect(audio.playCalls, 1);
     expect(notifications.calls, 1);
+    await pumpEventQueue();
     expect(store.saves, isNotEmpty);
   });
 
@@ -336,11 +340,13 @@ void main() {
 
   test('position progress persists at five second intervals', () async {
     await controller.play('r1', 'a', const TrackQuery());
+    await pumpEventQueue(times: 20);
     final savesAfterPlay = store.saves.length;
 
     audio.emit(event(PlaybackAudioEventType.position, 'r1', 1, 'a', positionMs: 1000));
     expect(store.saves.length, savesAfterPlay);
     audio.emit(event(PlaybackAudioEventType.position, 'r1', 1, 'a', positionMs: 5000));
+    await pumpEventQueue(times: 20);
 
     expect(store.saves.length, savesAfterPlay + 1);
     expect(store.stored!.snapshot.positionMs, 5000);
@@ -355,5 +361,67 @@ void main() {
 
     expect(audio.pauseCalls, pausesBeforeEnd + 1);
     expect(controller.snapshot.status, PlaybackStatus.paused);
+  });
+
+  test('manual edits during loading are rebased into the candidate queue', () async {
+    audio.deferLoads = true;
+    final playing = controller.play('r1', 'b', const TrackQuery());
+    await pumpEventQueue();
+    await controller.appendQueue('x');
+    await controller.queueNext('y');
+    final versionAfterEdits = controller.snapshot.queueVersion;
+    audio.completeLoad('r1');
+    audio.deferLoads = false;
+
+    await playing;
+    await controller.next('r2');
+    expect(controller.snapshot.currentTrackId, 'y');
+    await controller.next('r3');
+    expect(controller.snapshot.currentTrackId, 'x');
+    expect(controller.snapshot.queueVersion, greaterThanOrEqualTo(versionAfterEdits));
+  });
+
+  test('natural decode failure advances to a playable track once', () async {
+    await controller.play('r1', 'a', const TrackQuery());
+    await controller.appendQueue('x');
+    audio.failingTracks.add('x');
+
+    audio.emit(event(PlaybackAudioEventType.completed, 'r1', 2, 'a'));
+    await pumpEventQueue();
+
+    expect(controller.snapshot.currentTrackId, 'b');
+    expect(controller.snapshot.status, PlaybackStatus.playing);
+    expect(audio.loadCalls.map((call) => call.track.id), ['a', 'x', 'b']);
+  });
+
+  test('natural failures inspect a looping queue at most once per entry', () async {
+    await controller.play('r1', 'a', const TrackQuery());
+    await controller.setMode('r2', PlaybackMode.list);
+    audio.failingTracks.add('b');
+    audio.failingTracks.add('a');
+
+    audio.emit(event(PlaybackAudioEventType.completed, 'r2', 2, 'a'));
+    await pumpEventQueue();
+
+    expect(controller.snapshot.status, PlaybackStatus.paused);
+    expect(audio.loadCalls.length, 2);
+  });
+
+  test('dispose flushes pending saves and persists a final paused position', () async {
+    await controller.play('r1', 'a', const TrackQuery());
+    audio.emit(event(PlaybackAudioEventType.position, 'r1', 1, 'a', positionMs: 1250));
+    final gate = Completer<void>();
+    store.saveGate = gate;
+    await controller.seek('r2', 1250);
+
+    final savesBeforeDispose = store.saves.length;
+    final disposing = controller.dispose();
+    await pumpEventQueue();
+    expect(store.saves.length, savesBeforeDispose);
+    gate.complete();
+    await disposing;
+
+    expect(store.saves.last.snapshot.positionMs, 1250);
+    expect(store.saves.last.snapshot.status, PlaybackStatus.paused);
   });
 }
