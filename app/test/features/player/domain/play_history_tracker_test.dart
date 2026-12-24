@@ -55,7 +55,9 @@ void main() {
       record: (trackId, listenedMs) async => recorded.add(listenedMs),
     );
     tracker.beginTrack(entryId: 'e1', trackId: 'track-1');
-    tracker.onCompleted(durationMs: 10000);
+    for (var seconds = 1; seconds <= 5; seconds += 1) {
+      tracker.onPosition(positionMs: seconds * 1000, playing: true, durationMs: 10000);
+    }
     expect(recorded, hasLength(1));
     tracker.beginTrack(entryId: 'e2', trackId: 'track-1');
     for (var seconds = 1; seconds <= 30; seconds += 1) {
@@ -64,12 +66,37 @@ void main() {
     expect(recorded, hasLength(2));
   });
 
-  test('a natural end counts even when position events were sparse', () async {
-    final recorded = <String>[];
-    final tracker = PlayHistoryTracker(record: (trackId, _) async => recorded.add(trackId));
+  test('seeking near the end does not create a false history row', () {
+    final recorded = <int>[];
+    final tracker = PlayHistoryTracker(record: (_, listenedMs) async => recorded.add(listenedMs));
+    final start = DateTime.utc(2026, 1, 1);
     tracker.beginTrack(entryId: 'e1', trackId: 'track-1');
-    tracker.onPosition(positionMs: 5000, playing: true, durationMs: 240000);
-    expect(tracker.onCompleted(durationMs: 240000), isTrue);
-    expect(recorded, ['track-1']);
+    tracker.onPosition(positionMs: 1000, playing: true, durationMs: 240000, at: start);
+    tracker.onPosition(
+      positionMs: 239000,
+      playing: true,
+      durationMs: 240000,
+      at: start.add(const Duration(seconds: 1)),
+    );
+
+    expect(
+      tracker.onCompleted(durationMs: 240000, at: start.add(const Duration(milliseconds: 1100))),
+      isFalse,
+    );
+    expect(recorded, isEmpty);
+  });
+
+  test('natural completion counts sparse events by monotonic listening time', () {
+    final recorded = <int>[];
+    final tracker = PlayHistoryTracker(record: (_, listenedMs) async => recorded.add(listenedMs));
+    final start = DateTime.utc(2026, 1, 1);
+    tracker.beginTrack(entryId: 'e1', trackId: 'track-1');
+    tracker.onPosition(positionMs: 0, playing: true, durationMs: 240000, at: start);
+
+    expect(
+      tracker.onCompleted(durationMs: 240000, at: start.add(const Duration(seconds: 31))),
+      isTrue,
+    );
+    expect(recorded, [31000]);
   });
 }

@@ -106,7 +106,7 @@ class FakeFavoriteRepository implements FavoriteRepository {
       Stream.value(values.entries.where((entry) => entry.value).map((entry) => entry.key).toSet());
 
   @override
-  Stream<List<FavoriteEntry>> watchFavoriteTracks() => Stream.value(const []);
+  Stream<List<FavoriteEntry>> watchFavoriteTracks({int limit = 500}) => Stream.value(const []);
 
   @override
   Future<int> count() async => values.values.where((value) => value).length;
@@ -198,6 +198,9 @@ class FakePlaylistRepository implements PlaylistRepository {
 
   @override
   Future<void> moveItem(String itemId, int targetPosition) async {}
+
+  @override
+  Future<void> moveItemBefore(String itemId, String? beforeItemId) async {}
 }
 
 class FakePlaybackEngine implements PlaybackEngine {
@@ -210,7 +213,13 @@ class FakePlaybackEngine implements PlaybackEngine {
   }
 
   @override
-  Future<PlaybackSnapshot> playTracks(String requestId, List<Track> tracks, String trackId) async {
+  Future<PlaybackSnapshot> playTracks(
+    String requestId,
+    List<Track> tracks,
+    String trackId, {
+    List<String>? entryIds,
+    String? selectedEntryId,
+  }) async {
     commands.add('playTracks:$trackId:${tracks.length}');
     return snapshot;
   }

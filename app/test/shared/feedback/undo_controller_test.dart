@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:minusic/shared/feedback/undo_controller.dart';
@@ -18,6 +20,34 @@ void main() {
     expect(container.read(undoControllerProvider), isNull);
     expect(await notifier.undo(), isFalse);
     expect(reverted, ['second']);
+  });
+
+  test('a failed old undo cannot replace a newer action', () async {
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    final notifier = container.read(undoControllerProvider.notifier);
+    final gate = Completer<void>();
+    notifier.push(UndoAction(message: 'first', revert: () => gate.future));
+    final undoing = notifier.undo();
+    notifier.push(UndoAction(message: 'second'));
+    gate.completeError(StateError('write failed'));
+
+    expect(await undoing, isFalse);
+    expect(container.read(undoControllerProvider)!.message, 'second');
+  });
+
+  test('a failed undo cannot resurrect an action cleared in flight', () async {
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    final notifier = container.read(undoControllerProvider.notifier);
+    final gate = Completer<void>();
+    notifier.push(UndoAction(message: 'first', revert: () => gate.future));
+    final undoing = notifier.undo();
+    notifier.clear();
+    gate.completeError(StateError('write failed'));
+
+    expect(await undoing, isFalse);
+    expect(container.read(undoControllerProvider), isNull);
   });
 
   test('a failed revert keeps the action so the user can retry', () async {

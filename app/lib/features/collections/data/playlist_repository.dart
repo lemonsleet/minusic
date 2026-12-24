@@ -20,6 +20,7 @@ abstract interface class PlaylistRepository {
   Future<RemovedPlaylistItem> removeItem(String itemId);
   Future<void> restoreItem(RemovedPlaylistItem removed);
   Future<void> moveItem(String itemId, int targetPosition);
+  Future<void> moveItemBefore(String itemId, String? beforeItemId);
 }
 
 class DriftPlaylistRepository implements PlaylistRepository {
@@ -65,6 +66,10 @@ class DriftPlaylistRepository implements PlaylistRepository {
   @override
   Future<void> moveItem(String itemId, int targetPosition) =>
       _database.playlistDao.moveItem(itemId, targetPosition);
+
+  @override
+  Future<void> moveItemBefore(String itemId, String? beforeItemId) =>
+      _database.playlistDao.moveItemBefore(itemId, beforeItemId);
 }
 
 final playlistRepositoryProvider = Provider<PlaylistRepository>(

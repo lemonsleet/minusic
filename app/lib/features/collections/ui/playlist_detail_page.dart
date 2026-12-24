@@ -82,6 +82,8 @@ class _PlaylistDetailPageState extends ConsumerState<PlaylistDetailPage> {
                             ref,
                             tracks: tracks,
                             trackId: tracks.first.id,
+                            entryIds: items.map((item) => item.itemId).toList(),
+                            selectedEntryId: items.first.itemId,
                             reason: 'playlist',
                           ),
                     icon: const Icon(Icons.play_arrow),
@@ -117,6 +119,8 @@ class _PlaylistDetailPageState extends ConsumerState<PlaylistDetailPage> {
                               ref,
                               tracks: tracks,
                               trackId: item.trackId,
+                              entryIds: items.map((entry) => entry.itemId).toList(),
+                              selectedEntryId: item.itemId,
                               reason: 'playlist',
                             ),
                             onMenu: () => _showItemMenu(item),
@@ -133,6 +137,9 @@ class _PlaylistDetailPageState extends ConsumerState<PlaylistDetailPage> {
 
   Future<void> _showItemMenu(PlaylistItemView item) async {
     final l10n = AppLocalizations.of(context)!;
+    final items =
+        ref.read(playlistItemsProvider(widget.playlistId)).value ?? const <PlaylistItemView>[];
+    final index = items.indexWhere((entry) => entry.itemId == item.itemId);
     final action = await showModalBottomSheet<String>(
       context: context,
       useRootNavigator: true,
@@ -142,6 +149,20 @@ class _PlaylistDetailPageState extends ConsumerState<PlaylistDetailPage> {
           mainAxisSize: MainAxisSize.min,
           children: [
             ListTile(
+              leading: const Icon(Icons.arrow_upward),
+              title: Text(l10n.playlistMoveUp),
+              enabled: index > 0,
+              onTap: index > 0 ? () => Navigator.pop(context, 'up') : null,
+            ),
+            ListTile(
+              leading: const Icon(Icons.arrow_downward),
+              title: Text(l10n.playlistMoveDown),
+              enabled: index >= 0 && index < items.length - 1,
+              onTap: index >= 0 && index < items.length - 1
+                  ? () => Navigator.pop(context, 'down')
+                  : null,
+            ),
+            ListTile(
               leading: const Icon(Icons.more_horiz),
               title: Text(l10n.moreTrackActions),
               onTap: () => Navigator.pop(context, 'track'),
@@ -150,6 +171,11 @@ class _PlaylistDetailPageState extends ConsumerState<PlaylistDetailPage> {
               leading: const Icon(Icons.playlist_remove),
               title: Text(l10n.playlistRemove),
               onTap: () => Navigator.pop(context, 'remove'),
+            ),
+            ListTile(
+              leading: const Icon(Icons.close),
+              title: Text(l10n.close),
+              onTap: () => Navigator.pop(context),
             ),
           ],
         ),
@@ -164,6 +190,28 @@ class _PlaylistDetailPageState extends ConsumerState<PlaylistDetailPage> {
       );
     }
     if (action == 'remove') await _remove(item);
+    if (action == 'up') await _moveByButton(item, -1);
+    if (action == 'down') await _moveByButton(item, 1);
+  }
+
+  Future<void> _moveByButton(PlaylistItemView item, int direction) async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      final items = await ref.read(playlistItemsProvider(widget.playlistId).future);
+      final index = items.indexWhere((entry) => entry.itemId == item.itemId);
+      if (index < 0) return;
+      final target = index + direction;
+      if (target < 0 || target >= items.length) return;
+      final beforeIndex = direction < 0 ? index - 1 : index + 2;
+      final beforeId = beforeIndex < items.length ? items[beforeIndex].itemId : null;
+      await ref.read(playlistRepositoryProvider).moveItemBefore(item.itemId, beforeId);
+      ref.read(undoControllerProvider.notifier).clear();
+    } catch (_) {
+      if (mounted) setState(() => _notice = AppLocalizations.of(context)!.playlistSortFailed);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
   }
 
   Future<void> _remove(PlaylistItemView item) async {
@@ -178,11 +226,16 @@ class _PlaylistDetailPageState extends ConsumerState<PlaylistDetailPage> {
   }
 
   Future<void> _reorder(int oldIndex, int newIndex) async {
-    final items = await ref.read(playlistItemsProvider(widget.playlistId).future);
+    final visible = ref.read(playlistItemsProvider(widget.playlistId)).value;
+    if (visible == null || oldIndex < 0 || oldIndex >= visible.length) return;
+    final reordered = List<PlaylistItemView>.of(visible);
+    final moved = reordered.removeAt(oldIndex);
     if (oldIndex < newIndex) newIndex -= 1;
+    final beforeId = newIndex < reordered.length ? reordered[newIndex].itemId : null;
     setState(() => _busy = true);
     try {
-      await ref.read(playlistRepositoryProvider).moveItem(items[oldIndex].itemId, newIndex);
+      await ref.read(playlistRepositoryProvider).moveItemBefore(moved.itemId, beforeId);
+      ref.read(undoControllerProvider.notifier).clear();
     } catch (_) {
       if (mounted) setState(() => _notice = AppLocalizations.of(context)!.playlistSortFailed);
     } finally {

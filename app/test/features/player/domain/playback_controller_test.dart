@@ -5,6 +5,7 @@ import 'package:minusic/features/library/data/library_models.dart';
 import 'package:minusic/features/player/domain/playback_audio_gateway.dart';
 import 'package:minusic/features/player/domain/playback_controller.dart';
 import 'package:minusic/features/player/domain/playback_models.dart';
+import 'package:minusic/features/player/domain/play_history_tracker.dart';
 import 'package:minusic/features/player/domain/queue_engine.dart';
 
 Track track(String id) => Track(
@@ -337,6 +338,41 @@ void main() {
     expect(audio.playCalls, playsBeforeCompletion + 1);
   });
 
+  test('single repeat starts a new history session for the same queue entry', () async {
+    final recorded = <int>[];
+    controller = PlaybackController(
+      trackResolver: resolver,
+      audioGateway: audio,
+      snapshotRepository: store,
+      notificationPermission: notifications,
+      history: PlayHistoryTracker(record: (_, listenedMs) async => recorded.add(listenedMs)),
+    );
+    await controller.play('r1', 'a', const TrackQuery());
+    await controller.setMode('r2', PlaybackMode.one);
+    for (var second = 1; second <= 5; second += 1) {
+      audio.emit(event(PlaybackAudioEventType.position, 'r2', 2, 'a', positionMs: second * 1000));
+    }
+    expect(recorded, hasLength(1));
+
+    audio.emit(event(PlaybackAudioEventType.completed, 'r2', 2, 'a'));
+    await pumpEventQueue();
+    final replayRequest = controller.snapshot.requestId;
+    final replayVersion = controller.snapshot.queueVersion;
+    for (var second = 1; second <= 5; second += 1) {
+      audio.emit(
+        event(
+          PlaybackAudioEventType.position,
+          replayRequest,
+          replayVersion,
+          'a',
+          positionMs: second * 1000,
+        ),
+      );
+    }
+
+    expect(recorded, hasLength(2));
+  });
+
   test('manual queue edits advance through public queue service', () async {
     await controller.play('r1', 'a', const TrackQuery());
     await controller.appendQueue('x');
@@ -348,6 +384,22 @@ void main() {
     expect(controller.snapshot.currentTrackId, 'x');
     await controller.next('r4');
     expect(controller.snapshot.currentTrackId, 'b');
+  });
+
+  test('playTracks selects and advances past duplicate playlist entries', () async {
+    final snapshot = await controller.playTracks(
+      'r1',
+      [track('a'), track('a'), track('b')],
+      'a',
+      entryIds: ['item-1', 'item-2', 'item-3'],
+      selectedEntryId: 'item-2',
+    );
+
+    expect(snapshot.currentTrackId, 'a');
+    expect(snapshot.error, isNull);
+    await controller.next('r2');
+    expect(controller.snapshot.currentTrackId, 'b');
+    expect(audio.loadCalls.map((call) => call.track.id), ['a', 'b']);
   });
 
   test('position progress persists at five second intervals', () async {

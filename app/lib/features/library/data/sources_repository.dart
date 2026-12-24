@@ -14,7 +14,9 @@ abstract interface class SourcesRepository {
   Stream<List<SourceSnapshot>> watchSources();
 
   /// Re-reads the platform source and marks files it no longer reports offline.
-  Stream<ScanProgress> reconcile(String requestId);
+  Stream<ScanProgress> reconcile(String requestId, String sourceId);
+
+  Future<void> cancelReconcile(String requestId);
 
   Future<void> removeSource(String sourceId);
 
@@ -30,35 +32,65 @@ class DriftSourcesRepository implements SourcesRepository {
 
   final AppDatabase _database;
   final LibraryRepository _library;
+  String? _activeRequestId;
+  String? _activeSourceId;
 
   @override
   Stream<List<SourceSnapshot>> watchSources() => _database.libraryDao.watchSources();
 
   @override
-  Stream<ScanProgress> reconcile(String requestId) => _reconcile(requestId);
+  Stream<ScanProgress> reconcile(String requestId, String sourceId) =>
+      _reconcile(requestId, sourceId);
 
-  Stream<ScanProgress> _reconcile(String requestId) async* {
-    await _database.libraryDao.markSourceFilesPending(mediaStoreSourceId);
-    ScanProgress? last;
-    await for (final progress in _library.scanAllForReconcile(requestId)) {
-      last = progress;
-      yield progress;
-    }
-    final lost = await _database.libraryDao.finalizePendingFiles(mediaStoreSourceId);
-    if (last != null && lost.isEmpty && last.isComplete) yield last;
-    if (lost.isNotEmpty) {
+  Stream<ScanProgress> _reconcile(String requestId, String sourceId) async* {
+    if (_activeRequestId != null) throw StateError('reconcile_in_progress');
+    _activeRequestId = requestId;
+    _activeSourceId = sourceId;
+    var finalized = false;
+    try {
+      final snapshots = await watchSources().first;
+      final source = snapshots.where((item) => item.id == sourceId).firstOrNull;
+      if (source == null) throw StateError('source_not_found');
+      await _database.libraryDao.markSourceFilesPending(sourceId);
+      ScanProgress? last;
+      final events = source.type == 'mediaStore'
+          ? _library.scanAllForReconcile(requestId)
+          : _library.importSaf(requestId, [source.uri]);
+      await for (final progress in events) {
+        last = progress;
+        yield progress;
+      }
+      if (last?.isSuccessful != true) return;
+      final lost = await _database.libraryDao.finalizePendingFiles(sourceId);
+      finalized = true;
+      if (lost.isEmpty) return;
       yield ScanProgress(
         requestId: requestId,
-        processedCount: last?.processedCount ?? 0,
-        insertedCount: last?.insertedCount ?? 0,
-        totalCount: last?.totalCount,
+        processedCount: last!.processedCount,
+        insertedCount: last.insertedCount,
+        totalCount: last.totalCount,
         failures: [
-          ...?last?.failures,
+          ...last.failures,
           for (final identity in lost) ScanFailure(uri: identity, reason: 'source_offline'),
         ],
         isComplete: true,
+        isSuccessful: true,
       );
+    } finally {
+      if (!finalized) await _database.libraryDao.restorePendingFiles(sourceId);
+      if (_activeRequestId == requestId) {
+        _activeRequestId = null;
+        _activeSourceId = null;
+      }
     }
+  }
+
+  @override
+  Future<void> cancelReconcile(String requestId) async {
+    if (_activeRequestId != requestId) return;
+    await _library.cancelScan(requestId);
+    final sourceId = _activeSourceId;
+    if (sourceId != null) await _database.libraryDao.restorePendingFiles(sourceId);
   }
 
   @override

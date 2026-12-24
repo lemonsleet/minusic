@@ -15,6 +15,7 @@ class RecentPage extends ConsumerWidget {
     final l10n = AppLocalizations.of(context)!;
     final asyncEntries = ref.watch(recentProvider);
     final entries = asyncEntries.value ?? const <HistoryEntry>[];
+    final limit = ref.watch(recentListLimitProvider);
     final tracks = entries.map((entry) => entry.toTrack()).toList();
     return SafeArea(
       bottom: false,
@@ -70,6 +71,15 @@ class RecentPage extends ConsumerWidget {
                                 ),
                               ),
                           ],
+                          if (items.length >= limit)
+                            Padding(
+                              padding: const EdgeInsets.all(12),
+                              child: TextButton(
+                                onPressed: () =>
+                                    ref.read(recentListLimitProvider.notifier).loadMore(),
+                                child: Text(l10n.loadMore),
+                              ),
+                            ),
                         ],
                       ),
               ),

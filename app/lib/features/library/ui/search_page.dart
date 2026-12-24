@@ -144,6 +144,14 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                 params: params,
               ),
             ),
+          if (tracks.length >= 60 && ref.read(pagedTracksProvider(params).notifier).canLoadMore)
+            Padding(
+              padding: const EdgeInsets.all(12),
+              child: TextButton(
+                onPressed: () => ref.read(pagedTracksProvider(params).notifier).loadMore(),
+                child: Text(l10n.loadMore),
+              ),
+            ),
         ],
         if (artists.isNotEmpty) ...[
           _SectionTitle(l10n.searchGroupArtists),

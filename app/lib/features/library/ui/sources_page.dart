@@ -22,27 +22,35 @@ class _SourcesPageState extends ConsumerState<SourcesPage> {
   StreamSubscription<ScanProgress>? _subscription;
   ScanProgress? _progress;
   String? _error;
+  String? _requestId;
 
   @override
   void dispose() {
+    final requestId = _requestId;
+    if (requestId != null) {
+      unawaited(ref.read(sourcesRepositoryProvider).cancelReconcile(requestId));
+    }
     unawaited(_subscription?.cancel());
     super.dispose();
   }
 
-  Future<void> _reconcile() async {
+  Future<void> _reconcile([String sourceId = DriftSourcesRepository.mediaStoreSourceId]) async {
+    if (_requestId != null) await _cancel();
     await _subscription?.cancel();
     final id = 'reconcile-${DateTime.now().microsecondsSinceEpoch}';
     setState(() {
       _progress = null;
       _error = null;
     });
+    _requestId = id;
     _subscription = ref
         .read(sourcesRepositoryProvider)
-        .reconcile(id)
+        .reconcile(id, sourceId)
         .listen(
           (progress) {
             if (mounted) setState(() => _progress = progress);
             if (progress.isComplete) {
+              _requestId = null;
               ref.invalidate(sourcesProvider);
               ref.invalidate(scanFailuresProvider);
             }
@@ -51,6 +59,20 @@ class _SourcesPageState extends ConsumerState<SourcesPage> {
             if (mounted) setState(() => _error = '$error');
           },
         );
+  }
+
+  Future<void> _cancel() async {
+    final requestId = _requestId;
+    if (requestId != null) {
+      await ref.read(sourcesRepositoryProvider).cancelReconcile(requestId);
+    }
+    await _subscription?.cancel();
+    if (mounted) {
+      setState(() {
+        _requestId = null;
+        _progress = null;
+      });
+    }
   }
 
   @override
@@ -85,9 +107,7 @@ class _SourcesPageState extends ConsumerState<SourcesPage> {
                       )
                     : const Icon(Icons.check_circle_outline),
                 title: Text(_progress == null ? '' : l10n.scanProgress(_progress!.processedCount)),
-                trailing: running
-                    ? TextButton(onPressed: () => _subscription?.cancel(), child: Text(l10n.cancel))
-                    : null,
+                trailing: running ? TextButton(onPressed: _cancel, child: Text(l10n.cancel)) : null,
               ),
             if (_error != null)
               Padding(
@@ -161,7 +181,7 @@ class _SourcesPageState extends ConsumerState<SourcesPage> {
 class _SourceTile extends ConsumerWidget {
   const _SourceTile({required this.source, required this.onChanged});
   final SourceSnapshot source;
-  final VoidCallback onChanged;
+  final ValueChanged<String> onChanged;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -182,7 +202,7 @@ class _SourceTile extends ConsumerWidget {
         tooltip: l10n.moreTrackActions,
         onSelected: (value) async {
           if (value == 'refresh') {
-            onChanged();
+            onChanged(source.id);
             return;
           }
           if (value == 'settings') {

@@ -458,6 +458,12 @@ abstract class AppLocalizations {
   /// **'重试'**
   String get retry;
 
+  /// No description provided for @loadMore.
+  ///
+  /// In zh, this message translates to:
+  /// **'加载更多'**
+  String get loadMore;
+
   /// No description provided for @playbackFailed.
   ///
   /// In zh, this message translates to:
@@ -764,6 +770,18 @@ abstract class AppLocalizations {
   /// **'删除歌单'**
   String get playlistDelete;
 
+  /// No description provided for @playlistMoveUp.
+  ///
+  /// In zh, this message translates to:
+  /// **'上移'**
+  String get playlistMoveUp;
+
+  /// No description provided for @playlistMoveDown.
+  ///
+  /// In zh, this message translates to:
+  /// **'下移'**
+  String get playlistMoveDown;
+
   /// No description provided for @playlistDeleteConfirm.
   ///
   /// In zh, this message translates to:
@@ -787,18 +805,6 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'最近使用 {time}'**
   String playlistLastUsed(String time);
-
-  /// No description provided for @playlistMoveUp.
-  ///
-  /// In zh, this message translates to:
-  /// **'上移'**
-  String get playlistMoveUp;
-
-  /// No description provided for @playlistMoveDown.
-  ///
-  /// In zh, this message translates to:
-  /// **'下移'**
-  String get playlistMoveDown;
 
   /// No description provided for @playlistRemove.
   ///
@@ -913,6 +919,12 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'退出多选'**
   String get exitMultiSelect;
+
+  /// No description provided for @selectTrack.
+  ///
+  /// In zh, this message translates to:
+  /// **'选择'**
+  String get selectTrack;
 
   /// No description provided for @batchApplyGenres.
   ///
@@ -1135,6 +1147,18 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'分类没有保存，请重试'**
   String get genresSaveFailed;
+
+  /// No description provided for @batchLoadFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'分类信息加载失败，请重试'**
+  String get batchLoadFailed;
+
+  /// No description provided for @batchResult.
+  ///
+  /// In zh, this message translates to:
+  /// **'成功 {changed} 项，未变 {unchanged} 项，失败 {failed} 项'**
+  String batchResult(int changed, int unchanged, int failed);
 
   /// No description provided for @save.
   ///

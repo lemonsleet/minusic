@@ -104,11 +104,12 @@ class PagedTrackList extends Notifier<AsyncValue<List<Track>>> {
   }
 
   Future<void> loadMore() async {
+    if (!canLoadMore) return;
     _loaded += _pageSize;
     await _reload();
   }
 
-  bool get canLoadMore => _canLoadMore;
+  bool get canLoadMore => _canLoadMore && _refreshFuture == null;
 
   Future<void> _reload() {
     _refreshRequested = true;
@@ -150,16 +151,14 @@ class PagedTrackList extends Notifier<AsyncValue<List<Track>>> {
   }
 }
 
-final pagedTracksProvider =
-    NotifierProvider.family<PagedTrackList, AsyncValue<List<Track>>, TrackListParams>(
-      PagedTrackList.new,
-    );
+final pagedTracksProvider = NotifierProvider.autoDispose
+    .family<PagedTrackList, AsyncValue<List<Track>>, TrackListParams>(PagedTrackList.new);
 
-final artistsProvider = StreamProvider.family<List<ArtistSummary>, String>(
+final artistsProvider = StreamProvider.autoDispose.family<List<ArtistSummary>, String>(
   (ref, search) => ref.watch(browseRepositoryProvider).watchArtists(search: search),
 );
 
-final trackDetailProvider = FutureProvider.family<TrackDetail?, String>(
+final trackDetailProvider = FutureProvider.autoDispose.family<TrackDetail?, String>(
   (ref, trackId) => ref.watch(browseRepositoryProvider).findTrackDetail(trackId),
 );
 

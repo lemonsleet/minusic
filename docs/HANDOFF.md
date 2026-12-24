@@ -3,51 +3,46 @@ id: DOC-HANDOFF
 title: 项目跨会话交接
 status: current
 owner: 项目维护者
-version: 10.0.0
+version: 11.0.0
 updated: 2026-12-24
-supersedes: 9.x
-tags: [handoff, flutter, task-5, browse, collections, sources]
+supersedes: 10.x
+tags: [handoff, flutter, task-5, independent-review, task-6-next]
 ---
 
 # 项目跨会话交接
 
 ## 1. 当前状态
 
-- **Task 5 实现与验证已交付**：浏览、收藏、最近、完整歌单、多值/手动分类、来源恢复及 scoped undo。
-- 分支 `feat/task-5-browse-collections`，BASE `1213a00`（Task 4 文档提交）；实现提交 `cc667c1248e3e3accb37d6dfa9ee16a431498845` 已推送。
-- 下一动作：独立代码/设计复核并处理 Critical/Important；复核后进入 Task 6（精简设置与本地备份恢复）。
+- **Task 5 独立代码/设计复核及修复已完成**：两个独立只读复核均无 Critical，合并后 13 组 Important 均已修复并补回归。
+- 分支 `feat/task-5-browse-collections`；旧基线 `cc667c1` 已推送，本次修复与文档尚未提交。
+- 下一动作：提交复核修复并确认 CI；随后进入 **Task 6 精简设置与本地备份恢复**。
 
-## 2. Task 5 交付
+## 2. 复核修复摘要
 
-- 数据：Drift v7 `play_history`、`genre_overrides`、`genre_aliases`；预置 9 类与未分类、明确别名映射、原始标签全保留；组合迁移与 v6→v7 用户数据保留测试。
-- 浏览：歌手列表/详情、分类列表/详情、分组搜索、筛选 Chips、四种稳定排序、keyset 分页、多选与批量分类/加入歌单。
-- 收藏/最近/歌单：收藏时间排序与撤销；最近按天分组、30 秒或过半计入且拖动不计；歌单新建、重名、改名、删除、重复项、拖拽排序、移出与撤销；队列使用当前可见列表。
-- 来源：失败摘要与歌曲信息进入 `/sources`，状态、刷新对账、添加文件/目录、移除、失败明细、撤权系统设置；`scanAllForReconcile` 保留 pending，仅将未重新出现的文件标 offline，用户引用不删除。
-- 播放/反馈：`PlaybackEngine.playTracks` 支持显式队列；`queueNext`/`appendQueue` 与只撤销最后一次队列编辑；全应用内嵌反馈，不可撤销操作不提供撤销。
-- 路由：`/library` 与 `/mine` 两个 StatefulShell 分支下均注册 artists、genres、search、favorites、recent、playlists、sources、tracks 等详情，固定三槽保留。
-- 单一写入口：FavoriteRepository、PlaylistRepository、HistoryRepository、ClassificationService、SourcesRepository/LibraryRepository、PlaybackEngine；UI 不直接写 Drift。
+- 播放：playlist itemId 区分同曲多次出现；自然完成不再把 seek 区间计入历史；单曲循环/重播开启新历史会话。
+- 来源：仅权威完整成功扫描可 finalize pending；失败/取消恢复可用状态；SAF 按 sourceId/URI 独立刷新，不碰 MediaStore。
+- 分类/撤销：撤销恢复真实 override 状态，raw tag 只读；push/clear 均使进行中旧撤销失效；排序后清除旧撤销。
+- 列表/无障碍：搜索与集合可加载到 61/501 条；参数化 Provider autoDispose；itemId 邻居排序与上下移；菜单进入多选，Android Back 先退出多选。
+- 批量分类：成功/未变/失败分别反馈，全失败留面板重试，加载失败可恢复。
 
-## 3. 验证
+详见 `docs/qa/reports/2026-12-24-flutter-task5-independent-review.md` 与 `docs/qa/BUGS.md` BUG-007 至 BUG-016。
 
-- `dart run build_runner build --delete-conflicting-outputs`：0。
-- `dart run drift_dev make-migrations`：0；v7 schema 与迁移步骤已生成。
-- `flutter gen-l10n`：0；`dart format --output=none --set-exit-if-changed .`：0。
-- `flutter analyze`：No issues found（0）。
-- `flutter test`：**180/180 passed**（0）；数据/迁移专项 64/64，浏览页面 5/5，collections 页面 5/5。
+## 3. 本次验证
+
+- `dart format --output=none --set-exit-if-changed .`：116 文件，0 changed。
+- `flutter gen-l10n`：0；`flutter analyze`：No issues found（0）。
+- `flutter test`：**205/205 passed**（0）。
 - `./gradlew.bat testDebugUnitTest`：BUILD SUCCESSFUL（0）。
-- `flutter build apk --debug`：成功（0）；152,320,683 bytes，SHA-256 `155B9BCE4ABC5CB82F5AE846A36399FED35E639C89A563B14179A6F0FD0E1FFB`。
-- Android 15（2201122C，API 35）`integration_test/collections_test.dart`：1/1 passed；内存数据库，不改真实曲库。USB 安装确认按既有授权点击“继续安装”。
-- GitHub Actions run `51576181351` 通过（首次 Maven 429，获准重跑后全部步骤通过）。
-- 报告：`docs/qa/reports/2026-12-24-flutter-task5-browse-collections.md`。
+- `flutter build apk --debug`：成功（0）；189,808,550 bytes，SHA-256 `182AA966D6C4FE1FA9B977979F98DFD15CCB28D9D9721FA73A7F03E9F233A0E0`。
+- 测试日志有 Drift 测试装置多实例警告；未全局屏蔽。构建仍提示 integration_test/sqflite_android 建议 compileSdk 36，项目保持 35。
 
 ## 4. 未完成与注意
 
-- 三个实现子代理均因配额中断，未完成独立复核；主会话自查不能替代独立复核。
-- 两版 APK 覆盖升级真机未测；真实 UI、TalkBack、系统键盘、生命周期、2× 真机与长曲库性能未验收。第二次 UI 冒烟安装被系统取消，已按规则停止，不记界面通过。
-- 构建仍提示 integration_test/sqflite_android 建议 compileSdk 36；项目保持 35，构建成功。
-- 设置、备份恢复属于 Task 6；专辑/歌词/完整队列管理不在 P0，未加入口。
+- 本次未重跑 Android 集成：ADB 不在 PATH，工作区及常见 SDK 路径未找到 adb。此前 Android 15 collections 集成 1/1 只作旧基线证据。
+- 两版 APK 覆盖升级、真实 UI、TalkBack、系统键盘、生命周期、2× 真机与长曲库性能留 Task 7，未验收。
+- 暂缓 Minor 已列入复核报告：歌单名并发唯一约束、收藏 addedAt 撤销、歌手 LIKE 转义、排序 radio、重复提示 live region、未分类说明展示范围。
+- Task 6 必须遵循已批准 BackupService/RestorePreview 契约：恢复前安全备份成功才可替换，整包事务失败回滚，不包含音源/缓存/播放队列。
 
-## 5. 下一步
+## 5. 唯一后续任务
 
-1. 独立代码/设计复核，重点：genre override 与未分类语义、来源对账、播放历史计时、撤销竞态、分页与 2× 布局；发现问题写 BUGS 并补回归。
-2. 复核无未修复 Critical/Important 后进入 Task 6；两版覆盖升级与完整真机矩阵留 Task 7。
+进入 Task 6：先为无效备份、差异预览、安全备份失败、替换失败回滚与迁移保留写失败测试，再实现设置→备份→关于及 SAF 导出/恢复；两版覆盖升级与完整真机矩阵留 Task 7。

@@ -40,16 +40,32 @@ class QueueEngine {
     version: _version,
   );
 
-  void replaceSource(List<Track> tracks, String trackId) {
-    final selected = tracks.where((track) => track.id == trackId).toList();
-    if (selected.length != 1) {
-      throw ArgumentError.value(trackId, 'trackId', 'Expected exactly one source track');
+  void replaceSource(
+    List<Track> tracks,
+    String trackId, {
+    List<String>? entryIds,
+    String? selectedEntryId,
+  }) {
+    if (entryIds != null &&
+        (entryIds.length != tracks.length || entryIds.toSet().length != entryIds.length)) {
+      throw ArgumentError.value(entryIds, 'entryIds', 'Expected one unique ID per source track');
     }
+    final ids =
+        entryIds ?? [for (var i = 0; i < tracks.length; i += 1) 'source:$i:${tracks[i].id}'];
     _originalSource
       ..clear()
-      ..addAll(tracks.map((track) => QueueEntry(entryId: 'source:${track.id}', track: track)));
+      ..addAll([
+        for (var i = 0; i < tracks.length; i += 1) QueueEntry(entryId: ids[i], track: tracks[i]),
+      ]);
     _source = List.of(_originalSource);
-    _sourceCursor = _source.indexWhere((entry) => entry.track.id == trackId);
+    _sourceCursor = _source.indexWhere(
+      (entry) =>
+          entry.track.id == trackId &&
+          (selectedEntryId == null || entry.entryId == selectedEntryId),
+    );
+    if (_sourceCursor < 0) {
+      throw ArgumentError.value(trackId, 'trackId', 'Expected a matching source entry');
+    }
     _current = _source[_sourceCursor];
     if (_mode == PlaybackMode.shuffle) _shuffleSource();
     _version += 1;

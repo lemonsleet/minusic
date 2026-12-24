@@ -226,6 +226,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get retry => '重试';
 
   @override
+  String get loadMore => '加载更多';
+
+  @override
   String get playbackFailed => '音频暂时无法播放';
 
   @override
@@ -383,6 +386,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get playlistDelete => '删除歌单';
 
   @override
+  String get playlistMoveUp => '上移';
+
+  @override
+  String get playlistMoveDown => '下移';
+
+  @override
   String playlistDeleteConfirm(String name) {
     return '删除歌单《$name》？音频文件不会被删除。';
   }
@@ -399,12 +408,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String playlistLastUsed(String time) {
     return '最近使用 $time';
   }
-
-  @override
-  String get playlistMoveUp => '上移';
-
-  @override
-  String get playlistMoveDown => '下移';
 
   @override
   String get playlistRemove => '移出歌单';
@@ -464,6 +467,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get exitMultiSelect => '退出多选';
+
+  @override
+  String get selectTrack => '选择';
 
   @override
   String get batchApplyGenres => '批量设置分类';
@@ -583,6 +589,14 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get genresSaveFailed => '分类没有保存，请重试';
+
+  @override
+  String get batchLoadFailed => '分类信息加载失败，请重试';
+
+  @override
+  String batchResult(int changed, int unchanged, int failed) {
+    return '成功 $changed 项，未变 $unchanged 项，失败 $failed 项';
+  }
 
   @override
   String get save => '保存';

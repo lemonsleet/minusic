@@ -538,25 +538,33 @@ class LibraryDao {
     DateTime? now,
   }) {
     return _database.transaction(() async {
-      final current = await effectiveGenreIds(trackId);
-      final added = desiredGenreIds.difference(current);
-      final removed = current.difference(desiredGenreIds);
-      if (added.isEmpty && removed.isEmpty) {
-        return GenreEditResult(trackId: trackId, changed: false, genreIds: current.toList());
-      }
-      final timestamp = (now ?? DateTime.now()).millisecondsSinceEpoch;
       final existing = await (_database.select(
         _database.genreOverrides,
       )..where((row) => row.trackId.equals(trackId))).get();
-      final overridden = existing.isNotEmpty;
-      final toDelete = existing.map((row) => row.genreId).toSet().difference(desiredGenreIds);
+      final current = existing.map((row) => row.genreId).toSet();
+      final desired = desiredGenreIds.where(editableManualGenreIds.contains).toSet();
+      if (current.isNotEmpty || desired.isNotEmpty) {
+        final effective = current.isEmpty ? await effectiveGenreIds(trackId) : current;
+        if (desired.containsAll(effective) && effective.containsAll(desired)) {
+          return GenreEditResult(trackId: trackId, changed: false, genreIds: effective.toList());
+        }
+      }
+      if (current.isEmpty && desired.isEmpty) {
+        return GenreEditResult(
+          trackId: trackId,
+          changed: false,
+          genreIds: (await effectiveGenreIds(trackId)).toList(),
+        );
+      }
+      final timestamp = (now ?? DateTime.now()).millisecondsSinceEpoch;
+      final toDelete = current.difference(desired);
       for (final genreId in toDelete) {
         await (_database.delete(_database.genreOverrides)
               ..where((row) => row.trackId.equals(trackId))
               ..where((row) => row.genreId.equals(genreId)))
             .go();
       }
-      final toInsert = overridden ? added : desiredGenreIds;
+      final toInsert = desired.difference(current);
       for (final genreId in toInsert) {
         await _ensureGenreRow(genreId);
         await _database
@@ -569,13 +577,10 @@ class LibraryDao {
               ),
             );
       }
-      final stored = await (_database.select(
-        _database.genreOverrides,
-      )..where((row) => row.trackId.equals(trackId))).get();
       return GenreEditResult(
         trackId: trackId,
         changed: true,
-        genreIds: stored.map((row) => row.genreId).toList(),
+        genreIds: (await effectiveGenreIds(trackId)).toList(),
       );
     });
   }
@@ -645,6 +650,7 @@ class LibraryDao {
       effectiveGenreIds: genreRows.map((item) => item.read<String>('genre_id')).toList(),
       effectiveGenreNames: genreRows.map((item) => item.read<String>('name')).toList(),
       hasManualOverride: overrideRows.isNotEmpty,
+      manualGenreIds: overrideRows.map((row) => row.genreId).toList(),
       sourceName: row.read<String>('display_name'),
       sourceType: row.read<String>('source_type'),
       sourceStatus: row.read<String>('source_status'),
@@ -660,7 +666,7 @@ class LibraryDao {
 
   Stream<List<SourceSnapshot>> watchSources() {
     final sql = [
-      'SELECT s.id, s.type, s.display_name, s.status, s.granted_at, s.last_seen_at,',
+      'SELECT s.id, s.type, s.uri, s.display_name, s.status, s.granted_at, s.last_seen_at,',
       ' (SELECT COUNT(DISTINCT t.id) FROM tracks t',
       '  JOIN audio_files f ON f.id = t.primary_file_id',
       '  WHERE f.source_id = s.id) AS track_count',
@@ -676,6 +682,7 @@ class LibraryDao {
                 (row) => SourceSnapshot(
                   id: row.read<String>('id'),
                   type: row.read<String>('type'),
+                  uri: row.read<String>('uri'),
                   displayName: row.read<String>('display_name'),
                   status: row.read<String>('status'),
                   trackCount: row.read<int>('track_count'),
@@ -783,5 +790,23 @@ class LibraryDao {
       }
     });
     return pending.map((row) => row.identityKey).toList();
+  }
+
+  /// Restores availability after a failed or cancelled snapshot. Files that
+  /// were already offline/revoked were never marked pending and stay unchanged.
+  Future<void> restorePendingFiles(String sourceId) async {
+    final pending =
+        await (_database.select(_database.audioFiles)
+              ..where((row) => row.sourceId.equals(sourceId))
+              ..where((row) => row.availability.equals('pending')))
+            .get();
+    if (pending.isEmpty) return;
+    await _database.transaction(() async {
+      for (final row in pending) {
+        await (_database.update(_database.audioFiles)..where((item) => item.id.equals(row.id)))
+            .write(const AudioFilesCompanion(availability: Value('available')));
+        await _updatePrimaryFile(row.identityKey);
+      }
+    });
   }
 }

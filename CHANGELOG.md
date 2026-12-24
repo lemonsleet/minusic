@@ -2,6 +2,7 @@
 格式 Keep-a-Changelog；版本 SemVer。
 ## [Unreleased]
 ### Added
+- Task 5 独立代码/设计复核：13 组 Important 已修复，包括重复歌单播放、来源对账安全、历史计时、分类/撤销竞态、稳定排序、多选返回、Provider 生命周期、长列表分页与批量反馈；205 Flutter 测试、analyze、原生单测及 debug APK 通过。
 - Task 5 浏览、收藏、最近播放、完整歌单与来源恢复：歌手/分类/搜索、多值及手动分类、队列基本操作、scoped undo、失联引用保留；Drift v7 play_history/genre_overrides/genre_aliases 与迁移。180 Flutter 测试及 Android 15 collections 集成通过。
 - Task 4 AppShell、固定三槽与播放页：208×62dp 底座、56dp 中央锚点、48dp 切歌、单模式循环、收藏撤销、加入歌单/歌曲信息、内嵌反馈、减少动态、360/390/480 与 2.0× 适配；独立复核 Critical/Important 已修复。
 - Drift v5 favorites、v6 playlists/playlist_items 与逐步迁移；StartupController 统一权限启动与分支路由。

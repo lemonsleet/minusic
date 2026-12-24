@@ -152,27 +152,33 @@ class _FavoritesPageState extends ConsumerState<FavoritesPage> {
     final favorites = ref.watch(favoritesProvider);
     final entries = favorites.value ?? const <FavoriteEntry>[];
     final unavailable = entries.where((entry) => entry.availability != 'available').length;
-    return SafeArea(
-      bottom: false,
-      child: Padding(
-        padding: EdgeInsets.only(bottom: 122 + MediaQuery.viewPaddingOf(context).bottom),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            _header(context, l10n, entries),
-            const Padding(padding: EdgeInsets.symmetric(horizontal: 18), child: UndoFeedback()),
-            Expanded(
-              child: favorites.when(
-                loading: () => const Center(child: CircularProgressIndicator()),
-                error: (error, stackTrace) =>
-                    _LoadErrorView(onRetry: () => ref.invalidate(favoritesProvider)),
-                data: (items) => items.isEmpty
-                    ? const _FavoritesEmptyView()
-                    : _list(context, l10n, items, unavailable, prefix),
+    return PopScope(
+      canPop: !_selecting,
+      onPopInvokedWithResult: (didPop, result) {
+        if (!didPop && _selecting) setState(_selected.clear);
+      },
+      child: SafeArea(
+        bottom: false,
+        child: Padding(
+          padding: EdgeInsets.only(bottom: 122 + MediaQuery.viewPaddingOf(context).bottom),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _header(context, l10n, entries),
+              const Padding(padding: EdgeInsets.symmetric(horizontal: 18), child: UndoFeedback()),
+              Expanded(
+                child: favorites.when(
+                  loading: () => const Center(child: CircularProgressIndicator()),
+                  error: (error, stackTrace) =>
+                      _LoadErrorView(onRetry: () => ref.invalidate(favoritesProvider)),
+                  data: (items) => items.isEmpty
+                      ? const _FavoritesEmptyView()
+                      : _list(context, l10n, items, unavailable, prefix),
+                ),
               ),
-            ),
-            if (_selecting && entries.isNotEmpty) _batchBar(context, l10n, entries),
-          ],
+              if (_selecting && entries.isNotEmpty) _batchBar(context, l10n, entries),
+            ],
+          ),
         ),
       ),
     );
@@ -225,7 +231,7 @@ class _FavoritesPageState extends ConsumerState<FavoritesPage> {
           ),
           if (entries.isNotEmpty)
             Text(
-              l10n.trackCount(entries.length),
+              l10n.trackCount(ref.watch(favoriteCountProvider).value ?? entries.length),
               style: TextStyle(color: colors.muted, fontSize: 12),
             ),
         ],
@@ -241,6 +247,7 @@ class _FavoritesPageState extends ConsumerState<FavoritesPage> {
     String prefix,
   ) {
     final colors = Theme.of(context).extension<AppColors>()!;
+    final limit = ref.watch(favoriteListLimitProvider);
     return Column(
       children: [
         if (unavailable > 0)
@@ -256,8 +263,17 @@ class _FavoritesPageState extends ConsumerState<FavoritesPage> {
         Expanded(
           child: ListView.builder(
             padding: const EdgeInsets.fromLTRB(0, 0, 0, 16),
-            itemCount: items.length,
+            itemCount: items.length + (items.length >= limit ? 1 : 0),
             itemBuilder: (context, index) {
+              if (index == items.length) {
+                return Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: TextButton(
+                    onPressed: () => ref.read(favoriteListLimitProvider.notifier).loadMore(),
+                    child: Text(l10n.loadMore),
+                  ),
+                );
+              }
               final entry = items[index];
               final data = TrackTileData.fromFavorite(entry);
               return Row(
@@ -270,7 +286,12 @@ class _FavoritesPageState extends ConsumerState<FavoritesPage> {
                       selected: _selected.contains(entry.trackId),
                       onSelect: () => _toggleSelection(entry.trackId),
                       onTap: () => _play(entry),
-                      onMenu: () => showTrackActionsSheet(context, data: data, params: _params),
+                      onMenu: () => showTrackActionsSheet(
+                        context,
+                        data: data,
+                        params: _params,
+                        onSelect: () => _toggleSelection(entry.trackId),
+                      ),
                     ),
                   ),
                   if (!_selecting)

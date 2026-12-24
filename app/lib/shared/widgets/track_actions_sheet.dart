@@ -26,16 +26,19 @@ Future<void> showTrackActionsSheet(
   BuildContext context, {
   required TrackTileData data,
   required TrackListParams params,
+  VoidCallback? onSelect,
 }) async {
   final followUp = await showModalBottomSheet<_TrackAction>(
     context: context,
     useRootNavigator: true,
     showDragHandle: true,
     isScrollControlled: true,
-    builder: (sheetContext) => _TrackActionsSheet(data: data),
+    builder: (sheetContext) => _TrackActionsSheet(data: data, onSelect: onSelect),
   );
   if (followUp == null || !context.mounted) return;
   switch (followUp) {
+    case _TrackAction.select:
+      onSelect?.call();
     case _TrackAction.playlist:
       await showPlaylistPicker(context, trackIds: [data.trackId]);
     case _TrackAction.genres:
@@ -47,12 +50,13 @@ Future<void> showTrackActionsSheet(
   }
 }
 
-enum _TrackAction { playlist, genres, info }
+enum _TrackAction { select, playlist, genres, info }
 
 class _TrackActionsSheet extends ConsumerStatefulWidget {
-  const _TrackActionsSheet({required this.data});
+  const _TrackActionsSheet({required this.data, this.onSelect});
 
   final TrackTileData data;
+  final VoidCallback? onSelect;
 
   @override
   ConsumerState<_TrackActionsSheet> createState() => _TrackActionsSheetState();
@@ -122,6 +126,12 @@ class _TrackActionsSheetState extends ConsumerState<_TrackActionsSheet> {
                   shrinkWrap: true,
                   padding: const EdgeInsets.only(bottom: 8),
                   children: [
+                    if (widget.onSelect != null)
+                      _tile(
+                        icon: Icons.check_box_outlined,
+                        label: l10n.selectTrack,
+                        onTap: () => Navigator.of(context).pop(_TrackAction.select),
+                      ),
                     _tile(
                       icon: isFavorite ? Icons.favorite : Icons.favorite_border,
                       iconColor: isFavorite ? colors.accent : null,

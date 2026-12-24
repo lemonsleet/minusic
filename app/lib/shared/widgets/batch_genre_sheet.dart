@@ -31,6 +31,8 @@ class _BatchGenrePickerState extends ConsumerState<_BatchGenrePicker> {
   final Set<String> _disabled = {};
   var _loading = true;
   var _saving = false;
+  var _loadError = false;
+  String? _notice;
 
   @override
   void initState() {
@@ -39,9 +41,17 @@ class _BatchGenrePickerState extends ConsumerState<_BatchGenrePicker> {
   }
 
   Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _loadError = false;
+    });
     final service = ref.read(classificationServiceProvider);
-    for (final id in widget.trackIds) {
-      _draft[id] = await service.effectiveGenreIds(id);
+    try {
+      for (final id in widget.trackIds) {
+        _draft[id] = await service.effectiveGenreIds(id);
+      }
+    } catch (_) {
+      if (mounted) setState(() => _loadError = true);
     }
     if (mounted) setState(() => _loading = false);
   }
@@ -66,8 +76,23 @@ class _BatchGenrePickerState extends ConsumerState<_BatchGenrePicker> {
                   tooltip: l10n.close,
                 ),
               ),
+              if (_notice != null)
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                  child: Semantics(liveRegion: true, child: Text(_notice!)),
+                ),
               if (_loading)
                 const Padding(padding: EdgeInsets.all(32), child: CircularProgressIndicator())
+              else if (_loadError)
+                Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    children: [
+                      Text(l10n.batchLoadFailed),
+                      TextButton(onPressed: _load, child: Text(l10n.retry)),
+                    ],
+                  ),
+                )
               else
                 Flexible(
                   child: ListView(
@@ -91,7 +116,7 @@ class _BatchGenrePickerState extends ConsumerState<_BatchGenrePicker> {
               Padding(
                 padding: const EdgeInsets.all(16),
                 child: FilledButton(
-                  onPressed: _loading || _saving ? null : _save,
+                  onPressed: _loading || _loadError || _saving ? null : _save,
                   child: Text(l10n.save),
                 ),
               ),
@@ -138,25 +163,33 @@ class _BatchGenrePickerState extends ConsumerState<_BatchGenrePicker> {
     final service = ref.read(classificationServiceProvider);
     final notifier = ref.read(undoControllerProvider.notifier);
     var changed = 0;
-    var skipped = 0;
+    var unchanged = 0;
+    var failed = 0;
     for (final entry in _draft.entries) {
       final next = Set<String>.of(entry.value)
         ..removeWhere(_disabled.contains)
         ..addAll(_enabled);
       try {
         final result = await service.saveGenreOverrides(entry.key, next);
-        if (result.changed) changed += 1;
+        if (result.changed) {
+          changed += 1;
+        } else {
+          unchanged += 1;
+        }
       } catch (_) {
-        skipped += 1;
+        failed += 1;
       }
     }
     if (!mounted) return;
-    if (changed > 0) {
-      notifier.pushMessage(
-        skipped == 0 ? l10n.genresSaved : l10n.batchPartialResult(changed, skipped),
-        tone: skipped == 0 ? UndoTone.success : UndoTone.warning,
-      );
+    final message = l10n.batchResult(changed, unchanged, failed);
+    if (changed > 0 || failed == 0) {
+      notifier.pushMessage(message, tone: failed == 0 ? UndoTone.success : UndoTone.warning);
+      Navigator.pop(context);
+      return;
     }
-    Navigator.pop(context);
+    setState(() {
+      _saving = false;
+      _notice = message;
+    });
   }
 }

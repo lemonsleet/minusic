@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:minusic/core/database/app_database.dart';
@@ -124,6 +126,33 @@ void main() {
     expect(await classification.effectiveGenreIds('t1'), {'preset:古典', 'preset:爵士'});
   });
 
+  test('undoing an automatic classification follows later tag changes', () async {
+    await seedLibrary();
+    final before = await browse.findTrackDetail('t1');
+    expect(before!.hasManualOverride, isFalse);
+    expect(before.manualGenreIds, isEmpty);
+
+    await classification.saveGenreOverrides('t1', {'preset:电子'});
+    expect((await browse.findTrackDetail('t1'))!.manualGenreIds, ['preset:电子']);
+    await classification.saveGenreOverrides('t1', before.manualGenreIds.toSet());
+    await database.libraryDao.upsertAudio(
+      scannedAudio(externalId: '1', identityKey: 't1', title: 'A', artist: '甲', genres: ['Pop']),
+    );
+
+    expect(await classification.effectiveGenreIds('t1'), {'preset:流行'});
+  });
+
+  test('manual classification never stores an invisible raw tag genre', () async {
+    await seedLibrary();
+    await classification.saveGenreOverrides('t3', {tagGenreId('Trip Hop'), 'preset:电子'});
+
+    final overrides = await (database.select(
+      database.genreOverrides,
+    )..where((row) => row.trackId.equals('t3'))).get();
+    expect(overrides.map((row) => row.genreId), ['preset:电子']);
+    expect(await database.libraryDao.rawGenreTags('t3'), ['Trip Hop']);
+  });
+
   test('artists list reports distinct track counts and puts unknown last', () async {
     await seedLibrary();
     await database.libraryDao.upsertAudio(
@@ -173,7 +202,7 @@ void main() {
       );
       final sources = DriftSourcesRepository(database: database, library: library);
 
-      await sources.reconcile('reconcile-1').last;
+      await sources.reconcile('reconcile-1', 'media-store').last;
 
       final remaining = await database.libraryDao.loadTracks(const TrackQuery());
       expect(remaining.map((track) => track.id), containsAll(<String>['t1', 't2']));
@@ -197,6 +226,74 @@ void main() {
     expect(snapshots.single.status, 'removed');
     expect(await database.libraryDao.loadTracks(const TrackQuery()), hasLength(3));
     expect(await database.favoriteDao.count(), 1);
+  });
+
+  test('a fatal reconcile error restores pending files instead of marking them offline', () async {
+    await seedLibrary();
+    final gateway = FakeGateway(const [])
+      ..scanHandler = (_) => Stream.error(StateError('permission lost'));
+    final library = DriftLibraryRepository(database: database, gateway: gateway);
+    final sources = DriftSourcesRepository(database: database, library: library);
+
+    final progress = await sources.reconcile('reconcile-error', 'media-store').toList();
+
+    expect(progress.last.isComplete, isTrue);
+    expect(progress.last.isSuccessful, isFalse);
+    final tracks = await database.libraryDao.loadTracks(const TrackQuery());
+    expect(tracks.map((track) => track.availability), everyElement('available'));
+  });
+
+  test('cancelling reconcile cancels native work and restores availability', () async {
+    await seedLibrary();
+    final events = StreamController<ScanEvent>();
+    final gateway = FakeGateway(const [])..scanHandler = (_) => events.stream;
+    final library = DriftLibraryRepository(database: database, gateway: gateway);
+    final sources = DriftSourcesRepository(database: database, library: library);
+    final subscription = sources.reconcile('reconcile-cancel', 'media-store').listen((_) {});
+    await pumpEventQueue();
+
+    await sources.cancelReconcile('reconcile-cancel');
+    await events.close();
+    await subscription.cancel();
+    await pumpEventQueue();
+
+    expect(gateway.cancelCalls, ['reconcile-cancel']);
+    final tracks = await database.libraryDao.loadTracks(const TrackQuery());
+    expect(tracks.map((track) => track.availability), everyElement('available'));
+  });
+
+  test('refreshing SAF imports only that source URI', () async {
+    await seedLibrary();
+    final safAudio = scannedAudio(
+      sourceId: 'saf-source',
+      sourceType: SourceType.saf,
+      externalId: 'document-1',
+      identityKey: 'saf-track',
+    );
+    final seedGateway = FakeGateway([
+      ScanEvent.batch(items: [safAudio], processedCount: 1),
+      const ScanEvent.complete(processedCount: 1),
+    ]);
+    await DriftLibraryRepository(
+      database: database,
+      gateway: seedGateway,
+    ).importSaf('seed-saf', ['content://saf-source']).last;
+    final refreshGateway = FakeGateway([
+      ScanEvent.batch(items: [safAudio], processedCount: 1),
+      const ScanEvent.complete(processedCount: 1),
+    ]);
+    final library = DriftLibraryRepository(database: database, gateway: refreshGateway);
+    final sources = DriftSourcesRepository(database: database, library: library);
+
+    await sources.reconcile('refresh-saf', 'saf-source').last;
+
+    expect(refreshGateway.importSafCalls, [
+      ['content://saf-source'],
+    ]);
+    expect(refreshGateway.scanAllCalls, isEmpty);
+    final tracks = await database.libraryDao.loadTracks(const TrackQuery());
+    expect(tracks.firstWhere((track) => track.id == 't1').availability, 'available');
+    expect(tracks.firstWhere((track) => track.id == 'saf-track').availability, 'available');
   });
 
   test('scan failures are readable again for the sources page', () async {

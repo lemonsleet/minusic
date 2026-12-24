@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:minusic/features/library/ui/artists_page.dart';
 import 'package:minusic/features/library/ui/genres_page.dart';
+import 'package:minusic/features/library/ui/library_page.dart';
+import 'package:minusic/features/library/ui/filtered_tracks_page.dart';
+import 'package:minusic/features/library/ui/browse_providers.dart';
 import 'package:minusic/features/library/ui/search_page.dart';
 import 'package:minusic/features/library/ui/sources_page.dart';
 import 'package:minusic/features/library/ui/track_info_page.dart';
@@ -82,6 +85,32 @@ void main() {
     expect(find.text('添加目录'), findsOneWidget);
   });
 
+  testWidgets('search exposes results beyond the first keyset page', (tester) async {
+    final db = task5TestDatabase();
+    addTearDown(db.close);
+    await db.transaction(() async {
+      for (var i = 1; i <= 61; i += 1) {
+        await db.libraryDao.upsertAudio(
+          scannedAudio(externalId: '$i', identityKey: 'track-$i', title: 'Song $i'),
+        );
+      }
+    });
+    await pumpTask5Page(tester, database: db, path: '/library/search', page: const SearchPage());
+    await tester.enterText(find.byType(TextField), 'Song');
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 150));
+
+    await tester.fling(find.byType(ListView).first, const Offset(0, -10000), 10000);
+    await tester.pumpAndSettle();
+    expect(find.text('加载更多'), findsOneWidget);
+    await tester.tap(find.text('加载更多'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 150));
+    await tester.fling(find.byType(ListView).first, const Offset(0, -10000), 10000);
+    await tester.pumpAndSettle();
+    expect(find.text('Song 61'), findsOneWidget);
+  });
+
   testWidgets('track info exposes raw genres, source and format', (tester) async {
     final db = task5TestDatabase();
     addTearDown(db.close);
@@ -98,5 +127,43 @@ void main() {
     expect(find.textContaining('audio/mpeg'), findsOneWidget);
     expect(find.text('查看来源与重连'), findsOneWidget);
     expect(find.text('编辑分类'), findsOneWidget);
+  });
+
+  testWidgets('library menu enters selection and Android Back exits it first', (tester) async {
+    final db = task5TestDatabase();
+    addTearDown(db.close);
+    await db.libraryDao.upsertAudio(scannedAudio());
+    await pumpTask5Page(tester, database: db, path: '/library', page: const LibraryPage());
+
+    await tester.tap(find.byTooltip('更多歌曲操作'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('选择'));
+    await tester.pumpAndSettle();
+    expect(find.text('已选择 1 首'), findsOneWidget);
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('已选择 1 首'), findsNothing);
+    expect(find.text('夜航'), findsOneWidget);
+  });
+
+  testWidgets('filtered list Android Back closes multi-select before navigation', (tester) async {
+    final db = task5TestDatabase();
+    addTearDown(db.close);
+    await db.libraryDao.upsertAudio(scannedAudio());
+    await pumpTask5Page(
+      tester,
+      database: db,
+      path: '/library/genres/preset',
+      page: const FilteredTracksPage(title: '分类', params: TrackListParams(), emptyMessage: '空'),
+    );
+
+    await tester.longPress(find.text('夜航'));
+    await tester.pumpAndSettle();
+    expect(find.text('已选择 1 首'), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('已选择 1 首'), findsNothing);
+    expect(find.text('夜航'), findsOneWidget);
   });
 }

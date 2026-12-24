@@ -88,7 +88,7 @@ void main() {
         ]),
       );
       final sources = DriftSourcesRepository(database: db, library: library);
-      await sources.reconcile('android-task5-reconcile').last;
+      await sources.reconcile('android-task5-reconcile', 'media-store').last;
 
       final remaining = await db.libraryDao.loadTracks(const TrackQuery());
       expect(remaining.map((track) => track.id), containsAll(<String>['track-1', 'track-2']));

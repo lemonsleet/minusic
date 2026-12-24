@@ -29,21 +29,24 @@ class PlayHistoryTracker {
   final ListenThreshold threshold;
   final int maxCountedDeltaMs;
 
-  String? _entryId;
   String? _trackId;
   int? _positionMs;
   int _accumulatedMs = 0;
   var _recorded = false;
+  DateTime? _lastAt;
+  var _lastPlaying = false;
+  var _seekDiscontinuity = false;
 
   /// Starts tracking a new playback entry. The same track played again is a new
   /// entry and can therefore enter the history again.
   void beginTrack({required String? entryId, required String? trackId}) {
-    if (_entryId == entryId && _trackId == trackId) return;
-    _entryId = entryId;
     _trackId = trackId;
     _positionMs = null;
     _accumulatedMs = 0;
     _recorded = false;
+    _lastAt = null;
+    _lastPlaying = false;
+    _seekDiscontinuity = false;
   }
 
   int get accumulatedMs => _accumulatedMs;
@@ -56,16 +59,37 @@ class PlayHistoryTracker {
   }) {
     final trackId = _trackId;
     final previous = _positionMs;
+    final previousAt = _lastAt;
+    final wasPlaying = _lastPlaying;
+    final now = at ?? DateTime.now();
     _positionMs = positionMs;
+    _lastAt = now;
+    _lastPlaying = playing;
+    if (previous != null && positionMs < previous) _seekDiscontinuity = true;
     if (trackId == null || _recorded || !playing) return false;
     if (previous == null) {
       // A fresh playback starts near zero; count that first small step so the
       // 30 second gate is about listening time, not event timing. A resumed
       // session starts far into the track and only sets the baseline.
       if (positionMs > 0 && positionMs <= maxCountedDeltaMs) _accumulatedMs += positionMs;
-    } else if (positionMs >= previous) {
+    } else if (wasPlaying && positionMs >= previous) {
       final delta = positionMs - previous;
-      if (delta > 0 && delta <= maxCountedDeltaMs) _accumulatedMs += delta;
+      if (delta > 0 && delta <= maxCountedDeltaMs) {
+        _accumulatedMs += delta;
+        _seekDiscontinuity = false;
+      }
+      if (delta > maxCountedDeltaMs && previousAt != null) {
+        final wallMs = now.difference(previousAt).inMilliseconds;
+        // A large media-position jump is a seek unless it agrees with the
+        // monotonic time that actually elapsed. This also admits legitimately
+        // sparse position events without counting a seek as listening.
+        if (wallMs > 0 && (delta - wallMs).abs() <= maxCountedDeltaMs) {
+          _accumulatedMs += wallMs;
+          _seekDiscontinuity = false;
+        } else {
+          _seekDiscontinuity = true;
+        }
+      }
     }
     final needed = threshold.forDuration(durationMs);
     if (needed == null || _accumulatedMs < needed) return false;
@@ -76,13 +100,18 @@ class PlayHistoryTracker {
 
   /// A track that reached its natural end counts even when position events were
   /// too sparse to cross the threshold.
-  bool onCompleted({int? durationMs}) {
+  bool onCompleted({int? durationMs, DateTime? at}) {
     final trackId = _trackId;
     if (trackId == null || _recorded) return false;
+    final previousAt = _lastAt;
+    if (_lastPlaying && !_seekDiscontinuity && previousAt != null) {
+      final wallMs = (at ?? DateTime.now()).difference(previousAt).inMilliseconds;
+      if (wallMs > 0) _accumulatedMs += wallMs;
+    }
     final needed = threshold.forDuration(durationMs);
-    if (needed != null && _accumulatedMs + (durationMs ?? 0) < needed) return false;
+    if (needed != null && _accumulatedMs < needed) return false;
     _recorded = true;
-    unawaited(_record(trackId, _positionMs ?? _accumulatedMs));
+    unawaited(_record(trackId, _accumulatedMs));
     return true;
   }
 }

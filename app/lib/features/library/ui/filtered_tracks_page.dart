@@ -62,149 +62,159 @@ class _FilteredTracksPageState extends ConsumerState<FilteredTracksPage> {
     final asyncTracks = ref.watch(pagedTracksProvider(_params));
     final favoriteIds = ref.watch(favoriteIdsProvider).value ?? const <String>{};
     final tracks = asyncTracks.value;
-    return SafeArea(
-      bottom: false,
-      child: Padding(
-        padding: EdgeInsets.only(bottom: 122 + MediaQuery.viewPaddingOf(context).bottom),
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(6, 6, 8, 4),
-              child: Row(
-                children: [
-                  BrowseIconButton(
-                    icon: _selecting ? Icons.close : Icons.chevron_left,
-                    tooltip: _selecting
-                        ? l10n.exitMultiSelect
-                        : MaterialLocalizations.of(context).backButtonTooltip,
-                    onPressed: () {
-                      if (_selecting) {
-                        setState(_selected.clear);
-                      } else if (context.mounted) {
-                        Navigator.of(context).maybePop();
-                      }
-                    },
-                  ),
-                  Expanded(
-                    child: Text(
-                      _selecting ? l10n.multiSelectTitle(_selected.length) : widget.title,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(
-                        context,
-                      ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
-                    ),
-                  ),
-                  if (_selecting)
-                    TextButton(
-                      onPressed: () => setState(() {
-                        _selected.addAll((tracks ?? const <Track>[]).map((track) => track.id));
-                      }),
-                      child: Text(l10n.selectAll),
-                    )
-                  else
-                    BrowseIconButton(
-                      icon: Icons.sort,
-                      tooltip: l10n.sortPanelTitle,
-                      onPressed: _sort,
-                    ),
-                ],
-              ),
-            ),
-            if (widget.description != null)
+    return PopScope(
+      canPop: !_selecting,
+      onPopInvokedWithResult: (didPop, result) {
+        if (!didPop && _selecting) setState(_selected.clear);
+      },
+      child: SafeArea(
+        bottom: false,
+        child: Padding(
+          padding: EdgeInsets.only(bottom: 122 + MediaQuery.viewPaddingOf(context).bottom),
+          child: Column(
+            children: [
               Padding(
-                padding: const EdgeInsets.fromLTRB(18, 0, 18, 8),
-                child: Align(alignment: Alignment.centerLeft, child: Text(widget.description!)),
-              ),
-            const Padding(padding: EdgeInsets.symmetric(horizontal: 16), child: UndoFeedback()),
-            Expanded(
-              child: NotificationListener<ScrollNotification>(
-                onNotification: (notification) {
-                  if (notification.metrics.extentAfter < 240 &&
-                      ref.read(pagedTracksProvider(_params).notifier).canLoadMore) {
-                    ref.read(pagedTracksProvider(_params).notifier).loadMore();
-                  }
-                  return false;
-                },
-                child: asyncTracks.when(
-                  loading: () => ListView.builder(
-                    itemCount: 6,
-                    itemBuilder: (context, index) => const BrowseSkeletonTile(),
-                  ),
-                  error: (error, stackTrace) => ListView(
-                    children: [
-                      BrowseMessage(
-                        icon: Icons.error_outline,
-                        message: l10n.libraryReadFailed,
-                        actionLabel: l10n.retry,
-                        onAction: () => ref.invalidate(pagedTracksProvider(_params)),
-                      ),
-                    ],
-                  ),
-                  data: (items) => items.isEmpty
-                      ? ListView(
-                          children: [
-                            BrowseMessage(icon: Icons.music_off, message: widget.emptyMessage),
-                          ],
-                        )
-                      : ListView.builder(
-                          itemCount: items.length,
-                          itemBuilder: (context, index) {
-                            final track = items[index];
-                            final data = TrackTileData.fromTrack(track);
-                            return TrackTile(
-                              data: data,
-                              isFavorite: favoriteIds.contains(track.id),
-                              selecting: _selecting,
-                              selected: _selected.contains(track.id),
-                              onSelect: () => setState(() {
-                                if (!_selected.remove(track.id)) _selected.add(track.id);
-                              }),
-                              onTap: () => launchPlayback(
-                                ref,
-                                trackId: track.id,
-                                params: _params,
-                                reason: 'filtered-list',
-                              ),
-                              onMenu: () =>
-                                  showTrackActionsSheet(context, data: data, params: _params),
-                            );
-                          },
-                        ),
-                ),
-              ),
-            ),
-            if (_selecting)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-                child: Wrap(
-                  spacing: 8,
+                padding: const EdgeInsets.fromLTRB(6, 6, 8, 4),
+                child: Row(
                   children: [
-                    FilledButton.icon(
-                      onPressed: _busy
-                          ? null
-                          : () async {
-                              setState(() => _busy = true);
-                              await showPlaylistPicker(context, trackIds: _selected.toList());
-                              if (mounted) {
-                                setState(() {
-                                  _busy = false;
-                                  _selected.clear();
-                                });
-                              }
-                            },
-                      icon: const Icon(Icons.playlist_add),
-                      label: Text(l10n.batchAddToPlaylist),
+                    BrowseIconButton(
+                      icon: _selecting ? Icons.close : Icons.chevron_left,
+                      tooltip: _selecting
+                          ? l10n.exitMultiSelect
+                          : MaterialLocalizations.of(context).backButtonTooltip,
+                      onPressed: () {
+                        if (_selecting) {
+                          setState(_selected.clear);
+                        } else if (context.mounted) {
+                          Navigator.of(context).maybePop();
+                        }
+                      },
                     ),
-                    OutlinedButton.icon(
-                      onPressed: _busy ? null : () => _batchClassify(),
-                      icon: const Icon(Icons.category_outlined),
-                      label: Text(l10n.batchApplyGenres),
+                    Expanded(
+                      child: Text(
+                        _selecting ? l10n.multiSelectTitle(_selected.length) : widget.title,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(
+                          context,
+                        ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
+                      ),
                     ),
+                    if (_selecting)
+                      TextButton(
+                        onPressed: () => setState(() {
+                          _selected.addAll((tracks ?? const <Track>[]).map((track) => track.id));
+                        }),
+                        child: Text(l10n.selectAll),
+                      )
+                    else
+                      BrowseIconButton(
+                        icon: Icons.sort,
+                        tooltip: l10n.sortPanelTitle,
+                        onPressed: _sort,
+                      ),
                   ],
                 ),
               ),
-          ],
+              if (widget.description != null)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(18, 0, 18, 8),
+                  child: Align(alignment: Alignment.centerLeft, child: Text(widget.description!)),
+                ),
+              const Padding(padding: EdgeInsets.symmetric(horizontal: 16), child: UndoFeedback()),
+              Expanded(
+                child: NotificationListener<ScrollNotification>(
+                  onNotification: (notification) {
+                    if (notification.metrics.extentAfter < 240 &&
+                        ref.read(pagedTracksProvider(_params).notifier).canLoadMore) {
+                      ref.read(pagedTracksProvider(_params).notifier).loadMore();
+                    }
+                    return false;
+                  },
+                  child: asyncTracks.when(
+                    loading: () => ListView.builder(
+                      itemCount: 6,
+                      itemBuilder: (context, index) => const BrowseSkeletonTile(),
+                    ),
+                    error: (error, stackTrace) => ListView(
+                      children: [
+                        BrowseMessage(
+                          icon: Icons.error_outline,
+                          message: l10n.libraryReadFailed,
+                          actionLabel: l10n.retry,
+                          onAction: () => ref.invalidate(pagedTracksProvider(_params)),
+                        ),
+                      ],
+                    ),
+                    data: (items) => items.isEmpty
+                        ? ListView(
+                            children: [
+                              BrowseMessage(icon: Icons.music_off, message: widget.emptyMessage),
+                            ],
+                          )
+                        : ListView.builder(
+                            itemCount: items.length,
+                            itemBuilder: (context, index) {
+                              final track = items[index];
+                              final data = TrackTileData.fromTrack(track);
+                              return TrackTile(
+                                data: data,
+                                isFavorite: favoriteIds.contains(track.id),
+                                selecting: _selecting,
+                                selected: _selected.contains(track.id),
+                                onSelect: () => setState(() {
+                                  if (!_selected.remove(track.id)) _selected.add(track.id);
+                                }),
+                                onTap: () => launchPlayback(
+                                  ref,
+                                  trackId: track.id,
+                                  params: _params,
+                                  reason: 'filtered-list',
+                                ),
+                                onMenu: () => showTrackActionsSheet(
+                                  context,
+                                  data: data,
+                                  params: _params,
+                                  onSelect: () => setState(() => _selected.add(track.id)),
+                                ),
+                              );
+                            },
+                          ),
+                  ),
+                ),
+              ),
+              if (_selecting)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+                  child: Wrap(
+                    spacing: 8,
+                    children: [
+                      FilledButton.icon(
+                        onPressed: _busy
+                            ? null
+                            : () async {
+                                setState(() => _busy = true);
+                                await showPlaylistPicker(context, trackIds: _selected.toList());
+                                if (mounted) {
+                                  setState(() {
+                                    _busy = false;
+                                    _selected.clear();
+                                  });
+                                }
+                              },
+                        icon: const Icon(Icons.playlist_add),
+                        label: Text(l10n.batchAddToPlaylist),
+                      ),
+                      OutlinedButton.icon(
+                        onPressed: _busy ? null : () => _batchClassify(),
+                        icon: const Icon(Icons.category_outlined),
+                        label: Text(l10n.batchApplyGenres),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
         ),
       ),
     );

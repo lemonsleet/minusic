@@ -82,7 +82,13 @@ class PlaybackController implements PlaybackEngine {
   }
 
   @override
-  Future<PlaybackSnapshot> playTracks(String requestId, List<Track> tracks, String trackId) async {
+  Future<PlaybackSnapshot> playTracks(
+    String requestId,
+    List<Track> tracks,
+    String trackId, {
+    List<String>? entryIds,
+    String? selectedEntryId,
+  }) async {
     _begin(requestId);
     _naturalAttempted.clear();
     _emit(_snapshot.copyWith(requestId: requestId, error: null), persist: false);
@@ -91,7 +97,12 @@ class PlaybackController implements PlaybackEngine {
     _emit(_snapshot.copyWith(notificationDenied: !notificationGranted), persist: false);
     final candidate = QueueEngine.fromSnapshot(_queue.snapshot);
     try {
-      candidate.replaceSource(tracks, trackId);
+      candidate.replaceSource(
+        tracks,
+        trackId,
+        entryIds: entryIds,
+        selectedEntryId: selectedEntryId,
+      );
     } on ArgumentError {
       return _failLatest(requestId, 'source_offline');
     }
@@ -327,6 +338,10 @@ class PlaybackController implements PlaybackEngine {
     await _audioGateway.seek(requestId, _snapshot.queueVersion, 0);
     await _audioGateway.play(requestId, _snapshot.queueVersion);
     if (!_isCurrent(requestId)) return _snapshot;
+    final current = _queue.current;
+    if (current != null) {
+      history?.beginTrack(entryId: current.entryId, trackId: current.track.id);
+    }
     _emit(
       _snapshot.copyWith(
         requestId: requestId,

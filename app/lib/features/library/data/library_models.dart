@@ -171,6 +171,7 @@ class SourceSnapshot {
   const SourceSnapshot({
     required this.id,
     required this.type,
+    required this.uri,
     required this.displayName,
     required this.status,
     required this.trackCount,
@@ -180,6 +181,7 @@ class SourceSnapshot {
 
   final String id;
   final String type;
+  final String uri;
   final String displayName;
   final String status;
   final int trackCount;
@@ -197,6 +199,7 @@ class TrackDetail {
     required this.effectiveGenreIds,
     required this.effectiveGenreNames,
     required this.hasManualOverride,
+    required this.manualGenreIds,
     required this.sourceName,
     required this.sourceType,
     required this.sourceStatus,
@@ -219,6 +222,7 @@ class TrackDetail {
   final List<String> effectiveGenreIds;
   final List<String> effectiveGenreNames;
   final bool hasManualOverride;
+  final List<String> manualGenreIds;
   final String sourceName;
   final String sourceType;
   final String sourceStatus;
@@ -261,6 +265,7 @@ class ScanProgress {
     this.totalCount,
     this.isComplete = false,
     this.isCancelled = false,
+    this.isSuccessful = false,
   });
 
   final String requestId;
@@ -270,4 +275,8 @@ class ScanProgress {
   final List<ScanFailure> failures;
   final bool isComplete;
   final bool isCancelled;
+
+  /// True only for an authoritative, non-cancelled platform completion.
+  /// A closed stream or caught I/O error is terminal but not successful.
+  final bool isSuccessful;
 }

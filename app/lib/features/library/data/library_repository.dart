@@ -118,6 +118,7 @@ class DriftLibraryRepository implements LibraryRepository {
                 failures: List.unmodifiable(failures),
                 isComplete: true,
                 isCancelled: event.isCancelled || _cancelled.contains(requestId),
+                isSuccessful: !event.isCancelled && !_cancelled.contains(requestId),
               ),
             );
             await _database.libraryDao.completeScan(requestId, result);

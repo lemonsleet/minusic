@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:minusic/core/database/app_database.dart';
@@ -11,13 +13,25 @@ class FakeGateway extends LibraryPlatformGateway {
   FakeGateway(this.events);
 
   final List<ScanEvent> events;
+  final scanAllCalls = <String>[];
+  final importSafCalls = <List<String>>[];
+  final cancelCalls = <String>[];
+  Stream<ScanEvent> Function(String requestId)? scanHandler;
 
   @override
-  Stream<ScanEvent> scanAll(String requestId) =>
+  Stream<ScanEvent> scanAll(String requestId) {
+    scanAllCalls.add(requestId);
+    return scanHandler?.call(requestId) ?? _eventsFor(requestId);
+  }
+
+  @override
+  Stream<ScanEvent> importSaf(String requestId, List<String> uris) {
+    importSafCalls.add(uris);
+    return _eventsFor(requestId);
+  }
+
+  Stream<ScanEvent> _eventsFor(String requestId) =>
       Stream.fromIterable(events.map((event) => event.withRequestId(requestId)));
-
-  @override
-  Stream<ScanEvent> importSaf(String requestId, List<String> uris) => scanAll(requestId);
 
   @override
   Future<List<String>> pickAudioFiles() async => const [];
@@ -26,7 +40,7 @@ class FakeGateway extends LibraryPlatformGateway {
   Future<String?> pickAudioDirectory() async => null;
 
   @override
-  Future<void> cancelScan(String requestId) async {}
+  Future<void> cancelScan(String requestId) async => cancelCalls.add(requestId);
 
   @override
   Stream<String> watchChanges() => const Stream.empty();

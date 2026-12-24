@@ -382,29 +382,35 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
       contentCount = tracksAsync.hasError ? 1 : 6;
     }
 
-    return SafeArea(
-      bottom: false,
-      child: Padding(
-        padding: EdgeInsets.only(bottom: 122 + MediaQuery.viewPaddingOf(context).bottom),
-        child: NotificationListener<ScrollNotification>(
-          onNotification: _onScroll,
-          child: ListView.builder(
-            controller: _scrollController,
-            padding: EdgeInsets.zero,
-            itemCount: header.length + contentCount,
-            itemBuilder: (context, index) {
-              if (index < header.length) return header[index];
-              final itemIndex = index - header.length;
-              if (items != null) {
-                if (items.isEmpty) {
-                  if (filterActive) return _noFilterResults(l10n);
-                  return _emptyLibrary(l10n);
+    return PopScope(
+      canPop: !_selecting,
+      onPopInvokedWithResult: (didPop, result) {
+        if (!didPop && _selecting) _exitSelecting();
+      },
+      child: SafeArea(
+        bottom: false,
+        child: Padding(
+          padding: EdgeInsets.only(bottom: 122 + MediaQuery.viewPaddingOf(context).bottom),
+          child: NotificationListener<ScrollNotification>(
+            onNotification: _onScroll,
+            child: ListView.builder(
+              controller: _scrollController,
+              padding: EdgeInsets.zero,
+              itemCount: header.length + contentCount,
+              itemBuilder: (context, index) {
+                if (index < header.length) return header[index];
+                final itemIndex = index - header.length;
+                if (items != null) {
+                  if (items.isEmpty) {
+                    if (filterActive) return _noFilterResults(l10n);
+                    return _emptyLibrary(l10n);
+                  }
+                  return _trackTile(items[itemIndex], filter, favoriteIds);
                 }
-                return _trackTile(items[itemIndex], filter, favoriteIds);
-              }
-              if (tracksAsync.hasError) return _readError(l10n, filter);
-              return const BrowseSkeletonTile();
-            },
+                if (tracksAsync.hasError) return _readError(l10n, filter);
+                return const BrowseSkeletonTile();
+              },
+            ),
           ),
         ),
       ),
@@ -615,7 +621,14 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
       selected: _selected.contains(track.id),
       onSelect: () => _toggleSelect(track.id),
       onTap: () => _onTrackTap(track, params),
-      onMenu: _selecting ? null : () => showTrackActionsSheet(context, data: data, params: params),
+      onMenu: _selecting
+          ? null
+          : () => showTrackActionsSheet(
+              context,
+              data: data,
+              params: params,
+              onSelect: () => _toggleSelect(track.id),
+            ),
     );
   }
 

@@ -34,12 +34,20 @@ Future<void> launchPlaybackFromTracks(
   WidgetRef ref, {
   required List<Track> tracks,
   required String trackId,
+  List<String>? entryIds,
+  String? selectedEntryId,
   String reason = 'tracks',
 }) async {
   final engine = ref.read(playbackEngineProvider).value;
   if (engine == null) return;
   final request = 'launch-$reason-${DateTime.now().microsecondsSinceEpoch}';
-  final snapshot = await engine.playTracks(request, tracks, trackId);
+  final snapshot = await engine.playTracks(
+    request,
+    tracks,
+    trackId,
+    entryIds: entryIds,
+    selectedEntryId: selectedEntryId,
+  );
   if (snapshot.error != null) {
     ref.read(undoControllerProvider.notifier).pushMessage(snapshot.error!, tone: UndoTone.warning);
   }

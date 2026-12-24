@@ -38,10 +38,13 @@ class UndoController extends Notifier<UndoAction?> {
 
   /// Pushes a new undoable action, dropping any earlier one: only the last
   /// operation stays undoable.
-  void push(UndoAction action) => state = action;
+  void push(UndoAction action) {
+    _serial += 1;
+    state = action;
+  }
 
   void pushMessage(String message, {UndoTone tone = UndoTone.warning}) {
-    state = UndoAction(message: message, tone: tone);
+    push(UndoAction(message: message, tone: tone));
   }
 
   Future<bool> undo() async {
@@ -63,6 +66,7 @@ class UndoController extends Notifier<UndoAction?> {
   }
 
   void clear() {
+    _serial += 1;
     if (state != null) state = null;
   }
 }

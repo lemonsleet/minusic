@@ -103,6 +103,20 @@ void main() {
     expect(restored.previous(0)!.entry.track.id, 'a');
   });
 
+  test('duplicate source tracks keep independent playlist entry identities', () {
+    final engine = QueueEngine()
+      ..replaceSource(
+        [track('a'), track('a'), track('b')],
+        'a',
+        entryIds: ['item-1', 'item-2', 'item-3'],
+        selectedEntryId: 'item-2',
+      );
+
+    expect(engine.current!.entryId, 'item-2');
+    expect(engine.snapshot.source.map((entry) => entry.entryId).toSet(), hasLength(3));
+    expect(engine.next()!.entry.entryId, 'item-3');
+  });
+
   test('shuffle only reorders the unplayed source tail', () {
     final engine = QueueEngine(random: Random(3))
       ..replaceSource([track('a'), track('b'), track('c'), track('d')], 'a');

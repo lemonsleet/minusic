@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:minusic/features/collections/data/favorite_repository.dart';
 import 'package:minusic/features/collections/ui/favorites_page.dart';
 import 'package:minusic/features/collections/ui/mine_page.dart';
 import 'package:minusic/features/collections/ui/playlist_detail_page.dart';
@@ -46,6 +48,24 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
     expect(find.text('夜航'), findsOneWidget);
     expect(await db.favoriteDao.isFavorite('recording-1'), isTrue);
+  });
+
+  testWidgets('favorites menu selects without long press and Back exits selection', (tester) async {
+    final db = task5TestDatabase();
+    addTearDown(db.close);
+    await db.libraryDao.upsertAudio(scannedAudio());
+    await db.favoriteDao.setFavorite('recording-1', true);
+    await pumpTask5Page(tester, database: db, path: '/mine/favorites', page: const FavoritesPage());
+
+    await tester.tap(find.byTooltip('更多歌曲操作'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('选择'));
+    await tester.pumpAndSettle();
+    expect(find.text('已选择 1 首'), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('已选择 1 首'), findsNothing);
+    expect(find.text('夜航'), findsOneWidget);
   });
 
   testWidgets('clearing recent history confirms and preserves favorites', (tester) async {
@@ -114,4 +134,106 @@ void main() {
     expect(find.textContaining('还没有歌单'), findsOneWidget);
     expect(find.text('新建歌单'), findsOneWidget);
   });
+
+  testWidgets('playlist item menu moves by id without dragging', (tester) async {
+    final db = task5TestDatabase();
+    addTearDown(db.close);
+    await db.libraryDao.upsertAudio(scannedAudio());
+    await db.libraryDao.upsertAudio(
+      scannedAudio(externalId: '2', identityKey: 'track-2', title: '晚风'),
+    );
+    final id = await db.playlistDao.createPlaylist('通勤');
+    final first = await db.playlistDao.addTrack(id, 'recording-1');
+    await db.playlistDao.addTrack(id, 'track-2');
+    await pumpTask5Page(
+      tester,
+      database: db,
+      path: '/mine/playlists/$id',
+      page: PlaylistDetailPage(playlistId: id),
+    );
+
+    await tester.tap(find.byTooltip('更多歌曲操作').first);
+    await tester.pumpAndSettle();
+    expect(find.text('上移'), findsOneWidget);
+    expect(find.text('下移'), findsOneWidget);
+    expect(find.text('关闭'), findsOneWidget);
+    await tester.tap(find.text('下移'));
+    await tester.pumpAndSettle();
+
+    final items = await db.playlistDao.watchItems(id).first;
+    expect(items.first.trackId, 'track-2');
+    expect(items.last.itemId, first);
+    expect(find.text('撤销'), findsNothing);
+  });
+
+  testWidgets('favorites loads beyond five hundred entries', (tester) async {
+    final db = task5TestDatabase();
+    addTearDown(db.close);
+    await db.transaction(() async {
+      for (var i = 1; i <= 501; i += 1) {
+        await db.libraryDao.upsertAudio(
+          scannedAudio(externalId: '$i', identityKey: 'track-$i', title: 'Track $i'),
+        );
+        await db.favoriteDao.setFavorite('track-$i', true, now: DateTime(2026, 1, 1, 0, 0, i));
+      }
+    });
+    await pumpTask5Page(tester, database: db, path: '/mine/favorites', page: const FavoritesPage());
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 150));
+    expect(tester.takeException(), isNull);
+    final container = ProviderScope.containerOf(tester.element(find.byType(FavoritesPage)));
+    expect(
+      container.read(favoritesProvider).hasError,
+      isFalse,
+      reason: '${container.read(favoritesProvider)}',
+    );
+    expect(find.byType(ListView), findsOneWidget);
+
+    await _flingUntilText(tester, '加载更多');
+    expect(find.text('加载更多'), findsOneWidget);
+    await tester.tap(find.text('加载更多'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 150));
+    await _flingUntilText(tester, 'Track 1');
+    expect(find.text('Track 1'), findsOneWidget);
+    expect(find.text('501 首'), findsOneWidget);
+  });
+
+  testWidgets('recent loads beyond five hundred distinct tracks', (tester) async {
+    final db = task5TestDatabase();
+    addTearDown(db.close);
+    await db.transaction(() async {
+      for (var i = 1; i <= 501; i += 1) {
+        await db.libraryDao.upsertAudio(
+          scannedAudio(externalId: '$i', identityKey: 'track-$i', title: 'Track $i'),
+        );
+        await db.historyDao.record(
+          trackId: 'track-$i',
+          playedAt: DateTime(2026, 1, 1, 0, 0, i),
+          listenedMs: 30000,
+        );
+      }
+    });
+    await pumpTask5Page(tester, database: db, path: '/mine/recent', page: const RecentPage());
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 150));
+    expect(tester.takeException(), isNull);
+
+    await _flingUntilText(tester, '加载更多');
+    expect(find.text('加载更多'), findsOneWidget);
+    await tester.tap(find.text('加载更多'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 150));
+    await _flingUntilText(tester, 'Track 1');
+    expect(find.text('Track 1'), findsOneWidget);
+  });
+}
+
+Future<void> _flingUntilText(WidgetTester tester, String text) async {
+  for (var attempt = 0; attempt < 100; attempt += 1) {
+    if (find.text(text).evaluate().isNotEmpty) return;
+    await tester.fling(find.byType(ListView).first, const Offset(0, -5000), 10000);
+    await tester.pump();
+  }
+  fail('Did not reach $text after scrolling the collection');
 }

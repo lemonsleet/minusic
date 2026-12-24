@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:minusic/core/database/app_database.dart';
 import 'package:minusic/core/di/providers.dart';
 import 'package:minusic/features/collections/data/history_dao.dart';
+import 'package:minusic/features/collections/data/collection_list_controller.dart';
 
 export 'package:minusic/features/collections/data/history_dao.dart' show HistoryEntry;
 
@@ -16,7 +17,7 @@ class HistoryGroup {
 }
 
 abstract interface class HistoryRepository {
-  Stream<List<HistoryEntry>> watchRecent();
+  Stream<List<HistoryEntry>> watchRecent({int limit});
   Future<void> recordPlay(String trackId, int listenedMs);
   Future<int> clearAll();
   Future<int> countTracks();
@@ -30,7 +31,8 @@ class DriftHistoryRepository implements HistoryRepository {
   final DateTime Function() _clock;
 
   @override
-  Stream<List<HistoryEntry>> watchRecent() => _database.historyDao.watchRecent();
+  Stream<List<HistoryEntry>> watchRecent({int limit = 500}) =>
+      _database.historyDao.watchRecent(limit: limit);
 
   @override
   Future<void> recordPlay(String trackId, int listenedMs) =>
@@ -62,7 +64,12 @@ final historyRepositoryProvider = Provider<HistoryRepository>(
 );
 
 final recentProvider = StreamProvider<List<HistoryEntry>>(
-  (ref) => ref.watch(historyRepositoryProvider).watchRecent(),
+  (ref) =>
+      ref.watch(historyRepositoryProvider).watchRecent(limit: ref.watch(recentListLimitProvider)),
+);
+
+final recentListLimitProvider = NotifierProvider<CollectionListLimitController, int>(
+  CollectionListLimitController.new,
 );
 
 final recentGroupsProvider = Provider<AsyncValue<List<HistoryGroup>>>(

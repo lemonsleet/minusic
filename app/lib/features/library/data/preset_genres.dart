@@ -24,6 +24,11 @@ class PresetGenre {
 /// Virtual category for tracks with no effective genre; never stored.
 const String unclassifiedGenreId = 'unclassified';
 
+final Set<String> editableManualGenreIds = <String>{
+  unclassifiedGenreId,
+  for (final genre in presetGenres) genre.id,
+};
+
 const List<PresetGenre> presetGenres = <PresetGenre>[
   PresetGenre(
     id: 'preset:古典',

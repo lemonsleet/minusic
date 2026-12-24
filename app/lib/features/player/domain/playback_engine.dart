@@ -7,7 +7,13 @@ abstract interface class PlaybackEngine {
 
   /// Starts [trackId] from an explicit ordered list (a playlist, a search
   /// result). The list becomes the queue source in the given order.
-  Future<PlaybackSnapshot> playTracks(String requestId, List<Track> tracks, String trackId);
+  Future<PlaybackSnapshot> playTracks(
+    String requestId,
+    List<Track> tracks,
+    String trackId, {
+    List<String>? entryIds,
+    String? selectedEntryId,
+  });
 
   PlaybackSnapshot get snapshot;
   Track? get currentTrack;

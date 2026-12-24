@@ -95,6 +95,22 @@ void main() {
     expect(restored.map((item) => item.position), [0, 1, 2]);
   });
 
+  test('moveItemBefore resolves the target by stable id after a removal', () async {
+    final id = await repository.createPlaylist('通勤');
+    final first = await repository.addTrack(id, 'recording-1');
+    final removed = await repository.addTrack(id, 'recording-1');
+    await repository.addTrack(id, 'recording-1');
+    final target = await repository.addTrack(id, 'recording-1');
+    await repository.removeItem(removed);
+
+    await repository.moveItemBefore(first, target);
+
+    final items = await repository.watchItems(id).first;
+    expect(items.map((item) => item.itemId).toList(), [items[0].itemId, first, target]);
+    expect(items[0].itemId, isNot(first));
+    expect(items.map((item) => item.position), [0, 1, 2]);
+  });
+
   test('last used time is derived from play history, not from edits', () async {
     final id = await repository.createPlaylist('通勤');
     await repository.addTrack(id, 'recording-1');

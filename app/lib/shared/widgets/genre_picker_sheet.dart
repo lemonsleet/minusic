@@ -131,7 +131,7 @@ class _GenrePickerSheetState extends ConsumerState<_GenrePickerSheet> {
     TrackDetail detail,
     List<GenreSummary> genres,
   ) {
-    final draft = _draft ?? detail.effectiveGenreIds.toSet();
+    final draft = _draft ?? _editableSelection(detail).toSet();
     return ListView(
       shrinkWrap: true,
       padding: const EdgeInsets.fromLTRB(18, 0, 18, 8),
@@ -164,7 +164,7 @@ class _GenrePickerSheetState extends ConsumerState<_GenrePickerSheet> {
   }
 
   void _toggle(String genreId, bool checked, TrackDetail detail) {
-    final next = Set<String>.of(_draft ?? detail.effectiveGenreIds);
+    final next = Set<String>.of(_draft ?? _editableSelection(detail));
     if (checked) {
       if (genreId == unclassifiedGenreId) {
         next
@@ -188,8 +188,8 @@ class _GenrePickerSheetState extends ConsumerState<_GenrePickerSheet> {
     final notifier = ref.read(undoControllerProvider.notifier);
     final container = ProviderScope.containerOf(context, listen: false);
     final provider = trackDetailProvider(widget.trackId);
-    final before = detail.effectiveGenreIds.toSet();
-    final selection = _draft ?? before;
+    final before = detail.manualGenreIds.toSet();
+    final selection = _draft ?? _editableSelection(detail);
     setState(() => _saving = true);
     try {
       final result = await service.saveGenreOverrides(widget.trackId, selection);
@@ -223,6 +223,9 @@ class _GenrePickerSheetState extends ConsumerState<_GenrePickerSheet> {
     ref.invalidate(browseGenresProvider);
   }
 }
+
+Set<String> _editableSelection(TrackDetail detail) =>
+    detail.effectiveGenreIds.where(editableManualGenreIds.contains).toSet();
 
 double _sheetMaxHeight(MediaQueryData media) {
   final available = media.size.height - media.viewInsets.bottom - media.padding.top;

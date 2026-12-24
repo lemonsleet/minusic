@@ -306,6 +306,27 @@ class PlaylistDao {
     });
   }
 
+  /// Moves [itemId] before a stable neighbour. A missing neighbour fails
+  /// instead of silently moving a different row after a concurrent edit.
+  Future<void> moveItemBefore(String itemId, String? beforeItemId, {DateTime? now}) {
+    return _database.transaction(() async {
+      final item = await findItem(itemId);
+      if (item == null) throw const CollectionsFailure('not_found');
+      if (itemId == beforeItemId) return;
+      final ordered = await _itemsOf(item.playlistId);
+      final from = ordered.indexWhere((entry) => entry.itemId == itemId);
+      ordered.removeAt(from);
+      var to = ordered.length;
+      if (beforeItemId != null) {
+        to = ordered.indexWhere((entry) => entry.itemId == beforeItemId);
+        if (to < 0) throw const CollectionsFailure('concurrent_modification');
+      }
+      ordered.insert(to, item);
+      await _writePositions(ordered);
+      await _touch(item.playlistId, now);
+    });
+  }
+
   Future<List<PlaylistItemView>> _itemsOf(String playlistId) async {
     final rows = await _database
         .customSelect(
