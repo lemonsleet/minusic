@@ -255,6 +255,20 @@ void main() {
       expect(find.byKey(navShellKey), findsOneWidget);
       expect(await db.favoriteDao.isFavorite('recording-1'), isTrue);
       expect(await container.read(favoriteCountProvider.future), 1);
+
+      // Leaving via bottom-nav Home or system back (not BackButton) must also
+      // consume the banner so a later visit never shows stale success (review N2).
+      router.go('/library');
+      await _settle(tester);
+      expect(_path(router), '/library');
+      router.go('/mine');
+      await _settle(tester);
+      await tester.tap(find.byIcon(Icons.settings_outlined));
+      await _settle(tester);
+      expect(_path(router), '/mine/settings');
+      expect(find.byType(SettingsPage), findsOneWidget);
+      expect(find.textContaining('已恢复，原数据已安全备份'), findsNothing);
+      expect(container.read(lastRestoreResultProvider), isNull);
     },
   );
 }

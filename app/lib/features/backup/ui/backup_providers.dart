@@ -38,6 +38,9 @@ class LastRestoreResultController extends Notifier<RestoreResult?> {
   RestoreResult? build() => null;
   void show(RestoreResult result) => state = result;
   void clear() => state = null;
+  void consume(RestoreResult expected) {
+    if (identical(state, expected)) state = null;
+  }
 }
 
 final lastRestoreResultProvider = NotifierProvider<LastRestoreResultController, RestoreResult?>(

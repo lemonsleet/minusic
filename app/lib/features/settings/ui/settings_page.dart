@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:minusic/features/backup/domain/backup_models.dart';
 import 'package:minusic/features/backup/ui/backup_providers.dart';
 import 'package:minusic/l10n/app_localizations.dart';
 import 'package:minusic/shared/feedback/undo_controller.dart';
@@ -8,13 +9,69 @@ import 'package:minusic/shared/widgets/inline_feedback.dart';
 
 /// P0 settings: only 外观 → 本地备份与恢复 → 关于. No source-scan, 30s filter,
 /// background, reduced-motion or dark-mode entries (approved density spec).
-class SettingsPage extends ConsumerWidget {
+class SettingsPage extends ConsumerStatefulWidget {
   const SettingsPage({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<SettingsPage> createState() => _SettingsPageState();
+}
+
+class _SettingsPageState extends ConsumerState<SettingsPage> {
+  RestoreResult? _bannerResult;
+  var _shownWhileCurrent = false;
+  var _clearScheduled = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final initial = ref.read(lastRestoreResultProvider);
+    if (initial != null) _adopt(initial);
+    ref.listenManual<RestoreResult?>(lastRestoreResultProvider, (previous, next) {
+      if (next != null && !identical(next, _bannerResult)) {
+        setState(() => _adopt(next));
+      }
+    });
+  }
+
+  /// Takes ownership of a fresh restore result: this page instance shows it
+  /// once on top of the stack, and the global holder is cleared so no later
+  /// Settings visit can ever resurrect it (review N2).
+  void _adopt(RestoreResult result) {
+    _bannerResult = result;
+    _shownWhileCurrent = false;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) ref.read(lastRestoreResultProvider.notifier).consume(result);
+    });
+  }
+
+  void _scheduleClearAfterLeaving() {
+    if (_clearScheduled) return;
+    _clearScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _clearScheduled = false;
+      if (!mounted) return;
+      final isCurrent = ModalRoute.of(context)?.isCurrent ?? true;
+      if (!isCurrent && _shownWhileCurrent && _bannerResult != null) {
+        setState(() {
+          _bannerResult = null;
+          _shownWhileCurrent = false;
+        });
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final restoreResult = ref.watch(lastRestoreResultProvider);
+    final isCurrent = ModalRoute.of(context)?.isCurrent ?? true;
+    if (_bannerResult != null) {
+      if (isCurrent) {
+        _shownWhileCurrent = true;
+      } else if (_shownWhileCurrent) {
+        _scheduleClearAfterLeaving();
+      }
+    }
+    final shownResult = isCurrent ? _bannerResult : null;
     return SafeArea(
       bottom: false,
       child: ListView(
@@ -22,12 +79,7 @@ class SettingsPage extends ConsumerWidget {
         children: [
           Row(
             children: [
-              BackButton(
-                onPressed: () {
-                  ref.read(lastRestoreResultProvider.notifier).clear();
-                  Navigator.maybePop(context);
-                },
-              ),
+              BackButton(onPressed: () => Navigator.maybePop(context)),
               Expanded(
                 child: Text(
                   l10n.settingsTitle,
@@ -37,21 +89,25 @@ class SettingsPage extends ConsumerWidget {
               ),
             ],
           ),
-          if (restoreResult != null)
+          if (shownResult != null)
             Padding(
               padding: const EdgeInsets.fromLTRB(8, 8, 8, 4),
               child: InlineFeedbackBanner(
                 text: [
                   l10n.restoreSuccess,
-                  if (restoreResult.safetyBackupUri != null)
-                    l10n.restoreSafetyNote(restoreResult.safetyBackupUri!),
-                  if (restoreResult.pendingSourceNames.isNotEmpty)
-                    '${l10n.restorePendingSources}: ${restoreResult.pendingSourceNames.join('、')}',
+                  if (shownResult.safetyBackupUri != null)
+                    l10n.restoreSafetyNote(shownResult.safetyBackupUri!),
+                  if (shownResult.pendingSourceNames.isNotEmpty)
+                    '${l10n.restorePendingSources}: ${shownResult.pendingSourceNames.join('、')}',
                 ].join('\n'),
-                tone: restoreResult.pendingSourceNames.isEmpty
-                    ? UndoTone.success
-                    : UndoTone.warning,
-                onDismiss: () => ref.read(lastRestoreResultProvider.notifier).clear(),
+                tone: shownResult.pendingSourceNames.isEmpty ? UndoTone.success : UndoTone.warning,
+                onDismiss: () {
+                  ref.read(lastRestoreResultProvider.notifier).clear();
+                  setState(() {
+                    _bannerResult = null;
+                    _shownWhileCurrent = false;
+                  });
+                },
               ),
             ),
           const SizedBox(height: 12),

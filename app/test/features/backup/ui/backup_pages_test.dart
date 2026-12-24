@@ -391,7 +391,7 @@ void main() {
 
       expect(tester.takeException(), isNull);
       expect(await db.favoriteDao.isFavorite('recording-1'), isTrue);
-      expect(container.read(lastRestoreResultProvider), isNotNull);
+      expect(container.read(lastRestoreResultProvider), isNull);
       expect(find.textContaining('已恢复，原数据已安全备份'), findsOneWidget);
       await tester.runAsync(() => pumpEventQueue());
       await tester.pump();
