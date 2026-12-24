@@ -31,7 +31,8 @@
 | docs/superpowers/plans/2026-12-23-player-density-startup-settings.md | 播放区、启动与设置施工计划 | superseded |
 | docs/superpowers/specs/2026-12-23-flutter-technical-design.md | Flutter 技术设计 | approved(方向) |
 | docs/superpowers/plans/2026-12-23-flutter-technical-implementation.md | Flutter M1 实施计划 | active(Task 5 复核修复完成，下一 Task 6) |
-| docs/superpowers/plans/2026-12-24-flutter-task5-browse-collections.md | Task 5 浏览、收藏、最近、歌单、分类与来源恢复实现契约 | active |
+| docs/superpowers/plans/2026-12-24-flutter-task5-browse-collections.md | Task 5 浏览、收藏、最近、歌单、分类与来源恢复实现契约 | completed |
+| docs/superpowers/plans/2026-12-24-flutter-task6-settings-backup.md | Task 6 精简设置、本地备份、恢复预览、安全备份与事务回滚 | review |
 | docs/arch/ARCHITECTURE.md | feature-first 技术架构 | approved |
 | docs/arch/DATA.md | Drift 数据与迁移 | approved |
 | docs/arch/API.yaml | 内部模块与平台接口 | approved |

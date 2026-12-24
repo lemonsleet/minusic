@@ -15,8 +15,8 @@ tags: [handoff, flutter, task-5, independent-review, task-6-next]
 
 - **Task 5 独立代码/设计复核及修复已完成**：两个独立只读复核均无 Critical，合并后 13 组 Important 均已修复并补回归。
 - 分支 `feat/task-5-browse-collections`；复核修复 `91ce131` 已推送。
-- CI run `51588560588`：Flutter 生成/格式/analyze/205 测试通过，Gradle 下载 Kotlin 依赖遇 Maven Central HTTP 429，原生单测与 APK 步骤未在远端执行；本地对应步骤已成功。
-- 下一动作：维护者授权后重跑该 CI；确认结果后进入 **Task 6 精简设置与本地备份恢复**。
+- CI run `51588560588` 重跑全部通过：生成、格式、analyze、205 Flutter 测试、原生单测与 debug APK。
+- Task 6 详细实施计划已写入 `docs/superpowers/plans/2026-12-24-flutter-task6-settings-backup.md`，当前为 review，待维护者确认后编码。
 
 ## 2. 复核修复摘要
 
@@ -46,4 +46,4 @@ tags: [handoff, flutter, task-5, independent-review, task-6-next]
 
 ## 5. 唯一后续任务
 
-先决定是否授权重跑 CI run `51588560588`（Maven 429）。随后进入 Task 6：先为无效备份、差异预览、安全备份失败、替换失败回滚与迁移保留写失败测试，再实现设置→备份→关于及 SAF 导出/恢复；两版覆盖升级与完整真机矩阵留 Task 7。
+先确认 Task 6 实施计划。随后进入 Task 6：先为无效备份、差异预览、安全备份失败、替换失败回滚与迁移保留写失败测试，再实现设置→备份→关于及 SAF 导出/恢复；两版覆盖升级与完整真机矩阵留 Task 7。
