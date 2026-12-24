@@ -29,7 +29,7 @@ void main() {
         .watchTracks(
           TrackQuery(
             limit: 1,
-            after: TrackCursor(title: firstPage.single.title, id: firstPage.single.id),
+            after: TrackCursor(sortKey: firstPage.single.sortKey, id: firstPage.single.id),
           ),
         )
         .first;

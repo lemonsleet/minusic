@@ -69,6 +69,16 @@ class QueueEngine {
     return QueueEditResult(entryId: entry.entryId, queueVersion: _version);
   }
 
+  /// Removes one manually queued entry, used by the scoped undo of the last
+  /// queue edit. Returns null when the entry is already gone.
+  QueueEditResult? removeManual(String entryId) {
+    final index = _manual.indexWhere((entry) => entry.entryId == entryId);
+    if (index < 0) return null;
+    _manual.removeAt(index);
+    _version += 1;
+    return QueueEditResult(entryId: entryId, queueVersion: _version);
+  }
+
   void setMode(PlaybackMode mode) {
     if (_mode == mode) return;
     final currentSourceId = _currentSourceId;

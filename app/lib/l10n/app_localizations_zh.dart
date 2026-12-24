@@ -265,4 +265,336 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get availability => '可用状态';
+
+  @override
+  String get artistsTitle => '歌手';
+
+  @override
+  String get genresTitle => '分类';
+
+  @override
+  String get searchTitle => '搜索';
+
+  @override
+  String get searchHint => '搜索歌曲、歌手或分类';
+
+  @override
+  String get searchInitial => '输入关键词开始搜索';
+
+  @override
+  String get searchNoResults => '没有找到匹配的内容，试试更短的关键词。';
+
+  @override
+  String get searchGroupTracks => '歌曲';
+
+  @override
+  String get searchGroupArtists => '歌手';
+
+  @override
+  String get searchGroupGenres => '分类';
+
+  @override
+  String get sortByTitle => '按标题';
+
+  @override
+  String get sortByArtist => '按歌手';
+
+  @override
+  String get sortByDuration => '按时长';
+
+  @override
+  String get sortByRecentlyAdded => '按最近添加';
+
+  @override
+  String get sortPanelTitle => '排序方式';
+
+  @override
+  String trackCount(int count) {
+    return '$count 首';
+  }
+
+  @override
+  String get filterChips => '歌手与分类筛选';
+
+  @override
+  String get clearFilters => '清除筛选';
+
+  @override
+  String get noFilterResults => '没有符合当前筛选的歌曲，可以清除筛选。';
+
+  @override
+  String get mineFavorites => '收藏';
+
+  @override
+  String get mineRecent => '最近播放';
+
+  @override
+  String get minePlaylists => '歌单';
+
+  @override
+  String get favoritesTitle => '收藏';
+
+  @override
+  String get favoritesEmpty => '还没有收藏的歌曲。在歌曲菜单里点收藏。';
+
+  @override
+  String get recentTitle => '最近播放';
+
+  @override
+  String get recentEmpty => '还没有播放记录。播放一首歌后会出现在这里。';
+
+  @override
+  String get recentGroupToday => '今天';
+
+  @override
+  String get recentGroupYesterday => '昨天';
+
+  @override
+  String get recentGroupEarlier => '更早';
+
+  @override
+  String get clearHistory => '清空最近播放';
+
+  @override
+  String get clearHistoryConfirm => '清空最近播放记录？收藏、歌单和原始文件都不会受影响。';
+
+  @override
+  String get historyCleared => '已清空最近播放记录';
+
+  @override
+  String get playlistsTitle => '歌单';
+
+  @override
+  String get playlistsEmpty => '还没有歌单。新建一个开始整理。';
+
+  @override
+  String get playlistNew => '新建歌单';
+
+  @override
+  String get playlistDetailEmpty => '这个歌单还没有歌曲。';
+
+  @override
+  String get playlistRename => '重命名';
+
+  @override
+  String get playlistRenameTitle => '重命名歌单';
+
+  @override
+  String get playlistDelete => '删除歌单';
+
+  @override
+  String playlistDeleteConfirm(String name) {
+    return '删除歌单《$name》？音频文件不会被删除。';
+  }
+
+  @override
+  String playlistDeleted(String name) {
+    return '已删除歌单《$name》';
+  }
+
+  @override
+  String get playlistNameTaken => '已有同名歌单，请换一个名称。';
+
+  @override
+  String playlistLastUsed(String time) {
+    return '最近使用 $time';
+  }
+
+  @override
+  String get playlistMoveUp => '上移';
+
+  @override
+  String get playlistMoveDown => '下移';
+
+  @override
+  String get playlistRemove => '移出歌单';
+
+  @override
+  String get playlistRemoved => '已移出歌单';
+
+  @override
+  String get playlistPlayAll => '播放全部';
+
+  @override
+  String get playlistSortSaved => '已保存新的顺序';
+
+  @override
+  String get playlistSortFailed => '顺序未能保存，已恢复原来的排列。';
+
+  @override
+  String get playNextTrack => '下一首播放';
+
+  @override
+  String get addToQueue => '添加到队列';
+
+  @override
+  String get queueNextDone => '已设为下一首播放';
+
+  @override
+  String get queueAppendDone => '已添加到队列';
+
+  @override
+  String get editGenres => '编辑分类';
+
+  @override
+  String get genresPanelTitle => '手动分类';
+
+  @override
+  String get genresRawLabel => '原始标签';
+
+  @override
+  String get genresUnclassifiedNote => '选择「未分类」表示不归入任何预置分类；清空所有覆盖会恢复自动归类。';
+
+  @override
+  String get genresAutoNote => '当前分类来自原始标签';
+
+  @override
+  String get genresManualNote => '当前分类为你手动设置';
+
+  @override
+  String get genresSaved => '已更新分类';
+
+  @override
+  String multiSelectTitle(int count) {
+    return '已选择 $count 首';
+  }
+
+  @override
+  String get selectAll => '全选';
+
+  @override
+  String get exitMultiSelect => '退出多选';
+
+  @override
+  String get batchApplyGenres => '批量设置分类';
+
+  @override
+  String get batchAddToPlaylist => '批量加入歌单';
+
+  @override
+  String batchPartialResult(int done, int skipped) {
+    return '成功 $done 项，跳过 $skipped 项';
+  }
+
+  @override
+  String get sourcesTitle => '音乐来源';
+
+  @override
+  String get sourcesEmpty => '还没有可播放的来源。可以重新扫描或手动添加文件。';
+
+  @override
+  String get sourcesRefresh => '刷新';
+
+  @override
+  String get sourcesAddFiles => '添加文件';
+
+  @override
+  String get sourcesAddDirectory => '添加目录';
+
+  @override
+  String get sourcesRemove => '移除来源';
+
+  @override
+  String sourcesRemoveConfirm(String name) {
+    return '移除《$name》？只移除来源记录，磁盘文件和你的收藏、歌单都会保留。';
+  }
+
+  @override
+  String get sourcesRemoved => '已移除来源，相关歌曲保留为不可播放';
+
+  @override
+  String get sourcesStatusOnline => '在线';
+
+  @override
+  String get sourcesStatusOffline => '已离线';
+
+  @override
+  String get sourcesStatusRevoked => '授权已撤销';
+
+  @override
+  String get sourcesStatusRemoved => '已移除';
+
+  @override
+  String get sourcesStatusPartial => '部分文件不可用';
+
+  @override
+  String sourcesFailures(int count) {
+    return '$count 个文件未能导入';
+  }
+
+  @override
+  String get trackSourceLabel => '来源';
+
+  @override
+  String get trackPathLabel => '路径';
+
+  @override
+  String get trackRawGenresLabel => '原始流派';
+
+  @override
+  String get trackManualGenresLabel => '手动分类';
+
+  @override
+  String get trackViewSources => '查看来源与重连';
+
+  @override
+  String get trackFormatUnknown => '未知';
+
+  @override
+  String get availabilityOffline => '来源已离线';
+
+  @override
+  String get availabilityRevoked => '授权已撤销';
+
+  @override
+  String get availabilityAvailable => '可播放';
+
+  @override
+  String get availabilityPending => '正在核对';
+
+  @override
+  String get availabilityRemoved => '来源已移除';
+
+  @override
+  String get confirm => '确定';
+
+  @override
+  String get cancel => '取消';
+
+  @override
+  String get undoAvailable => '撤销上一步操作';
+
+  @override
+  String collectionCount(int count) {
+    return '$count 个';
+  }
+
+  @override
+  String get queueUndoUnavailable => '队列已变化，无法撤销这一步';
+
+  @override
+  String get playlistNameEmpty => '新歌单名不能为空';
+
+  @override
+  String get favoriteFailed => '收藏没有保存，请重试';
+
+  @override
+  String get queueEditFailed => '队列没有更新，请重试';
+
+  @override
+  String get genresSaveFailed => '分类没有保存，请重试';
+
+  @override
+  String get save => '保存';
+
+  @override
+  String get playlistSearchHint => '搜索歌单';
+
+  @override
+  String get playlistAlreadyContains => '歌单里已有这首歌，可再次添加';
+
+  @override
+  String addedToPlaylistCount(Object count, Object name) {
+    return '已加入《$name》，共 $count 首';
+  }
 }

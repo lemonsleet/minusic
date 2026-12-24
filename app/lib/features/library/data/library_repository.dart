@@ -6,6 +6,10 @@ import 'package:minusic/features/library/data/library_platform_gateway.dart';
 
 abstract class LibraryRepository {
   Stream<ScanProgress> scanAll(String requestId);
+
+  /// Reconcile variant: existing availability is left to the sources repository,
+  /// which needs the pre-scan pending markers to detect disappeared files.
+  Stream<ScanProgress> scanAllForReconcile(String requestId) => scanAll(requestId);
   Stream<ScanProgress> importSaf(String requestId, List<String> uris);
   Stream<List<Track>> watchTracks(TrackQuery query);
   Future<List<Track>> loadTracks(TrackQuery query) => watchTracks(query).first;
@@ -44,6 +48,10 @@ class DriftLibraryRepository implements LibraryRepository {
     await _database.libraryDao.setSourceAvailability('media-store', 'offline');
     yield* _runScan(requestId, _gateway.scanAll(requestId));
   }
+
+  @override
+  Stream<ScanProgress> scanAllForReconcile(String requestId) =>
+      _runScan(requestId, _gateway.scanAll(requestId));
 
   @override
   Stream<ScanProgress> importSaf(String requestId, List<String> uris) =>

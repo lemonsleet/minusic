@@ -10,7 +10,6 @@ import 'package:minusic/app.dart';
 import 'package:minusic/core/database/app_database.dart';
 import 'package:minusic/core/di/providers.dart';
 import 'package:minusic/features/collections/data/favorite_repository.dart';
-import 'package:minusic/features/collections/data/playlist_dao.dart';
 import 'package:minusic/features/collections/data/playlist_repository.dart';
 import 'package:minusic/features/library/data/library_models.dart';
 import 'package:minusic/features/library/data/library_repository.dart';
@@ -102,6 +101,16 @@ class FakeFavoriteRepository implements FavoriteRepository {
   @override
   Future<bool> toggleFavorite(String trackId) => setFavorite(trackId, !(values[trackId] ?? false));
 
+  @override
+  Stream<Set<String>> watchFavoriteIds() =>
+      Stream.value(values.entries.where((entry) => entry.value).map((entry) => entry.key).toSet());
+
+  @override
+  Stream<List<FavoriteEntry>> watchFavoriteTracks() => Stream.value(const []);
+
+  @override
+  Future<int> count() async => values.values.where((value) => value).length;
+
   Future<void> dispose() async {
     for (final controller in _controllers.values) {
       await controller.close();
@@ -112,6 +121,7 @@ class FakeFavoriteRepository implements FavoriteRepository {
 class FakePlaylistRepository implements PlaylistRepository {
   final playlists = <PlaylistSummary>[];
   final added = <(String, String)>[];
+  final _items = <String, List<PlaylistItemView>>{};
 
   @override
   Stream<List<PlaylistSummary>> watchPlaylists() => Stream.value(List.of(playlists));
@@ -119,23 +129,91 @@ class FakePlaylistRepository implements PlaylistRepository {
   @override
   Future<String> createPlaylist(String name) async {
     final id = 'playlist-${playlists.length + 1}';
-    playlists.add(PlaylistSummary(id: id, name: name, itemCount: 0));
+    playlists.add(
+      PlaylistSummary(
+        id: id,
+        name: name,
+        itemCount: 0,
+        updatedAt: DateTime.fromMillisecondsSinceEpoch(0),
+      ),
+    );
     return id;
   }
 
   @override
-  Future<void> addTrack(String playlistId, String trackId) async {
+  Future<String> addTrack(String playlistId, String trackId) async {
     added.add((playlistId, trackId));
     final index = playlists.indexWhere((item) => item.id == playlistId);
     if (index >= 0) {
       final old = playlists[index];
-      playlists[index] = PlaylistSummary(id: old.id, name: old.name, itemCount: old.itemCount + 1);
+      playlists[index] = PlaylistSummary(
+        id: old.id,
+        name: old.name,
+        itemCount: old.itemCount + 1,
+        updatedAt: old.updatedAt,
+        lastUsedAt: old.lastUsedAt,
+      );
     }
+    return 'item-${added.length}';
   }
+
+  @override
+  Stream<List<PlaylistItemView>> watchItems(String playlistId) =>
+      Stream.value(_items[playlistId] ?? const []);
+
+  @override
+  Stream<int> watchItemCount(String playlistId) => Stream.value(_items[playlistId]?.length ?? 0);
+
+  @override
+  Future<int> count() async => playlists.length;
+
+  @override
+  Future<void> renamePlaylist(String playlistId, String name) async {}
+
+  @override
+  Future<void> deletePlaylist(String playlistId) async {
+    playlists.removeWhere((item) => item.id == playlistId);
+    _items.remove(playlistId);
+  }
+
+  @override
+  Future<RemovedPlaylistItem> removeItem(String itemId) async {
+    for (final entry in _items.entries) {
+      final index = entry.value.indexWhere((item) => item.itemId == itemId);
+      if (index >= 0) {
+        final item = entry.value.removeAt(index);
+        return RemovedPlaylistItem(
+          itemId: item.itemId,
+          playlistId: item.playlistId,
+          trackId: item.trackId,
+          position: item.position,
+        );
+      }
+    }
+    throw StateError('not_found');
+  }
+
+  @override
+  Future<void> restoreItem(RemovedPlaylistItem removed) async {}
+
+  @override
+  Future<void> moveItem(String itemId, int targetPosition) async {}
 }
 
 class FakePlaybackEngine implements PlaybackEngine {
   FakePlaybackEngine(this.snapshot, {this.currentTrack});
+
+  @override
+  Future<PlaybackSnapshot> play(String requestId, String trackId, TrackQuery sourceQuery) async {
+    commands.add('play:$trackId');
+    return snapshot;
+  }
+
+  @override
+  Future<PlaybackSnapshot> playTracks(String requestId, List<Track> tracks, String trackId) async {
+    commands.add('playTracks:$trackId:${tracks.length}');
+    return snapshot;
+  }
 
   final _events = StreamController<PlaybackSnapshot>.broadcast(sync: true);
   final List<String> commands = [];
@@ -163,6 +241,24 @@ class FakePlaybackEngine implements PlaybackEngine {
       ),
     );
     return snapshot;
+  }
+
+  @override
+  Future<QueueEditResult> queueNext(String trackId) async {
+    commands.add('queueNext:$trackId');
+    return const QueueEditResult(entryId: 'manual:1', queueVersion: 1);
+  }
+
+  @override
+  Future<QueueEditResult> appendQueue(String trackId) async {
+    commands.add('append:$trackId');
+    return const QueueEditResult(entryId: 'manual:2', queueVersion: 1);
+  }
+
+  @override
+  Future<QueueEditResult?> undoQueueEdit(String entryId) async {
+    commands.add('undoQueue:$entryId');
+    return const QueueEditResult(entryId: 'manual:1', queueVersion: 2);
   }
 
   @override

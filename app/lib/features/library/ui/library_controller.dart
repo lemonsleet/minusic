@@ -84,7 +84,7 @@ class TrackListController extends Notifier<AsyncValue<List<Track>>> {
       tracks.addAll(page);
       if (page.length < pageLimit) break;
       final last = page.last;
-      cursor = TrackCursor(title: last.title, id: last.id);
+      cursor = TrackCursor(sortKey: last.sortKey, id: last.id);
     }
     state = AsyncData(tracks);
   }

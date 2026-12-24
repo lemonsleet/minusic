@@ -12,6 +12,7 @@ import 'generated/schema_v3.dart' as v3;
 import 'generated/schema_v4.dart' as v4;
 import 'generated/schema_v5.dart' as v5;
 import 'generated/schema_v6.dart' as v6;
+import 'generated/schema_v7.dart' as v7;
 
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
@@ -213,6 +214,111 @@ void main() {
         );
         expect(await newDb.select(newDb.playlists).get(), isEmpty);
         expect(await newDb.select(newDb.playlistItems).get(), isEmpty);
+      },
+    );
+  });
+
+  test('migration from v6 to v7 keeps collections and seeds presets', () async {
+    await verifier.testWithDataIntegrity(
+      oldVersion: 6,
+      newVersion: 7,
+      createOld: v6.DatabaseAtV6.new,
+      createNew: v7.DatabaseAtV7.new,
+      openTestedDatabase: AppDatabase.new,
+      createItems: (batch, oldDb) {
+        batch.insertAll(oldDb.settingsEntries, [
+          const v6.SettingsEntriesData(
+            key: 'audio_permission_requested',
+            value: 'true',
+            schemaVersion: 1,
+          ),
+        ]);
+        batch.insertAll(oldDb.sources, [
+          const v6.SourcesData(
+            id: 'media-store',
+            type: 'mediaStore',
+            uri: 'content://media',
+            displayName: 'Device',
+            lastSeenAt: 1,
+            status: 'online',
+          ),
+        ]);
+        batch.insertAll(oldDb.audioFiles, [
+          const v6.AudioFilesData(
+            id: 'file-1',
+            sourceId: 'media-store',
+            externalId: '1',
+            uri: 'content://audio/1',
+            relativePath: '1.mp3',
+            identityKey: 'track-1',
+            availability: 'available',
+          ),
+        ]);
+        batch.insertAll(oldDb.artists, [
+          const v6.ArtistsData(
+            id: 'artist-1',
+            name: 'Artist',
+            normalizedName: 'artist',
+          ),
+        ]);
+        batch.insertAll(oldDb.tracks, [
+          const v6.TracksData(
+            id: 'track-1',
+            identityKey: 'track-1',
+            primaryFileId: 'file-1',
+            title: 'Song',
+            artistId: 'artist-1',
+            titleSource: 'embedded',
+            artistSource: 'embedded',
+          ),
+        ]);
+        batch.insertAll(oldDb.favorites, [
+          const v6.FavoritesData(trackId: 'track-1', addedAt: 10),
+        ]);
+        batch.insertAll(oldDb.playlists, [
+          const v6.PlaylistsData(
+            id: 'playlist-1',
+            name: '通勤',
+            createdAt: 1,
+            updatedAt: 1,
+          ),
+        ]);
+        batch.insertAll(oldDb.playlistItems, [
+          const v6.PlaylistItemsData(
+            itemId: 'item-1',
+            playlistId: 'playlist-1',
+            trackId: 'track-1',
+            position: 0,
+          ),
+          const v6.PlaylistItemsData(
+            itemId: 'item-2',
+            playlistId: 'playlist-1',
+            trackId: 'track-1',
+            position: 1,
+          ),
+        ]);
+      },
+      validateItems: (newDb) async {
+        expect(
+          (await newDb.select(newDb.settingsEntries).get()).single.value,
+          'true',
+        );
+        expect(
+          (await newDb.select(newDb.favorites).get()).single.trackId,
+          'track-1',
+        );
+        expect((await newDb.select(newDb.playlists).get()).single.name, '通勤');
+        final items = await newDb.select(newDb.playlistItems).get();
+        expect(
+          items.map((item) => item.itemId),
+          containsAll(<String>['item-1', 'item-2']),
+        );
+        expect(await newDb.select(newDb.playHistory).get(), isEmpty);
+        expect(await newDb.select(newDb.genreOverrides).get(), isEmpty);
+        final genres = await newDb.select(newDb.genres).get();
+        expect(genres.where((genre) => genre.isPreset), hasLength(9));
+        expect(genres.map((genre) => genre.id), contains('unclassified'));
+        expect(await newDb.select(newDb.genreAliases).get(), isNotEmpty);
       },
     );
   });

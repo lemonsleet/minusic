@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:minusic/features/library/data/library_models.dart';
 import 'package:minusic/features/player/domain/playback_audio_gateway.dart';
 import 'package:minusic/features/player/domain/playback_engine.dart';
+import 'package:minusic/features/player/domain/play_history_tracker.dart';
 import 'package:minusic/features/player/domain/playback_models.dart';
 import 'package:minusic/features/player/domain/queue_engine.dart';
 
@@ -12,6 +13,7 @@ class PlaybackController implements PlaybackEngine {
     required PlaybackAudioGateway audioGateway,
     required PlaybackSnapshotRepository snapshotRepository,
     required PlaybackNotificationPermission notificationPermission,
+    this.history,
   }) : _trackResolver = trackResolver,
        _audioGateway = audioGateway,
        _snapshotRepository = snapshotRepository,
@@ -23,6 +25,9 @@ class PlaybackController implements PlaybackEngine {
   final PlaybackAudioGateway _audioGateway;
   final PlaybackSnapshotRepository _snapshotRepository;
   final PlaybackNotificationPermission _notificationPermission;
+
+  /// Optional recent-play tracker (docs/arch/DATA.md play_history rules).
+  final PlayHistoryTracker? history;
   final _snapshots = StreamController<PlaybackSnapshot>.broadcast(sync: true);
 
   late final StreamSubscription<PlaybackAudioEvent> _eventSubscription;
@@ -58,12 +63,30 @@ class PlaybackController implements PlaybackEngine {
     _emit(_snapshot);
   }
 
+  @override
   Future<PlaybackSnapshot> play(String requestId, String trackId, TrackQuery sourceQuery) async {
     _begin(requestId);
     _naturalAttempted.clear();
     _emit(_snapshot.copyWith(requestId: requestId, error: null), persist: false);
     final notificationGranted = await _notificationPermission.ensureForPlayback();
     final tracks = await _trackResolver.loadQueue(sourceQuery);
+    if (!_isCurrent(requestId)) return _snapshot;
+    _emit(_snapshot.copyWith(notificationDenied: !notificationGranted), persist: false);
+    final candidate = QueueEngine.fromSnapshot(_queue.snapshot);
+    try {
+      candidate.replaceSource(tracks, trackId);
+    } on ArgumentError {
+      return _failLatest(requestId, 'source_offline');
+    }
+    return _loadCandidate(requestId, candidate, candidate.current!, 0);
+  }
+
+  @override
+  Future<PlaybackSnapshot> playTracks(String requestId, List<Track> tracks, String trackId) async {
+    _begin(requestId);
+    _naturalAttempted.clear();
+    _emit(_snapshot.copyWith(requestId: requestId, error: null), persist: false);
+    final notificationGranted = await _notificationPermission.ensureForPlayback();
     if (!_isCurrent(requestId)) return _snapshot;
     _emit(_snapshot.copyWith(notificationDenied: !notificationGranted), persist: false);
     final candidate = QueueEngine.fromSnapshot(_queue.snapshot);
@@ -199,9 +222,20 @@ class PlaybackController implements PlaybackEngine {
     );
   }
 
+  @override
   Future<QueueEditResult> queueNext(String trackId) => _editQueue(trackId, playNext: true);
 
+  @override
   Future<QueueEditResult> appendQueue(String trackId) => _editQueue(trackId, playNext: false);
+
+  @override
+  Future<QueueEditResult?> undoQueueEdit(String entryId) async {
+    final result = _queue.removeManual(entryId);
+    if (result == null) return null;
+    await _audioGateway.retag(_activeRequestId, result.queueVersion);
+    _emit(_snapshot.copyWith(queueVersion: result.queueVersion));
+    return result;
+  }
 
   Future<QueueEditResult> _editQueue(String trackId, {required bool playNext}) async {
     final track = await _trackResolver.findById(trackId);
@@ -243,6 +277,7 @@ class PlaybackController implements PlaybackEngine {
       }
       _queue = candidate;
       _needsAudioLoad = false;
+      history?.beginTrack(entryId: entry.entryId, trackId: entry.track.id);
       _emit(
         _snapshot.copyWith(
           requestId: requestId,
@@ -328,6 +363,11 @@ class PlaybackController implements PlaybackEngine {
     }
     switch (event.type) {
       case PlaybackAudioEventType.position:
+        history?.onPosition(
+          positionMs: event.positionMs,
+          playing: _snapshot.status == PlaybackStatus.playing,
+          durationMs: _snapshot.durationMs,
+        );
         final shouldPersist = (event.positionMs - _lastPersistedPositionMs).abs() >= 5000;
         _emit(_snapshot.copyWith(positionMs: event.positionMs), persist: shouldPersist);
       case PlaybackAudioEventType.duration:
@@ -339,6 +379,7 @@ class PlaybackController implements PlaybackEngine {
           _emit(_snapshot.copyWith(status: PlaybackStatus.paused), persist: false);
         }
       case PlaybackAudioEventType.completed:
+        history?.onCompleted(durationMs: _snapshot.durationMs);
         unawaited(next(_internalRequest('completed'), naturalEnd: true));
       case PlaybackAudioEventType.deviceLost:
         _resumeOnFocusGain = false;

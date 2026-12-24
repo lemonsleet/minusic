@@ -4780,6 +4780,728 @@ class PlaylistItemsCompanion extends UpdateCompanion<PlaylistItem> {
   }
 }
 
+class $PlayHistoryTable extends PlayHistory with TableInfo<$PlayHistoryTable, PlayHistoryRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $PlayHistoryTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways('PRIMARY KEY AUTOINCREMENT'),
+  );
+  static const VerificationMeta _trackIdMeta = const VerificationMeta('trackId');
+  @override
+  late final GeneratedColumn<String> trackId = GeneratedColumn<String>(
+    'track_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways('REFERENCES tracks (id)'),
+  );
+  static const VerificationMeta _playedAtMeta = const VerificationMeta('playedAt');
+  @override
+  late final GeneratedColumn<int> playedAt = GeneratedColumn<int>(
+    'played_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _listenedMsMeta = const VerificationMeta('listenedMs');
+  @override
+  late final GeneratedColumn<int> listenedMs = GeneratedColumn<int>(
+    'listened_ms',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, trackId, playedAt, listenedMs];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'play_history';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<PlayHistoryRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('track_id')) {
+      context.handle(_trackIdMeta, trackId.isAcceptableOrUnknown(data['track_id']!, _trackIdMeta));
+    } else if (isInserting) {
+      context.missing(_trackIdMeta);
+    }
+    if (data.containsKey('played_at')) {
+      context.handle(
+        _playedAtMeta,
+        playedAt.isAcceptableOrUnknown(data['played_at']!, _playedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_playedAtMeta);
+    }
+    if (data.containsKey('listened_ms')) {
+      context.handle(
+        _listenedMsMeta,
+        listenedMs.isAcceptableOrUnknown(data['listened_ms']!, _listenedMsMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  PlayHistoryRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return PlayHistoryRow(
+      id: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}id'])!,
+      trackId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}track_id'],
+      )!,
+      playedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}played_at'],
+      )!,
+      listenedMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}listened_ms'],
+      )!,
+    );
+  }
+
+  @override
+  $PlayHistoryTable createAlias(String alias) {
+    return $PlayHistoryTable(attachedDatabase, alias);
+  }
+}
+
+class PlayHistoryRow extends DataClass implements Insertable<PlayHistoryRow> {
+  final int id;
+  final String trackId;
+  final int playedAt;
+  final int listenedMs;
+  const PlayHistoryRow({
+    required this.id,
+    required this.trackId,
+    required this.playedAt,
+    required this.listenedMs,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['track_id'] = Variable<String>(trackId);
+    map['played_at'] = Variable<int>(playedAt);
+    map['listened_ms'] = Variable<int>(listenedMs);
+    return map;
+  }
+
+  PlayHistoryCompanion toCompanion(bool nullToAbsent) {
+    return PlayHistoryCompanion(
+      id: Value(id),
+      trackId: Value(trackId),
+      playedAt: Value(playedAt),
+      listenedMs: Value(listenedMs),
+    );
+  }
+
+  factory PlayHistoryRow.fromJson(Map<String, dynamic> json, {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return PlayHistoryRow(
+      id: serializer.fromJson<int>(json['id']),
+      trackId: serializer.fromJson<String>(json['trackId']),
+      playedAt: serializer.fromJson<int>(json['playedAt']),
+      listenedMs: serializer.fromJson<int>(json['listenedMs']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'trackId': serializer.toJson<String>(trackId),
+      'playedAt': serializer.toJson<int>(playedAt),
+      'listenedMs': serializer.toJson<int>(listenedMs),
+    };
+  }
+
+  PlayHistoryRow copyWith({int? id, String? trackId, int? playedAt, int? listenedMs}) =>
+      PlayHistoryRow(
+        id: id ?? this.id,
+        trackId: trackId ?? this.trackId,
+        playedAt: playedAt ?? this.playedAt,
+        listenedMs: listenedMs ?? this.listenedMs,
+      );
+  PlayHistoryRow copyWithCompanion(PlayHistoryCompanion data) {
+    return PlayHistoryRow(
+      id: data.id.present ? data.id.value : this.id,
+      trackId: data.trackId.present ? data.trackId.value : this.trackId,
+      playedAt: data.playedAt.present ? data.playedAt.value : this.playedAt,
+      listenedMs: data.listenedMs.present ? data.listenedMs.value : this.listenedMs,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PlayHistoryRow(')
+          ..write('id: $id, ')
+          ..write('trackId: $trackId, ')
+          ..write('playedAt: $playedAt, ')
+          ..write('listenedMs: $listenedMs')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, trackId, playedAt, listenedMs);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PlayHistoryRow &&
+          other.id == this.id &&
+          other.trackId == this.trackId &&
+          other.playedAt == this.playedAt &&
+          other.listenedMs == this.listenedMs);
+}
+
+class PlayHistoryCompanion extends UpdateCompanion<PlayHistoryRow> {
+  final Value<int> id;
+  final Value<String> trackId;
+  final Value<int> playedAt;
+  final Value<int> listenedMs;
+  const PlayHistoryCompanion({
+    this.id = const Value.absent(),
+    this.trackId = const Value.absent(),
+    this.playedAt = const Value.absent(),
+    this.listenedMs = const Value.absent(),
+  });
+  PlayHistoryCompanion.insert({
+    this.id = const Value.absent(),
+    required String trackId,
+    required int playedAt,
+    this.listenedMs = const Value.absent(),
+  }) : trackId = Value(trackId),
+       playedAt = Value(playedAt);
+  static Insertable<PlayHistoryRow> custom({
+    Expression<int>? id,
+    Expression<String>? trackId,
+    Expression<int>? playedAt,
+    Expression<int>? listenedMs,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (trackId != null) 'track_id': trackId,
+      if (playedAt != null) 'played_at': playedAt,
+      if (listenedMs != null) 'listened_ms': listenedMs,
+    });
+  }
+
+  PlayHistoryCompanion copyWith({
+    Value<int>? id,
+    Value<String>? trackId,
+    Value<int>? playedAt,
+    Value<int>? listenedMs,
+  }) {
+    return PlayHistoryCompanion(
+      id: id ?? this.id,
+      trackId: trackId ?? this.trackId,
+      playedAt: playedAt ?? this.playedAt,
+      listenedMs: listenedMs ?? this.listenedMs,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (trackId.present) {
+      map['track_id'] = Variable<String>(trackId.value);
+    }
+    if (playedAt.present) {
+      map['played_at'] = Variable<int>(playedAt.value);
+    }
+    if (listenedMs.present) {
+      map['listened_ms'] = Variable<int>(listenedMs.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PlayHistoryCompanion(')
+          ..write('id: $id, ')
+          ..write('trackId: $trackId, ')
+          ..write('playedAt: $playedAt, ')
+          ..write('listenedMs: $listenedMs')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $GenreOverridesTable extends GenreOverrides
+    with TableInfo<$GenreOverridesTable, GenreOverride> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $GenreOverridesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _trackIdMeta = const VerificationMeta('trackId');
+  @override
+  late final GeneratedColumn<String> trackId = GeneratedColumn<String>(
+    'track_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways('REFERENCES tracks (id)'),
+  );
+  static const VerificationMeta _genreIdMeta = const VerificationMeta('genreId');
+  @override
+  late final GeneratedColumn<String> genreId = GeneratedColumn<String>(
+    'genre_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways('REFERENCES genres (id)'),
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta('createdAt');
+  @override
+  late final GeneratedColumn<int> createdAt = GeneratedColumn<int>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [trackId, genreId, createdAt];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'genre_overrides';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<GenreOverride> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('track_id')) {
+      context.handle(_trackIdMeta, trackId.isAcceptableOrUnknown(data['track_id']!, _trackIdMeta));
+    } else if (isInserting) {
+      context.missing(_trackIdMeta);
+    }
+    if (data.containsKey('genre_id')) {
+      context.handle(_genreIdMeta, genreId.isAcceptableOrUnknown(data['genre_id']!, _genreIdMeta));
+    } else if (isInserting) {
+      context.missing(_genreIdMeta);
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {trackId, genreId};
+  @override
+  GenreOverride map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return GenreOverride(
+      trackId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}track_id'],
+      )!,
+      genreId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}genre_id'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}created_at'],
+      )!,
+    );
+  }
+
+  @override
+  $GenreOverridesTable createAlias(String alias) {
+    return $GenreOverridesTable(attachedDatabase, alias);
+  }
+}
+
+class GenreOverride extends DataClass implements Insertable<GenreOverride> {
+  final String trackId;
+  final String genreId;
+  final int createdAt;
+  const GenreOverride({required this.trackId, required this.genreId, required this.createdAt});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['track_id'] = Variable<String>(trackId);
+    map['genre_id'] = Variable<String>(genreId);
+    map['created_at'] = Variable<int>(createdAt);
+    return map;
+  }
+
+  GenreOverridesCompanion toCompanion(bool nullToAbsent) {
+    return GenreOverridesCompanion(
+      trackId: Value(trackId),
+      genreId: Value(genreId),
+      createdAt: Value(createdAt),
+    );
+  }
+
+  factory GenreOverride.fromJson(Map<String, dynamic> json, {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return GenreOverride(
+      trackId: serializer.fromJson<String>(json['trackId']),
+      genreId: serializer.fromJson<String>(json['genreId']),
+      createdAt: serializer.fromJson<int>(json['createdAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'trackId': serializer.toJson<String>(trackId),
+      'genreId': serializer.toJson<String>(genreId),
+      'createdAt': serializer.toJson<int>(createdAt),
+    };
+  }
+
+  GenreOverride copyWith({String? trackId, String? genreId, int? createdAt}) => GenreOverride(
+    trackId: trackId ?? this.trackId,
+    genreId: genreId ?? this.genreId,
+    createdAt: createdAt ?? this.createdAt,
+  );
+  GenreOverride copyWithCompanion(GenreOverridesCompanion data) {
+    return GenreOverride(
+      trackId: data.trackId.present ? data.trackId.value : this.trackId,
+      genreId: data.genreId.present ? data.genreId.value : this.genreId,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('GenreOverride(')
+          ..write('trackId: $trackId, ')
+          ..write('genreId: $genreId, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(trackId, genreId, createdAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is GenreOverride &&
+          other.trackId == this.trackId &&
+          other.genreId == this.genreId &&
+          other.createdAt == this.createdAt);
+}
+
+class GenreOverridesCompanion extends UpdateCompanion<GenreOverride> {
+  final Value<String> trackId;
+  final Value<String> genreId;
+  final Value<int> createdAt;
+  final Value<int> rowid;
+  const GenreOverridesCompanion({
+    this.trackId = const Value.absent(),
+    this.genreId = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  GenreOverridesCompanion.insert({
+    required String trackId,
+    required String genreId,
+    required int createdAt,
+    this.rowid = const Value.absent(),
+  }) : trackId = Value(trackId),
+       genreId = Value(genreId),
+       createdAt = Value(createdAt);
+  static Insertable<GenreOverride> custom({
+    Expression<String>? trackId,
+    Expression<String>? genreId,
+    Expression<int>? createdAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (trackId != null) 'track_id': trackId,
+      if (genreId != null) 'genre_id': genreId,
+      if (createdAt != null) 'created_at': createdAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  GenreOverridesCompanion copyWith({
+    Value<String>? trackId,
+    Value<String>? genreId,
+    Value<int>? createdAt,
+    Value<int>? rowid,
+  }) {
+    return GenreOverridesCompanion(
+      trackId: trackId ?? this.trackId,
+      genreId: genreId ?? this.genreId,
+      createdAt: createdAt ?? this.createdAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (trackId.present) {
+      map['track_id'] = Variable<String>(trackId.value);
+    }
+    if (genreId.present) {
+      map['genre_id'] = Variable<String>(genreId.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<int>(createdAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('GenreOverridesCompanion(')
+          ..write('trackId: $trackId, ')
+          ..write('genreId: $genreId, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $GenreAliasesTable extends GenreAliases with TableInfo<$GenreAliasesTable, GenreAliase> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $GenreAliasesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _aliasMeta = const VerificationMeta('alias');
+  @override
+  late final GeneratedColumn<String> alias = GeneratedColumn<String>(
+    'alias',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _genreIdMeta = const VerificationMeta('genreId');
+  @override
+  late final GeneratedColumn<String> genreId = GeneratedColumn<String>(
+    'genre_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways('REFERENCES genres (id)'),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [alias, genreId];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'genre_aliases';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<GenreAliase> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('alias')) {
+      context.handle(_aliasMeta, alias.isAcceptableOrUnknown(data['alias']!, _aliasMeta));
+    } else if (isInserting) {
+      context.missing(_aliasMeta);
+    }
+    if (data.containsKey('genre_id')) {
+      context.handle(_genreIdMeta, genreId.isAcceptableOrUnknown(data['genre_id']!, _genreIdMeta));
+    } else if (isInserting) {
+      context.missing(_genreIdMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {alias};
+  @override
+  GenreAliase map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return GenreAliase(
+      alias: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}alias'],
+      )!,
+      genreId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}genre_id'],
+      )!,
+    );
+  }
+
+  @override
+  $GenreAliasesTable createAlias(String alias) {
+    return $GenreAliasesTable(attachedDatabase, alias);
+  }
+}
+
+class GenreAliase extends DataClass implements Insertable<GenreAliase> {
+  final String alias;
+  final String genreId;
+  const GenreAliase({required this.alias, required this.genreId});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['alias'] = Variable<String>(alias);
+    map['genre_id'] = Variable<String>(genreId);
+    return map;
+  }
+
+  GenreAliasesCompanion toCompanion(bool nullToAbsent) {
+    return GenreAliasesCompanion(alias: Value(alias), genreId: Value(genreId));
+  }
+
+  factory GenreAliase.fromJson(Map<String, dynamic> json, {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return GenreAliase(
+      alias: serializer.fromJson<String>(json['alias']),
+      genreId: serializer.fromJson<String>(json['genreId']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'alias': serializer.toJson<String>(alias),
+      'genreId': serializer.toJson<String>(genreId),
+    };
+  }
+
+  GenreAliase copyWith({String? alias, String? genreId}) =>
+      GenreAliase(alias: alias ?? this.alias, genreId: genreId ?? this.genreId);
+  GenreAliase copyWithCompanion(GenreAliasesCompanion data) {
+    return GenreAliase(
+      alias: data.alias.present ? data.alias.value : this.alias,
+      genreId: data.genreId.present ? data.genreId.value : this.genreId,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('GenreAliase(')
+          ..write('alias: $alias, ')
+          ..write('genreId: $genreId')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(alias, genreId);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is GenreAliase && other.alias == this.alias && other.genreId == this.genreId);
+}
+
+class GenreAliasesCompanion extends UpdateCompanion<GenreAliase> {
+  final Value<String> alias;
+  final Value<String> genreId;
+  final Value<int> rowid;
+  const GenreAliasesCompanion({
+    this.alias = const Value.absent(),
+    this.genreId = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  GenreAliasesCompanion.insert({
+    required String alias,
+    required String genreId,
+    this.rowid = const Value.absent(),
+  }) : alias = Value(alias),
+       genreId = Value(genreId);
+  static Insertable<GenreAliase> custom({
+    Expression<String>? alias,
+    Expression<String>? genreId,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (alias != null) 'alias': alias,
+      if (genreId != null) 'genre_id': genreId,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  GenreAliasesCompanion copyWith({
+    Value<String>? alias,
+    Value<String>? genreId,
+    Value<int>? rowid,
+  }) {
+    return GenreAliasesCompanion(
+      alias: alias ?? this.alias,
+      genreId: genreId ?? this.genreId,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (alias.present) {
+      map['alias'] = Variable<String>(alias.value);
+    }
+    if (genreId.present) {
+      map['genre_id'] = Variable<String>(genreId.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('GenreAliasesCompanion(')
+          ..write('alias: $alias, ')
+          ..write('genreId: $genreId, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -4796,6 +5518,9 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $FavoritesTable favorites = $FavoritesTable(this);
   late final $PlaylistsTable playlists = $PlaylistsTable(this);
   late final $PlaylistItemsTable playlistItems = $PlaylistItemsTable(this);
+  late final $PlayHistoryTable playHistory = $PlayHistoryTable(this);
+  late final $GenreOverridesTable genreOverrides = $GenreOverridesTable(this);
+  late final $GenreAliasesTable genreAliases = $GenreAliasesTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -4814,6 +5539,9 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     favorites,
     playlists,
     playlistItems,
+    playHistory,
+    genreOverrides,
+    genreAliases,
   ];
 }
 
@@ -6100,6 +6828,40 @@ final class $$TracksTableReferences extends BaseReferences<_$AppDatabase, $Track
     final cache = $_typedResult.readTableOrNull(_playlistItemsRefsTable($_db));
     return ProcessedTableManager(manager.$state.copyWith(prefetchedData: cache));
   }
+
+  static MultiTypedResultKey<$PlayHistoryTable, List<PlayHistoryRow>> _playHistoryRefsTable(
+    _$AppDatabase db,
+  ) => MultiTypedResultKey.fromTable(
+    db.playHistory,
+    aliasName: $_aliasNameGenerator(db.tracks.id, db.playHistory.trackId),
+  );
+
+  $$PlayHistoryTableProcessedTableManager get playHistoryRefs {
+    final manager = $$PlayHistoryTableTableManager(
+      $_db,
+      $_db.playHistory,
+    ).filter((f) => f.trackId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_playHistoryRefsTable($_db));
+    return ProcessedTableManager(manager.$state.copyWith(prefetchedData: cache));
+  }
+
+  static MultiTypedResultKey<$GenreOverridesTable, List<GenreOverride>> _genreOverridesRefsTable(
+    _$AppDatabase db,
+  ) => MultiTypedResultKey.fromTable(
+    db.genreOverrides,
+    aliasName: $_aliasNameGenerator(db.tracks.id, db.genreOverrides.trackId),
+  );
+
+  $$GenreOverridesTableProcessedTableManager get genreOverridesRefs {
+    final manager = $$GenreOverridesTableTableManager(
+      $_db,
+      $_db.genreOverrides,
+    ).filter((f) => f.trackId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_genreOverridesRefsTable($_db));
+    return ProcessedTableManager(manager.$state.copyWith(prefetchedData: cache));
+  }
 }
 
 class $$TracksTableFilterComposer extends Composer<_$AppDatabase, $TracksTable> {
@@ -6269,6 +7031,46 @@ class $$TracksTableFilterComposer extends Composer<_$AppDatabase, $TracksTable> 
           $$PlaylistItemsTableFilterComposer(
             $db: $db,
             $table: $db.playlistItems,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer: $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> playHistoryRefs(
+    Expression<bool> Function($$PlayHistoryTableFilterComposer f) f,
+  ) {
+    final $$PlayHistoryTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.playHistory,
+      getReferencedColumn: (t) => t.trackId,
+      builder: (joinBuilder, {$addJoinBuilderToRootComposer, $removeJoinBuilderFromRootComposer}) =>
+          $$PlayHistoryTableFilterComposer(
+            $db: $db,
+            $table: $db.playHistory,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer: $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> genreOverridesRefs(
+    Expression<bool> Function($$GenreOverridesTableFilterComposer f) f,
+  ) {
+    final $$GenreOverridesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.genreOverrides,
+      getReferencedColumn: (t) => t.trackId,
+      builder: (joinBuilder, {$addJoinBuilderToRootComposer, $removeJoinBuilderFromRootComposer}) =>
+          $$GenreOverridesTableFilterComposer(
+            $db: $db,
+            $table: $db.genreOverrides,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer: $removeJoinBuilderFromRootComposer,
@@ -6532,6 +7334,46 @@ class $$TracksTableAnnotationComposer extends Composer<_$AppDatabase, $TracksTab
     );
     return f(composer);
   }
+
+  Expression<T> playHistoryRefs<T extends Object>(
+    Expression<T> Function($$PlayHistoryTableAnnotationComposer a) f,
+  ) {
+    final $$PlayHistoryTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.playHistory,
+      getReferencedColumn: (t) => t.trackId,
+      builder: (joinBuilder, {$addJoinBuilderToRootComposer, $removeJoinBuilderFromRootComposer}) =>
+          $$PlayHistoryTableAnnotationComposer(
+            $db: $db,
+            $table: $db.playHistory,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer: $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<T> genreOverridesRefs<T extends Object>(
+    Expression<T> Function($$GenreOverridesTableAnnotationComposer a) f,
+  ) {
+    final $$GenreOverridesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.genreOverrides,
+      getReferencedColumn: (t) => t.trackId,
+      builder: (joinBuilder, {$addJoinBuilderToRootComposer, $removeJoinBuilderFromRootComposer}) =>
+          $$GenreOverridesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.genreOverrides,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer: $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$TracksTableTableManager
@@ -6555,6 +7397,8 @@ class $$TracksTableTableManager
             bool playbackSnapshotsRefs,
             bool favoritesRefs,
             bool playlistItemsRefs,
+            bool playHistoryRefs,
+            bool genreOverridesRefs,
           })
         > {
   $$TracksTableTableManager(_$AppDatabase db, $TracksTable table)
@@ -6641,6 +7485,8 @@ class $$TracksTableTableManager
                 playbackSnapshotsRefs = false,
                 favoritesRefs = false,
                 playlistItemsRefs = false,
+                playHistoryRefs = false,
+                genreOverridesRefs = false,
               }) {
                 return PrefetchHooks(
                   db: db,
@@ -6650,6 +7496,8 @@ class $$TracksTableTableManager
                     if (playbackSnapshotsRefs) db.playbackSnapshots,
                     if (favoritesRefs) db.favorites,
                     if (playlistItemsRefs) db.playlistItems,
+                    if (playHistoryRefs) db.playHistory,
+                    if (genreOverridesRefs) db.genreOverrides,
                   ],
                   addJoins:
                       <
@@ -6746,6 +7594,26 @@ class $$TracksTableTableManager
                               referencedItems.where((e) => e.trackId == item.id),
                           typedResults: items,
                         ),
+                      if (playHistoryRefs)
+                        await $_getPrefetchedData<TrackRow, $TracksTable, PlayHistoryRow>(
+                          currentTable: table,
+                          referencedTable: $$TracksTableReferences._playHistoryRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$TracksTableReferences(db, table, p0).playHistoryRefs,
+                          referencedItemsForCurrentItem: (item, referencedItems) =>
+                              referencedItems.where((e) => e.trackId == item.id),
+                          typedResults: items,
+                        ),
+                      if (genreOverridesRefs)
+                        await $_getPrefetchedData<TrackRow, $TracksTable, GenreOverride>(
+                          currentTable: table,
+                          referencedTable: $$TracksTableReferences._genreOverridesRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$TracksTableReferences(db, table, p0).genreOverridesRefs,
+                          referencedItemsForCurrentItem: (item, referencedItems) =>
+                              referencedItems.where((e) => e.trackId == item.id),
+                          typedResults: items,
+                        ),
                     ];
                   },
                 );
@@ -6774,6 +7642,8 @@ typedef $$TracksTableProcessedTableManager =
         bool playbackSnapshotsRefs,
         bool favoritesRefs,
         bool playlistItemsRefs,
+        bool playHistoryRefs,
+        bool genreOverridesRefs,
       })
     >;
 typedef $$GenresTableCreateCompanionBuilder =
@@ -6827,6 +7697,40 @@ final class $$GenresTableReferences extends BaseReferences<_$AppDatabase, $Genre
     ).filter((f) => f.genreId.id.sqlEquals($_itemColumn<String>('id')!));
 
     final cache = $_typedResult.readTableOrNull(_trackGenreTagsRefsTable($_db));
+    return ProcessedTableManager(manager.$state.copyWith(prefetchedData: cache));
+  }
+
+  static MultiTypedResultKey<$GenreOverridesTable, List<GenreOverride>> _genreOverridesRefsTable(
+    _$AppDatabase db,
+  ) => MultiTypedResultKey.fromTable(
+    db.genreOverrides,
+    aliasName: $_aliasNameGenerator(db.genres.id, db.genreOverrides.genreId),
+  );
+
+  $$GenreOverridesTableProcessedTableManager get genreOverridesRefs {
+    final manager = $$GenreOverridesTableTableManager(
+      $_db,
+      $_db.genreOverrides,
+    ).filter((f) => f.genreId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_genreOverridesRefsTable($_db));
+    return ProcessedTableManager(manager.$state.copyWith(prefetchedData: cache));
+  }
+
+  static MultiTypedResultKey<$GenreAliasesTable, List<GenreAliase>> _genreAliasesRefsTable(
+    _$AppDatabase db,
+  ) => MultiTypedResultKey.fromTable(
+    db.genreAliases,
+    aliasName: $_aliasNameGenerator(db.genres.id, db.genreAliases.genreId),
+  );
+
+  $$GenreAliasesTableProcessedTableManager get genreAliasesRefs {
+    final manager = $$GenreAliasesTableTableManager(
+      $_db,
+      $_db.genreAliases,
+    ).filter((f) => f.genreId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_genreAliasesRefsTable($_db));
     return ProcessedTableManager(manager.$state.copyWith(prefetchedData: cache));
   }
 }
@@ -6883,6 +7787,46 @@ class $$GenresTableFilterComposer extends Composer<_$AppDatabase, $GenresTable> 
           $$TrackGenreTagsTableFilterComposer(
             $db: $db,
             $table: $db.trackGenreTags,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer: $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> genreOverridesRefs(
+    Expression<bool> Function($$GenreOverridesTableFilterComposer f) f,
+  ) {
+    final $$GenreOverridesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.genreOverrides,
+      getReferencedColumn: (t) => t.genreId,
+      builder: (joinBuilder, {$addJoinBuilderToRootComposer, $removeJoinBuilderFromRootComposer}) =>
+          $$GenreOverridesTableFilterComposer(
+            $db: $db,
+            $table: $db.genreOverrides,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer: $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> genreAliasesRefs(
+    Expression<bool> Function($$GenreAliasesTableFilterComposer f) f,
+  ) {
+    final $$GenreAliasesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.genreAliases,
+      getReferencedColumn: (t) => t.genreId,
+      builder: (joinBuilder, {$addJoinBuilderToRootComposer, $removeJoinBuilderFromRootComposer}) =>
+          $$GenreAliasesTableFilterComposer(
+            $db: $db,
+            $table: $db.genreAliases,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer: $removeJoinBuilderFromRootComposer,
@@ -6972,6 +7916,46 @@ class $$GenresTableAnnotationComposer extends Composer<_$AppDatabase, $GenresTab
     );
     return f(composer);
   }
+
+  Expression<T> genreOverridesRefs<T extends Object>(
+    Expression<T> Function($$GenreOverridesTableAnnotationComposer a) f,
+  ) {
+    final $$GenreOverridesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.genreOverrides,
+      getReferencedColumn: (t) => t.genreId,
+      builder: (joinBuilder, {$addJoinBuilderToRootComposer, $removeJoinBuilderFromRootComposer}) =>
+          $$GenreOverridesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.genreOverrides,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer: $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<T> genreAliasesRefs<T extends Object>(
+    Expression<T> Function($$GenreAliasesTableAnnotationComposer a) f,
+  ) {
+    final $$GenreAliasesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.genreAliases,
+      getReferencedColumn: (t) => t.genreId,
+      builder: (joinBuilder, {$addJoinBuilderToRootComposer, $removeJoinBuilderFromRootComposer}) =>
+          $$GenreAliasesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.genreAliases,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer: $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$GenresTableTableManager
@@ -6987,7 +7971,12 @@ class $$GenresTableTableManager
           $$GenresTableUpdateCompanionBuilder,
           (Genre, $$GenresTableReferences),
           Genre,
-          PrefetchHooks Function({bool trackGenresRefs, bool trackGenreTagsRefs})
+          PrefetchHooks Function({
+            bool trackGenresRefs,
+            bool trackGenreTagsRefs,
+            bool genreOverridesRefs,
+            bool genreAliasesRefs,
+          })
         > {
   $$GenresTableTableManager(_$AppDatabase db, $GenresTable table)
     : super(
@@ -7028,40 +8017,68 @@ class $$GenresTableTableManager
               ),
           withReferenceMapper: (p0) =>
               p0.map((e) => (e.readTable(table), $$GenresTableReferences(db, table, e))).toList(),
-          prefetchHooksCallback: ({trackGenresRefs = false, trackGenreTagsRefs = false}) {
-            return PrefetchHooks(
-              db: db,
-              explicitlyWatchedTables: [
-                if (trackGenresRefs) db.trackGenres,
-                if (trackGenreTagsRefs) db.trackGenreTags,
-              ],
-              addJoins: null,
-              getPrefetchedDataCallback: (items) async {
-                return [
-                  if (trackGenresRefs)
-                    await $_getPrefetchedData<Genre, $GenresTable, TrackGenre>(
-                      currentTable: table,
-                      referencedTable: $$GenresTableReferences._trackGenresRefsTable(db),
-                      managerFromTypedResult: (p0) =>
-                          $$GenresTableReferences(db, table, p0).trackGenresRefs,
-                      referencedItemsForCurrentItem: (item, referencedItems) =>
-                          referencedItems.where((e) => e.genreId == item.id),
-                      typedResults: items,
-                    ),
-                  if (trackGenreTagsRefs)
-                    await $_getPrefetchedData<Genre, $GenresTable, TrackGenreTag>(
-                      currentTable: table,
-                      referencedTable: $$GenresTableReferences._trackGenreTagsRefsTable(db),
-                      managerFromTypedResult: (p0) =>
-                          $$GenresTableReferences(db, table, p0).trackGenreTagsRefs,
-                      referencedItemsForCurrentItem: (item, referencedItems) =>
-                          referencedItems.where((e) => e.genreId == item.id),
-                      typedResults: items,
-                    ),
-                ];
+          prefetchHooksCallback:
+              ({
+                trackGenresRefs = false,
+                trackGenreTagsRefs = false,
+                genreOverridesRefs = false,
+                genreAliasesRefs = false,
+              }) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (trackGenresRefs) db.trackGenres,
+                    if (trackGenreTagsRefs) db.trackGenreTags,
+                    if (genreOverridesRefs) db.genreOverrides,
+                    if (genreAliasesRefs) db.genreAliases,
+                  ],
+                  addJoins: null,
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (trackGenresRefs)
+                        await $_getPrefetchedData<Genre, $GenresTable, TrackGenre>(
+                          currentTable: table,
+                          referencedTable: $$GenresTableReferences._trackGenresRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$GenresTableReferences(db, table, p0).trackGenresRefs,
+                          referencedItemsForCurrentItem: (item, referencedItems) =>
+                              referencedItems.where((e) => e.genreId == item.id),
+                          typedResults: items,
+                        ),
+                      if (trackGenreTagsRefs)
+                        await $_getPrefetchedData<Genre, $GenresTable, TrackGenreTag>(
+                          currentTable: table,
+                          referencedTable: $$GenresTableReferences._trackGenreTagsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$GenresTableReferences(db, table, p0).trackGenreTagsRefs,
+                          referencedItemsForCurrentItem: (item, referencedItems) =>
+                              referencedItems.where((e) => e.genreId == item.id),
+                          typedResults: items,
+                        ),
+                      if (genreOverridesRefs)
+                        await $_getPrefetchedData<Genre, $GenresTable, GenreOverride>(
+                          currentTable: table,
+                          referencedTable: $$GenresTableReferences._genreOverridesRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$GenresTableReferences(db, table, p0).genreOverridesRefs,
+                          referencedItemsForCurrentItem: (item, referencedItems) =>
+                              referencedItems.where((e) => e.genreId == item.id),
+                          typedResults: items,
+                        ),
+                      if (genreAliasesRefs)
+                        await $_getPrefetchedData<Genre, $GenresTable, GenreAliase>(
+                          currentTable: table,
+                          referencedTable: $$GenresTableReferences._genreAliasesRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$GenresTableReferences(db, table, p0).genreAliasesRefs,
+                          referencedItemsForCurrentItem: (item, referencedItems) =>
+                              referencedItems.where((e) => e.genreId == item.id),
+                          typedResults: items,
+                        ),
+                    ];
+                  },
+                );
               },
-            );
-          },
         ),
       );
 }
@@ -7078,7 +8095,12 @@ typedef $$GenresTableProcessedTableManager =
       $$GenresTableUpdateCompanionBuilder,
       (Genre, $$GenresTableReferences),
       Genre,
-      PrefetchHooks Function({bool trackGenresRefs, bool trackGenreTagsRefs})
+      PrefetchHooks Function({
+        bool trackGenresRefs,
+        bool trackGenreTagsRefs,
+        bool genreOverridesRefs,
+        bool genreAliasesRefs,
+      })
     >;
 typedef $$TrackGenresTableCreateCompanionBuilder =
     TrackGenresCompanion Function({
@@ -9146,6 +10168,789 @@ typedef $$PlaylistItemsTableProcessedTableManager =
       PlaylistItem,
       PrefetchHooks Function({bool playlistId, bool trackId})
     >;
+typedef $$PlayHistoryTableCreateCompanionBuilder =
+    PlayHistoryCompanion Function({
+      Value<int> id,
+      required String trackId,
+      required int playedAt,
+      Value<int> listenedMs,
+    });
+typedef $$PlayHistoryTableUpdateCompanionBuilder =
+    PlayHistoryCompanion Function({
+      Value<int> id,
+      Value<String> trackId,
+      Value<int> playedAt,
+      Value<int> listenedMs,
+    });
+
+final class $$PlayHistoryTableReferences
+    extends BaseReferences<_$AppDatabase, $PlayHistoryTable, PlayHistoryRow> {
+  $$PlayHistoryTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $TracksTable _trackIdTable(_$AppDatabase db) =>
+      db.tracks.createAlias($_aliasNameGenerator(db.playHistory.trackId, db.tracks.id));
+
+  $$TracksTableProcessedTableManager get trackId {
+    final $_column = $_itemColumn<String>('track_id')!;
+
+    final manager = $$TracksTableTableManager(
+      $_db,
+      $_db.tracks,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_trackIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(manager.$state.copyWith(prefetchedData: [item]));
+  }
+}
+
+class $$PlayHistoryTableFilterComposer extends Composer<_$AppDatabase, $PlayHistoryTable> {
+  $$PlayHistoryTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get playedAt =>
+      $composableBuilder(column: $table.playedAt, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get listenedMs =>
+      $composableBuilder(column: $table.listenedMs, builder: (column) => ColumnFilters(column));
+
+  $$TracksTableFilterComposer get trackId {
+    final $$TracksTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.trackId,
+      referencedTable: $db.tracks,
+      getReferencedColumn: (t) => t.id,
+      builder: (joinBuilder, {$addJoinBuilderToRootComposer, $removeJoinBuilderFromRootComposer}) =>
+          $$TracksTableFilterComposer(
+            $db: $db,
+            $table: $db.tracks,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer: $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$PlayHistoryTableOrderingComposer extends Composer<_$AppDatabase, $PlayHistoryTable> {
+  $$PlayHistoryTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get playedAt =>
+      $composableBuilder(column: $table.playedAt, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get listenedMs =>
+      $composableBuilder(column: $table.listenedMs, builder: (column) => ColumnOrderings(column));
+
+  $$TracksTableOrderingComposer get trackId {
+    final $$TracksTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.trackId,
+      referencedTable: $db.tracks,
+      getReferencedColumn: (t) => t.id,
+      builder: (joinBuilder, {$addJoinBuilderToRootComposer, $removeJoinBuilderFromRootComposer}) =>
+          $$TracksTableOrderingComposer(
+            $db: $db,
+            $table: $db.tracks,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer: $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$PlayHistoryTableAnnotationComposer extends Composer<_$AppDatabase, $PlayHistoryTable> {
+  $$PlayHistoryTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id => $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<int> get playedAt =>
+      $composableBuilder(column: $table.playedAt, builder: (column) => column);
+
+  GeneratedColumn<int> get listenedMs =>
+      $composableBuilder(column: $table.listenedMs, builder: (column) => column);
+
+  $$TracksTableAnnotationComposer get trackId {
+    final $$TracksTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.trackId,
+      referencedTable: $db.tracks,
+      getReferencedColumn: (t) => t.id,
+      builder: (joinBuilder, {$addJoinBuilderToRootComposer, $removeJoinBuilderFromRootComposer}) =>
+          $$TracksTableAnnotationComposer(
+            $db: $db,
+            $table: $db.tracks,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer: $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$PlayHistoryTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $PlayHistoryTable,
+          PlayHistoryRow,
+          $$PlayHistoryTableFilterComposer,
+          $$PlayHistoryTableOrderingComposer,
+          $$PlayHistoryTableAnnotationComposer,
+          $$PlayHistoryTableCreateCompanionBuilder,
+          $$PlayHistoryTableUpdateCompanionBuilder,
+          (PlayHistoryRow, $$PlayHistoryTableReferences),
+          PlayHistoryRow,
+          PrefetchHooks Function({bool trackId})
+        > {
+  $$PlayHistoryTableTableManager(_$AppDatabase db, $PlayHistoryTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () => $$PlayHistoryTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () => $$PlayHistoryTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$PlayHistoryTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> trackId = const Value.absent(),
+                Value<int> playedAt = const Value.absent(),
+                Value<int> listenedMs = const Value.absent(),
+              }) => PlayHistoryCompanion(
+                id: id,
+                trackId: trackId,
+                playedAt: playedAt,
+                listenedMs: listenedMs,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String trackId,
+                required int playedAt,
+                Value<int> listenedMs = const Value.absent(),
+              }) => PlayHistoryCompanion.insert(
+                id: id,
+                trackId: trackId,
+                playedAt: playedAt,
+                listenedMs: listenedMs,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), $$PlayHistoryTableReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: ({trackId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (trackId) {
+                      state =
+                          state.withJoin(
+                                currentTable: table,
+                                currentColumn: table.trackId,
+                                referencedTable: $$PlayHistoryTableReferences._trackIdTable(db),
+                                referencedColumn: $$PlayHistoryTableReferences._trackIdTable(db).id,
+                              )
+                              as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$PlayHistoryTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $PlayHistoryTable,
+      PlayHistoryRow,
+      $$PlayHistoryTableFilterComposer,
+      $$PlayHistoryTableOrderingComposer,
+      $$PlayHistoryTableAnnotationComposer,
+      $$PlayHistoryTableCreateCompanionBuilder,
+      $$PlayHistoryTableUpdateCompanionBuilder,
+      (PlayHistoryRow, $$PlayHistoryTableReferences),
+      PlayHistoryRow,
+      PrefetchHooks Function({bool trackId})
+    >;
+typedef $$GenreOverridesTableCreateCompanionBuilder =
+    GenreOverridesCompanion Function({
+      required String trackId,
+      required String genreId,
+      required int createdAt,
+      Value<int> rowid,
+    });
+typedef $$GenreOverridesTableUpdateCompanionBuilder =
+    GenreOverridesCompanion Function({
+      Value<String> trackId,
+      Value<String> genreId,
+      Value<int> createdAt,
+      Value<int> rowid,
+    });
+
+final class $$GenreOverridesTableReferences
+    extends BaseReferences<_$AppDatabase, $GenreOverridesTable, GenreOverride> {
+  $$GenreOverridesTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $TracksTable _trackIdTable(_$AppDatabase db) =>
+      db.tracks.createAlias($_aliasNameGenerator(db.genreOverrides.trackId, db.tracks.id));
+
+  $$TracksTableProcessedTableManager get trackId {
+    final $_column = $_itemColumn<String>('track_id')!;
+
+    final manager = $$TracksTableTableManager(
+      $_db,
+      $_db.tracks,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_trackIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(manager.$state.copyWith(prefetchedData: [item]));
+  }
+
+  static $GenresTable _genreIdTable(_$AppDatabase db) =>
+      db.genres.createAlias($_aliasNameGenerator(db.genreOverrides.genreId, db.genres.id));
+
+  $$GenresTableProcessedTableManager get genreId {
+    final $_column = $_itemColumn<String>('genre_id')!;
+
+    final manager = $$GenresTableTableManager(
+      $_db,
+      $_db.genres,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_genreIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(manager.$state.copyWith(prefetchedData: [item]));
+  }
+}
+
+class $$GenreOverridesTableFilterComposer extends Composer<_$AppDatabase, $GenreOverridesTable> {
+  $$GenreOverridesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => ColumnFilters(column));
+
+  $$TracksTableFilterComposer get trackId {
+    final $$TracksTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.trackId,
+      referencedTable: $db.tracks,
+      getReferencedColumn: (t) => t.id,
+      builder: (joinBuilder, {$addJoinBuilderToRootComposer, $removeJoinBuilderFromRootComposer}) =>
+          $$TracksTableFilterComposer(
+            $db: $db,
+            $table: $db.tracks,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer: $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$GenresTableFilterComposer get genreId {
+    final $$GenresTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.genreId,
+      referencedTable: $db.genres,
+      getReferencedColumn: (t) => t.id,
+      builder: (joinBuilder, {$addJoinBuilderToRootComposer, $removeJoinBuilderFromRootComposer}) =>
+          $$GenresTableFilterComposer(
+            $db: $db,
+            $table: $db.genres,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer: $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$GenreOverridesTableOrderingComposer extends Composer<_$AppDatabase, $GenreOverridesTable> {
+  $$GenreOverridesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => ColumnOrderings(column));
+
+  $$TracksTableOrderingComposer get trackId {
+    final $$TracksTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.trackId,
+      referencedTable: $db.tracks,
+      getReferencedColumn: (t) => t.id,
+      builder: (joinBuilder, {$addJoinBuilderToRootComposer, $removeJoinBuilderFromRootComposer}) =>
+          $$TracksTableOrderingComposer(
+            $db: $db,
+            $table: $db.tracks,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer: $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$GenresTableOrderingComposer get genreId {
+    final $$GenresTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.genreId,
+      referencedTable: $db.genres,
+      getReferencedColumn: (t) => t.id,
+      builder: (joinBuilder, {$addJoinBuilderToRootComposer, $removeJoinBuilderFromRootComposer}) =>
+          $$GenresTableOrderingComposer(
+            $db: $db,
+            $table: $db.genres,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer: $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$GenreOverridesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $GenreOverridesTable> {
+  $$GenreOverridesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  $$TracksTableAnnotationComposer get trackId {
+    final $$TracksTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.trackId,
+      referencedTable: $db.tracks,
+      getReferencedColumn: (t) => t.id,
+      builder: (joinBuilder, {$addJoinBuilderToRootComposer, $removeJoinBuilderFromRootComposer}) =>
+          $$TracksTableAnnotationComposer(
+            $db: $db,
+            $table: $db.tracks,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer: $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$GenresTableAnnotationComposer get genreId {
+    final $$GenresTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.genreId,
+      referencedTable: $db.genres,
+      getReferencedColumn: (t) => t.id,
+      builder: (joinBuilder, {$addJoinBuilderToRootComposer, $removeJoinBuilderFromRootComposer}) =>
+          $$GenresTableAnnotationComposer(
+            $db: $db,
+            $table: $db.genres,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer: $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$GenreOverridesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $GenreOverridesTable,
+          GenreOverride,
+          $$GenreOverridesTableFilterComposer,
+          $$GenreOverridesTableOrderingComposer,
+          $$GenreOverridesTableAnnotationComposer,
+          $$GenreOverridesTableCreateCompanionBuilder,
+          $$GenreOverridesTableUpdateCompanionBuilder,
+          (GenreOverride, $$GenreOverridesTableReferences),
+          GenreOverride,
+          PrefetchHooks Function({bool trackId, bool genreId})
+        > {
+  $$GenreOverridesTableTableManager(_$AppDatabase db, $GenreOverridesTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$GenreOverridesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$GenreOverridesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$GenreOverridesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> trackId = const Value.absent(),
+                Value<String> genreId = const Value.absent(),
+                Value<int> createdAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => GenreOverridesCompanion(
+                trackId: trackId,
+                genreId: genreId,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String trackId,
+                required String genreId,
+                required int createdAt,
+                Value<int> rowid = const Value.absent(),
+              }) => GenreOverridesCompanion.insert(
+                trackId: trackId,
+                genreId: genreId,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), $$GenreOverridesTableReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: ({trackId = false, genreId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (trackId) {
+                      state =
+                          state.withJoin(
+                                currentTable: table,
+                                currentColumn: table.trackId,
+                                referencedTable: $$GenreOverridesTableReferences._trackIdTable(db),
+                                referencedColumn: $$GenreOverridesTableReferences
+                                    ._trackIdTable(db)
+                                    .id,
+                              )
+                              as T;
+                    }
+                    if (genreId) {
+                      state =
+                          state.withJoin(
+                                currentTable: table,
+                                currentColumn: table.genreId,
+                                referencedTable: $$GenreOverridesTableReferences._genreIdTable(db),
+                                referencedColumn: $$GenreOverridesTableReferences
+                                    ._genreIdTable(db)
+                                    .id,
+                              )
+                              as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$GenreOverridesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $GenreOverridesTable,
+      GenreOverride,
+      $$GenreOverridesTableFilterComposer,
+      $$GenreOverridesTableOrderingComposer,
+      $$GenreOverridesTableAnnotationComposer,
+      $$GenreOverridesTableCreateCompanionBuilder,
+      $$GenreOverridesTableUpdateCompanionBuilder,
+      (GenreOverride, $$GenreOverridesTableReferences),
+      GenreOverride,
+      PrefetchHooks Function({bool trackId, bool genreId})
+    >;
+typedef $$GenreAliasesTableCreateCompanionBuilder =
+    GenreAliasesCompanion Function({
+      required String alias,
+      required String genreId,
+      Value<int> rowid,
+    });
+typedef $$GenreAliasesTableUpdateCompanionBuilder =
+    GenreAliasesCompanion Function({Value<String> alias, Value<String> genreId, Value<int> rowid});
+
+final class $$GenreAliasesTableReferences
+    extends BaseReferences<_$AppDatabase, $GenreAliasesTable, GenreAliase> {
+  $$GenreAliasesTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $GenresTable _genreIdTable(_$AppDatabase db) =>
+      db.genres.createAlias($_aliasNameGenerator(db.genreAliases.genreId, db.genres.id));
+
+  $$GenresTableProcessedTableManager get genreId {
+    final $_column = $_itemColumn<String>('genre_id')!;
+
+    final manager = $$GenresTableTableManager(
+      $_db,
+      $_db.genres,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_genreIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(manager.$state.copyWith(prefetchedData: [item]));
+  }
+}
+
+class $$GenreAliasesTableFilterComposer extends Composer<_$AppDatabase, $GenreAliasesTable> {
+  $$GenreAliasesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get alias =>
+      $composableBuilder(column: $table.alias, builder: (column) => ColumnFilters(column));
+
+  $$GenresTableFilterComposer get genreId {
+    final $$GenresTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.genreId,
+      referencedTable: $db.genres,
+      getReferencedColumn: (t) => t.id,
+      builder: (joinBuilder, {$addJoinBuilderToRootComposer, $removeJoinBuilderFromRootComposer}) =>
+          $$GenresTableFilterComposer(
+            $db: $db,
+            $table: $db.genres,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer: $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$GenreAliasesTableOrderingComposer extends Composer<_$AppDatabase, $GenreAliasesTable> {
+  $$GenreAliasesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get alias =>
+      $composableBuilder(column: $table.alias, builder: (column) => ColumnOrderings(column));
+
+  $$GenresTableOrderingComposer get genreId {
+    final $$GenresTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.genreId,
+      referencedTable: $db.genres,
+      getReferencedColumn: (t) => t.id,
+      builder: (joinBuilder, {$addJoinBuilderToRootComposer, $removeJoinBuilderFromRootComposer}) =>
+          $$GenresTableOrderingComposer(
+            $db: $db,
+            $table: $db.genres,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer: $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$GenreAliasesTableAnnotationComposer extends Composer<_$AppDatabase, $GenreAliasesTable> {
+  $$GenreAliasesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get alias =>
+      $composableBuilder(column: $table.alias, builder: (column) => column);
+
+  $$GenresTableAnnotationComposer get genreId {
+    final $$GenresTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.genreId,
+      referencedTable: $db.genres,
+      getReferencedColumn: (t) => t.id,
+      builder: (joinBuilder, {$addJoinBuilderToRootComposer, $removeJoinBuilderFromRootComposer}) =>
+          $$GenresTableAnnotationComposer(
+            $db: $db,
+            $table: $db.genres,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer: $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$GenreAliasesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $GenreAliasesTable,
+          GenreAliase,
+          $$GenreAliasesTableFilterComposer,
+          $$GenreAliasesTableOrderingComposer,
+          $$GenreAliasesTableAnnotationComposer,
+          $$GenreAliasesTableCreateCompanionBuilder,
+          $$GenreAliasesTableUpdateCompanionBuilder,
+          (GenreAliase, $$GenreAliasesTableReferences),
+          GenreAliase,
+          PrefetchHooks Function({bool genreId})
+        > {
+  $$GenreAliasesTableTableManager(_$AppDatabase db, $GenreAliasesTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () => $$GenreAliasesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () => $$GenreAliasesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$GenreAliasesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> alias = const Value.absent(),
+                Value<String> genreId = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => GenreAliasesCompanion(alias: alias, genreId: genreId, rowid: rowid),
+          createCompanionCallback:
+              ({
+                required String alias,
+                required String genreId,
+                Value<int> rowid = const Value.absent(),
+              }) => GenreAliasesCompanion.insert(alias: alias, genreId: genreId, rowid: rowid),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), $$GenreAliasesTableReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: ({genreId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (genreId) {
+                      state =
+                          state.withJoin(
+                                currentTable: table,
+                                currentColumn: table.genreId,
+                                referencedTable: $$GenreAliasesTableReferences._genreIdTable(db),
+                                referencedColumn: $$GenreAliasesTableReferences
+                                    ._genreIdTable(db)
+                                    .id,
+                              )
+                              as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$GenreAliasesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $GenreAliasesTable,
+      GenreAliase,
+      $$GenreAliasesTableFilterComposer,
+      $$GenreAliasesTableOrderingComposer,
+      $$GenreAliasesTableAnnotationComposer,
+      $$GenreAliasesTableCreateCompanionBuilder,
+      $$GenreAliasesTableUpdateCompanionBuilder,
+      (GenreAliase, $$GenreAliasesTableReferences),
+      GenreAliase,
+      PrefetchHooks Function({bool genreId})
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -9169,4 +10974,10 @@ class $AppDatabaseManager {
   $$PlaylistsTableTableManager get playlists => $$PlaylistsTableTableManager(_db, _db.playlists);
   $$PlaylistItemsTableTableManager get playlistItems =>
       $$PlaylistItemsTableTableManager(_db, _db.playlistItems);
+  $$PlayHistoryTableTableManager get playHistory =>
+      $$PlayHistoryTableTableManager(_db, _db.playHistory);
+  $$GenreOverridesTableTableManager get genreOverrides =>
+      $$GenreOverridesTableTableManager(_db, _db.genreOverrides);
+  $$GenreAliasesTableTableManager get genreAliases =>
+      $$GenreAliasesTableTableManager(_db, _db.genreAliases);
 }

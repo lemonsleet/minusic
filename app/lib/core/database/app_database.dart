@@ -2,8 +2,10 @@ import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:minusic/features/collections/data/favorite_dao.dart';
+import 'package:minusic/features/collections/data/history_dao.dart';
 import 'package:minusic/features/collections/data/playlist_dao.dart';
 import 'package:minusic/features/library/data/library_dao.dart';
+import 'package:minusic/features/library/data/preset_genres.dart';
 import 'app_database.steps.dart';
 
 part 'app_database.g.dart';
@@ -168,6 +170,31 @@ class PlaylistItems extends Table {
   Set<Column<Object>> get primaryKey => {itemId};
 }
 
+@DataClassName('PlayHistoryRow')
+class PlayHistory extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get trackId => text().references(Tracks, #id)();
+  IntColumn get playedAt => integer()();
+  IntColumn get listenedMs => integer().withDefault(const Constant(0))();
+}
+
+class GenreOverrides extends Table {
+  TextColumn get trackId => text().references(Tracks, #id)();
+  TextColumn get genreId => text().references(Genres, #id)();
+  IntColumn get createdAt => integer()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {trackId, genreId};
+}
+
+class GenreAliases extends Table {
+  TextColumn get alias => text()();
+  TextColumn get genreId => text().references(Genres, #id)();
+
+  @override
+  Set<Column<Object>> get primaryKey => {alias};
+}
+
 @DriftDatabase(
   tables: [
     SettingsEntries,
@@ -183,6 +210,9 @@ class PlaylistItems extends Table {
     Favorites,
     Playlists,
     PlaylistItems,
+    PlayHistory,
+    GenreOverrides,
+    GenreAliases,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -193,6 +223,7 @@ class AppDatabase extends _$AppDatabase {
   late final LibraryDao libraryDao = LibraryDao(this);
   late final FavoriteDao favoriteDao = FavoriteDao(this);
   late final PlaylistDao playlistDao = PlaylistDao(this);
+  late final HistoryDao historyDao = HistoryDao(this);
 
   static QueryExecutor _openConnection() {
     return driftDatabase(
@@ -202,7 +233,7 @@ class AppDatabase extends _$AppDatabase {
   }
 
   @override
-  int get schemaVersion => 6;
+  int get schemaVersion => 7;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -211,6 +242,8 @@ class AppDatabase extends _$AppDatabase {
       await _createLibraryIndexes();
       await _createRawTagIndex();
       await _createCollectionIndexes();
+      await _createBrowseIndexes();
+      await seedBrowseDefaults();
     },
     onUpgrade: stepByStep(
       from1To2: (migrator, schema) async {
@@ -238,6 +271,13 @@ class AppDatabase extends _$AppDatabase {
         await migrator.createTable(schema.playlistItems);
         await _createCollectionIndexes();
       },
+      from6To7: (migrator, schema) async {
+        await migrator.createTable(schema.playHistory);
+        await migrator.createTable(schema.genreOverrides);
+        await migrator.createTable(schema.genreAliases);
+        await _createBrowseIndexes();
+        await seedBrowseDefaults();
+      },
     ),
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON');
@@ -261,6 +301,52 @@ class AppDatabase extends _$AppDatabase {
     await customStatement(
       'CREATE INDEX IF NOT EXISTS idx_track_genre_tags_track ON track_genre_tags(track_id, position)',
     );
+  }
+
+  Future<void> _createBrowseIndexes() async {
+    await customStatement(
+      'CREATE INDEX IF NOT EXISTS idx_play_history_track ON play_history(track_id, played_at)',
+    );
+    await customStatement(
+      'CREATE INDEX IF NOT EXISTS idx_play_history_time ON play_history(played_at DESC, id DESC)',
+    );
+    await customStatement(
+      'CREATE INDEX IF NOT EXISTS idx_genre_overrides_track ON genre_overrides(track_id)',
+    );
+    await customStatement(
+      'CREATE INDEX IF NOT EXISTS idx_genre_overrides_genre ON genre_overrides(genre_id, track_id)',
+    );
+    await customStatement(
+      'CREATE INDEX IF NOT EXISTS idx_track_genres_genre ON track_genres(genre_id, track_id)',
+    );
+  }
+
+  /// Seeds the approved preset categories and their explicit tag aliases.
+  /// Idempotent so it can run on create, on upgrade, and after a restore.
+  Future<void> seedBrowseDefaults() async {
+    for (final preset in presetGenres) {
+      await into(genres).insertOnConflictUpdate(
+        GenresCompanion.insert(
+          id: preset.id,
+          name: preset.name,
+          isPreset: const Value(true),
+          sortOrder: Value(preset.sortOrder),
+        ),
+      );
+    }
+    await into(genres).insertOnConflictUpdate(
+      GenresCompanion.insert(
+        id: unclassifiedGenreId,
+        name: '未分类',
+        isPreset: const Value(false),
+        sortOrder: const Value(9999),
+      ),
+    );
+    for (final entry in presetGenreAliases.entries) {
+      await into(genreAliases).insertOnConflictUpdate(
+        GenreAliasesCompanion.insert(alias: entry.key, genreId: entry.value),
+      );
+    }
   }
 
   Future<void> _createCollectionIndexes() async {

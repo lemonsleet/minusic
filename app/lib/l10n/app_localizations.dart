@@ -535,6 +535,630 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'可用状态'**
   String get availability;
+
+  /// No description provided for @artistsTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'歌手'**
+  String get artistsTitle;
+
+  /// No description provided for @genresTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'分类'**
+  String get genresTitle;
+
+  /// No description provided for @searchTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'搜索'**
+  String get searchTitle;
+
+  /// No description provided for @searchHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'搜索歌曲、歌手或分类'**
+  String get searchHint;
+
+  /// No description provided for @searchInitial.
+  ///
+  /// In zh, this message translates to:
+  /// **'输入关键词开始搜索'**
+  String get searchInitial;
+
+  /// No description provided for @searchNoResults.
+  ///
+  /// In zh, this message translates to:
+  /// **'没有找到匹配的内容，试试更短的关键词。'**
+  String get searchNoResults;
+
+  /// No description provided for @searchGroupTracks.
+  ///
+  /// In zh, this message translates to:
+  /// **'歌曲'**
+  String get searchGroupTracks;
+
+  /// No description provided for @searchGroupArtists.
+  ///
+  /// In zh, this message translates to:
+  /// **'歌手'**
+  String get searchGroupArtists;
+
+  /// No description provided for @searchGroupGenres.
+  ///
+  /// In zh, this message translates to:
+  /// **'分类'**
+  String get searchGroupGenres;
+
+  /// No description provided for @sortByTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'按标题'**
+  String get sortByTitle;
+
+  /// No description provided for @sortByArtist.
+  ///
+  /// In zh, this message translates to:
+  /// **'按歌手'**
+  String get sortByArtist;
+
+  /// No description provided for @sortByDuration.
+  ///
+  /// In zh, this message translates to:
+  /// **'按时长'**
+  String get sortByDuration;
+
+  /// No description provided for @sortByRecentlyAdded.
+  ///
+  /// In zh, this message translates to:
+  /// **'按最近添加'**
+  String get sortByRecentlyAdded;
+
+  /// No description provided for @sortPanelTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'排序方式'**
+  String get sortPanelTitle;
+
+  /// No description provided for @trackCount.
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 首'**
+  String trackCount(int count);
+
+  /// No description provided for @filterChips.
+  ///
+  /// In zh, this message translates to:
+  /// **'歌手与分类筛选'**
+  String get filterChips;
+
+  /// No description provided for @clearFilters.
+  ///
+  /// In zh, this message translates to:
+  /// **'清除筛选'**
+  String get clearFilters;
+
+  /// No description provided for @noFilterResults.
+  ///
+  /// In zh, this message translates to:
+  /// **'没有符合当前筛选的歌曲，可以清除筛选。'**
+  String get noFilterResults;
+
+  /// No description provided for @mineFavorites.
+  ///
+  /// In zh, this message translates to:
+  /// **'收藏'**
+  String get mineFavorites;
+
+  /// No description provided for @mineRecent.
+  ///
+  /// In zh, this message translates to:
+  /// **'最近播放'**
+  String get mineRecent;
+
+  /// No description provided for @minePlaylists.
+  ///
+  /// In zh, this message translates to:
+  /// **'歌单'**
+  String get minePlaylists;
+
+  /// No description provided for @favoritesTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'收藏'**
+  String get favoritesTitle;
+
+  /// No description provided for @favoritesEmpty.
+  ///
+  /// In zh, this message translates to:
+  /// **'还没有收藏的歌曲。在歌曲菜单里点收藏。'**
+  String get favoritesEmpty;
+
+  /// No description provided for @recentTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'最近播放'**
+  String get recentTitle;
+
+  /// No description provided for @recentEmpty.
+  ///
+  /// In zh, this message translates to:
+  /// **'还没有播放记录。播放一首歌后会出现在这里。'**
+  String get recentEmpty;
+
+  /// No description provided for @recentGroupToday.
+  ///
+  /// In zh, this message translates to:
+  /// **'今天'**
+  String get recentGroupToday;
+
+  /// No description provided for @recentGroupYesterday.
+  ///
+  /// In zh, this message translates to:
+  /// **'昨天'**
+  String get recentGroupYesterday;
+
+  /// No description provided for @recentGroupEarlier.
+  ///
+  /// In zh, this message translates to:
+  /// **'更早'**
+  String get recentGroupEarlier;
+
+  /// No description provided for @clearHistory.
+  ///
+  /// In zh, this message translates to:
+  /// **'清空最近播放'**
+  String get clearHistory;
+
+  /// No description provided for @clearHistoryConfirm.
+  ///
+  /// In zh, this message translates to:
+  /// **'清空最近播放记录？收藏、歌单和原始文件都不会受影响。'**
+  String get clearHistoryConfirm;
+
+  /// No description provided for @historyCleared.
+  ///
+  /// In zh, this message translates to:
+  /// **'已清空最近播放记录'**
+  String get historyCleared;
+
+  /// No description provided for @playlistsTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'歌单'**
+  String get playlistsTitle;
+
+  /// No description provided for @playlistsEmpty.
+  ///
+  /// In zh, this message translates to:
+  /// **'还没有歌单。新建一个开始整理。'**
+  String get playlistsEmpty;
+
+  /// No description provided for @playlistNew.
+  ///
+  /// In zh, this message translates to:
+  /// **'新建歌单'**
+  String get playlistNew;
+
+  /// No description provided for @playlistDetailEmpty.
+  ///
+  /// In zh, this message translates to:
+  /// **'这个歌单还没有歌曲。'**
+  String get playlistDetailEmpty;
+
+  /// No description provided for @playlistRename.
+  ///
+  /// In zh, this message translates to:
+  /// **'重命名'**
+  String get playlistRename;
+
+  /// No description provided for @playlistRenameTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'重命名歌单'**
+  String get playlistRenameTitle;
+
+  /// No description provided for @playlistDelete.
+  ///
+  /// In zh, this message translates to:
+  /// **'删除歌单'**
+  String get playlistDelete;
+
+  /// No description provided for @playlistDeleteConfirm.
+  ///
+  /// In zh, this message translates to:
+  /// **'删除歌单《{name}》？音频文件不会被删除。'**
+  String playlistDeleteConfirm(String name);
+
+  /// No description provided for @playlistDeleted.
+  ///
+  /// In zh, this message translates to:
+  /// **'已删除歌单《{name}》'**
+  String playlistDeleted(String name);
+
+  /// No description provided for @playlistNameTaken.
+  ///
+  /// In zh, this message translates to:
+  /// **'已有同名歌单，请换一个名称。'**
+  String get playlistNameTaken;
+
+  /// No description provided for @playlistLastUsed.
+  ///
+  /// In zh, this message translates to:
+  /// **'最近使用 {time}'**
+  String playlistLastUsed(String time);
+
+  /// No description provided for @playlistMoveUp.
+  ///
+  /// In zh, this message translates to:
+  /// **'上移'**
+  String get playlistMoveUp;
+
+  /// No description provided for @playlistMoveDown.
+  ///
+  /// In zh, this message translates to:
+  /// **'下移'**
+  String get playlistMoveDown;
+
+  /// No description provided for @playlistRemove.
+  ///
+  /// In zh, this message translates to:
+  /// **'移出歌单'**
+  String get playlistRemove;
+
+  /// No description provided for @playlistRemoved.
+  ///
+  /// In zh, this message translates to:
+  /// **'已移出歌单'**
+  String get playlistRemoved;
+
+  /// No description provided for @playlistPlayAll.
+  ///
+  /// In zh, this message translates to:
+  /// **'播放全部'**
+  String get playlistPlayAll;
+
+  /// No description provided for @playlistSortSaved.
+  ///
+  /// In zh, this message translates to:
+  /// **'已保存新的顺序'**
+  String get playlistSortSaved;
+
+  /// No description provided for @playlistSortFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'顺序未能保存，已恢复原来的排列。'**
+  String get playlistSortFailed;
+
+  /// No description provided for @playNextTrack.
+  ///
+  /// In zh, this message translates to:
+  /// **'下一首播放'**
+  String get playNextTrack;
+
+  /// No description provided for @addToQueue.
+  ///
+  /// In zh, this message translates to:
+  /// **'添加到队列'**
+  String get addToQueue;
+
+  /// No description provided for @queueNextDone.
+  ///
+  /// In zh, this message translates to:
+  /// **'已设为下一首播放'**
+  String get queueNextDone;
+
+  /// No description provided for @queueAppendDone.
+  ///
+  /// In zh, this message translates to:
+  /// **'已添加到队列'**
+  String get queueAppendDone;
+
+  /// No description provided for @editGenres.
+  ///
+  /// In zh, this message translates to:
+  /// **'编辑分类'**
+  String get editGenres;
+
+  /// No description provided for @genresPanelTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'手动分类'**
+  String get genresPanelTitle;
+
+  /// No description provided for @genresRawLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'原始标签'**
+  String get genresRawLabel;
+
+  /// No description provided for @genresUnclassifiedNote.
+  ///
+  /// In zh, this message translates to:
+  /// **'选择「未分类」表示不归入任何预置分类；清空所有覆盖会恢复自动归类。'**
+  String get genresUnclassifiedNote;
+
+  /// No description provided for @genresAutoNote.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前分类来自原始标签'**
+  String get genresAutoNote;
+
+  /// No description provided for @genresManualNote.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前分类为你手动设置'**
+  String get genresManualNote;
+
+  /// No description provided for @genresSaved.
+  ///
+  /// In zh, this message translates to:
+  /// **'已更新分类'**
+  String get genresSaved;
+
+  /// No description provided for @multiSelectTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'已选择 {count} 首'**
+  String multiSelectTitle(int count);
+
+  /// No description provided for @selectAll.
+  ///
+  /// In zh, this message translates to:
+  /// **'全选'**
+  String get selectAll;
+
+  /// No description provided for @exitMultiSelect.
+  ///
+  /// In zh, this message translates to:
+  /// **'退出多选'**
+  String get exitMultiSelect;
+
+  /// No description provided for @batchApplyGenres.
+  ///
+  /// In zh, this message translates to:
+  /// **'批量设置分类'**
+  String get batchApplyGenres;
+
+  /// No description provided for @batchAddToPlaylist.
+  ///
+  /// In zh, this message translates to:
+  /// **'批量加入歌单'**
+  String get batchAddToPlaylist;
+
+  /// No description provided for @batchPartialResult.
+  ///
+  /// In zh, this message translates to:
+  /// **'成功 {done} 项，跳过 {skipped} 项'**
+  String batchPartialResult(int done, int skipped);
+
+  /// No description provided for @sourcesTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'音乐来源'**
+  String get sourcesTitle;
+
+  /// No description provided for @sourcesEmpty.
+  ///
+  /// In zh, this message translates to:
+  /// **'还没有可播放的来源。可以重新扫描或手动添加文件。'**
+  String get sourcesEmpty;
+
+  /// No description provided for @sourcesRefresh.
+  ///
+  /// In zh, this message translates to:
+  /// **'刷新'**
+  String get sourcesRefresh;
+
+  /// No description provided for @sourcesAddFiles.
+  ///
+  /// In zh, this message translates to:
+  /// **'添加文件'**
+  String get sourcesAddFiles;
+
+  /// No description provided for @sourcesAddDirectory.
+  ///
+  /// In zh, this message translates to:
+  /// **'添加目录'**
+  String get sourcesAddDirectory;
+
+  /// No description provided for @sourcesRemove.
+  ///
+  /// In zh, this message translates to:
+  /// **'移除来源'**
+  String get sourcesRemove;
+
+  /// No description provided for @sourcesRemoveConfirm.
+  ///
+  /// In zh, this message translates to:
+  /// **'移除《{name}》？只移除来源记录，磁盘文件和你的收藏、歌单都会保留。'**
+  String sourcesRemoveConfirm(String name);
+
+  /// No description provided for @sourcesRemoved.
+  ///
+  /// In zh, this message translates to:
+  /// **'已移除来源，相关歌曲保留为不可播放'**
+  String get sourcesRemoved;
+
+  /// No description provided for @sourcesStatusOnline.
+  ///
+  /// In zh, this message translates to:
+  /// **'在线'**
+  String get sourcesStatusOnline;
+
+  /// No description provided for @sourcesStatusOffline.
+  ///
+  /// In zh, this message translates to:
+  /// **'已离线'**
+  String get sourcesStatusOffline;
+
+  /// No description provided for @sourcesStatusRevoked.
+  ///
+  /// In zh, this message translates to:
+  /// **'授权已撤销'**
+  String get sourcesStatusRevoked;
+
+  /// No description provided for @sourcesStatusRemoved.
+  ///
+  /// In zh, this message translates to:
+  /// **'已移除'**
+  String get sourcesStatusRemoved;
+
+  /// No description provided for @sourcesStatusPartial.
+  ///
+  /// In zh, this message translates to:
+  /// **'部分文件不可用'**
+  String get sourcesStatusPartial;
+
+  /// No description provided for @sourcesFailures.
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 个文件未能导入'**
+  String sourcesFailures(int count);
+
+  /// No description provided for @trackSourceLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'来源'**
+  String get trackSourceLabel;
+
+  /// No description provided for @trackPathLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'路径'**
+  String get trackPathLabel;
+
+  /// No description provided for @trackRawGenresLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'原始流派'**
+  String get trackRawGenresLabel;
+
+  /// No description provided for @trackManualGenresLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'手动分类'**
+  String get trackManualGenresLabel;
+
+  /// No description provided for @trackViewSources.
+  ///
+  /// In zh, this message translates to:
+  /// **'查看来源与重连'**
+  String get trackViewSources;
+
+  /// No description provided for @trackFormatUnknown.
+  ///
+  /// In zh, this message translates to:
+  /// **'未知'**
+  String get trackFormatUnknown;
+
+  /// No description provided for @availabilityOffline.
+  ///
+  /// In zh, this message translates to:
+  /// **'来源已离线'**
+  String get availabilityOffline;
+
+  /// No description provided for @availabilityRevoked.
+  ///
+  /// In zh, this message translates to:
+  /// **'授权已撤销'**
+  String get availabilityRevoked;
+
+  /// No description provided for @availabilityAvailable.
+  ///
+  /// In zh, this message translates to:
+  /// **'可播放'**
+  String get availabilityAvailable;
+
+  /// No description provided for @availabilityPending.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在核对'**
+  String get availabilityPending;
+
+  /// No description provided for @availabilityRemoved.
+  ///
+  /// In zh, this message translates to:
+  /// **'来源已移除'**
+  String get availabilityRemoved;
+
+  /// No description provided for @confirm.
+  ///
+  /// In zh, this message translates to:
+  /// **'确定'**
+  String get confirm;
+
+  /// No description provided for @cancel.
+  ///
+  /// In zh, this message translates to:
+  /// **'取消'**
+  String get cancel;
+
+  /// No description provided for @undoAvailable.
+  ///
+  /// In zh, this message translates to:
+  /// **'撤销上一步操作'**
+  String get undoAvailable;
+
+  /// No description provided for @collectionCount.
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 个'**
+  String collectionCount(int count);
+
+  /// No description provided for @queueUndoUnavailable.
+  ///
+  /// In zh, this message translates to:
+  /// **'队列已变化，无法撤销这一步'**
+  String get queueUndoUnavailable;
+
+  /// No description provided for @playlistNameEmpty.
+  ///
+  /// In zh, this message translates to:
+  /// **'新歌单名不能为空'**
+  String get playlistNameEmpty;
+
+  /// No description provided for @favoriteFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'收藏没有保存，请重试'**
+  String get favoriteFailed;
+
+  /// No description provided for @queueEditFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'队列没有更新，请重试'**
+  String get queueEditFailed;
+
+  /// No description provided for @genresSaveFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'分类没有保存，请重试'**
+  String get genresSaveFailed;
+
+  /// No description provided for @save.
+  ///
+  /// In zh, this message translates to:
+  /// **'保存'**
+  String get save;
+
+  /// No description provided for @playlistSearchHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'搜索歌单'**
+  String get playlistSearchHint;
+
+  /// No description provided for @playlistAlreadyContains.
+  ///
+  /// In zh, this message translates to:
+  /// **'歌单里已有这首歌，可再次添加'**
+  String get playlistAlreadyContains;
+
+  /// No description provided for @addedToPlaylistCount.
+  ///
+  /// In zh, this message translates to:
+  /// **'已加入《{name}》，共 {count} 首'**
+  String addedToPlaylistCount(Object count, Object name);
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

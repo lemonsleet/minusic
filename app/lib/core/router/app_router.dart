@@ -3,8 +3,18 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:minusic/core/router/app_shell.dart';
 import 'package:minusic/core/startup/startup_controller.dart';
+import 'package:minusic/features/collections/ui/favorites_page.dart';
 import 'package:minusic/features/collections/ui/mine_page.dart';
+import 'package:minusic/features/collections/ui/playlist_detail_page.dart';
+import 'package:minusic/features/collections/ui/playlists_page.dart';
+import 'package:minusic/features/collections/ui/recent_page.dart';
+import 'package:minusic/features/library/ui/artist_detail_page.dart';
+import 'package:minusic/features/library/ui/artists_page.dart';
+import 'package:minusic/features/library/ui/genre_detail_page.dart';
+import 'package:minusic/features/library/ui/genres_page.dart';
 import 'package:minusic/features/library/ui/library_page.dart';
+import 'package:minusic/features/library/ui/search_page.dart';
+import 'package:minusic/features/library/ui/sources_page.dart';
 import 'package:minusic/features/library/ui/track_info_page.dart';
 import 'package:minusic/features/onboarding/ui/onboarding_page.dart';
 import 'package:minusic/features/player/ui/player_page.dart';
@@ -44,6 +54,26 @@ GoRouter createAppRouter({required Ref ref, required Listenable refreshListenabl
       GoRoute(
         path: 'tracks/:trackId',
         builder: (context, state) => TrackInfoPage(trackId: state.pathParameters['trackId']!),
+      ),
+      GoRoute(path: 'artists', builder: (context, state) => const ArtistsPage()),
+      GoRoute(
+        path: 'artists/:artistId',
+        builder: (context, state) => ArtistDetailPage(artistId: state.pathParameters['artistId']!),
+      ),
+      GoRoute(path: 'genres', builder: (context, state) => const GenresPage()),
+      GoRoute(
+        path: 'genres/:genreId',
+        builder: (context, state) => GenreDetailPage(genreId: state.pathParameters['genreId']!),
+      ),
+      GoRoute(path: 'search', builder: (context, state) => const SearchPage()),
+      GoRoute(path: 'sources', builder: (context, state) => const SourcesPage()),
+      GoRoute(path: 'favorites', builder: (context, state) => const FavoritesPage()),
+      GoRoute(path: 'recent', builder: (context, state) => const RecentPage()),
+      GoRoute(path: 'playlists', builder: (context, state) => const PlaylistsPage()),
+      GoRoute(
+        path: 'playlists/:playlistId',
+        builder: (context, state) =>
+            PlaylistDetailPage(playlistId: state.pathParameters['playlistId']!),
       ),
     ],
   );

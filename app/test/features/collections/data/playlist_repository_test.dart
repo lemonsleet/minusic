@@ -1,6 +1,8 @@
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:minusic/core/database/app_database.dart';
+import 'package:minusic/features/collections/data/collections_failure.dart';
+import 'package:minusic/features/library/data/library_models.dart';
 import 'package:minusic/features/collections/data/playlist_repository.dart';
 
 import '../../library/fixtures.dart';
@@ -31,11 +33,79 @@ void main() {
   });
 
   test('empty playlist names are rejected', () async {
-    expect(() => repository.createPlaylist('   '), throwsArgumentError);
+    expect(
+      () => repository.createPlaylist('   '),
+      throwsA(isA<CollectionsFailure>().having((e) => e.kind, 'kind', 'empty_name')),
+    );
   });
 
   test('playlist ordering has a covering index', () async {
     final indexes = await database.customSelect("PRAGMA index_list('playlist_items')").get();
     expect(indexes.map((row) => row.read<String>('name')), contains('idx_playlist_items_position'));
+  });
+
+  test('renaming rejects an existing name and accepts a fresh one', () async {
+    final first = await repository.createPlaylist('通勤');
+    await repository.createPlaylist('夜间');
+    await expectLater(
+      repository.renamePlaylist(first, '夜间'),
+      throwsA(isA<CollectionsFailure>().having((e) => e.kind, 'kind', 'name_taken')),
+    );
+    await repository.renamePlaylist(first, '上班路上');
+    final names = (await repository.watchPlaylists().first).map((p) => p.name);
+    expect(names, contains('上班路上'));
+  });
+
+  test('deleting a playlist never touches the tracks themselves', () async {
+    final id = await repository.createPlaylist('通勤');
+    await repository.addTrack(id, 'recording-1');
+    await repository.deletePlaylist(id);
+    expect(await repository.count(), 0);
+    expect(await database.libraryDao.loadTracks(const TrackQuery()), hasLength(1));
+  });
+
+  test('moving an item rewrites one contiguous position range', () async {
+    final id = await repository.createPlaylist('通勤');
+    final first = await repository.addTrack(id, 'recording-1');
+    await repository.addTrack(id, 'recording-1');
+    await repository.addTrack(id, 'recording-1');
+    final before = await repository.watchItems(id).first;
+    expect(before.map((item) => item.position), [0, 1, 2]);
+
+    await repository.moveItem(first, 2);
+    final after = await repository.watchItems(id).first;
+    expect(after.map((item) => item.itemId).last, first);
+    expect(after.map((item) => item.position), [0, 1, 2]);
+  });
+
+  test('removing an item can be undone at its original position', () async {
+    final id = await repository.createPlaylist('通勤');
+    await repository.addTrack(id, 'recording-1');
+    final second = await repository.addTrack(id, 'recording-1');
+    await repository.addTrack(id, 'recording-1');
+
+    final removed = await repository.removeItem(second);
+    expect(removed.position, 1);
+    expect(await repository.watchItems(id).first, hasLength(2));
+
+    await repository.restoreItem(removed);
+    final restored = await repository.watchItems(id).first;
+    expect(restored, hasLength(3));
+    expect(restored[1].itemId, second);
+    expect(restored.map((item) => item.position), [0, 1, 2]);
+  });
+
+  test('last used time is derived from play history, not from edits', () async {
+    final id = await repository.createPlaylist('通勤');
+    await repository.addTrack(id, 'recording-1');
+    expect((await repository.watchPlaylists().first).single.lastUsedAt, isNull);
+
+    await database.historyDao.record(
+      trackId: 'recording-1',
+      playedAt: DateTime(2026, 12, 24, 9),
+      listenedMs: 30000,
+    );
+    final summary = (await repository.watchPlaylists().first).single;
+    expect(summary.lastUsedAt, DateTime(2026, 12, 24, 9));
   });
 }

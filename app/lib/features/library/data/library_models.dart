@@ -68,6 +68,9 @@ class ScannedAudio {
   final AudioMetadata metadata;
 }
 
+/// Stable ordering used by every track list (docs/arch/DATA.md 5).
+enum TrackSort { title, artist, duration, recentlyAdded }
+
 class Track {
   const Track({
     required this.id,
@@ -79,6 +82,7 @@ class Track {
     this.durationMs,
     this.artworkRef,
     this.genres = const [],
+    this.sortKey = '',
   });
 
   final String id;
@@ -90,21 +94,153 @@ class Track {
   final int? durationMs;
   final String? artworkRef;
   final List<String> genres;
+
+  /// Opaque keyset token for the current sort; never a list index.
+  final String sortKey;
 }
 
 class TrackCursor {
-  const TrackCursor({required this.title, required this.id});
+  const TrackCursor({required this.sortKey, required this.id});
 
-  final String title;
+  final String sortKey;
   final String id;
 }
 
 class TrackQuery {
-  const TrackQuery({this.search = '', this.limit = 100, this.after});
+  const TrackQuery({
+    this.search = '',
+    this.limit = 100,
+    this.after,
+    this.artistId,
+    this.genreIds = const [],
+    this.unclassifiedOnly = false,
+    this.favoritesOnly = false,
+    this.sort = TrackSort.title,
+  });
 
   final String search;
   final int limit;
   final TrackCursor? after;
+  final String? artistId;
+
+  /// Tracks in any of these categories, resolved through the effective genres
+  /// (manual override first, otherwise the mapped raw tags).
+  final List<String> genreIds;
+  final bool unclassifiedOnly;
+  final bool favoritesOnly;
+  final TrackSort sort;
+
+  bool sameCriteria(TrackQuery other) =>
+      search == other.search &&
+      artistId == other.artistId &&
+      unclassifiedOnly == other.unclassifiedOnly &&
+      favoritesOnly == other.favoritesOnly &&
+      sort == other.sort &&
+      _sameSet(genreIds, other.genreIds);
+
+  static bool _sameSet(List<String> a, List<String> b) {
+    if (a.length != b.length) return false;
+    final set = a.toSet();
+    return b.every(set.contains);
+  }
+}
+
+class ArtistSummary {
+  const ArtistSummary({required this.id, required this.name, required this.trackCount});
+
+  final String id;
+  final String name;
+  final int trackCount;
+}
+
+class GenreSummary {
+  const GenreSummary({
+    required this.id,
+    required this.name,
+    required this.trackCount,
+    required this.isPreset,
+  });
+
+  final String id;
+  final String name;
+  final int trackCount;
+  final bool isPreset;
+}
+
+class SourceSnapshot {
+  const SourceSnapshot({
+    required this.id,
+    required this.type,
+    required this.displayName,
+    required this.status,
+    required this.trackCount,
+    this.grantedAt,
+    this.lastSeenAt,
+  });
+
+  final String id;
+  final String type;
+  final String displayName;
+  final String status;
+  final int trackCount;
+  final DateTime? grantedAt;
+  final DateTime? lastSeenAt;
+}
+
+class TrackDetail {
+  const TrackDetail({
+    required this.trackId,
+    required this.title,
+    required this.artistName,
+    required this.availability,
+    required this.rawGenreTags,
+    required this.effectiveGenreIds,
+    required this.effectiveGenreNames,
+    required this.hasManualOverride,
+    required this.sourceName,
+    required this.sourceType,
+    required this.sourceStatus,
+    required this.relativePath,
+    this.albumName,
+    this.durationMs,
+    this.mimeType,
+    this.container,
+    this.codec,
+    this.artworkRef,
+  });
+
+  final String trackId;
+  final String title;
+  final String artistName;
+  final String availability;
+
+  /// Read-only original tag values, always preserved (AGENTS.md 6).
+  final List<String> rawGenreTags;
+  final List<String> effectiveGenreIds;
+  final List<String> effectiveGenreNames;
+  final bool hasManualOverride;
+  final String sourceName;
+  final String sourceType;
+  final String sourceStatus;
+  final String relativePath;
+  final String? albumName;
+  final int? durationMs;
+  final String? mimeType;
+  final String? container;
+  final String? codec;
+  final String? artworkRef;
+}
+
+/// Outcome of a manual classification save.
+///
+/// `changed` is false when the submitted selection already matches what is
+/// stored, in which case no row was written (docs/arch/DATA.md 4).
+class GenreEditResult {
+  const GenreEditResult({required this.trackId, required this.changed, required this.genreIds});
+
+  final String trackId;
+  final bool changed;
+  final List<String> genreIds;
 }
 
 class ScanFailure {
