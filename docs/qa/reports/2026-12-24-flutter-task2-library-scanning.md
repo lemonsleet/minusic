@@ -22,12 +22,12 @@
 
 设备：Xiaomi 2201122C，Android 15/API 35。
 
-- `02-app-start.png`：启动即弹系统音频权限。
-- `07-library-granted.png`：授权后真实 MediaStore 曲库。
-- `25-app-onboarding.png`：拒绝后的首次使用与手动 SAF 入口。
-- `34-actual-result.png`：真实 SAF 导入 `S-TAG-MULTI / M0 Probe`。
+- 启动即弹系统音频权限；授权后显示真实 MediaStore 曲库。
+- 拒绝后出现首次使用与手动 SAF 入口；真实 SAF 导入显示 `S-TAG-MULTI / M0 Probe`。
 - 全量扫描后数据库：37 个 tracks；`S-TAG-MULTI` 仅 1 个 track，MediaStore 与 SAF 两个 files 均 available；最近 scan job `completed`、processedCount=38、无失败摘要。
-- `36-restart-library.png`：冷启动后曲库仍在；数据库复核仍 37 tracks、同一曲仅 1 条、两个来源在线。
+- 冷启动后曲库仍在；数据库复核仍 37 tracks、同一曲仅 1 条、两个来源在线。
+
+调试截图、XML 与临时数据库副本已按维护者要求全部删除，不保留在项目目录中；上述结果来自当时实际命令输出与数据库查询记录。
 
 真机发现并修复 BUG-004：从 SAF 返回时持续 denied 被误判为刚撤权并取消导入。Widget 回归后，真实 SAF 导入、跨来源去重与冷启动均通过。
 
