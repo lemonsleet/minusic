@@ -3,7 +3,7 @@
 ## [Unreleased]
 ### Added
 - Task 3 播放引擎、四态队列、后台媒体服务、通知/断连、Drift v4 快照恢复与真机测试入口；独立复核问题已修复。
-- Task 3 真机验收（Android 15）：播放/切歌/恢复、坏源恢复、Home 后台、系统媒体控制、8 种格式通过；修复 BUG-005（just_audio_background 单实例，改为单播放器+失败恢复旧曲）。输出断连真机未验证。
+- Task 3 真机验收（Android 15）全部通过：播放/切歌/恢复、坏源恢复、Home 后台、系统媒体控制、8 种格式、蓝牙耳机断连自动暂停与手动恢复；修复 BUG-005（just_audio_background 单实例，改为单播放器+失败恢复旧曲）。Task 3 完成。
 - Task 2 权限四态、MediaStore/SAF、内容身份、元数据、Drift v3 曲库、keyset 分页及自动验证；真机门禁待 USB 安装授权。
 - Task 2 完成：真实 SAF 导入、跨来源去重与冷启动通过；修复 SAF 恢复误取消（BUG-004）。
 - 文档体系重组为 product/adr/design/arch/eng/qa/release。

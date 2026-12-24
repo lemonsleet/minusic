@@ -30,9 +30,9 @@
 | 坏音源加载失败后恢复旧曲 | 通过 | `--plain-name 'a bad source restores the previous audio'`，退出码 0，`TASK3_BAD_SOURCE_POSITIONS=16:4986`（恢复后持续产生进度） |
 | Home 后台 + 系统媒体控制 | 通过 | `--dart-define=DEVICE_MEDIA_STEPS=true --plain-name 'Home background and system media controls preserve playback state'`，退出码 0。主机 `dumpsys media_session`：播放中 state=PLAYING；发送 KEYCODE_HOME 后焦点为桌面，3 秒与 36 秒后仍 PLAYING；KEYCODE_MEDIA_PAUSE → PAUSED；KEYCODE_MEDIA_PLAY → PLAYING |
 | 格式矩阵 | 通过 | `--plain-name 'formats in the device library decode and advance'`，退出码 0，`TASK3_FORMATS S-FMT-AAC=playing:1165 S-FMT-ALAC=playing:1205 S-FMT-M4A=playing:1205 S-FMT-OGG=playing:1204 S-FMT-OPUS=playing:1204 S-FMT-WAV=playing:1205 S-U59=playing:1173 S-TAG-MULTI=playing:1188`（AAC/ALAC/M4A/OGG/OPUS/WAV/FLAC/MP3 均加载、播放、进度前进） |
-| 输出断连（拔耳机/断蓝牙） | **未验证（阻塞）** | `adb shell am broadcast -a android.media.AUDIO_BECOMING_NOISY` 返回 SecurityException：受保护广播，shell 无权发送；设备无有线耳机、无已连接蓝牙音频。测试等待 deviceLost 60 秒超时，状态仍为 playing。属环境限制，非产品结论 |
+| 输出断连（蓝牙耳机断开） | 通过 | 设备连接蓝牙 A2DP 耳机（`dumpsys audio` 输出 `bt_a2dp`）播放中由维护者断开耳机。`flutter test integration_test/playback_test.dart -d ae7b51b1 --plain-name 'output disconnect pauses and explicit resume works'`，退出码 0；日志 `TASK3_DISCONNECT_READY` → 约 20 秒后 `TASK3_DISCONNECT_PAUSED` → `TASK3_DISCONNECT_RESUMED`。测试等待 deviceLost 的窗口已由 60 秒放宽为 5 分钟以便人工断开 |
 
-补充：`flutter test` 在 MIUI 上会先卸载再安装，运行时权限被清空；每次运行前用 `adb install -r` + `pm grant READ_MEDIA_AUDIO/POST_NOTIFICATIONS` 并关闭权限弹窗。MIUI 的 USB 安装限制仍会间歇性拒绝安装（`INSTALL_FAILED_USER_RESTRICTED`），重试可成功。
+补充：断连测试的等待窗口在最后一次真机运行前由 60 秒放宽为 5 分钟（仅测试代码，无产品逻辑变化）。`flutter test` 在 MIUI 上会先卸载再安装，运行时权限被清空；每次运行前用 `adb install -r` + `pm grant READ_MEDIA_AUDIO/POST_NOTIFICATIONS` 并关闭权限弹窗。MIUI 的 USB 安装限制仍会间歇性拒绝安装（`INSTALL_FAILED_USER_RESTRICTED`），重试可成功。
 
 ## 真机发现并修复的缺陷
 
@@ -47,11 +47,10 @@
 
 ## 未覆盖
 
-- 输出断连真机未验证（见上）；该路径由单元测试覆盖（deviceLost → 暂停 → deviceLost 状态，焦点恢复不误自动播放）。
 - 最近任务划掉后续播：规格为可选项，未测。
 - API 32 与真实大曲库性能未覆盖。
 
-## 下一步
+## 结论与下一步
 
-1. 断连：插入有线耳机播放后拔出（或连接蓝牙耳机后断开），运行 `flutter test integration_test/playback_test.dart -d ae7b51b1 --plain-name 'output disconnect pauses and explicit resume works'`，在 TASK3_DISCONNECT_READY 后物理断开输出，确认自动暂停（deviceLost）并可手动恢复。
-2. 断连通过后，Task 3 真机门禁完成，可进入 Task 4（AppShell、固定三槽与播放页）。
+- Task 3 五项真机门禁（播放/切歌/恢复、坏源恢复、Home 后台与媒体控制、格式矩阵、输出断连）全部通过；自动验证与 CI 通过。
+- Task 3 可标记完成，下一任务为 Task 4：AppShell、固定三槽与播放页。

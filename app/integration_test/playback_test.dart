@@ -233,7 +233,7 @@ void main() {
     await waitForStatus(
       controller,
       PlaybackStatus.deviceLost,
-      timeout: const Duration(seconds: 60),
+      timeout: const Duration(minutes: 5),
     );
     debugPrint('TASK3_DISCONNECT_PAUSED');
     await controller.togglePlayPause('disconnect-2');
