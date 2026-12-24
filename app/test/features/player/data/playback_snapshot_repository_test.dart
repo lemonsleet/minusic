@@ -1,0 +1,104 @@
+import 'package:drift/native.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:minusic/core/database/app_database.dart';
+import 'package:minusic/features/library/data/library_models.dart';
+import 'package:minusic/features/player/data/playback_snapshot_repository.dart';
+import 'package:minusic/features/player/domain/playback_models.dart';
+import 'package:minusic/features/player/domain/queue_engine.dart';
+
+Track track(String id) => Track(
+  id: id,
+  title: 'Track $id',
+  artistName: 'Artist',
+  uri: 'content://audio/$id',
+  availability: 'available',
+  durationMs: 10000,
+);
+
+void main() {
+  late AppDatabase database;
+  late var now = 1000;
+  late DriftPlaybackSnapshotRepository repository;
+
+  setUp(() async {
+    database = AppDatabase.forTest(NativeDatabase.memory());
+    for (final id in ['a', 'b']) {
+      await database.libraryDao.upsertAudio(
+        ScannedAudio(
+          source: const AudioSource(
+            id: 'media-store',
+            type: SourceType.mediaStore,
+            uri: 'content://media/external/audio/media',
+            displayName: 'Device',
+          ),
+          file: AudioFileIdentity(
+            externalId: id,
+            identityKey: id,
+            uri: 'content://audio/$id',
+            relativePath: '$id.mp3',
+          ),
+          metadata: AudioMetadata(title: 'Track $id', artistName: 'Artist', artistId: 'artist'),
+        ),
+      );
+    }
+    now = 1000;
+    repository = DriftPlaybackSnapshotRepository(
+      database,
+      clock: () => DateTime.fromMillisecondsSinceEpoch(now),
+    );
+  });
+
+  tearDown(() async {
+    await database.close();
+  });
+
+  test('schema v4 persists a paused snapshot and restores its queue', () async {
+    final queue = QueueEngine()..replaceSource([track('a'), track('b')], 'b');
+    queue.setMode(PlaybackMode.list);
+    final snapshot = PlaybackSnapshot(
+      currentTrackId: 'b',
+      status: PlaybackStatus.playing,
+      positionMs: 2345,
+      durationMs: 10000,
+      queueVersion: queue.snapshot.version,
+      mode: PlaybackMode.list,
+    );
+
+    await repository.save(snapshot, queue.snapshot);
+    final restored = await repository.read();
+
+    expect(database.schemaVersion, 4);
+    expect(restored!.snapshot.status, PlaybackStatus.paused);
+    expect(restored.snapshot.positionMs, 2345);
+    expect(restored.queue.current!.track.id, 'b');
+    expect(restored.queue.mode, PlaybackMode.list);
+  });
+
+  test('an older queue version cannot overwrite newer playback state', () async {
+    final oldQueue = QueueEngine()..replaceSource([track('a')], 'a');
+    final newQueue = QueueEngine.fromSnapshot(oldQueue.snapshot)..appendQueue(track('x'));
+    await repository.save(
+      PlaybackSnapshot(
+        currentTrackId: 'a',
+        positionMs: 500,
+        queueVersion: newQueue.snapshot.version,
+      ),
+      newQueue.snapshot,
+    );
+    now = 2000;
+
+    await repository.save(
+      PlaybackSnapshot(
+        currentTrackId: 'a',
+        positionMs: 9999,
+        queueVersion: oldQueue.snapshot.version,
+      ),
+      oldQueue.snapshot,
+    );
+    final restored = await repository.read();
+
+    expect(restored!.queue.version, newQueue.snapshot.version);
+    expect(restored.snapshot.positionMs, 500);
+    expect(restored.queue.manual.single.track.id, 'x');
+  });
+}

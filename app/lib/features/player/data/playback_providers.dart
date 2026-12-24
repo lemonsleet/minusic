@@ -1,0 +1,52 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:minusic/core/di/providers.dart';
+import 'package:minusic/features/library/ui/library_controller.dart';
+import 'package:minusic/features/player/data/just_audio_playback_gateway.dart';
+import 'package:minusic/features/player/data/library_playback_track_resolver.dart';
+import 'package:minusic/features/player/data/notification_permission_repository.dart';
+import 'package:minusic/features/player/data/playback_snapshot_repository.dart';
+import 'package:minusic/features/player/domain/playback_audio_gateway.dart';
+import 'package:minusic/features/player/domain/playback_controller.dart';
+import 'package:minusic/features/player/domain/playback_models.dart';
+
+final playbackTrackResolverProvider = Provider<PlaybackTrackResolver>(
+  (ref) => LibraryPlaybackTrackResolver(ref.watch(libraryRepositoryProvider)),
+);
+
+final playbackAudioGatewayProvider = FutureProvider<PlaybackAudioGateway>((ref) async {
+  final gateway = await JustAudioPlaybackGateway.create();
+  ref.onDispose(gateway.dispose);
+  return gateway;
+});
+
+final notificationPermissionRepositoryProvider = FutureProvider<PlaybackNotificationPermission>((
+  ref,
+) async {
+  final gateway = await PermissionHandlerNotificationGateway.create();
+  return NotificationPermissionRepository(
+    gateway: gateway,
+    store: DriftNotificationRequestStore(ref.watch(appDatabaseProvider)),
+  );
+});
+
+final playbackSnapshotRepositoryProvider = Provider<PlaybackSnapshotRepository>(
+  (ref) => DriftPlaybackSnapshotRepository(ref.watch(appDatabaseProvider)),
+);
+
+final playbackControllerProvider = FutureProvider<PlaybackController>((ref) async {
+  final controller = PlaybackController(
+    trackResolver: ref.watch(playbackTrackResolverProvider),
+    audioGateway: await ref.watch(playbackAudioGatewayProvider.future),
+    snapshotRepository: ref.watch(playbackSnapshotRepositoryProvider),
+    notificationPermission: await ref.watch(notificationPermissionRepositoryProvider.future),
+  );
+  ref.onDispose(controller.dispose);
+  await controller.restore();
+  return controller;
+});
+
+final playbackSnapshotProvider = StreamProvider<PlaybackSnapshot>((ref) async* {
+  final controller = await ref.watch(playbackControllerProvider.future);
+  yield controller.snapshot;
+  yield* controller.watchSnapshot();
+});

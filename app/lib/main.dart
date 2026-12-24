@@ -1,8 +1,7 @@
-import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:minusic/app.dart';
+import 'package:minusic/features/player/data/playback_bootstrap.dart';
 
-void main() {
-  WidgetsFlutterBinding.ensureInitialized();
-  runApp(const ProviderScope(child: MinusicApp()));
+Future<void> main() async {
+  await runWithPlaybackBackground(app: const ProviderScope(child: MinusicApp()));
 }

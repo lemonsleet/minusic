@@ -207,6 +207,36 @@ class LibraryDao {
         .map((rows) => rows.map(_readTrack).toList());
   }
 
+  Future<List<Track>> loadTracks(TrackQuery query) => watchTracks(query).first;
+
+  Future<Track?> findTrackById(String trackId) async {
+    final rows = await _database
+        .customSelect(
+          '''
+      SELECT t.id, t.title, t.album_name, t.duration_ms, t.artwork_ref,
+             f.uri, f.availability, a.name AS artist_name,
+             GROUP_CONCAT(g.name, char(31)) AS genre_names
+      FROM tracks t
+      JOIN audio_files f ON f.id = t.primary_file_id
+      LEFT JOIN artists a ON a.id = t.artist_id
+      LEFT JOIN track_genres tg ON tg.track_id = t.id
+      LEFT JOIN genres g ON g.id = tg.genre_id
+      WHERE t.id = ?
+      GROUP BY t.id
+      ''',
+          variables: [Variable.withString(trackId)],
+          readsFrom: {
+            _database.tracks,
+            _database.audioFiles,
+            _database.artists,
+            _database.trackGenres,
+            _database.genres,
+          },
+        )
+        .get();
+    return rows.isEmpty ? null : _readTrack(rows.single);
+  }
+
   Track _readTrack(QueryRow row) {
     final rawGenres = row.read<String?>('genre_names');
     return Track(

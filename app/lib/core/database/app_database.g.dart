@@ -3597,6 +3597,421 @@ class ScanJobsCompanion extends UpdateCompanion<ScanJob> {
   }
 }
 
+class $PlaybackSnapshotsTable extends PlaybackSnapshots
+    with TableInfo<$PlaybackSnapshotsTable, PlaybackSnapshotRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $PlaybackSnapshotsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _currentTrackIdMeta = const VerificationMeta('currentTrackId');
+  @override
+  late final GeneratedColumn<String> currentTrackId = GeneratedColumn<String>(
+    'current_track_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways('REFERENCES tracks (id)'),
+  );
+  static const VerificationMeta _positionMsMeta = const VerificationMeta('positionMs');
+  @override
+  late final GeneratedColumn<int> positionMs = GeneratedColumn<int>(
+    'position_ms',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _queueJsonMeta = const VerificationMeta('queueJson');
+  @override
+  late final GeneratedColumn<String> queueJson = GeneratedColumn<String>(
+    'queue_json',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _modeMeta = const VerificationMeta('mode');
+  @override
+  late final GeneratedColumn<String> mode = GeneratedColumn<String>(
+    'mode',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('sequence'),
+  );
+  static const VerificationMeta _queueVersionMeta = const VerificationMeta('queueVersion');
+  @override
+  late final GeneratedColumn<int> queueVersion = GeneratedColumn<int>(
+    'queue_version',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta('updatedAt');
+  @override
+  late final GeneratedColumn<int> updatedAt = GeneratedColumn<int>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    currentTrackId,
+    positionMs,
+    queueJson,
+    mode,
+    queueVersion,
+    updatedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'playback_snapshot';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<PlaybackSnapshotRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('current_track_id')) {
+      context.handle(
+        _currentTrackIdMeta,
+        currentTrackId.isAcceptableOrUnknown(data['current_track_id']!, _currentTrackIdMeta),
+      );
+    }
+    if (data.containsKey('position_ms')) {
+      context.handle(
+        _positionMsMeta,
+        positionMs.isAcceptableOrUnknown(data['position_ms']!, _positionMsMeta),
+      );
+    }
+    if (data.containsKey('queue_json')) {
+      context.handle(
+        _queueJsonMeta,
+        queueJson.isAcceptableOrUnknown(data['queue_json']!, _queueJsonMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_queueJsonMeta);
+    }
+    if (data.containsKey('mode')) {
+      context.handle(_modeMeta, mode.isAcceptableOrUnknown(data['mode']!, _modeMeta));
+    }
+    if (data.containsKey('queue_version')) {
+      context.handle(
+        _queueVersionMeta,
+        queueVersion.isAcceptableOrUnknown(data['queue_version']!, _queueVersionMeta),
+      );
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  PlaybackSnapshotRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return PlaybackSnapshotRow(
+      id: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}id'])!,
+      currentTrackId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}current_track_id'],
+      ),
+      positionMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}position_ms'],
+      )!,
+      queueJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}queue_json'],
+      )!,
+      mode: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}mode'])!,
+      queueVersion: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}queue_version'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}updated_at'],
+      )!,
+    );
+  }
+
+  @override
+  $PlaybackSnapshotsTable createAlias(String alias) {
+    return $PlaybackSnapshotsTable(attachedDatabase, alias);
+  }
+}
+
+class PlaybackSnapshotRow extends DataClass implements Insertable<PlaybackSnapshotRow> {
+  final int id;
+  final String? currentTrackId;
+  final int positionMs;
+  final String queueJson;
+  final String mode;
+  final int queueVersion;
+  final int updatedAt;
+  const PlaybackSnapshotRow({
+    required this.id,
+    this.currentTrackId,
+    required this.positionMs,
+    required this.queueJson,
+    required this.mode,
+    required this.queueVersion,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    if (!nullToAbsent || currentTrackId != null) {
+      map['current_track_id'] = Variable<String>(currentTrackId);
+    }
+    map['position_ms'] = Variable<int>(positionMs);
+    map['queue_json'] = Variable<String>(queueJson);
+    map['mode'] = Variable<String>(mode);
+    map['queue_version'] = Variable<int>(queueVersion);
+    map['updated_at'] = Variable<int>(updatedAt);
+    return map;
+  }
+
+  PlaybackSnapshotsCompanion toCompanion(bool nullToAbsent) {
+    return PlaybackSnapshotsCompanion(
+      id: Value(id),
+      currentTrackId: currentTrackId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(currentTrackId),
+      positionMs: Value(positionMs),
+      queueJson: Value(queueJson),
+      mode: Value(mode),
+      queueVersion: Value(queueVersion),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory PlaybackSnapshotRow.fromJson(Map<String, dynamic> json, {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return PlaybackSnapshotRow(
+      id: serializer.fromJson<int>(json['id']),
+      currentTrackId: serializer.fromJson<String?>(json['currentTrackId']),
+      positionMs: serializer.fromJson<int>(json['positionMs']),
+      queueJson: serializer.fromJson<String>(json['queueJson']),
+      mode: serializer.fromJson<String>(json['mode']),
+      queueVersion: serializer.fromJson<int>(json['queueVersion']),
+      updatedAt: serializer.fromJson<int>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'currentTrackId': serializer.toJson<String?>(currentTrackId),
+      'positionMs': serializer.toJson<int>(positionMs),
+      'queueJson': serializer.toJson<String>(queueJson),
+      'mode': serializer.toJson<String>(mode),
+      'queueVersion': serializer.toJson<int>(queueVersion),
+      'updatedAt': serializer.toJson<int>(updatedAt),
+    };
+  }
+
+  PlaybackSnapshotRow copyWith({
+    int? id,
+    Value<String?> currentTrackId = const Value.absent(),
+    int? positionMs,
+    String? queueJson,
+    String? mode,
+    int? queueVersion,
+    int? updatedAt,
+  }) => PlaybackSnapshotRow(
+    id: id ?? this.id,
+    currentTrackId: currentTrackId.present ? currentTrackId.value : this.currentTrackId,
+    positionMs: positionMs ?? this.positionMs,
+    queueJson: queueJson ?? this.queueJson,
+    mode: mode ?? this.mode,
+    queueVersion: queueVersion ?? this.queueVersion,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  PlaybackSnapshotRow copyWithCompanion(PlaybackSnapshotsCompanion data) {
+    return PlaybackSnapshotRow(
+      id: data.id.present ? data.id.value : this.id,
+      currentTrackId: data.currentTrackId.present ? data.currentTrackId.value : this.currentTrackId,
+      positionMs: data.positionMs.present ? data.positionMs.value : this.positionMs,
+      queueJson: data.queueJson.present ? data.queueJson.value : this.queueJson,
+      mode: data.mode.present ? data.mode.value : this.mode,
+      queueVersion: data.queueVersion.present ? data.queueVersion.value : this.queueVersion,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PlaybackSnapshotRow(')
+          ..write('id: $id, ')
+          ..write('currentTrackId: $currentTrackId, ')
+          ..write('positionMs: $positionMs, ')
+          ..write('queueJson: $queueJson, ')
+          ..write('mode: $mode, ')
+          ..write('queueVersion: $queueVersion, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(id, currentTrackId, positionMs, queueJson, mode, queueVersion, updatedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PlaybackSnapshotRow &&
+          other.id == this.id &&
+          other.currentTrackId == this.currentTrackId &&
+          other.positionMs == this.positionMs &&
+          other.queueJson == this.queueJson &&
+          other.mode == this.mode &&
+          other.queueVersion == this.queueVersion &&
+          other.updatedAt == this.updatedAt);
+}
+
+class PlaybackSnapshotsCompanion extends UpdateCompanion<PlaybackSnapshotRow> {
+  final Value<int> id;
+  final Value<String?> currentTrackId;
+  final Value<int> positionMs;
+  final Value<String> queueJson;
+  final Value<String> mode;
+  final Value<int> queueVersion;
+  final Value<int> updatedAt;
+  const PlaybackSnapshotsCompanion({
+    this.id = const Value.absent(),
+    this.currentTrackId = const Value.absent(),
+    this.positionMs = const Value.absent(),
+    this.queueJson = const Value.absent(),
+    this.mode = const Value.absent(),
+    this.queueVersion = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+  });
+  PlaybackSnapshotsCompanion.insert({
+    this.id = const Value.absent(),
+    this.currentTrackId = const Value.absent(),
+    this.positionMs = const Value.absent(),
+    required String queueJson,
+    this.mode = const Value.absent(),
+    this.queueVersion = const Value.absent(),
+    required int updatedAt,
+  }) : queueJson = Value(queueJson),
+       updatedAt = Value(updatedAt);
+  static Insertable<PlaybackSnapshotRow> custom({
+    Expression<int>? id,
+    Expression<String>? currentTrackId,
+    Expression<int>? positionMs,
+    Expression<String>? queueJson,
+    Expression<String>? mode,
+    Expression<int>? queueVersion,
+    Expression<int>? updatedAt,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (currentTrackId != null) 'current_track_id': currentTrackId,
+      if (positionMs != null) 'position_ms': positionMs,
+      if (queueJson != null) 'queue_json': queueJson,
+      if (mode != null) 'mode': mode,
+      if (queueVersion != null) 'queue_version': queueVersion,
+      if (updatedAt != null) 'updated_at': updatedAt,
+    });
+  }
+
+  PlaybackSnapshotsCompanion copyWith({
+    Value<int>? id,
+    Value<String?>? currentTrackId,
+    Value<int>? positionMs,
+    Value<String>? queueJson,
+    Value<String>? mode,
+    Value<int>? queueVersion,
+    Value<int>? updatedAt,
+  }) {
+    return PlaybackSnapshotsCompanion(
+      id: id ?? this.id,
+      currentTrackId: currentTrackId ?? this.currentTrackId,
+      positionMs: positionMs ?? this.positionMs,
+      queueJson: queueJson ?? this.queueJson,
+      mode: mode ?? this.mode,
+      queueVersion: queueVersion ?? this.queueVersion,
+      updatedAt: updatedAt ?? this.updatedAt,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (currentTrackId.present) {
+      map['current_track_id'] = Variable<String>(currentTrackId.value);
+    }
+    if (positionMs.present) {
+      map['position_ms'] = Variable<int>(positionMs.value);
+    }
+    if (queueJson.present) {
+      map['queue_json'] = Variable<String>(queueJson.value);
+    }
+    if (mode.present) {
+      map['mode'] = Variable<String>(mode.value);
+    }
+    if (queueVersion.present) {
+      map['queue_version'] = Variable<int>(queueVersion.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<int>(updatedAt.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PlaybackSnapshotsCompanion(')
+          ..write('id: $id, ')
+          ..write('currentTrackId: $currentTrackId, ')
+          ..write('positionMs: $positionMs, ')
+          ..write('queueJson: $queueJson, ')
+          ..write('mode: $mode, ')
+          ..write('queueVersion: $queueVersion, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -3609,6 +4024,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $TrackGenresTable trackGenres = $TrackGenresTable(this);
   late final $TrackGenreTagsTable trackGenreTags = $TrackGenreTagsTable(this);
   late final $ScanJobsTable scanJobs = $ScanJobsTable(this);
+  late final $PlaybackSnapshotsTable playbackSnapshots = $PlaybackSnapshotsTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -3623,6 +4039,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     trackGenres,
     trackGenreTags,
     scanJobs,
+    playbackSnapshots,
   ];
 }
 
@@ -4859,6 +5276,22 @@ final class $$TracksTableReferences extends BaseReferences<_$AppDatabase, $Track
     final cache = $_typedResult.readTableOrNull(_trackGenreTagsRefsTable($_db));
     return ProcessedTableManager(manager.$state.copyWith(prefetchedData: cache));
   }
+
+  static MultiTypedResultKey<$PlaybackSnapshotsTable, List<PlaybackSnapshotRow>>
+  _playbackSnapshotsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.playbackSnapshots,
+    aliasName: $_aliasNameGenerator(db.tracks.id, db.playbackSnapshots.currentTrackId),
+  );
+
+  $$PlaybackSnapshotsTableProcessedTableManager get playbackSnapshotsRefs {
+    final manager = $$PlaybackSnapshotsTableTableManager(
+      $_db,
+      $_db.playbackSnapshots,
+    ).filter((f) => f.currentTrackId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_playbackSnapshotsRefsTable($_db));
+    return ProcessedTableManager(manager.$state.copyWith(prefetchedData: cache));
+  }
 }
 
 class $$TracksTableFilterComposer extends Composer<_$AppDatabase, $TracksTable> {
@@ -4970,6 +5403,26 @@ class $$TracksTableFilterComposer extends Composer<_$AppDatabase, $TracksTable> 
           $$TrackGenreTagsTableFilterComposer(
             $db: $db,
             $table: $db.trackGenreTags,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer: $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> playbackSnapshotsRefs(
+    Expression<bool> Function($$PlaybackSnapshotsTableFilterComposer f) f,
+  ) {
+    final $$PlaybackSnapshotsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.playbackSnapshots,
+      getReferencedColumn: (t) => t.currentTrackId,
+      builder: (joinBuilder, {$addJoinBuilderToRootComposer, $removeJoinBuilderFromRootComposer}) =>
+          $$PlaybackSnapshotsTableFilterComposer(
+            $db: $db,
+            $table: $db.playbackSnapshots,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer: $removeJoinBuilderFromRootComposer,
@@ -5173,6 +5626,26 @@ class $$TracksTableAnnotationComposer extends Composer<_$AppDatabase, $TracksTab
     );
     return f(composer);
   }
+
+  Expression<T> playbackSnapshotsRefs<T extends Object>(
+    Expression<T> Function($$PlaybackSnapshotsTableAnnotationComposer a) f,
+  ) {
+    final $$PlaybackSnapshotsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.playbackSnapshots,
+      getReferencedColumn: (t) => t.currentTrackId,
+      builder: (joinBuilder, {$addJoinBuilderToRootComposer, $removeJoinBuilderFromRootComposer}) =>
+          $$PlaybackSnapshotsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.playbackSnapshots,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer: $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$TracksTableTableManager
@@ -5193,6 +5666,7 @@ class $$TracksTableTableManager
             bool artistId,
             bool trackGenresRefs,
             bool trackGenreTagsRefs,
+            bool playbackSnapshotsRefs,
           })
         > {
   $$TracksTableTableManager(_$AppDatabase db, $TracksTable table)
@@ -5276,12 +5750,14 @@ class $$TracksTableTableManager
                 artistId = false,
                 trackGenresRefs = false,
                 trackGenreTagsRefs = false,
+                playbackSnapshotsRefs = false,
               }) {
                 return PrefetchHooks(
                   db: db,
                   explicitlyWatchedTables: [
                     if (trackGenresRefs) db.trackGenres,
                     if (trackGenreTagsRefs) db.trackGenreTags,
+                    if (playbackSnapshotsRefs) db.playbackSnapshots,
                   ],
                   addJoins:
                       <
@@ -5348,6 +5824,16 @@ class $$TracksTableTableManager
                               referencedItems.where((e) => e.trackId == item.id),
                           typedResults: items,
                         ),
+                      if (playbackSnapshotsRefs)
+                        await $_getPrefetchedData<TrackRow, $TracksTable, PlaybackSnapshotRow>(
+                          currentTable: table,
+                          referencedTable: $$TracksTableReferences._playbackSnapshotsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$TracksTableReferences(db, table, p0).playbackSnapshotsRefs,
+                          referencedItemsForCurrentItem: (item, referencedItems) =>
+                              referencedItems.where((e) => e.currentTrackId == item.id),
+                          typedResults: items,
+                        ),
                     ];
                   },
                 );
@@ -5373,6 +5859,7 @@ typedef $$TracksTableProcessedTableManager =
         bool artistId,
         bool trackGenresRefs,
         bool trackGenreTagsRefs,
+        bool playbackSnapshotsRefs,
       })
     >;
 typedef $$GenresTableCreateCompanionBuilder =
@@ -6663,6 +7150,309 @@ typedef $$ScanJobsTableProcessedTableManager =
       ScanJob,
       PrefetchHooks Function({bool sourceId})
     >;
+typedef $$PlaybackSnapshotsTableCreateCompanionBuilder =
+    PlaybackSnapshotsCompanion Function({
+      Value<int> id,
+      Value<String?> currentTrackId,
+      Value<int> positionMs,
+      required String queueJson,
+      Value<String> mode,
+      Value<int> queueVersion,
+      required int updatedAt,
+    });
+typedef $$PlaybackSnapshotsTableUpdateCompanionBuilder =
+    PlaybackSnapshotsCompanion Function({
+      Value<int> id,
+      Value<String?> currentTrackId,
+      Value<int> positionMs,
+      Value<String> queueJson,
+      Value<String> mode,
+      Value<int> queueVersion,
+      Value<int> updatedAt,
+    });
+
+final class $$PlaybackSnapshotsTableReferences
+    extends BaseReferences<_$AppDatabase, $PlaybackSnapshotsTable, PlaybackSnapshotRow> {
+  $$PlaybackSnapshotsTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $TracksTable _currentTrackIdTable(_$AppDatabase db) => db.tracks.createAlias(
+    $_aliasNameGenerator(db.playbackSnapshots.currentTrackId, db.tracks.id),
+  );
+
+  $$TracksTableProcessedTableManager? get currentTrackId {
+    final $_column = $_itemColumn<String>('current_track_id');
+    if ($_column == null) return null;
+    final manager = $$TracksTableTableManager(
+      $_db,
+      $_db.tracks,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_currentTrackIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(manager.$state.copyWith(prefetchedData: [item]));
+  }
+}
+
+class $$PlaybackSnapshotsTableFilterComposer
+    extends Composer<_$AppDatabase, $PlaybackSnapshotsTable> {
+  $$PlaybackSnapshotsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get positionMs =>
+      $composableBuilder(column: $table.positionMs, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get queueJson =>
+      $composableBuilder(column: $table.queueJson, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get mode =>
+      $composableBuilder(column: $table.mode, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get queueVersion =>
+      $composableBuilder(column: $table.queueVersion, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => ColumnFilters(column));
+
+  $$TracksTableFilterComposer get currentTrackId {
+    final $$TracksTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.currentTrackId,
+      referencedTable: $db.tracks,
+      getReferencedColumn: (t) => t.id,
+      builder: (joinBuilder, {$addJoinBuilderToRootComposer, $removeJoinBuilderFromRootComposer}) =>
+          $$TracksTableFilterComposer(
+            $db: $db,
+            $table: $db.tracks,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer: $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$PlaybackSnapshotsTableOrderingComposer
+    extends Composer<_$AppDatabase, $PlaybackSnapshotsTable> {
+  $$PlaybackSnapshotsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get positionMs =>
+      $composableBuilder(column: $table.positionMs, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get queueJson =>
+      $composableBuilder(column: $table.queueJson, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get mode =>
+      $composableBuilder(column: $table.mode, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get queueVersion =>
+      $composableBuilder(column: $table.queueVersion, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => ColumnOrderings(column));
+
+  $$TracksTableOrderingComposer get currentTrackId {
+    final $$TracksTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.currentTrackId,
+      referencedTable: $db.tracks,
+      getReferencedColumn: (t) => t.id,
+      builder: (joinBuilder, {$addJoinBuilderToRootComposer, $removeJoinBuilderFromRootComposer}) =>
+          $$TracksTableOrderingComposer(
+            $db: $db,
+            $table: $db.tracks,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer: $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$PlaybackSnapshotsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $PlaybackSnapshotsTable> {
+  $$PlaybackSnapshotsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id => $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<int> get positionMs =>
+      $composableBuilder(column: $table.positionMs, builder: (column) => column);
+
+  GeneratedColumn<String> get queueJson =>
+      $composableBuilder(column: $table.queueJson, builder: (column) => column);
+
+  GeneratedColumn<String> get mode =>
+      $composableBuilder(column: $table.mode, builder: (column) => column);
+
+  GeneratedColumn<int> get queueVersion =>
+      $composableBuilder(column: $table.queueVersion, builder: (column) => column);
+
+  GeneratedColumn<int> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  $$TracksTableAnnotationComposer get currentTrackId {
+    final $$TracksTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.currentTrackId,
+      referencedTable: $db.tracks,
+      getReferencedColumn: (t) => t.id,
+      builder: (joinBuilder, {$addJoinBuilderToRootComposer, $removeJoinBuilderFromRootComposer}) =>
+          $$TracksTableAnnotationComposer(
+            $db: $db,
+            $table: $db.tracks,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer: $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$PlaybackSnapshotsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $PlaybackSnapshotsTable,
+          PlaybackSnapshotRow,
+          $$PlaybackSnapshotsTableFilterComposer,
+          $$PlaybackSnapshotsTableOrderingComposer,
+          $$PlaybackSnapshotsTableAnnotationComposer,
+          $$PlaybackSnapshotsTableCreateCompanionBuilder,
+          $$PlaybackSnapshotsTableUpdateCompanionBuilder,
+          (PlaybackSnapshotRow, $$PlaybackSnapshotsTableReferences),
+          PlaybackSnapshotRow,
+          PrefetchHooks Function({bool currentTrackId})
+        > {
+  $$PlaybackSnapshotsTableTableManager(_$AppDatabase db, $PlaybackSnapshotsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$PlaybackSnapshotsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$PlaybackSnapshotsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$PlaybackSnapshotsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String?> currentTrackId = const Value.absent(),
+                Value<int> positionMs = const Value.absent(),
+                Value<String> queueJson = const Value.absent(),
+                Value<String> mode = const Value.absent(),
+                Value<int> queueVersion = const Value.absent(),
+                Value<int> updatedAt = const Value.absent(),
+              }) => PlaybackSnapshotsCompanion(
+                id: id,
+                currentTrackId: currentTrackId,
+                positionMs: positionMs,
+                queueJson: queueJson,
+                mode: mode,
+                queueVersion: queueVersion,
+                updatedAt: updatedAt,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String?> currentTrackId = const Value.absent(),
+                Value<int> positionMs = const Value.absent(),
+                required String queueJson,
+                Value<String> mode = const Value.absent(),
+                Value<int> queueVersion = const Value.absent(),
+                required int updatedAt,
+              }) => PlaybackSnapshotsCompanion.insert(
+                id: id,
+                currentTrackId: currentTrackId,
+                positionMs: positionMs,
+                queueJson: queueJson,
+                mode: mode,
+                queueVersion: queueVersion,
+                updatedAt: updatedAt,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), $$PlaybackSnapshotsTableReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: ({currentTrackId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (currentTrackId) {
+                      state =
+                          state.withJoin(
+                                currentTable: table,
+                                currentColumn: table.currentTrackId,
+                                referencedTable: $$PlaybackSnapshotsTableReferences
+                                    ._currentTrackIdTable(db),
+                                referencedColumn: $$PlaybackSnapshotsTableReferences
+                                    ._currentTrackIdTable(db)
+                                    .id,
+                              )
+                              as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$PlaybackSnapshotsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $PlaybackSnapshotsTable,
+      PlaybackSnapshotRow,
+      $$PlaybackSnapshotsTableFilterComposer,
+      $$PlaybackSnapshotsTableOrderingComposer,
+      $$PlaybackSnapshotsTableAnnotationComposer,
+      $$PlaybackSnapshotsTableCreateCompanionBuilder,
+      $$PlaybackSnapshotsTableUpdateCompanionBuilder,
+      (PlaybackSnapshotRow, $$PlaybackSnapshotsTableReferences),
+      PlaybackSnapshotRow,
+      PrefetchHooks Function({bool currentTrackId})
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -6680,4 +7470,6 @@ class $AppDatabaseManager {
   $$TrackGenreTagsTableTableManager get trackGenreTags =>
       $$TrackGenreTagsTableTableManager(_db, _db.trackGenreTags);
   $$ScanJobsTableTableManager get scanJobs => $$ScanJobsTableTableManager(_db, _db.scanJobs);
+  $$PlaybackSnapshotsTableTableManager get playbackSnapshots =>
+      $$PlaybackSnapshotsTableTableManager(_db, _db.playbackSnapshots);
 }

@@ -1,0 +1,105 @@
+import 'dart:math';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:minusic/features/library/data/library_models.dart';
+import 'package:minusic/features/player/domain/playback_models.dart';
+import 'package:minusic/features/player/domain/queue_engine.dart';
+
+Track track(String id) => Track(
+  id: id,
+  title: 'Track $id',
+  artistName: 'Artist',
+  uri: 'content://audio/$id',
+  availability: 'available',
+  durationMs: 10000,
+);
+
+void main() {
+  group('QueueEngine modes', () {
+    test('sequence stops at the end and list wraps', () {
+      final engine = QueueEngine()..replaceSource([track('a'), track('b')], 'a');
+
+      expect(engine.next()!.entry.track.id, 'b');
+      expect(engine.next(), isNull);
+
+      engine.setMode(PlaybackMode.list);
+      expect(engine.next()!.entry.track.id, 'a');
+    });
+
+    test('single repeat only applies to natural completion', () {
+      final engine = QueueEngine()
+        ..replaceSource([track('a'), track('b')], 'a')
+        ..setMode(PlaybackMode.one);
+
+      expect(engine.next()!.entry.track.id, 'b');
+      engine.previous(0);
+      expect(engine.next(naturalEnd: true)!.restart, isTrue);
+      expect(engine.current!.track.id, 'a');
+    });
+
+    test('shuffle preserves current and uses a different source order', () {
+      final engine = QueueEngine(random: Random(2))
+        ..replaceSource([track('a'), track('b'), track('c')], 'b')
+        ..setMode(PlaybackMode.shuffle);
+
+      expect(engine.current!.track.id, 'b');
+      expect(engine.snapshot.source.map((entry) => entry.track.id), isNot(['a', 'b', 'c']));
+      expect(engine.snapshot.originalSource.map((entry) => entry.track.id), ['a', 'b', 'c']);
+    });
+  });
+
+  group('QueueEngine manual segment', () {
+    test('play next wins over source and append follows remaining manual items', () {
+      final engine = QueueEngine()..replaceSource([track('a'), track('b')], 'a');
+
+      final appended = engine.appendQueue(track('x'));
+      final next = engine.playNext(track('y'));
+
+      expect(next.entryId, isNot(appended.entryId));
+      expect(engine.next()!.entry.track.id, 'y');
+      expect(engine.next()!.entry.track.id, 'x');
+      expect(engine.next()!.entry.track.id, 'b');
+      expect(engine.snapshot.version, greaterThan(1));
+    });
+
+    test('changing source preserves pending manual entries', () {
+      final engine = QueueEngine()
+        ..replaceSource([track('a')], 'a')
+        ..appendQueue(track('x'))
+        ..replaceSource([track('b'), track('c')], 'b');
+
+      expect(engine.current!.track.id, 'b');
+      expect(engine.next()!.entry.track.id, 'x');
+      expect(engine.next()!.entry.track.id, 'c');
+    });
+  });
+
+  test('previous restarts after three seconds and otherwise moves back', () {
+    final engine = QueueEngine()..replaceSource([track('a'), track('b')], 'a');
+    engine.next();
+
+    expect(engine.previous(3001)!.restart, isTrue);
+    expect(engine.current!.track.id, 'b');
+    expect(engine.previous(3000)!.entry.track.id, 'a');
+  });
+
+  test('queue snapshot round trip retains duplicate manual entry identities', () {
+    final engine = QueueEngine()
+      ..replaceSource([track('a')], 'a')
+      ..appendQueue(track('x'))
+      ..appendQueue(track('x'));
+    final restored = QueueEngine.fromSnapshot(engine.snapshot);
+
+    expect(restored.snapshot.manual.length, 2);
+    expect(restored.snapshot.manual[0].entryId, isNot(restored.snapshot.manual[1].entryId));
+    expect(restored.snapshot.toJson(), engine.snapshot.toJson());
+  });
+
+  test('restored source current retains previous navigation semantics', () {
+    final engine = QueueEngine()..replaceSource([track('a'), track('b')], 'a');
+    engine.next();
+    final restored = QueueEngine.fromSnapshot(QueueSnapshot.decode(engine.snapshot.encode()));
+
+    expect(restored.previous(0)!.entry.track.id, 'a');
+  });
+}

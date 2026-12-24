@@ -8,6 +8,15 @@ abstract class LibraryRepository {
   Stream<ScanProgress> scanAll(String requestId);
   Stream<ScanProgress> importSaf(String requestId, List<String> uris);
   Stream<List<Track>> watchTracks(TrackQuery query);
+  Future<List<Track>> loadTracks(TrackQuery query) => watchTracks(query).first;
+  Future<Track?> findTrackById(String trackId) async {
+    final tracks = await loadTracks(const TrackQuery(limit: 100000));
+    for (final track in tracks) {
+      if (track.id == trackId) return track;
+    }
+    return null;
+  }
+
   Future<List<String>> pickAudioFiles();
   Future<String?> pickAudioDirectory();
   Future<void> cancelScan(String requestId);
@@ -165,6 +174,12 @@ class DriftLibraryRepository implements LibraryRepository {
 
   @override
   Stream<List<Track>> watchTracks(TrackQuery query) => _database.libraryDao.watchTracks(query);
+
+  @override
+  Future<List<Track>> loadTracks(TrackQuery query) => _database.libraryDao.loadTracks(query);
+
+  @override
+  Future<Track?> findTrackById(String trackId) => _database.libraryDao.findTrackById(trackId);
 
   @override
   Future<List<String>> pickAudioFiles() => _gateway.pickAudioFiles();

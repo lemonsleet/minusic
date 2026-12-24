@@ -8,6 +8,8 @@ import 'generated/schema.dart';
 
 import 'generated/schema_v1.dart' as v1;
 import 'generated/schema_v2.dart' as v2;
+import 'generated/schema_v3.dart' as v3;
+import 'generated/schema_v4.dart' as v4;
 
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
@@ -69,4 +71,42 @@ void main() {
       },
     );
   });
+
+  test(
+    'migration from v3 to v4 retains settings and adds playback snapshot',
+    () async {
+      final oldSettings = <v3.SettingsEntriesData>[
+        const v3.SettingsEntriesData(
+          key: 'audio_permission_requested',
+          value: 'true',
+          schemaVersion: 1,
+        ),
+      ];
+      final expectedSettings = <v4.SettingsEntriesData>[
+        const v4.SettingsEntriesData(
+          key: 'audio_permission_requested',
+          value: 'true',
+          schemaVersion: 1,
+        ),
+      ];
+
+      await verifier.testWithDataIntegrity(
+        oldVersion: 3,
+        newVersion: 4,
+        createOld: v3.DatabaseAtV3.new,
+        createNew: v4.DatabaseAtV4.new,
+        openTestedDatabase: AppDatabase.new,
+        createItems: (batch, oldDb) {
+          batch.insertAll(oldDb.settingsEntries, oldSettings);
+        },
+        validateItems: (newDb) async {
+          expect(
+            expectedSettings,
+            await newDb.select(newDb.settingsEntries).get(),
+          );
+          expect(await newDb.select(newDb.playbackSnapshot).get(), isEmpty);
+        },
+      );
+    },
+  );
 }

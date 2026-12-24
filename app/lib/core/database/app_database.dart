@@ -121,6 +121,23 @@ class ScanJobs extends Table {
   Set<Column<Object>> get primaryKey => {id};
 }
 
+@DataClassName('PlaybackSnapshotRow')
+class PlaybackSnapshots extends Table {
+  IntColumn get id => integer()();
+  TextColumn get currentTrackId => text().nullable().references(Tracks, #id)();
+  IntColumn get positionMs => integer().withDefault(const Constant(0))();
+  TextColumn get queueJson => text()();
+  TextColumn get mode => text().withDefault(const Constant('sequence'))();
+  IntColumn get queueVersion => integer().withDefault(const Constant(0))();
+  IntColumn get updatedAt => integer()();
+
+  @override
+  String get tableName => 'playback_snapshot';
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
 @DriftDatabase(
   tables: [
     SettingsEntries,
@@ -132,6 +149,7 @@ class ScanJobs extends Table {
     TrackGenres,
     TrackGenreTags,
     ScanJobs,
+    PlaybackSnapshots,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -149,7 +167,7 @@ class AppDatabase extends _$AppDatabase {
   }
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -172,6 +190,9 @@ class AppDatabase extends _$AppDatabase {
       from2To3: (migrator, schema) async {
         await migrator.createTable(schema.trackGenreTags);
         await _createRawTagIndex();
+      },
+      from3To4: (migrator, schema) async {
+        await migrator.createTable(schema.playbackSnapshot);
       },
     ),
     beforeOpen: (details) async {
