@@ -1,0 +1,221 @@
+import 'package:drift/native.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:minusic/core/database/app_database.dart';
+import 'package:minusic/features/library/data/library_models.dart';
+import 'package:minusic/features/library/data/library_platform_gateway.dart';
+import 'package:minusic/features/library/data/library_repository.dart';
+
+import '../fixtures.dart';
+
+class FakeGateway extends LibraryPlatformGateway {
+  FakeGateway(this.events);
+
+  final List<ScanEvent> events;
+
+  @override
+  Stream<ScanEvent> scanAll(String requestId) =>
+      Stream.fromIterable(events.map((event) => event.withRequestId(requestId)));
+
+  @override
+  Stream<ScanEvent> importSaf(String requestId, List<String> uris) => scanAll(requestId);
+
+  @override
+  Future<List<String>> pickAudioFiles() async => const [];
+
+  @override
+  Future<String?> pickAudioDirectory() async => null;
+
+  @override
+  Future<void> cancelScan(String requestId) async {}
+
+  @override
+  Stream<String> watchChanges() => const Stream.empty();
+}
+
+void main() {
+  late AppDatabase database;
+
+  setUp(() {
+    database = AppDatabase.forTest(NativeDatabase.memory());
+  });
+
+  tearDown(() async {
+    await database.close();
+  });
+
+  test('repeat scans keep stable IDs and deduplicate tracks across sources', () async {
+    final repository = DriftLibraryRepository(
+      database: database,
+      gateway: FakeGateway([
+        ScanEvent.batch(
+          items: [
+            scannedAudio(),
+            scannedAudio(
+              sourceId: 'saf-source',
+              sourceType: SourceType.saf,
+              externalId: 'document-1',
+            ),
+          ],
+          processedCount: 2,
+          totalCount: 2,
+        ),
+        const ScanEvent.complete(processedCount: 2, totalCount: 2),
+      ]),
+    );
+
+    await repository.scanAll('request-1').last;
+    await repository.scanAll('request-1').last;
+
+    final tracks = await repository.watchTracks(const TrackQuery()).first;
+    expect(tracks, hasLength(1));
+    expect(tracks.single.id, 'recording-1');
+    expect(tracks.single.uri, 'content://media-store/1');
+    expect(tracks.single.genres, unorderedEquals(['独立', '摇滚']));
+    expect(await database.libraryDao.countFiles(), 2);
+    expect(await database.libraryDao.countSources(), 2);
+  });
+
+  test('bad files are summarized without rolling back successful items', () async {
+    final repository = DriftLibraryRepository(
+      database: database,
+      gateway: FakeGateway([
+        ScanEvent.batch(items: [scannedAudio()], processedCount: 1),
+        const ScanEvent.failure(
+          processedCount: 2,
+          failure: ScanFailure(uri: 'content://bad/2', reason: '无法读取标签'),
+        ),
+        ScanEvent.batch(
+          items: [scannedAudio(externalId: '3', identityKey: 'recording-3')],
+          processedCount: 3,
+        ),
+        const ScanEvent.complete(processedCount: 3),
+      ]),
+    );
+
+    final progress = await repository.scanAll('request-2').toList();
+
+    expect(progress.last.isComplete, isTrue);
+    expect(progress.last.insertedCount, 2);
+    expect(progress.last.failures.single.reason, '无法读取标签');
+    final tracks = await repository.watchTracks(const TrackQuery()).first;
+    expect(tracks.map((track) => track.id), ['recording-1', 'recording-3']);
+    final job = await database.libraryDao.readScanJob('request-2');
+    expect(job!.processedCount, 3);
+    expect(job.errorSummary, contains('无法读取标签'));
+  });
+
+  test('scan emits incremental progress and includes audio with unknown duration', () async {
+    final repository = DriftLibraryRepository(
+      database: database,
+      gateway: FakeGateway([
+        ScanEvent.batch(items: [scannedAudio(durationMs: null)], processedCount: 1),
+        const ScanEvent.complete(processedCount: 1),
+      ]),
+    );
+
+    final progress = await repository.scanAll('request-3').toList();
+
+    expect(progress.length, greaterThanOrEqualTo(2));
+    expect(progress.first.insertedCount, 1);
+    expect(progress.first.isComplete, isFalse);
+    expect(progress.last.totalCount, isNull);
+    final track = await repository
+        .watchTracks(const TrackQuery())
+        .first
+        .then((tracks) => tracks.single);
+    expect(track.durationMs, isNull);
+  });
+
+  test('a native stream closing without completion still closes the scan job', () async {
+    final repository = DriftLibraryRepository(
+      database: database,
+      gateway: FakeGateway([
+        ScanEvent.batch(items: [scannedAudio()], processedCount: 1),
+      ]),
+    );
+
+    final progress = await repository.scanAll('request-closed').toList();
+
+    expect(progress.last.isComplete, isTrue);
+    expect(progress.last.insertedCount, 1);
+    expect((await database.libraryDao.readScanJob('request-closed'))!.status, 'completed');
+  });
+
+  test('cancelScan writes a cancelled terminal state without removing committed tracks', () async {
+    final repository = DriftLibraryRepository(
+      database: database,
+      gateway: FakeGateway([
+        ScanEvent.batch(items: [scannedAudio()], processedCount: 1),
+      ]),
+    );
+    final subscription = repository.scanAll('request-cancel').listen((_) {});
+    await repository.watchTracks(const TrackQuery()).firstWhere((tracks) => tracks.length == 1);
+
+    await repository.cancelScan('request-cancel');
+    await subscription.cancel();
+
+    expect((await database.libraryDao.readScanJob('request-cancel'))!.status, 'cancelled');
+    expect(
+      await repository.watchTracks(const TrackQuery()).first.then((tracks) => tracks.length),
+      1,
+    );
+  });
+
+  test('revoking a source retains tracks and prefers a replacement primary file', () async {
+    final repository = DriftLibraryRepository(
+      database: database,
+      gateway: FakeGateway([
+        ScanEvent.batch(items: [scannedAudio()], processedCount: 1),
+        const ScanEvent.complete(processedCount: 1),
+      ]),
+    );
+    await repository.scanAll('request-primary').last;
+    await repository.setSourceAvailability('media-store', 'revoked');
+    expect(
+      await repository
+          .watchTracks(const TrackQuery())
+          .first
+          .then((tracks) => tracks.single.availability),
+      'revoked',
+    );
+
+    final safRepository = DriftLibraryRepository(
+      database: database,
+      gateway: FakeGateway([
+        ScanEvent.batch(
+          items: [
+            scannedAudio(
+              sourceId: 'saf-source',
+              sourceType: SourceType.saf,
+              externalId: 'document-1',
+            ),
+          ],
+          processedCount: 1,
+        ),
+        const ScanEvent.complete(processedCount: 1),
+      ]),
+    );
+    await safRepository.scanAll('request-replacement').last;
+
+    expect(
+      await repository.watchTracks(const TrackQuery()).first.then((tracks) => tracks.single.uri),
+      'content://saf-source/document-1',
+    );
+    expect(await repository.hasTracks(), isTrue);
+  });
+
+  test('retryFailures scans the supplied failed URIs through the dedicated path', () async {
+    final repository = DriftLibraryRepository(
+      database: database,
+      gateway: FakeGateway([
+        ScanEvent.batch(items: [scannedAudio()], processedCount: 1),
+        const ScanEvent.complete(processedCount: 1),
+      ]),
+    );
+
+    final result = await repository.retryFailures('retry-1', ['content://bad/1']).last;
+
+    expect(result.insertedCount, 1);
+    expect(result.isComplete, isTrue);
+  });
+}

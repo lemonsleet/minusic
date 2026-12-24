@@ -1,6 +1,8 @@
 import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:minusic/features/library/data/library_dao.dart';
+import 'app_database.steps.dart';
 
 part 'app_database.g.dart';
 
@@ -13,11 +15,131 @@ class SettingsEntries extends Table {
   Set<Column<Object>> get primaryKey => {key};
 }
 
-@DriftDatabase(tables: [SettingsEntries])
+class Sources extends Table {
+  TextColumn get id => text()();
+  TextColumn get type => text()();
+  TextColumn get uri => text()();
+  TextColumn get displayName => text()();
+  IntColumn get grantedAt => integer().nullable()();
+  IntColumn get lastSeenAt => integer()();
+  TextColumn get status => text().withDefault(const Constant('online'))();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
+class AudioFiles extends Table {
+  TextColumn get id => text()();
+  TextColumn get sourceId => text().references(Sources, #id)();
+  TextColumn get externalId => text()();
+  TextColumn get uri => text()();
+  TextColumn get relativePath => text()();
+  IntColumn get sizeBytes => integer().nullable()();
+  IntColumn get mtimeMs => integer().nullable()();
+  TextColumn get contentHash => text().nullable()();
+  TextColumn get identityKey => text()();
+  TextColumn get availability => text().withDefault(const Constant('available'))();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+
+  @override
+  List<Set<Column<Object>>> get uniqueKeys => [
+    {sourceId, externalId},
+  ];
+}
+
+class Artists extends Table {
+  TextColumn get id => text()();
+  TextColumn get name => text()();
+  TextColumn get normalizedName => text()();
+  TextColumn get artworkRef => text().nullable()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
+@DataClassName('TrackRow')
+class Tracks extends Table {
+  TextColumn get id => text()();
+  TextColumn get identityKey => text().unique()();
+  TextColumn get primaryFileId => text().references(AudioFiles, #id)();
+  TextColumn get title => text()();
+  TextColumn get artistId => text().nullable().references(Artists, #id)();
+  TextColumn get albumName => text().nullable()();
+  IntColumn get durationMs => integer().nullable()();
+  TextColumn get mimeType => text().nullable()();
+  TextColumn get container => text().nullable()();
+  TextColumn get codec => text().nullable()();
+  TextColumn get titleSource => text().withDefault(const Constant('embedded'))();
+  TextColumn get artistSource => text().withDefault(const Constant('embedded'))();
+  TextColumn get artworkRef => text().nullable()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
+class Genres extends Table {
+  TextColumn get id => text()();
+  TextColumn get name => text()();
+  BoolColumn get isPreset => boolean().withDefault(const Constant(false))();
+  IntColumn get sortOrder => integer().withDefault(const Constant(0))();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
+class TrackGenres extends Table {
+  TextColumn get trackId => text().references(Tracks, #id)();
+  TextColumn get genreId => text().references(Genres, #id)();
+  TextColumn get origin => text()();
+  TextColumn get rawTagValue => text()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {trackId, genreId, origin};
+}
+
+class TrackGenreTags extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get trackId => text().references(Tracks, #id)();
+  TextColumn get genreId => text().references(Genres, #id)();
+  TextColumn get rawTagValue => text()();
+  IntColumn get position => integer()();
+}
+
+class ScanJobs extends Table {
+  TextColumn get id => text()();
+  TextColumn get sourceId => text().nullable().references(Sources, #id)();
+  TextColumn get status => text()();
+  IntColumn get processedCount => integer().withDefault(const Constant(0))();
+  IntColumn get totalCount => integer().nullable()();
+  TextColumn get errorSummary => text().nullable()();
+  IntColumn get startedAt => integer()();
+  IntColumn get finishedAt => integer().nullable()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
+@DriftDatabase(
+  tables: [
+    SettingsEntries,
+    Sources,
+    AudioFiles,
+    Artists,
+    Tracks,
+    Genres,
+    TrackGenres,
+    TrackGenreTags,
+    ScanJobs,
+  ],
+)
 class AppDatabase extends _$AppDatabase {
-  AppDatabase() : super(_openConnection());
+  AppDatabase([QueryExecutor? executor]) : super(executor ?? _openConnection());
 
   AppDatabase.forTest(super.executor);
+
+  late final LibraryDao libraryDao = LibraryDao(this);
 
   static QueryExecutor _openConnection() {
     return driftDatabase(
@@ -27,7 +149,54 @@ class AppDatabase extends _$AppDatabase {
   }
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 3;
+
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+    onCreate: (migrator) async {
+      await migrator.createAll();
+      await _createLibraryIndexes();
+      await _createRawTagIndex();
+    },
+    onUpgrade: stepByStep(
+      from1To2: (migrator, schema) async {
+        await migrator.createTable(schema.sources);
+        await migrator.createTable(schema.audioFiles);
+        await migrator.createTable(schema.artists);
+        await migrator.createTable(schema.tracks);
+        await migrator.createTable(schema.genres);
+        await migrator.createTable(schema.trackGenres);
+        await migrator.createTable(schema.scanJobs);
+        await _createLibraryIndexes();
+      },
+      from2To3: (migrator, schema) async {
+        await migrator.createTable(schema.trackGenreTags);
+        await _createRawTagIndex();
+      },
+    ),
+    beforeOpen: (details) async {
+      await customStatement('PRAGMA foreign_keys = ON');
+    },
+  );
+
+  Future<void> _createLibraryIndexes() async {
+    await customStatement(
+      'CREATE INDEX IF NOT EXISTS idx_audio_files_identity ON audio_files(identity_key)',
+    );
+    await customStatement(
+      'CREATE INDEX IF NOT EXISTS idx_tracks_primary_file ON tracks(primary_file_id)',
+    );
+    await customStatement('CREATE INDEX IF NOT EXISTS idx_tracks_artist ON tracks(artist_id)');
+    await customStatement(
+      'CREATE INDEX IF NOT EXISTS idx_track_genres_track ON track_genres(track_id, genre_id)',
+    );
+  }
+
+  Future<void> _createRawTagIndex() async {
+    await customStatement(
+      'CREATE INDEX IF NOT EXISTS idx_track_genre_tags_track ON track_genre_tags(track_id, position)',
+    );
+  }
 
   Future<void> saveSetting(String key, String value) {
     return into(

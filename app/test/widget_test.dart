@@ -5,22 +5,39 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:minusic/app.dart';
 import 'package:minusic/core/database/app_database.dart';
 import 'package:minusic/core/di/providers.dart';
+import 'package:minusic/features/onboarding/data/permission_repository.dart';
+
+class DeniedPermissionRepository implements AudioPermissionRepository {
+  @override
+  Future<PermissionSnapshot> status() async =>
+      const PermissionSnapshot(AudioPermissionStatus.denied);
+
+  @override
+  Future<PermissionSnapshot> request() async =>
+      const PermissionSnapshot(AudioPermissionStatus.denied);
+
+  @override
+  Future<bool> openSystemSettings() async => true;
+}
 
 void main() {
-  testWidgets('app starts with the Chinese bootstrap page', (tester) async {
+  testWidgets('app starts with the Chinese permission recovery page', (tester) async {
     final database = AppDatabase.forTest(NativeDatabase.memory());
     addTearDown(database.close);
 
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [appDatabaseProvider.overrideWithValue(database)],
+        overrides: [
+          appDatabaseProvider.overrideWithValue(database),
+          audioPermissionRepositoryProvider.overrideWithValue(DeniedPermissionRepository()),
+        ],
         child: const MinusicApp(),
       ),
     );
     await tester.pumpAndSettle();
 
     expect(find.text('minusic'), findsOneWidget);
-    expect(find.text('工程骨架已就绪'), findsOneWidget);
+    expect(find.text('允许访问音频'), findsOneWidget);
 
     final container = ProviderScope.containerOf(tester.element(find.byType(Scaffold)));
     expect(container.read(appDatabaseProvider), same(database));

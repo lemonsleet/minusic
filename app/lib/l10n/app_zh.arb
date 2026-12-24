@@ -7,5 +7,29 @@
   "appReady": "工程骨架已就绪",
   "@appReady": {
     "description": "Message shown by the initial engineering shell"
-  }
+  },
+  "permissionTitle": "离线音乐，随时可听",
+  "permissionExplanation": "授权后会扫描此设备上的全部共享音频。也可以不授权，手动选择文件或目录；不会上传曲库。",
+  "allowAudio": "允许访问音频",
+  "openSystemSettings": "打开系统设置",
+  "later": "稍后",
+  "permissionDeferred": "已暂时跳过系统授权，仍可手动添加音频。",
+  "manualPickFiles": "手动选择文件",
+  "manualPickDirectory": "选择目录",
+  "allSongs": "全部歌曲",
+  "scanProgress": "已处理 {processed} 首",
+  "@scanProgress": {"placeholders": {"processed": {"type": "int"}}},
+  "scanProgressWithTotal": "已处理 {processed} / {total} 首",
+  "@scanProgressWithTotal": {"placeholders": {"processed": {"type": "int"}, "total": {"type": "int"}}},
+  "cancelScan": "取消扫描",
+  "partialFailureSummary": "{count} 个文件未导入",
+  "@partialFailureSummary": {"placeholders": {"count": {"type": "int"}}},
+  "viewDetails": "查看详情",
+  "failureDetailsTitle": "导入失败详情",
+  "close": "关闭",
+  "scanFailed": "扫描未完成，请重试或改用手动选择。",
+  "libraryReadFailed": "曲库暂时无法读取，请重新打开应用后再试。",
+  "emptyLibrary": "还没有发现歌曲",
+  "rescan": "重新扫描",
+  "retryFailures": "重试"
 }

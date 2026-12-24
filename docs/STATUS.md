@@ -5,6 +5,6 @@
 | M0 真机验证 | 部分(扫描/播放/后台/更新通过) | 补格式/断连/升级数据 |
 | 设计深化 | 当前视觉与交互基线已确认 | 随实现校准细节 |
 | Flutter 技术方案 | 已批准 | 按 M1 计划逐任务验收 |
-| Flutter 开发 | Task 1 工程骨架完成，本地验证与远端 CI 通过 | 维护者决定是否合并；随后 Task 2 权限与扫描 |
-| GitHub | https://github.com/lemonsleet/minusic（PUBLIC，MIT） | 推送 feat/task-1-project-skeleton 并观察 CI |
-阻塞：无代码阻塞；真机功能验证尚未开始。
+| Flutter 开发 | Task 2 完成（44 Flutter + 10 原生；Android 15 真机验收） | 下一任务 Task 3 播放引擎、后台与恢复 |
+| GitHub | https://github.com/lemonsleet/minusic（PUBLIC，MIT） | Task 2 分支尚未提交/推送；待维护者授权 |
+阻塞：无 Task 2 代码/真机门禁阻塞。API 32 与永久拒绝真机、真实大曲库性能及远端 CI 未覆盖。

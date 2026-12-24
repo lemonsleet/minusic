@@ -103,6 +103,132 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'工程骨架已就绪'**
   String get appReady;
+
+  /// No description provided for @permissionTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'离线音乐，随时可听'**
+  String get permissionTitle;
+
+  /// No description provided for @permissionExplanation.
+  ///
+  /// In zh, this message translates to:
+  /// **'授权后会扫描此设备上的全部共享音频。也可以不授权，手动选择文件或目录；不会上传曲库。'**
+  String get permissionExplanation;
+
+  /// No description provided for @allowAudio.
+  ///
+  /// In zh, this message translates to:
+  /// **'允许访问音频'**
+  String get allowAudio;
+
+  /// No description provided for @openSystemSettings.
+  ///
+  /// In zh, this message translates to:
+  /// **'打开系统设置'**
+  String get openSystemSettings;
+
+  /// No description provided for @later.
+  ///
+  /// In zh, this message translates to:
+  /// **'稍后'**
+  String get later;
+
+  /// No description provided for @permissionDeferred.
+  ///
+  /// In zh, this message translates to:
+  /// **'已暂时跳过系统授权，仍可手动添加音频。'**
+  String get permissionDeferred;
+
+  /// No description provided for @manualPickFiles.
+  ///
+  /// In zh, this message translates to:
+  /// **'手动选择文件'**
+  String get manualPickFiles;
+
+  /// No description provided for @manualPickDirectory.
+  ///
+  /// In zh, this message translates to:
+  /// **'选择目录'**
+  String get manualPickDirectory;
+
+  /// No description provided for @allSongs.
+  ///
+  /// In zh, this message translates to:
+  /// **'全部歌曲'**
+  String get allSongs;
+
+  /// No description provided for @scanProgress.
+  ///
+  /// In zh, this message translates to:
+  /// **'已处理 {processed} 首'**
+  String scanProgress(int processed);
+
+  /// No description provided for @scanProgressWithTotal.
+  ///
+  /// In zh, this message translates to:
+  /// **'已处理 {processed} / {total} 首'**
+  String scanProgressWithTotal(int processed, int total);
+
+  /// No description provided for @cancelScan.
+  ///
+  /// In zh, this message translates to:
+  /// **'取消扫描'**
+  String get cancelScan;
+
+  /// No description provided for @partialFailureSummary.
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 个文件未导入'**
+  String partialFailureSummary(int count);
+
+  /// No description provided for @viewDetails.
+  ///
+  /// In zh, this message translates to:
+  /// **'查看详情'**
+  String get viewDetails;
+
+  /// No description provided for @failureDetailsTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'导入失败详情'**
+  String get failureDetailsTitle;
+
+  /// No description provided for @close.
+  ///
+  /// In zh, this message translates to:
+  /// **'关闭'**
+  String get close;
+
+  /// No description provided for @scanFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'扫描未完成，请重试或改用手动选择。'**
+  String get scanFailed;
+
+  /// No description provided for @libraryReadFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'曲库暂时无法读取，请重新打开应用后再试。'**
+  String get libraryReadFailed;
+
+  /// No description provided for @emptyLibrary.
+  ///
+  /// In zh, this message translates to:
+  /// **'还没有发现歌曲'**
+  String get emptyLibrary;
+
+  /// No description provided for @rescan.
+  ///
+  /// In zh, this message translates to:
+  /// **'重新扫描'**
+  String get rescan;
+
+  /// No description provided for @retryFailures.
+  ///
+  /// In zh, this message translates to:
+  /// **'重试'**
+  String get retryFailures;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

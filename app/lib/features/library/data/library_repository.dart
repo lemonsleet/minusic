@@ -1,0 +1,204 @@
+import 'dart:async';
+
+import 'package:minusic/core/database/app_database.dart';
+import 'package:minusic/features/library/data/library_models.dart';
+import 'package:minusic/features/library/data/library_platform_gateway.dart';
+
+abstract class LibraryRepository {
+  Stream<ScanProgress> scanAll(String requestId);
+  Stream<ScanProgress> importSaf(String requestId, List<String> uris);
+  Stream<List<Track>> watchTracks(TrackQuery query);
+  Future<List<String>> pickAudioFiles();
+  Future<String?> pickAudioDirectory();
+  Future<void> cancelScan(String requestId);
+  Future<void> setSourceAvailability(String sourceId, String status);
+  Future<bool> hasTracks();
+  Stream<String> watchChanges();
+
+  Stream<ScanProgress> retryFailures(String requestId, List<String> uris) =>
+      importSaf(requestId, uris);
+}
+
+class DriftLibraryRepository implements LibraryRepository {
+  DriftLibraryRepository({required AppDatabase database, required LibraryPlatformGateway gateway})
+    : _database = database,
+      _gateway = gateway;
+
+  final AppDatabase _database;
+  final LibraryPlatformGateway _gateway;
+  final _cancelled = <String>{};
+  final _latestProgress = <String, ScanProgress>{};
+  Future<void> _writeQueue = Future.value();
+
+  @override
+  Stream<ScanProgress> scanAll(String requestId) async* {
+    await _database.libraryDao.setSourceAvailability('media-store', 'offline');
+    yield* _runScan(requestId, _gateway.scanAll(requestId));
+  }
+
+  @override
+  Stream<ScanProgress> importSaf(String requestId, List<String> uris) =>
+      _runScan(requestId, _gateway.importSaf(requestId, uris));
+
+  @override
+  Stream<ScanProgress> retryFailures(String requestId, List<String> uris) =>
+      _runScan(requestId, _gateway.retryFailures(requestId, uris));
+
+  Stream<ScanProgress> _runScan(String requestId, Stream<ScanEvent> events) async* {
+    var processed = 0;
+    var inserted = 0;
+    int? total;
+    final failures = <ScanFailure>[];
+    var receivedComplete = false;
+    await _database.libraryDao.beginScan(requestId);
+    try {
+      await for (final event in events) {
+        if (event.requestId.isNotEmpty && event.requestId != requestId) continue;
+        processed = event.processedCount;
+        total = event.totalCount ?? total;
+        switch (event.type) {
+          case ScanEventType.batch:
+            for (final item in event.items) {
+              if (_cancelled.contains(requestId)) break;
+              final write = _writeQueue.then((_) => _database.libraryDao.upsertAudio(item));
+              _writeQueue = write.catchError((_) {});
+              try {
+                await write;
+                inserted += 1;
+              } catch (error) {
+                failures.add(ScanFailure(uri: item.file.uri, reason: '$error'));
+              }
+              yield _record(
+                ScanProgress(
+                  requestId: requestId,
+                  processedCount: processed,
+                  insertedCount: inserted,
+                  totalCount: total,
+                  failures: List.unmodifiable(failures),
+                ),
+              );
+            }
+          case ScanEventType.failure:
+            final failure = event.failure;
+            if (failure != null) failures.add(failure);
+            yield _record(
+              ScanProgress(
+                requestId: requestId,
+                processedCount: processed,
+                insertedCount: inserted,
+                totalCount: total,
+                failures: List.unmodifiable(failures),
+              ),
+            );
+          case ScanEventType.complete:
+            receivedComplete = true;
+            final result = _record(
+              ScanProgress(
+                requestId: requestId,
+                processedCount: processed,
+                insertedCount: inserted,
+                totalCount: total,
+                failures: List.unmodifiable(failures),
+                isComplete: true,
+                isCancelled: event.isCancelled || _cancelled.contains(requestId),
+              ),
+            );
+            await _database.libraryDao.completeScan(requestId, result);
+            yield result;
+        }
+      }
+      if (!receivedComplete) {
+        receivedComplete = true;
+        final result = _record(
+          ScanProgress(
+            requestId: requestId,
+            processedCount: processed,
+            insertedCount: inserted,
+            totalCount: total,
+            failures: List.unmodifiable(failures),
+            isComplete: true,
+            isCancelled: _cancelled.contains(requestId),
+          ),
+        );
+        await _database.libraryDao.completeScan(requestId, result);
+        yield result;
+      }
+    } catch (error) {
+      receivedComplete = true;
+      failures.add(ScanFailure(uri: '', reason: '$error'));
+      final result = _record(
+        ScanProgress(
+          requestId: requestId,
+          processedCount: processed,
+          insertedCount: inserted,
+          totalCount: total,
+          failures: List.unmodifiable(failures),
+          isComplete: true,
+        ),
+      );
+      await _database.libraryDao.completeScan(requestId, result);
+      yield result;
+    } finally {
+      if (!receivedComplete) {
+        final previous = _latestProgress[requestId];
+        await _database.libraryDao.completeScan(
+          requestId,
+          ScanProgress(
+            requestId: requestId,
+            processedCount: previous?.processedCount ?? 0,
+            insertedCount: previous?.insertedCount ?? 0,
+            totalCount: previous?.totalCount,
+            failures: previous?.failures ?? const [],
+            isComplete: true,
+            isCancelled: true,
+          ),
+        );
+      }
+      _latestProgress.remove(requestId);
+    }
+  }
+
+  ScanProgress _record(ScanProgress progress) {
+    _latestProgress[progress.requestId] = progress;
+    return progress;
+  }
+
+  @override
+  Stream<List<Track>> watchTracks(TrackQuery query) => _database.libraryDao.watchTracks(query);
+
+  @override
+  Future<List<String>> pickAudioFiles() => _gateway.pickAudioFiles();
+
+  @override
+  Future<String?> pickAudioDirectory() => _gateway.pickAudioDirectory();
+
+  @override
+  Future<void> cancelScan(String requestId) async {
+    _cancelled.add(requestId);
+    await _gateway.cancelScan(requestId);
+    await _writeQueue;
+    final previous = _latestProgress[requestId];
+    await _database.libraryDao.completeScan(
+      requestId,
+      ScanProgress(
+        requestId: requestId,
+        processedCount: previous?.processedCount ?? 0,
+        insertedCount: previous?.insertedCount ?? 0,
+        totalCount: previous?.totalCount,
+        failures: previous?.failures ?? const [],
+        isComplete: true,
+        isCancelled: true,
+      ),
+    );
+  }
+
+  @override
+  Future<void> setSourceAvailability(String sourceId, String status) =>
+      _database.libraryDao.setSourceAvailability(sourceId, status);
+
+  @override
+  Future<bool> hasTracks() => _database.libraryDao.hasTracks();
+
+  @override
+  Stream<String> watchChanges() => _gateway.watchChanges();
+}

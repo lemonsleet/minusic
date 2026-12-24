@@ -3,36 +3,32 @@ id: DOC-HANDOFF
 title: 项目跨会话交接
 status: current
 owner: 项目维护者
-version: 3.0.0
-updated: 2026-12-23
-supersedes: 2.x
-tags: [handoff, flutter, task-1, engineering]
+version: 5.0.0
+updated: 2026-12-24
+supersedes: 4.x
+tags: [handoff, flutter, task-2, engineering]
 ---
 
 # 项目跨会话交接
 
 ## 1. 当前状态
 
-- 技术方案与开工已获批准；Task 1 工程骨架正在 `feat/task-1-project-skeleton` 分支实施。
-- GitHub 公开仓库：`https://github.com/lemonsleet/minusic`，main 已初始化并采用 MIT。
-- 正式 Flutter 工程位于 `app/`；minSdk26、compile/targetSdk35。探针未修改。
+- Task 2 已完成，分支 `feat/task-2-library-scanning`，BASE `89abf59195f0b716f56d04686dfca458f08a864c`；**未提交、未推送**。
+- GitHub：`https://github.com/lemonsleet/minusic`（PUBLIC，MIT）。正式工程 `app/`，minSdk26、compile/targetSdk35。
+- 下一步是 Task 3 播放引擎、后台与恢复，按维护者指令开始。
 
-## 2. Task 1 实际范围
+## 2. Task 2 交付
 
-- Riverpod ProviderScope、go_router、Drift AppDatabase/SettingsEntries、中文 ARB、语义 ThemeExtension。
-- 启动页只显示工程骨架状态，不实现权限、扫描、播放或产品页面。
-- 测试覆盖主题、数据库读写、本地化、中文启动与 Provider 生命周期；CI 含生成、格式、分析、测试和 debug APK。
+- 权限四态、MediaStore/SAF、内容 SHA-256 跨来源身份、元数据与封面、Drift v3、availability/primaryFile、串行扫描、keyset、增量列表和失败重试。
+- 真机发现 BUG-004（SAF 恢复误取消）已修复并加入回归。
 
-## 3. 已执行验证
+## 3. 验证
 
-- 初始测试在实现缺失时按预期失败；实现与复核修复后 7 项测试通过。
-- `flutter analyze`：No issues found。
-- Android debug APK 构建成功；大小 152,315,706 bytes，SHA-256 `9491AB7D42A409757748F68674C43A1CDC046C03117A60EF97AAAB6F64FA9787`。
-- 远端 GitHub Actions run 51328473773 全部通过；CI 固定 Java17 并使用 checkout/setup-java v5。
-- 官方 Gradle/Maven 下载受阻，分别使用腾讯 Gradle 镜像和 storage.flutter-io.cn 后通过。完整证据见 `docs/qa/reports/2026-12-23-flutter-task1-skeleton.md`。
-- 独立复核发现 GoRouter 未 dispose 与交接状态滞后，已补生命周期测试并修复；CI 重新生成后的格式问题已修正。
+- Flutter 44/44、原生 10/10；analyze 与 Android lint 通过；设计校验通过。
+- Android 15 真机：权限弹窗、真实扫描、SAF 导入、跨来源去重、撤权保留与冷启动均通过。数据库 37 tracks，同一曲仅 1 条且两个 file 在线。
+- APK：189,803,945 bytes，SHA-256 `E3BC3750E18520EFB401D1176CDE0F076A4BE20D2C059F88B2383AE61B4268A4`。
+- 完整报告：`docs/qa/reports/2026-12-24-flutter-task2-library-scanning.md`；缺陷：`docs/qa/BUGS.md` BUG-004。
 
-## 4. 下一步
+## 4. 未覆盖
 
-1. Task 1 本地与远端 CI 均完成，功能分支已推送；是否合并 main 由维护者决定。
-2. Task 2 再实现权限、MediaStore 与 Drift 曲库，不提前展开其他功能。
+API 32 与永久拒绝未做真机验证；大曲库性能与远端 CI 未验证。不得把自动化测试表述为这些真机项通过。

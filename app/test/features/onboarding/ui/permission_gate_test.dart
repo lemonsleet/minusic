@@ -1,0 +1,249 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:minusic/features/library/data/library_models.dart';
+import 'package:minusic/features/library/data/library_repository.dart';
+import 'package:minusic/features/library/ui/library_controller.dart';
+import 'package:minusic/features/onboarding/data/permission_repository.dart';
+import 'package:minusic/features/onboarding/ui/permission_controller.dart';
+import 'package:minusic/features/onboarding/ui/permission_gate.dart';
+import 'package:minusic/l10n/app_localizations.dart';
+
+class FakePermissionRepository implements AudioPermissionRepository {
+  FakePermissionRepository(this.initial, {this.afterRequest});
+
+  AudioPermissionStatus initial;
+  final AudioPermissionStatus? afterRequest;
+  var requests = 0;
+
+  @override
+  Future<PermissionSnapshot> status() async => PermissionSnapshot(initial);
+
+  @override
+  Future<PermissionSnapshot> request() async {
+    requests += 1;
+    return PermissionSnapshot(afterRequest ?? initial);
+  }
+
+  @override
+  Future<bool> openSystemSettings() async => true;
+}
+
+class FakeLibraryRepository extends LibraryRepository {
+  final scanController = StreamController<ScanProgress>.broadcast();
+  final tracksController = StreamController<List<Track>>.broadcast();
+  final changesController = StreamController<String>.broadcast();
+  var scanCalls = 0;
+  var existingTracks = false;
+  List<String>? importedUris;
+  var cancelCalls = 0;
+  final availability = <String, String>{};
+
+  @override
+  Stream<ScanProgress> scanAll(String requestId) {
+    scanCalls += 1;
+    return scanController.stream;
+  }
+
+  @override
+  Stream<ScanProgress> importSaf(String requestId, List<String> uris) {
+    importedUris = uris;
+    return scanAll(requestId);
+  }
+
+  @override
+  Stream<List<Track>> watchTracks(TrackQuery query) => tracksController.stream;
+
+  @override
+  Future<bool> hasTracks() async => existingTracks;
+
+  @override
+  Stream<String> watchChanges() => changesController.stream;
+
+  @override
+  Future<List<String>> pickAudioFiles() async => const ['content://saf/one'];
+
+  @override
+  Future<String?> pickAudioDirectory() async => 'content://saf/tree';
+
+  @override
+  Future<void> cancelScan(String requestId) async {
+    cancelCalls += 1;
+  }
+
+  @override
+  Future<void> setSourceAvailability(String sourceId, String status) async {
+    availability[sourceId] = status;
+  }
+}
+
+Future<void> pumpGate(
+  WidgetTester tester,
+  FakePermissionRepository permission,
+  FakeLibraryRepository library,
+) async {
+  await tester.pumpWidget(
+    ProviderScope(
+      overrides: [
+        audioPermissionRepositoryProvider.overrideWithValue(permission),
+        libraryRepositoryProvider.overrideWithValue(library),
+      ],
+      child: const MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: PermissionGate(),
+      ),
+    ),
+  );
+  await tester.pump();
+}
+
+void main() {
+  testWidgets('granting startup permission immediately scans and shows library', (tester) async {
+    final permission = FakePermissionRepository(
+      AudioPermissionStatus.undetermined,
+      afterRequest: AudioPermissionStatus.granted,
+    );
+    final library = FakeLibraryRepository();
+    addTearDown(library.scanController.close);
+    addTearDown(library.tracksController.close);
+
+    await pumpGate(tester, permission, library);
+    await tester.pump();
+
+    expect(permission.requests, 1);
+    expect(library.scanCalls, 1);
+    expect(find.text('全部歌曲'), findsOneWidget);
+  });
+
+  testWidgets('denial shows recovery choices without starting a MediaStore scan', (tester) async {
+    final permission = FakePermissionRepository(
+      AudioPermissionStatus.undetermined,
+      afterRequest: AudioPermissionStatus.denied,
+    );
+    final library = FakeLibraryRepository();
+    addTearDown(library.scanController.close);
+    addTearDown(library.tracksController.close);
+
+    await pumpGate(tester, permission, library);
+    await tester.pump();
+
+    expect(library.scanCalls, 0);
+    expect(find.text('允许访问音频'), findsOneWidget);
+    expect(find.text('手动选择文件'), findsOneWidget);
+    expect(find.text('选择目录'), findsOneWidget);
+  });
+
+  testWidgets('library renders tracks incrementally and exposes failure details', (tester) async {
+    final permission = FakePermissionRepository(AudioPermissionStatus.granted);
+    final library = FakeLibraryRepository();
+    addTearDown(library.scanController.close);
+    addTearDown(library.tracksController.close);
+
+    await pumpGate(tester, permission, library);
+    await tester.pump();
+    library.tracksController.add(const [
+      Track(
+        id: 'track-1',
+        title: '第一首',
+        artistName: '歌手',
+        uri: 'content://track/1',
+        availability: 'available',
+      ),
+    ]);
+    library.scanController.add(
+      const ScanProgress(
+        requestId: 'scan-1',
+        processedCount: 2,
+        insertedCount: 1,
+        failures: [ScanFailure(uri: 'content://bad', reason: '标签损坏')],
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+
+    expect(find.text('第一首'), findsOneWidget);
+    expect(find.textContaining('1 个文件未导入'), findsOneWidget);
+
+    await tester.tap(find.text('查看详情'));
+    await tester.pumpAndSettle();
+    expect(find.text('标签损坏'), findsOneWidget);
+    expect(find.text('重试'), findsOneWidget);
+    await tester.tap(find.text('重试'));
+    await tester.pump();
+    expect(library.importedUris, ['content://bad']);
+  });
+
+  testWidgets('MediaStore changes trigger reconciliation after startup', (tester) async {
+    final permission = FakePermissionRepository(AudioPermissionStatus.granted);
+    final library = FakeLibraryRepository();
+    addTearDown(library.scanController.close);
+    addTearDown(library.tracksController.close);
+    addTearDown(library.changesController.close);
+
+    await pumpGate(tester, permission, library);
+    await tester.pump();
+    expect(library.scanCalls, 1);
+
+    library.changesController.add('mediaStoreChanged');
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.pump();
+
+    expect(library.cancelCalls, 1);
+    expect(library.scanCalls, 2);
+  });
+
+  testWidgets('denied restart still opens an existing manually imported library', (tester) async {
+    final permission = FakePermissionRepository(AudioPermissionStatus.denied);
+    final library = FakeLibraryRepository()..existingTracks = true;
+    addTearDown(library.scanController.close);
+    addTearDown(library.tracksController.close);
+
+    await pumpGate(tester, permission, library);
+    await tester.pump();
+
+    expect(find.text('全部歌曲'), findsOneWidget);
+    expect(library.scanCalls, 0);
+  });
+
+  testWidgets('returning from SAF picker does not cancel import while still denied', (
+    tester,
+  ) async {
+    final permission = FakePermissionRepository(AudioPermissionStatus.denied);
+    final library = FakeLibraryRepository();
+    addTearDown(library.scanController.close);
+    addTearDown(library.tracksController.close);
+
+    await pumpGate(tester, permission, library);
+    await tester.pump();
+    final container = ProviderScope.containerOf(tester.element(find.byType(PermissionGate)));
+    await container.read(libraryControllerProvider.notifier).importFiles();
+    expect(library.scanCalls, 1);
+
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pump();
+
+    expect(library.cancelCalls, 0);
+    expect(library.scanCalls, 1);
+  });
+
+  testWidgets('revocation cancels native work and marks sources revoked', (tester) async {
+    final permission = FakePermissionRepository(AudioPermissionStatus.granted);
+    final library = FakeLibraryRepository();
+    addTearDown(library.scanController.close);
+    addTearDown(library.tracksController.close);
+
+    await pumpGate(tester, permission, library);
+    await tester.pump();
+    permission.initial = AudioPermissionStatus.denied;
+    final container = ProviderScope.containerOf(tester.element(find.byType(PermissionGate)));
+    await container.read(permissionControllerProvider.notifier).refreshFromSystem();
+    await tester.pump();
+
+    expect(library.cancelCalls, 1);
+    expect(library.availability['media-store'], 'revoked');
+  });
+}
