@@ -730,5 +730,14 @@ class AppLocalizationsZh extends AppLocalizations {
   String get restoreConcurrent => '恢复期间当前数据发生变化，已取消替换以保护新数据';
 
   @override
-  String get restoreBackToSettings => '返回设置';
+  String get backupSafetyCancelled => '已取消安全备份，未修改任何数据';
+
+  @override
+  String get backupPickerStartFailed => '无法打开系统文件选择器，请检查系统文件管理器';
+
+  @override
+  String get currentDataUnchanged => '当前数据未改动';
+
+  @override
+  String get manualGenresLabel => '手动分类';
 }

@@ -140,7 +140,11 @@ class DriftBackupRepository implements BackupRepository {
           (await (_database.select(
                 _database.settingsEntries,
               )..orderBy([(row) => OrderingTerm.asc(row.key)])).get())
-              .map((row) => SettingBackup(key: row.key, value: row.value))
+              .where((row) => !internalBackupSettingKeys.contains(row.key))
+              .map(
+                (row) =>
+                    SettingBackup(key: row.key, value: row.value, schemaVersion: row.schemaVersion),
+              )
               .toList();
       return BackupPayload(
         createdAt: DateTime.now().toUtc(),
@@ -167,7 +171,15 @@ class DriftBackupRepository implements BackupRepository {
       await _database.delete(_database.playlists).go();
       await _database.delete(_database.genreOverrides).go();
       await _database.delete(_database.playHistory).go();
-      await _database.delete(_database.settingsEntries).go();
+      // Only replace user-preference settings; keep device permission markers
+      // (audio_permission_requested / notification_permission_requested) intact (N3).
+      final existingSettings = await _database.select(_database.settingsEntries).get();
+      for (final row in existingSettings) {
+        if (internalBackupSettingKeys.contains(row.key)) continue;
+        await (_database.delete(
+          _database.settingsEntries,
+        )..where((item) => item.key.equals(row.key))).go();
+      }
       for (final p in payload.playlists) {
         await _database
             .into(_database.playlists)
@@ -221,9 +233,16 @@ class DriftBackupRepository implements BackupRepository {
             );
       }
       for (final s in payload.settings) {
+        if (internalBackupSettingKeys.contains(s.key)) continue;
         await _database
             .into(_database.settingsEntries)
-            .insert(SettingsEntriesCompanion.insert(key: s.key, value: s.value));
+            .insert(
+              SettingsEntriesCompanion.insert(
+                key: s.key,
+                value: s.value,
+                schemaVersion: Value(s.schemaVersion),
+              ),
+            );
       }
     });
   }
@@ -240,7 +259,7 @@ class DriftBackupRepository implements BackupRepository {
   Future<List<String>> pendingSourceNames() async {
     final rows = await _database
         .customSelect(
-          "SELECT display_name FROM sources WHERE status != 'online'",
+          "SELECT display_name FROM sources WHERE status = 'revoked' ORDER BY display_name ASC",
           readsFrom: {_database.sources},
         )
         .get();

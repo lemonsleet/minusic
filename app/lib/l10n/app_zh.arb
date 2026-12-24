@@ -258,5 +258,8 @@
   "restoreSafetyNote": "原数据已备份到 {uri}",
   "@restoreSafetyNote": {"placeholders": {"uri": {"type": "String"}}},
   "restoreConcurrent": "恢复期间当前数据发生变化，已取消替换以保护新数据",
-  "restoreBackToSettings": "返回设置"
+  "backupSafetyCancelled": "已取消安全备份，未修改任何数据",
+  "backupPickerStartFailed": "无法打开系统文件选择器，请检查系统文件管理器",
+  "currentDataUnchanged": "当前数据未改动",
+  "manualGenresLabel": "手动分类"
 }

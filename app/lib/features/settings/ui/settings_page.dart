@@ -22,7 +22,12 @@ class SettingsPage extends ConsumerWidget {
         children: [
           Row(
             children: [
-              BackButton(onPressed: () => Navigator.maybePop(context)),
+              BackButton(
+                onPressed: () {
+                  ref.read(lastRestoreResultProvider.notifier).clear();
+                  Navigator.maybePop(context);
+                },
+              ),
               Expanded(
                 child: Text(
                   l10n.settingsTitle,

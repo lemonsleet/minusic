@@ -102,11 +102,17 @@ void main() {
 
   test('cancelled or failed safety backup performs zero replacement calls', () async {
     await seedAllCategories();
-    for (final gateway in [_StubGateway(cancel: true), _StubGateway(failCreate: true)]) {
-      final spy = _SpyRepository(DriftBackupRepository(database: database, gateway: gateway));
+    for (final entry in <(_StubGateway, Type)>[
+      (_StubGateway(cancel: true), SafetyBackupCancelled),
+      (_StubGateway(failCreate: true), SafetyBackupFailed),
+    ]) {
+      final spy = _SpyRepository(DriftBackupRepository(database: database, gateway: entry.$1));
       final localService = BackupService(repository: spy);
       final before = await repository.readCurrentPayload();
-      await expectLater(localService.replaceAll('r1', before), throwsA(isA<SafetyBackupFailed>()));
+      await expectLater(
+        localService.replaceAll('r1', before),
+        throwsA(isA<Object>().having((e) => e.runtimeType, 'type', entry.$2)),
+      );
       expect(spy.replaceCalls, 0);
       expectPayloadRowsEqual(await repository.readCurrentPayload(), before);
     }
@@ -246,6 +252,34 @@ void main() {
     );
     expect(await database.select(database.playHistory).get(), hasLength(1));
     expect(await database.favoriteDao.isFavorite('recording-1'), isTrue);
+  });
+
+  test('permission request markers are excluded from backup and survive restore', () async {
+    await database.saveSetting('audio_permission_requested', 'true');
+    await database.saveSetting('notification_permission_requested', 'true');
+    await database.saveSetting('appearance', 'light');
+    final exported = await repository.readCurrentPayload();
+    expect(exported.settings.map((s) => s.key), ['appearance']);
+    final payload = BackupPayload(
+      createdAt: DateTime.utc(2026, 12, 24),
+      favorites: const [],
+      playlists: const [],
+      playlistItems: const [],
+      genreOverrides: const [],
+      history: const [],
+      settings: const [
+        SettingBackup(key: 'appearance', value: 'dark', schemaVersion: 4),
+        SettingBackup(key: 'audio_permission_requested', value: 'false'),
+      ],
+    );
+    await service.replaceAll('r-perm', payload);
+    expect(await database.readSetting('audio_permission_requested'), 'true');
+    expect(await database.readSetting('notification_permission_requested'), 'true');
+    final appearanceRow = (await database.select(database.settingsEntries).get()).firstWhere(
+      (r) => r.key == 'appearance',
+    );
+    expect(appearanceRow.value, 'dark');
+    expect(appearanceRow.schemaVersion, 4);
   });
 
   test('restore validates references again and refuses ghost tracks', () async {

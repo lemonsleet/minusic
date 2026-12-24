@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -160,7 +162,7 @@ void main() {
     (tester) async {
       await db.libraryDao.upsertAudio(scannedAudio());
       await db.favoriteDao.setFavorite('recording-1', true);
-      await db.libraryDao.setSourceAvailability('media-store', 'offline');
+      await db.libraryDao.setSourceAvailability('media-store', 'revoked');
       final artifact = await dbIntoArtifact(db);
       gateway.docs['good.json'] = artifact;
 
@@ -197,7 +199,7 @@ void main() {
       expect(find.textContaining('部分来源需要重新授权'), findsOneWidget);
       expect(await db.favoriteDao.isFavorite('recording-1'), isTrue);
       await tester.runAsync(() => pumpEventQueue());
-      expect(container.read(favoriteCountProvider).value, 1);
+      expect(await container.read(favoriteCountProvider.future), 1);
     },
   );
 
@@ -280,10 +282,17 @@ void main() {
       gateway.cancelCreate = true;
       await tester.tap(find.text('先备份当前数据并继续'));
       await tester.pumpAndSettle();
-      expect(find.text('当前数据的安全备份失败，未做任何更改'), findsOneWidget);
+      expect(find.text('已取消安全备份，未修改任何数据'), findsOneWidget);
       expect(await db.favoriteDao.isFavorite('recording-1'), isTrue);
 
       gateway.cancelCreate = false;
+      gateway.createError = const BackupDocumentFailure('picker_active', 'busy');
+      await tester.tap(find.text('先备份当前数据并继续'));
+      await tester.pumpAndSettle();
+      expect(find.text('已有文件选择器打开，请先完成或关闭它；当前数据未改动'), findsOneWidget);
+      expect(await db.favoriteDao.isFavorite('recording-1'), isTrue);
+      gateway.createError = null;
+
       gateway.onCreate = () async {
         await db.historyDao.record(
           trackId: 'recording-1',
@@ -331,6 +340,178 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     await tester.pumpAndSettle();
     expect(gateway.docs.keys.where((k) => k.startsWith('minusic-')), isNotEmpty);
+  });
+
+  testWidgets(
+    'commit finishing after RestorePage is unmounted still refreshes providers and records result',
+    (tester) async {
+      await db.libraryDao.upsertAudio(scannedAudio());
+      await db.favoriteDao.setFavorite('recording-1', true);
+      gateway.docs['good.json'] = await dbIntoArtifact(db);
+      await db.delete(db.favorites).go();
+
+      final container = await _pumpRoute(tester, db, gateway, '/mine/settings/restore');
+      final countSub = container.listen(favoriteCountProvider, (_, __) {}, fireImmediately: true);
+      addTearDown(countSub.close);
+      await tester.runAsync(() => pumpEventQueue());
+      expect(container.read(favoriteCountProvider).value, 0);
+
+      final started = Completer<void>();
+      final release = Completer<void>();
+      gateway.onCreate = () async {
+        if (!started.isCompleted) started.complete();
+        await release.future;
+      };
+
+      gateway.pickedUri = 'good.json';
+      await tester.tap(find.text('选择备份文件'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('先备份当前数据并继续'));
+      await tester.pump();
+      await tester.runAsync(() => started.future);
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp(
+            theme: AppTheme.light,
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: const Scaffold(body: SettingsPage()),
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(find.byType(RestorePage), findsNothing);
+
+      release.complete();
+      await tester.runAsync(() => pumpEventQueue());
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(await db.favoriteDao.isFavorite('recording-1'), isTrue);
+      expect(container.read(lastRestoreResultProvider), isNotNull);
+      expect(find.textContaining('已恢复，原数据已安全备份'), findsOneWidget);
+      await tester.runAsync(() => pumpEventQueue());
+      await tester.pump();
+      expect(await container.read(favoriteCountProvider.future), 1);
+    },
+  );
+
+  testWidgets('a later failed attempt never re-shows the previous success banner on Settings', (
+    tester,
+  ) async {
+    await db.libraryDao.upsertAudio(scannedAudio());
+    await db.favoriteDao.setFavorite('recording-1', true);
+    gateway.docs['good.json'] = await dbIntoArtifact(db);
+    await db.delete(db.favorites).go();
+
+    final container = await _pumpRoute(tester, db, gateway, '/mine/settings/restore');
+    gateway.pickedUri = 'good.json';
+    await tester.tap(find.text('选择备份文件'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('先备份当前数据并继续'));
+    await tester.pumpAndSettle();
+    expect(find.byType(SettingsPage), findsOneWidget);
+    expect(find.textContaining('已恢复，原数据已安全备份'), findsOneWidget);
+
+    final router = GoRouter.of(tester.element(find.byType(SettingsPage)));
+    router.go('/mine/settings/restore');
+    await tester.pumpAndSettle();
+    expect(find.byType(RestorePage), findsOneWidget);
+    expect(container.read(lastRestoreResultProvider), isNull);
+
+    gateway.pickedUri = 'good.json';
+    await tester.tap(find.text('选择备份文件'));
+    await tester.pumpAndSettle();
+    gateway.createError = const BackupDocumentFailure('backup_io_error', 'disk full');
+    await tester.tap(find.text('先备份当前数据并继续'));
+    await tester.pumpAndSettle();
+    expect(find.byType(RestorePage), findsOneWidget);
+    expect(find.text('备份读写失败，请检查存储空间与来源权限；当前数据未改动'), findsOneWidget);
+    expect(container.read(lastRestoreResultProvider), isNull);
+
+    router.go('/mine/settings');
+    await tester.pumpAndSettle();
+    expect(find.byType(SettingsPage), findsOneWidget);
+    expect(find.textContaining('已恢复，原数据已安全备份'), findsNothing);
+  });
+
+  for (final width in [360.0, 390.0, 480.0]) {
+    for (final scale in [1.0, 2.0]) {
+      testWidgets('restore fits ${width}dp at ${scale}x with 48dp controls and no overflow', (
+        tester,
+      ) async {
+        await db.libraryDao.upsertAudio(scannedAudio());
+        await db.favoriteDao.setFavorite('recording-1', true);
+        gateway.docs['good.json'] = await dbIntoArtifact(db);
+        await _pumpRoute(
+          tester,
+          db,
+          gateway,
+          '/mine/settings/restore',
+          width: width,
+          textScale: scale,
+        );
+        expect(tester.takeException(), isNull);
+        expect(tester.getSize(find.byType(BackButton)).height, greaterThanOrEqualTo(48));
+        expect(tester.getSize(find.byType(BackButton)).width, greaterThanOrEqualTo(48));
+
+        final pickButton = find
+            .ancestor(
+              of: find.text('选择备份文件'),
+              matching: find.byWidgetPredicate((w) => w is FilledButton),
+            )
+            .first;
+        await tester.ensureVisible(pickButton);
+        await tester.pump();
+        expect(tester.getSize(pickButton).height, greaterThanOrEqualTo(48));
+
+        gateway.pickedUri = 'good.json';
+        await tester.tap(pickButton);
+        await tester.pumpAndSettle();
+        expect(find.text('恢复预览'), findsOneWidget);
+        expect(find.textContaining('手动分类: 备份'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+
+        final confirm = find
+            .ancestor(
+              of: find.text('先备份当前数据并继续'),
+              matching: find.byWidgetPredicate((w) => w is FilledButton),
+            )
+            .first;
+        await tester.ensureVisible(confirm);
+        await tester.pump();
+        expect(tester.getSize(confirm).height, greaterThanOrEqualTo(48));
+        expect(tester.takeException(), isNull);
+      });
+    }
+  }
+
+  testWidgets('restore pick button supports Tab and Enter keyboard activation', (tester) async {
+    await db.libraryDao.upsertAudio(scannedAudio());
+    gateway.docs['good.json'] = await dbIntoArtifact(db);
+    gateway.pickedUri = 'good.json';
+    await _pumpRoute(tester, db, gateway, '/mine/settings/restore', width: 360, textScale: 2);
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pump();
+    final focusedContext = tester.binding.focusManager.primaryFocus?.context;
+    expect(
+      focusedContext != null &&
+          find
+              .descendant(of: find.byWidget(focusedContext.widget), matching: find.text('选择备份文件'))
+              .evaluate()
+              .isNotEmpty,
+      isTrue,
+      reason: 'Expected second Tab stop to focus pick button',
+    );
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    expect(find.text('恢复预览'), findsOneWidget);
   });
 }
 

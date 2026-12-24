@@ -2,15 +2,22 @@ package com.lemonsleet.minusic
 
 import android.app.Activity
 import android.content.Intent
+import android.net.Uri
+import android.os.Handler
+import android.os.Looper
 import com.ryanheise.audioservice.AudioServiceActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.EventChannel
 import io.flutter.plugin.common.MethodChannel
+import java.util.concurrent.Executors
 
 class MainActivity : AudioServiceActivity() {
     private lateinit var libraryBridge: LibraryBridge
     private val pickerSession = PickerSession()
+    private val backupIoExecutor = Executors.newSingleThreadExecutor()
+    private val mainHandler = Handler(Looper.getMainLooper())
     private var pickerResult: MethodChannel.Result? = null
+    private var lastResultFlags: Int = 0
 
     override fun configureFlutterEngine(engine: FlutterEngine) {
         super.configureFlutterEngine(engine)
@@ -43,7 +50,12 @@ class MainActivity : AudioServiceActivity() {
             }
     }
 
-    private fun beginPicker(kind: PickerSession.Kind, result: MethodChannel.Result, contents: String? = null, fileName: String? = null) {
+    private fun beginPicker(
+        kind: PickerSession.Kind,
+        result: MethodChannel.Result,
+        contents: String? = null,
+        fileName: String? = null,
+    ) {
         when (val begin = pickerSession.begin(kind, contents)) {
             is PickerSession.Begin.Rejected -> result.error(begin.code, begin.message, null)
             is PickerSession.Begin.Launch -> {
@@ -73,20 +85,27 @@ class MainActivity : AudioServiceActivity() {
         }
         PickerSession.Kind.BACKUP_OPEN -> Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
             addCategory(Intent.CATEGORY_OPENABLE)
-            type = "application/json"
+            // Many DocumentsProviders report .json as text/plain or octet-stream.
+            // Accept those MIME types and let BackupCodec.validate the content (N4).
+            type = BackupPickerRules.openMimeType
+            putExtra(Intent.EXTRA_MIME_TYPES, BackupPickerRules.openExtraMimeTypes.toTypedArray())
         }
     }
 
     private fun readBackupDocument(rawUri: String, result: MethodChannel.Result) {
-        try {
-            val uri = android.net.Uri.parse(rawUri)
-            contentResolver.openInputStream(uri)?.use { stream ->
-                result.success(BackupDocumentOps.decode(stream))
-            } ?: throw IllegalStateException("cannot open backup for reading")
-        } catch (error: BackupDocumentTooLarge) {
-            result.error("backup_too_large", error.message, null)
-        } catch (error: Exception) {
-            result.error("backup_io_error", error.message, null)
+        // Stream read/decode may hit a slow cloud DocumentsProvider; never block main (N6).
+        backupIoExecutor.execute {
+            try {
+                val uri = Uri.parse(rawUri)
+                val text = contentResolver.openInputStream(uri)?.use { stream ->
+                    BackupDocumentOps.decode(stream)
+                } ?: throw IllegalStateException("cannot open backup for reading")
+                mainHandler.post { result.success(text) }
+            } catch (error: BackupDocumentTooLarge) {
+                mainHandler.post { result.error("backup_too_large", error.message, null) }
+            } catch (error: Exception) {
+                mainHandler.post { result.error("backup_io_error", error.message, null) }
+            }
         }
     }
 
@@ -97,18 +116,18 @@ class MainActivity : AudioServiceActivity() {
             for (index in 0 until clip.itemCount) uris += clip.getItemAt(index).uri.toString()
         }
         if (uris.isEmpty()) data?.data?.let { uris += it.toString() }
+        lastResultFlags = data?.flags ?: 0
         val outcome = pickerSession.finish(requestCode, resultCode == Activity.RESULT_OK, uris) ?: return
         val result = pickerResult ?: return
         pickerResult = null
         when (outcome) {
             is PickerSession.Finish.Cancelled -> when (outcome.kind) {
                 PickerSession.Kind.AUDIO_FILES -> result.success(emptyList<String>())
-                PickerSession.Kind.AUDIO_DIRECTORY -> result.success(null)
                 else -> result.success(null)
             }
             is PickerSession.Finish.AudioUris -> deliverAudioUris(outcome, result)
-            is PickerSession.Finish.BackupWrite -> deliverBackupWrite(outcome, result)
-            is PickerSession.Finish.BackupOpen -> deliverBackupOpen(outcome.uri, result)
+            is PickerSession.Finish.BackupWrite -> deliverBackupWrite(outcome, result, lastResultFlags)
+            is PickerSession.Finish.BackupOpen -> deliverBackupOpen(outcome.uri, result, lastResultFlags)
         }
     }
 
@@ -116,7 +135,7 @@ class MainActivity : AudioServiceActivity() {
         for (rawUri in outcome.uris) {
             try {
                 contentResolver.takePersistableUriPermission(
-                    android.net.Uri.parse(rawUri),
+                    Uri.parse(rawUri),
                     Intent.FLAG_GRANT_READ_URI_PERMISSION,
                 )
             } catch (_: SecurityException) {
@@ -124,38 +143,67 @@ class MainActivity : AudioServiceActivity() {
                 return
             }
         }
-        result.success(if (outcome.kind == PickerSession.Kind.AUDIO_FILES) outcome.uris else outcome.uris.firstOrNull())
+        result.success(
+            if (outcome.kind == PickerSession.Kind.AUDIO_FILES) outcome.uris
+            else outcome.uris.firstOrNull(),
+        )
     }
 
-    private fun deliverBackupWrite(outcome: PickerSession.Finish.BackupWrite, result: MethodChannel.Result) {
-        try {
-            val uri = android.net.Uri.parse(outcome.uri)
-            contentResolver.takePersistableUriPermission(
-                uri,
-                Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
-            )
-            contentResolver.openOutputStream(uri, "wt")?.use { stream ->
-                stream.write(BackupDocumentOps.encode(outcome.contents))
-            } ?: throw IllegalStateException("cannot open backup for writing")
-            result.success(uri.toString())
-        } catch (error: Exception) {
-            result.error("backup_io_error", error.message, null)
+    private fun deliverBackupWrite(
+        outcome: PickerSession.Finish.BackupWrite,
+        result: MethodChannel.Result,
+        resultFlags: Int,
+    ) {
+        // Write on the I/O executor with the temporary grant first; persisting the
+        // grant is best-effort and must never abort a valid temporary write (N5/N6).
+        backupIoExecutor.execute {
+            try {
+                val bytes = BackupDocumentOps.encode(outcome.contents)
+                val uri = Uri.parse(outcome.uri)
+                contentResolver.openOutputStream(uri, "wt")?.use { stream ->
+                    stream.write(bytes)
+                } ?: throw IllegalStateException("cannot open backup for writing")
+                persistUriQuietly(uri, resultFlags)
+                mainHandler.post { result.success(uri.toString()) }
+            } catch (error: BackupDocumentTooLarge) {
+                mainHandler.post { result.error("backup_too_large", error.message, null) }
+            } catch (error: Exception) {
+                mainHandler.post { result.error("backup_io_error", error.message, null) }
+            }
         }
     }
 
-    private fun deliverBackupOpen(rawUri: String, result: MethodChannel.Result) {
+    private fun deliverBackupOpen(rawUri: String, result: MethodChannel.Result, resultFlags: Int) {
+        // Restore reads the URI immediately under the temporary grant; persistence
+        // is a convenience only and must never discard a readable URI (N5).
+        persistUriQuietly(Uri.parse(rawUri), resultFlags)
+        result.success(rawUri)
+    }
+
+    private fun persistUriQuietly(uri: Uri, resultFlags: Int) {
+        val granted = BackupPickerRules.persistableFlags(
+            resultFlags,
+            Intent.FLAG_GRANT_READ_URI_PERMISSION,
+            Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
+        )
+        if (granted == 0) return
         try {
-            contentResolver.takePersistableUriPermission(
-                android.net.Uri.parse(rawUri),
-                Intent.FLAG_GRANT_READ_URI_PERMISSION,
-            )
-            result.success(rawUri)
-        } catch (error: Exception) {
-            result.error("backup_io_error", error.message, null)
+            contentResolver.takePersistableUriPermission(uri, granted)
+        } catch (_: Exception) {
+            // Provider does not support persistence; temporary grant still applies.
         }
     }
 
     override fun onDestroy() {
+        // Settle an abandoned picker future instead of leaving Dart waiting forever.
+        val pending = pickerResult
+        pickerResult = null
+        if (pending != null) {
+            val wasAudioFiles = pickerSession.active == PickerSession.Kind.AUDIO_FILES
+            pickerSession.cancelActive()
+            pending.success(if (wasAudioFiles) emptyList<String>() else null)
+        }
+        backupIoExecutor.shutdown()
         if (::libraryBridge.isInitialized) libraryBridge.dispose()
         super.onDestroy()
     }

@@ -3,13 +3,22 @@ import 'package:minusic/features/backup/domain/backup_models.dart';
 
 export 'backup_models.dart' show RestoreConcurrentModification;
 
-/// Thrown when the pre-replacement safety backup could not be written (SAF
-/// failure or user cancel). The current user data is left untouched (DATA.md 7).
+/// Thrown when the pre-replacement safety backup could not be written. Current
+/// user data is untouched; [cause] preserves typed SAF errors (review I4).
 class SafetyBackupFailed implements Exception {
-  const SafetyBackupFailed(this.reason);
+  const SafetyBackupFailed(this.reason, {this.cause});
   final String reason;
+  final Object? cause;
   @override
   String toString() => 'SafetyBackupFailed: $reason';
+}
+
+/// Thrown when the user cancels the safety-backup document picker. Distinct from
+/// a failure so the UI never shows a false warning for a user choice (review I4).
+class SafetyBackupCancelled implements Exception {
+  const SafetyBackupCancelled();
+  @override
+  String toString() => 'SafetyBackupCancelled';
 }
 
 /// Thrown when a backup references tracks the current library does not contain.
@@ -50,9 +59,9 @@ class BackupService {
     try {
       safetyUri = await _repository.writeSafetyBackup(requestId, current);
     } catch (error) {
-      throw SafetyBackupFailed('$error');
+      throw SafetyBackupFailed('safety write failed', cause: error);
     }
-    if (safetyUri == null) throw const SafetyBackupFailed('user_cancelled');
+    if (safetyUri == null) throw const SafetyBackupCancelled();
 
     // Read pending-source metadata before the commit so a later failure can
     // never misreport a committed restore as "current data unchanged".

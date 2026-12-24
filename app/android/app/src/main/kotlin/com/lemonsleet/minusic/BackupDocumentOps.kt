@@ -14,7 +14,11 @@ class BackupDocumentTooLarge : Exception("Backup document exceeds 32 MiB")
 object BackupDocumentOps {
     const val maxBytes: Int = 32 * 1024 * 1024
 
-    fun encode(text: String): ByteArray = text.toByteArray(Charsets.UTF_8)
+    fun encode(text: String): ByteArray {
+        val bytes = text.toByteArray(Charsets.UTF_8)
+        if (bytes.size > maxBytes) throw BackupDocumentTooLarge()
+        return bytes
+    }
 
     fun read(input: InputStream): ByteArray {
         val out = ByteArrayOutputStream()

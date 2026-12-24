@@ -23,6 +23,7 @@ class AboutPage extends StatelessWidget {
           Text(l10n.privacyNote, style: Theme.of(context).textTheme.bodySmall),
           const SizedBox(height: 24),
           OutlinedButton.icon(
+            style: OutlinedButton.styleFrom(minimumSize: const Size(64, 48)),
             onPressed: () => showLicensePage(
               context: context,
               applicationName: l10n.appName,

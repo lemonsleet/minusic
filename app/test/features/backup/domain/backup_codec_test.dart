@@ -110,4 +110,24 @@ void main() {
     ];
     expect(() => BackupCodec.decode(jsonEncode(dupHistory)), throwsA(isA<BackupFormatException>()));
   });
+
+  test('settings preserve schemaVersion, empty values and v1 default schemaVersion', () {
+    final payload = BackupPayload(
+      createdAt: DateTime.utc(2026, 12, 24),
+      favorites: const [],
+      playlists: const [],
+      playlistItems: const [],
+      genreOverrides: const [],
+      history: const [],
+      settings: const [SettingBackup(key: 'k', value: '', schemaVersion: 3)],
+    );
+    final decoded = BackupCodec.decode(BackupCodec.encode(payload));
+    expect(decoded.settings.single.value, '');
+    expect(decoded.settings.single.schemaVersion, 3);
+    final legacy = jsonDecode(BackupCodec.encode(payload)) as Map<String, dynamic>;
+    legacy['settings'] = [
+      {'key': 'legacy', 'value': 'x'},
+    ];
+    expect(BackupCodec.decode(jsonEncode(legacy)).settings.single.schemaVersion, 1);
+  });
 }

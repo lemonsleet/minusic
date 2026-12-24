@@ -14,7 +14,9 @@ import 'package:minusic/features/library/data/classification_service.dart';
 import 'package:minusic/features/library/data/sources_repository.dart';
 import 'package:minusic/features/library/ui/browse_providers.dart';
 import 'package:minusic/features/library/ui/library_controller.dart';
+import 'package:minusic/features/player/ui/player_providers.dart';
 import 'package:minusic/l10n/app_localizations.dart';
+import 'package:minusic/shared/feedback/undo_controller.dart';
 
 final backupFileGatewayProvider = Provider<BackupFileGateway>(
   (ref) => MethodChannelBackupFileGateway(),
@@ -45,8 +47,8 @@ final lastRestoreResultProvider = NotifierProvider<LastRestoreResultController, 
 /// After a committed restore, invalidate every user-data repository and the
 /// cached derived queries (favorites count, track details, paged/search families)
 /// so no surface keeps pre-restore data (review I1). AppDatabase stays open.
-void invalidateUserDataProviders(WidgetRef ref) {
-  ref
+void invalidateUserDataProviders(ProviderContainer container) {
+  container
     ..invalidate(hasTracksProvider)
     ..invalidate(favoriteCountProvider)
     ..invalidate(favoriteIdsProvider)
@@ -61,25 +63,38 @@ void invalidateUserDataProviders(WidgetRef ref) {
     ..invalidate(browseGenresProvider)
     ..invalidate(sourcesProvider)
     ..invalidate(scanFailuresProvider)
-    ..invalidate(tracksProvider);
+    ..invalidate(tracksProvider)
+    // Rebuild UI track metadata (genres) from the same engine; playback queue is untouched.
+    ..invalidate(playerUiControllerProvider);
+  // Restore replaces favourites/playlists/genres: old undo entries are no longer valid (m4).
+  container.read(undoControllerProvider.notifier).clear();
 }
 
 /// Maps typed backup errors to a specific, actionable inline reason (review I4).
-String backupErrorMessage(AppLocalizations l10n, Object error, {String? fallback}) {
-  if (error is BackupDocumentFailure) {
-    switch (error.code) {
-      case 'picker_active':
-        return l10n.backupPickerActive;
-      case 'backup_too_large':
-        return l10n.backupTooLarge;
-      case 'backup_io_error':
-      case 'io_error':
-        return l10n.backupIoError;
-    }
-    return l10n.backupIoError;
+String _safErrorText(AppLocalizations l10n, BackupDocumentFailure error) {
+  switch (error.code) {
+    case 'picker_active':
+      return l10n.backupPickerActive;
+    case 'picker_start_failed':
+      return l10n.backupPickerStartFailed;
+    case 'backup_too_large':
+      return l10n.backupTooLarge;
+    default:
+      return l10n.backupIoError;
   }
+}
+
+String backupErrorMessage(AppLocalizations l10n, Object error, {String? fallback}) {
+  if (error is BackupDocumentFailure) return _safErrorText(l10n, error);
   if (error is BackupFormatException) return l10n.backupInvalid;
-  if (error is SafetyBackupFailed) return l10n.backupSafetyFailed;
+  if (error is SafetyBackupCancelled) return l10n.backupSafetyCancelled;
+  if (error is SafetyBackupFailed) {
+    final cause = error.cause;
+    if (cause is BackupDocumentFailure) {
+      return '${_safErrorText(l10n, cause)}；${l10n.currentDataUnchanged}';
+    }
+    return l10n.backupSafetyFailed;
+  }
   if (error is UnresolvedReferences) return l10n.restoreUnresolved;
   if (error is RestoreConcurrentModification) return l10n.restoreConcurrent;
   return fallback ?? l10n.restoreFailed;

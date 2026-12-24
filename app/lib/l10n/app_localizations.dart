@@ -1406,11 +1406,29 @@ abstract class AppLocalizations {
   /// **'恢复期间当前数据发生变化，已取消替换以保护新数据'**
   String get restoreConcurrent;
 
-  /// No description provided for @restoreBackToSettings.
+  /// No description provided for @backupSafetyCancelled.
   ///
   /// In zh, this message translates to:
-  /// **'返回设置'**
-  String get restoreBackToSettings;
+  /// **'已取消安全备份，未修改任何数据'**
+  String get backupSafetyCancelled;
+
+  /// No description provided for @backupPickerStartFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'无法打开系统文件选择器，请检查系统文件管理器'**
+  String get backupPickerStartFailed;
+
+  /// No description provided for @currentDataUnchanged.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前数据未改动'**
+  String get currentDataUnchanged;
+
+  /// No description provided for @manualGenresLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'手动分类'**
+  String get manualGenresLabel;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

@@ -106,10 +106,13 @@ void main() {
         for (final title in ['本地备份与恢复', '关于']) {
           final tile = find.ancestor(of: find.text(title), matching: find.byType(ListTile)).first;
           expect(tester.getSize(tile).height, greaterThanOrEqualTo(48));
-          expect(tester.getSemantics(find.text(title)).label, isNotEmpty);
+          final outerSemantics = find.byWidgetPredicate(
+            (w) => w is Semantics && w.properties.label == title,
+          );
+          expect(outerSemantics, findsOneWidget);
         }
         await tester.scrollUntilVisible(
-          find.text('第三方许可').evaluate().isEmpty ? find.text('关于') : find.text('关于'),
+          find.text('关于'),
           200,
           scrollable: find.byType(Scrollable).first,
         );

@@ -6,6 +6,13 @@ const _format = 'minusic-backup';
 const _version = 1;
 const _appSchemaVersion = 7;
 
+/// Device-local permission request markers (AGENTS.md / DATA.md 7: system
+/// permissions never travel in backups). They are neither exported nor restored.
+const Set<String> internalBackupSettingKeys = <String>{
+  'audio_permission_requested',
+  'notification_permission_requested',
+};
+
 /// Raised for any structurally invalid or foreign backup document. It is
 /// thrown before the current user data is read, so an invalid file can
 /// never trigger a partial restore (docs/arch/DATA.md 7).
@@ -54,7 +61,8 @@ class BackupCodec {
           },
       ],
       'settings': [
-        for (final s in payload.settings) {'key': s.key, 'value': s.value},
+        for (final s in payload.settings)
+          {'key': s.key, 'value': s.value, 'schemaVersion': s.schemaVersion},
       ],
     };
     return jsonEncode(map);
@@ -91,7 +99,7 @@ class BackupCodec {
         .map(
           (row) => PlaylistBackup(
             id: _string(row, 'id'),
-            name: _string(row, 'name'),
+            name: _stringAllowEmpty(row, 'name'),
             createdAtMs: _int(row, 'createdAtMs'),
             updatedAtMs: _int(row, 'updatedAtMs'),
           ),
@@ -136,10 +144,16 @@ class BackupCodec {
         )
         .toList();
     _requireUnique(history.map((h) => '${h.id}'), 'history id');
-    final settings = _list(
-      decoded['settings'],
-      'settings',
-    ).map((row) => SettingBackup(key: _string(row, 'key'), value: _string(row, 'value'))).toList();
+    final settings = _list(decoded['settings'], 'settings')
+        .map(
+          (row) => SettingBackup(
+            key: _string(row, 'key'),
+            value: _stringAllowEmpty(row, 'value'),
+            schemaVersion: row['schemaVersion'] == null ? 1 : _int(row, 'schemaVersion'),
+          ),
+        )
+        .where((s) => !internalBackupSettingKeys.contains(s.key))
+        .toList();
     _requireUnique(settings.map((s) => s.key), 'setting key');
     return BackupPayload(
       createdAt: DateTime.fromMillisecondsSinceEpoch(createdAtMs, isUtc: true),
@@ -167,6 +181,12 @@ class BackupCodec {
     if (value is! String || value.isEmpty) {
       throw BackupFormatException('$key must be a non-empty string');
     }
+    return value;
+  }
+
+  static String _stringAllowEmpty(Map<String, dynamic> row, String key) {
+    final value = row[key];
+    if (value is! String) throw BackupFormatException('$key must be a string');
     return value;
   }
 

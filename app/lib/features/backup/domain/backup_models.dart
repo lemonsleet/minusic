@@ -97,14 +97,18 @@ class HistoryBackup {
 }
 
 class SettingBackup {
-  const SettingBackup({required this.key, required this.value});
+  const SettingBackup({required this.key, required this.value, this.schemaVersion = 1});
   final String key;
   final String value;
+  final int schemaVersion;
   @override
   bool operator ==(Object other) =>
-      other is SettingBackup && other.key == key && other.value == value;
+      other is SettingBackup &&
+      other.key == key &&
+      other.value == value &&
+      other.schemaVersion == schemaVersion;
   @override
-  int get hashCode => Object.hash(key, value);
+  int get hashCode => Object.hash(key, value, schemaVersion);
 }
 
 class BackupCounts {
