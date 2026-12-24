@@ -25,7 +25,7 @@ tags: [handoff, flutter, task-3, playback, device]
 ## 3. 验证
 
 - Flutter 90/90、播放专项 42/42、原生 10/10；analyze、`:app:lintDebug`、设计校验、debug APK 通过。
-- CI：51511615204、51514241339 通过；51524882441（382ba06）见 Actions。
+- CI：51511615204、51514241339、51524882441（382ba06，第 2 次运行）全部通过。
 - 真机 Android 15（Xiaomi 2201122C）通过：播放/切歌/定位/暂停/快照恢复；坏源恢复旧曲；Home 后台（36 秒仍 PLAYING）与系统媒体暂停/播放；格式 AAC/ALAC/M4A/OGG/OPUS/WAV/FLAC/MP3。
 - 报告：`docs/qa/reports/2026-12-24-flutter-task3-playback-engine.md`。
 
