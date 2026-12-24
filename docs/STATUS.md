@@ -5,6 +5,6 @@
 | M0 真机验证 | 部分(扫描/播放/后台/更新通过) | 补格式/断连/升级数据 |
 | 设计深化 | 当前视觉与交互基线已确认 | 随实现校准细节 |
 | Flutter 技术方案 | 已批准 | 按 M1 计划逐任务验收 |
-| Flutter 开发 | Task 2 完成（44 Flutter + 10 原生；Android 15 真机验收） | 下一任务 Task 3 播放引擎、后台与恢复 |
-| GitHub | https://github.com/lemonsleet/minusic（PUBLIC，MIT） | Task 2 已推送，Actions run 51502051884 全部通过 |
-阻塞：无 Task 2 代码/真机门禁阻塞。API 32 与永久拒绝真机及真实大曲库性能未覆盖；远端 CI 已通过。
+| Flutter 开发 | Task 3 代码与复核完成（87 Flutter + 10 原生） | 真机安装后验收格式、后台、媒体控制与断连 |
+| GitHub | https://github.com/lemonsleet/minusic（PUBLIC，MIT） | Task 3 已推送；修复 run 51514241339 全部通过 |
+阻塞：MIUI 连续返回 INSTALL_FAILED_USER_RESTRICTED，需维护者开启 USB 安装。Task 3 真机项未执行；API 32 与真实大曲库性能仍未覆盖。

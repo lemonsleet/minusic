@@ -3,32 +3,32 @@ id: DOC-HANDOFF
 title: 项目跨会话交接
 status: current
 owner: 项目维护者
-version: 5.0.0
+version: 6.0.0
 updated: 2026-12-24
-supersedes: 4.x
-tags: [handoff, flutter, task-2, engineering]
+supersedes: 5.x
+tags: [handoff, flutter, task-3, playback]
 ---
 
 # 项目跨会话交接
 
 ## 1. 当前状态
 
-- Task 2 已完成，分支 `feat/task-2-library-scanning`，BASE `89abf59195f0b716f56d04686dfca458f08a864c`；实现提交 `6072a3a`，CI 修复后 HEAD `244caa9`，均已推送。
-- GitHub：`https://github.com/lemonsleet/minusic`（PUBLIC，MIT）。正式工程 `app/`，minSdk26、compile/targetSdk35。
-- 下一步是 Task 3 播放引擎、后台与恢复，按维护者指令开始。
+- Task 3 代码与独立复核已完成，分支 `feat/task-3-playback-engine`，BASE `e1df96f`，实现 HEAD `3307c4c`，已推送。
+- 下一步唯一阻塞是 MIUI USB 安装：开启后执行真机播放、格式、Home 后台、媒体控制与断连验收。不得直接进入 Task 4。
 
-## 2. Task 2 交付
+## 2. Task 3 交付
 
-- 权限四态、MediaStore/SAF、内容 SHA-256 跨来源身份、元数据与封面、Drift v3、availability/primaryFile、串行扫描、keyset、增量列表和失败重试。
-- 真机发现 BUG-004（SAF 恢复误取消）已修复并加入回归。
+- 四态队列、未播尾段随机、手动段、requestId/queueVersion、候选播放器安全交接、加载中队列 rebase、自然坏曲一轮推进。
+- 通知权限并发去重、焦点/断连、Drift v4 快照迁移与恢复、串行保存和 dispose flush、后台初始化及媒体服务配置。
+- 独立复核 1 Critical + 3 Important + 4 Minor 已修复并有回归测试。
 
 ## 3. 验证
 
-- Flutter 44/44、原生 10/10；analyze 与 Android lint 通过；设计校验通过。
-- Android 15 真机：权限弹窗、真实扫描、SAF 导入、跨来源去重、撤权保留与冷启动均通过。数据库 37 tracks，同一曲仅 1 条且两个 file 在线。
-- APK：189,803,945 bytes，SHA-256 `E3BC3750E18520EFB401D1176CDE0F076A4BE20D2C059F88B2383AE61B4268A4`。
-- 完整报告：`docs/qa/reports/2026-12-24-flutter-task2-library-scanning.md`；缺陷：`docs/qa/BUGS.md` BUG-004。
+- Flutter 87/87、播放专项 39/39、原生 10/10；analyze、`:app:lintDebug`、debug APK 与设计校验均通过。
+- APK 152,320,683 bytes，SHA-256 `88EB5CEAB603BB877165CFAEBBAA6ECA3AF33BCD63C8C36CCD466CED57389437`。
+- 首版 Actions run `51511615204` 与修复 run `51514241339` 均全部通过。
+- 报告：`docs/qa/reports/2026-12-24-flutter-task3-playback-engine.md`。
 
-## 4. 未覆盖
+## 4. 真机阻塞与未覆盖
 
-API 32 与永久拒绝未做真机验证；大曲库性能未验证。GitHub Actions run `51502051884` 全部通过（生成、格式、分析、测试、原生测试、debug APK）。不得把自动化测试表述为这些真机项通过。
+首次通知弹窗导致 12 分钟超时；授予权限后，修复版两次安装均返回 `INSTALL_FAILED_USER_RESTRICTED`。真实播放/格式/Home/媒体控制/断连未验收，integration_test 源码不视为通过。API 32、真实大曲库和双播放器性能仍未覆盖。
