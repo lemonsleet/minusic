@@ -48,6 +48,7 @@ tags: [task-5, independent-review, flutter, accessibility, verification]
 | `./gradlew.bat testDebugUnitTest` | BUILD SUCCESSFUL | 0 |
 | `flutter build apk --debug` | 成功 | 0 |
 | `git diff --check` | 无空白错误 | 0 |
+| GitHub Actions `51588560588` | Flutter 生成/格式/analyze/205 测试通过；Gradle 依赖下载遇 Maven Central 429，远端 Gradle/APK 未执行 | 1（基础设施） |
 
 APK：`app/build/app/outputs/flutter-apk/app-debug.apk`；189,808,550 bytes；SHA-256 `182AA966D6C4FE1FA9B977979F98DFD15CCB28D9D9721FA73A7F03E9F233A0E0`。
 
