@@ -1,0 +1,178 @@
+import 'dart:convert';
+
+import 'package:minusic/features/backup/domain/backup_models.dart';
+
+const _format = 'minusic-backup';
+const _version = 1;
+const _appSchemaVersion = 7;
+
+/// Raised for any structurally invalid or foreign backup document. It is
+/// thrown before the current user data is read, so an invalid file can
+/// never trigger a partial restore (docs/arch/DATA.md 7).
+class BackupFormatException implements Exception {
+  const BackupFormatException(this.reason);
+  final String reason;
+  @override
+  String toString() => 'BackupFormatException: $reason';
+}
+
+/// Pure, dependency-free encoder/decoder for the backup document.
+class BackupCodec {
+  static String encode(BackupPayload payload) {
+    final map = <String, Object?>{
+      'format': _format,
+      'version': _version,
+      'appSchemaVersion': _appSchemaVersion,
+      'createdAt': payload.createdAt.millisecondsSinceEpoch,
+      'favorites': [
+        for (final f in payload.favorites) {'trackId': f.trackId, 'addedAtMs': f.addedAtMs},
+      ],
+      'playlists': [
+        for (final p in payload.playlists)
+          {'id': p.id, 'name': p.name, 'createdAtMs': p.createdAtMs, 'updatedAtMs': p.updatedAtMs},
+      ],
+      'playlistItems': [
+        for (final i in payload.playlistItems)
+          {
+            'itemId': i.itemId,
+            'playlistId': i.playlistId,
+            'trackId': i.trackId,
+            'position': i.position,
+          },
+      ],
+      'genreOverrides': [
+        for (final g in payload.genreOverrides)
+          {'trackId': g.trackId, 'genreId': g.genreId, 'createdAtMs': g.createdAtMs},
+      ],
+      'playHistory': [
+        for (final h in payload.history)
+          {'trackId': h.trackId, 'playedAtMs': h.playedAtMs, 'listenedMs': h.listenedMs},
+      ],
+      'settings': [
+        for (final s in payload.settings) {'key': s.key, 'value': s.value},
+      ],
+    };
+    return jsonEncode(map);
+  }
+
+  static BackupPayload decode(String raw) {
+    final Object? decoded;
+    try {
+      decoded = jsonDecode(raw);
+    } on FormatException catch (error) {
+      throw BackupFormatException('not JSON: ${error.message}');
+    }
+    if (decoded is! Map<String, dynamic>) {
+      throw BackupFormatException('top level is not an object');
+    }
+    if (decoded['format'] != _format) {
+      throw BackupFormatException('unknown format');
+    }
+    if (decoded['version'] != _version) {
+      throw BackupFormatException('unsupported version');
+    }
+    if (decoded['appSchemaVersion'] != _appSchemaVersion) {
+      throw BackupFormatException('unsupported schema version');
+    }
+    final createdAtMs = _intValue(decoded['createdAt'], 'createdAt');
+    final favorites = _list(decoded['favorites'], 'favorites')
+        .map(
+          (row) =>
+              FavoriteBackup(trackId: _string(row, 'trackId'), addedAtMs: _int(row, 'addedAtMs')),
+        )
+        .toList();
+    _requireUnique(favorites.map((f) => f.trackId), 'favorite trackId');
+    final playlists = _list(decoded['playlists'], 'playlists')
+        .map(
+          (row) => PlaylistBackup(
+            id: _string(row, 'id'),
+            name: _string(row, 'name'),
+            createdAtMs: _int(row, 'createdAtMs'),
+            updatedAtMs: _int(row, 'updatedAtMs'),
+          ),
+        )
+        .toList();
+    _requireUnique(playlists.map((p) => p.id), 'playlist id');
+    final playlistIds = playlists.map((p) => p.id).toSet();
+    final items = _list(decoded['playlistItems'], 'playlistItems')
+        .map(
+          (row) => PlaylistItemBackup(
+            itemId: _string(row, 'itemId'),
+            playlistId: _string(row, 'playlistId'),
+            trackId: _string(row, 'trackId'),
+            position: _int(row, 'position'),
+          ),
+        )
+        .toList();
+    _requireUnique(items.map((i) => i.itemId), 'playlist itemId');
+    for (final item in items) {
+      if (!playlistIds.contains(item.playlistId)) {
+        throw BackupFormatException('item references missing playlist');
+      }
+    }
+    final genreOverrides = _list(decoded['genreOverrides'], 'genreOverrides')
+        .map(
+          (row) => GenreOverrideBackup(
+            trackId: _string(row, 'trackId'),
+            genreId: _string(row, 'genreId'),
+            createdAtMs: _int(row, 'createdAtMs'),
+          ),
+        )
+        .toList();
+    final history = _list(decoded['playHistory'], 'playHistory')
+        .map(
+          (row) => HistoryBackup(
+            trackId: _string(row, 'trackId'),
+            playedAtMs: _int(row, 'playedAtMs'),
+            listenedMs: _int(row, 'listenedMs'),
+          ),
+        )
+        .toList();
+    final settings = _list(
+      decoded['settings'],
+      'settings',
+    ).map((row) => SettingBackup(key: _string(row, 'key'), value: _string(row, 'value'))).toList();
+    _requireUnique(settings.map((s) => s.key), 'setting key');
+    return BackupPayload(
+      createdAt: DateTime.fromMillisecondsSinceEpoch(createdAtMs, isUtc: true),
+      favorites: favorites,
+      playlists: playlists,
+      playlistItems: items,
+      genreOverrides: genreOverrides,
+      history: history,
+      settings: settings,
+    );
+  }
+
+  static List<Map<String, dynamic>> _list(Object? value, String field) {
+    if (value is! List) throw BackupFormatException('$field is not a list');
+    return value.map((row) {
+      if (row is! Map<String, dynamic>) {
+        throw BackupFormatException('$field row is not an object');
+      }
+      return row;
+    }).toList();
+  }
+
+  static String _string(Map<String, dynamic> row, String key) {
+    final value = row[key];
+    if (value is! String || value.isEmpty) {
+      throw BackupFormatException('$key must be a non-empty string');
+    }
+    return value;
+  }
+
+  static int _int(Map<String, dynamic> row, String key) => _intValue(row[key], key);
+
+  static int _intValue(Object? value, String key) {
+    if (value is! int) throw BackupFormatException('$key must be an int');
+    return value;
+  }
+
+  static void _requireUnique(Iterable<String> ids, String label) {
+    final seen = <String>{};
+    for (final id in ids) {
+      if (!seen.add(id)) throw BackupFormatException('duplicate $label: $id');
+    }
+  }
+}

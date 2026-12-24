@@ -1,0 +1,191 @@
+// Immutable value rows for the local backup document (docs/arch/DATA.md 7).
+
+class FavoriteBackup {
+  const FavoriteBackup({required this.trackId, required this.addedAtMs});
+  final String trackId;
+  final int addedAtMs;
+  @override
+  bool operator ==(Object other) =>
+      other is FavoriteBackup && other.trackId == trackId && other.addedAtMs == addedAtMs;
+  @override
+  int get hashCode => Object.hash(trackId, addedAtMs);
+}
+
+class PlaylistBackup {
+  const PlaylistBackup({
+    required this.id,
+    required this.name,
+    required this.createdAtMs,
+    required this.updatedAtMs,
+  });
+  final String id;
+  final String name;
+  final int createdAtMs;
+  final int updatedAtMs;
+  @override
+  bool operator ==(Object other) =>
+      other is PlaylistBackup &&
+      other.id == id &&
+      other.name == name &&
+      other.createdAtMs == createdAtMs &&
+      other.updatedAtMs == updatedAtMs;
+  @override
+  int get hashCode => Object.hash(id, name, createdAtMs, updatedAtMs);
+}
+
+class PlaylistItemBackup {
+  const PlaylistItemBackup({
+    required this.itemId,
+    required this.playlistId,
+    required this.trackId,
+    required this.position,
+  });
+  final String itemId;
+  final String playlistId;
+  final String trackId;
+  final int position;
+  @override
+  bool operator ==(Object other) =>
+      other is PlaylistItemBackup &&
+      other.itemId == itemId &&
+      other.playlistId == playlistId &&
+      other.trackId == trackId &&
+      other.position == position;
+  @override
+  int get hashCode => Object.hash(itemId, playlistId, trackId, position);
+}
+
+class GenreOverrideBackup {
+  const GenreOverrideBackup({
+    required this.trackId,
+    required this.genreId,
+    required this.createdAtMs,
+  });
+  final String trackId;
+  final String genreId;
+  final int createdAtMs;
+  @override
+  bool operator ==(Object other) =>
+      other is GenreOverrideBackup &&
+      other.trackId == trackId &&
+      other.genreId == genreId &&
+      other.createdAtMs == createdAtMs;
+  @override
+  int get hashCode => Object.hash(trackId, genreId, createdAtMs);
+}
+
+class HistoryBackup {
+  const HistoryBackup({required this.trackId, required this.playedAtMs, required this.listenedMs});
+  final String trackId;
+  final int playedAtMs;
+  final int listenedMs;
+  @override
+  bool operator ==(Object other) =>
+      other is HistoryBackup &&
+      other.trackId == trackId &&
+      other.playedAtMs == playedAtMs &&
+      other.listenedMs == listenedMs;
+  @override
+  int get hashCode => Object.hash(trackId, playedAtMs, listenedMs);
+}
+
+class SettingBackup {
+  const SettingBackup({required this.key, required this.value});
+  final String key;
+  final String value;
+  @override
+  bool operator ==(Object other) =>
+      other is SettingBackup && other.key == key && other.value == value;
+  @override
+  int get hashCode => Object.hash(key, value);
+}
+
+class BackupCounts {
+  const BackupCounts({
+    required this.favorites,
+    required this.playlists,
+    required this.playlistItems,
+    required this.genreOverrides,
+    required this.playHistory,
+    required this.settings,
+  });
+  final int favorites;
+  final int playlists;
+  final int playlistItems;
+  final int genreOverrides;
+  final int playHistory;
+  final int settings;
+}
+
+/// A decoded/validated backup document: only the five restorable user-data
+/// sets plus settings, never sources/files/tracks/artists, audio, caches or the
+/// playback queue/snapshot (docs/arch/DATA.md 7).
+class BackupPayload {
+  const BackupPayload({
+    required this.createdAt,
+    required this.favorites,
+    required this.playlists,
+    required this.playlistItems,
+    required this.genreOverrides,
+    required this.history,
+    required this.settings,
+  });
+  final DateTime createdAt;
+  final List<FavoriteBackup> favorites;
+  final List<PlaylistBackup> playlists;
+  final List<PlaylistItemBackup> playlistItems;
+  final List<GenreOverrideBackup> genreOverrides;
+  final List<HistoryBackup> history;
+  final List<SettingBackup> settings;
+
+  BackupCounts get counts => BackupCounts(
+    favorites: favorites.length,
+    playlists: playlists.length,
+    playlistItems: playlistItems.length,
+    genreOverrides: genreOverrides.length,
+    playHistory: history.length,
+    settings: settings.length,
+  );
+}
+
+/// Result of restoring a validated backup into the user-data tables.
+class RestoreResult {
+  const RestoreResult({required this.safetyBackupUri, required this.pendingSourceNames});
+  final String? safetyBackupUri;
+  final List<String> pendingSourceNames;
+}
+
+/// Preview of what a backup would replace versus what exists now.
+class RestorePreview {
+  const RestorePreview({
+    required this.payload,
+    required this.backupCounts,
+    required this.currentCounts,
+    required this.unresolvedTrackIds,
+    required this.pendingSourceNames,
+    required this.earliestPlayedAt,
+    required this.latestPlayedAt,
+  });
+  final BackupPayload payload;
+  final BackupCounts backupCounts;
+  final BackupCounts currentCounts;
+  final List<String> unresolvedTrackIds;
+  final List<String> pendingSourceNames;
+  final DateTime? earliestPlayedAt;
+  final DateTime? latestPlayedAt;
+  bool get canReplace => unresolvedTrackIds.isEmpty;
+}
+
+/// A backup document ready to write to a SAF location.
+class BackupArtifact {
+  const BackupArtifact({
+    required this.content,
+    required this.suggestedFilename,
+    required this.createdAt,
+    required this.counts,
+  });
+  final String content;
+  final String suggestedFilename;
+  final DateTime createdAt;
+  final BackupCounts counts;
+}
