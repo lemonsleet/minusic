@@ -18,6 +18,8 @@ import 'package:minusic/features/library/ui/sources_page.dart';
 import 'package:minusic/features/library/ui/track_info_page.dart';
 import 'package:minusic/features/onboarding/ui/onboarding_page.dart';
 import 'package:minusic/features/player/ui/player_page.dart';
+import 'package:minusic/features/settings/ui/about_page.dart';
+import 'package:minusic/features/settings/ui/settings_page.dart';
 
 GoRouter createAppRouter({required Ref ref, required Listenable refreshListenable}) {
   Page<void> buildPlayerPage(GoRouterState state) {
@@ -66,6 +68,11 @@ GoRouter createAppRouter({required Ref ref, required Listenable refreshListenabl
         builder: (context, state) => GenreDetailPage(genreId: state.pathParameters['genreId']!),
       ),
       GoRoute(path: 'search', builder: (context, state) => const SearchPage()),
+      GoRoute(
+        path: 'settings',
+        builder: (context, state) => const SettingsPage(),
+        routes: [GoRoute(path: 'about', builder: (context, state) => const AboutPage())],
+      ),
       GoRoute(path: 'sources', builder: (context, state) => const SourcesPage()),
       GoRoute(path: 'favorites', builder: (context, state) => const FavoritesPage()),
       GoRoute(path: 'recent', builder: (context, state) => const RecentPage()),

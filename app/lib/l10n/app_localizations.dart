@@ -1183,6 +1183,180 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'已加入《{name}》，共 {count} 首'**
   String addedToPlaylistCount(Object count, Object name);
+
+  /// No description provided for @settingsTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'设置'**
+  String get settingsTitle;
+
+  /// No description provided for @appearanceTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'外观'**
+  String get appearanceTitle;
+
+  /// No description provided for @appearanceNote.
+  ///
+  /// In zh, this message translates to:
+  /// **'浅色主题，跟随系统显示设置'**
+  String get appearanceNote;
+
+  /// No description provided for @backupRestoreTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'本地备份与恢复'**
+  String get backupRestoreTitle;
+
+  /// No description provided for @backupRestoreNote.
+  ///
+  /// In zh, this message translates to:
+  /// **'导出或恢复收藏、歌单、分类、最近播放和设置'**
+  String get backupRestoreNote;
+
+  /// No description provided for @aboutTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'关于'**
+  String get aboutTitle;
+
+  /// No description provided for @aboutNote.
+  ///
+  /// In zh, this message translates to:
+  /// **'版本、许可与隐私'**
+  String get aboutNote;
+
+  /// No description provided for @thirdPartyLicenses.
+  ///
+  /// In zh, this message translates to:
+  /// **'第三方许可'**
+  String get thirdPartyLicenses;
+
+  /// No description provided for @privacyNote.
+  ///
+  /// In zh, this message translates to:
+  /// **'全部数据保存在本机，不上传曲库，不修改原始音频。'**
+  String get privacyNote;
+
+  /// No description provided for @backupTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'本地备份'**
+  String get backupTitle;
+
+  /// No description provided for @backupExport.
+  ///
+  /// In zh, this message translates to:
+  /// **'导出备份'**
+  String get backupExport;
+
+  /// No description provided for @backupExporting.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在导出…'**
+  String get backupExporting;
+
+  /// No description provided for @backupExported.
+  ///
+  /// In zh, this message translates to:
+  /// **'已导出备份'**
+  String get backupExported;
+
+  /// No description provided for @backupCancelled.
+  ///
+  /// In zh, this message translates to:
+  /// **'已取消'**
+  String get backupCancelled;
+
+  /// No description provided for @backupFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'备份失败，请重试'**
+  String get backupFailed;
+
+  /// No description provided for @backupIncludes.
+  ///
+  /// In zh, this message translates to:
+  /// **'包含收藏、歌单、手动分类、最近播放和设置；不含音频、缓存或播放队列。'**
+  String get backupIncludes;
+
+  /// No description provided for @restoreTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'恢复备份'**
+  String get restoreTitle;
+
+  /// No description provided for @restorePick.
+  ///
+  /// In zh, this message translates to:
+  /// **'选择备份文件'**
+  String get restorePick;
+
+  /// No description provided for @restorePreviewTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'恢复预览'**
+  String get restorePreviewTitle;
+
+  /// No description provided for @restoreConfirm.
+  ///
+  /// In zh, this message translates to:
+  /// **'先备份当前数据并继续'**
+  String get restoreConfirm;
+
+  /// No description provided for @restoreWorking.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在恢复…'**
+  String get restoreWorking;
+
+  /// No description provided for @restoreSuccess.
+  ///
+  /// In zh, this message translates to:
+  /// **'已恢复，原数据已安全备份'**
+  String get restoreSuccess;
+
+  /// No description provided for @restoreFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'恢复失败，当前数据未改动'**
+  String get restoreFailed;
+
+  /// No description provided for @restoreUnresolved.
+  ///
+  /// In zh, this message translates to:
+  /// **'备份引用了当前曲库没有的歌曲，请先扫描或重新连接来源。'**
+  String get restoreUnresolved;
+
+  /// No description provided for @restorePendingSources.
+  ///
+  /// In zh, this message translates to:
+  /// **'部分来源需要重新授权'**
+  String get restorePendingSources;
+
+  /// No description provided for @restoreHistoryRange.
+  ///
+  /// In zh, this message translates to:
+  /// **'最近播放时间范围'**
+  String get restoreHistoryRange;
+
+  /// No description provided for @restoreCounts.
+  ///
+  /// In zh, this message translates to:
+  /// **'将替换：收藏、歌单、手动分类、最近播放、设置'**
+  String get restoreCounts;
+
+  /// No description provided for @restoreBackupCount.
+  ///
+  /// In zh, this message translates to:
+  /// **'备份 {backup} / 当前 {current}'**
+  String restoreBackupCount(int backup, int current);
+
+  /// No description provided for @appVersion.
+  ///
+  /// In zh, this message translates to:
+  /// **'版本 {version}'**
+  String appVersion(String version);
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

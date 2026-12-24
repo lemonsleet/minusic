@@ -20,11 +20,26 @@ class MinePage extends ConsumerWidget {
       child: ListView(
         padding: EdgeInsets.fromLTRB(18, 12, 18, 122 + MediaQuery.viewPaddingOf(context).bottom),
         children: [
-          Text(
-            l10n.navMine,
-            style: Theme.of(
-              context,
-            ).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w800),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  l10n.navMine,
+                  style: Theme.of(
+                    context,
+                  ).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w800),
+                ),
+              ),
+              Semantics(
+                label: l10n.settingsTitle,
+                container: true,
+                child: IconButton(
+                  tooltip: l10n.settingsTitle,
+                  icon: const Icon(Icons.settings_outlined),
+                  onPressed: () => context.push('$prefix/settings'),
+                ),
+              ),
+            ],
           ),
           const SizedBox(height: 16),
           _MineCard(

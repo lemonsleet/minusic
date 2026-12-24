@@ -611,4 +611,95 @@ class AppLocalizationsZh extends AppLocalizations {
   String addedToPlaylistCount(Object count, Object name) {
     return '已加入《$name》，共 $count 首';
   }
+
+  @override
+  String get settingsTitle => '设置';
+
+  @override
+  String get appearanceTitle => '外观';
+
+  @override
+  String get appearanceNote => '浅色主题，跟随系统显示设置';
+
+  @override
+  String get backupRestoreTitle => '本地备份与恢复';
+
+  @override
+  String get backupRestoreNote => '导出或恢复收藏、歌单、分类、最近播放和设置';
+
+  @override
+  String get aboutTitle => '关于';
+
+  @override
+  String get aboutNote => '版本、许可与隐私';
+
+  @override
+  String get thirdPartyLicenses => '第三方许可';
+
+  @override
+  String get privacyNote => '全部数据保存在本机，不上传曲库，不修改原始音频。';
+
+  @override
+  String get backupTitle => '本地备份';
+
+  @override
+  String get backupExport => '导出备份';
+
+  @override
+  String get backupExporting => '正在导出…';
+
+  @override
+  String get backupExported => '已导出备份';
+
+  @override
+  String get backupCancelled => '已取消';
+
+  @override
+  String get backupFailed => '备份失败，请重试';
+
+  @override
+  String get backupIncludes => '包含收藏、歌单、手动分类、最近播放和设置；不含音频、缓存或播放队列。';
+
+  @override
+  String get restoreTitle => '恢复备份';
+
+  @override
+  String get restorePick => '选择备份文件';
+
+  @override
+  String get restorePreviewTitle => '恢复预览';
+
+  @override
+  String get restoreConfirm => '先备份当前数据并继续';
+
+  @override
+  String get restoreWorking => '正在恢复…';
+
+  @override
+  String get restoreSuccess => '已恢复，原数据已安全备份';
+
+  @override
+  String get restoreFailed => '恢复失败，当前数据未改动';
+
+  @override
+  String get restoreUnresolved => '备份引用了当前曲库没有的歌曲，请先扫描或重新连接来源。';
+
+  @override
+  String get restorePendingSources => '部分来源需要重新授权';
+
+  @override
+  String get restoreHistoryRange => '最近播放时间范围';
+
+  @override
+  String get restoreCounts => '将替换：收藏、歌单、手动分类、最近播放、设置';
+
+  @override
+  String restoreBackupCount(int backup, int current) {
+    return '备份 $backup / 当前 $current';
+  }
+
+  @override
+  String appVersion(String version) {
+    return '版本 $version';
+  }
 }
