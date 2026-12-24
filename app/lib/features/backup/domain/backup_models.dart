@@ -75,18 +75,25 @@ class GenreOverrideBackup {
 }
 
 class HistoryBackup {
-  const HistoryBackup({required this.trackId, required this.playedAtMs, required this.listenedMs});
+  const HistoryBackup({
+    required this.id,
+    required this.trackId,
+    required this.playedAtMs,
+    required this.listenedMs,
+  });
+  final int id;
   final String trackId;
   final int playedAtMs;
   final int listenedMs;
   @override
   bool operator ==(Object other) =>
       other is HistoryBackup &&
+      other.id == id &&
       other.trackId == trackId &&
       other.playedAtMs == playedAtMs &&
       other.listenedMs == listenedMs;
   @override
-  int get hashCode => Object.hash(trackId, playedAtMs, listenedMs);
+  int get hashCode => Object.hash(id, trackId, playedAtMs, listenedMs);
 }
 
 class SettingBackup {
@@ -146,6 +153,14 @@ class BackupPayload {
     playHistory: history.length,
     settings: settings.length,
   );
+}
+
+/// Thrown when data changed between the safety snapshot and the replacement.
+/// The restore transaction aborts so a newer write is never lost (review C1).
+class RestoreConcurrentModification implements Exception {
+  const RestoreConcurrentModification();
+  @override
+  String toString() => 'RestoreConcurrentModification';
 }
 
 /// Result of restoring a validated backup into the user-data tables.

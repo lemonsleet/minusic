@@ -1,13 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:minusic/features/backup/domain/backup_models.dart';
 import 'package:minusic/features/backup/ui/backup_providers.dart';
 import 'package:minusic/l10n/app_localizations.dart';
 import 'package:minusic/shared/feedback/undo_controller.dart';
 import 'package:minusic/shared/widgets/inline_feedback.dart';
 
-/// Restore flow: pick → inspect/preview → safety backup + single-transaction
-/// replace. Blocks when references are unresolved; never reports false success.
 class RestorePage extends ConsumerStatefulWidget {
   const RestorePage({super.key});
   @override
@@ -16,9 +15,15 @@ class RestorePage extends ConsumerStatefulWidget {
 
 class _RestorePageState extends ConsumerState<RestorePage> {
   RestorePreview? _preview;
+  String? _previewUri;
   var _busy = false;
   String? _notice;
   var _warning = false;
+
+  void _clearPreview() {
+    _preview = null;
+    _previewUri = null;
+  }
 
   Future<void> _pick() async {
     if (_busy) return;
@@ -28,6 +33,7 @@ class _RestorePageState extends ConsumerState<RestorePage> {
     setState(() {
       _busy = true;
       _notice = null;
+      _clearPreview();
     });
     try {
       final uri = await gateway.pickDocument();
@@ -40,16 +46,20 @@ class _RestorePageState extends ConsumerState<RestorePage> {
         }
         return;
       }
-      final preview = await repository.inspectBackup(
-        'inspect-${DateTime.now().microsecondsSinceEpoch}',
-        uri,
-      );
-      if (mounted) setState(() => _preview = preview);
-    } catch (_) {
+      final stamp = DateTime.now().microsecondsSinceEpoch;
+      final preview = await repository.inspectBackup('inspect-$stamp', uri);
       if (mounted) {
         setState(() {
+          _preview = preview;
+          _previewUri = uri;
+        });
+      }
+    } catch (error) {
+      if (mounted) {
+        setState(() {
+          _clearPreview();
           _warning = true;
-          _notice = l10n.backupFailed;
+          _notice = backupErrorMessage(l10n, error, fallback: l10n.backupIoError);
         });
       }
     } finally {
@@ -59,31 +69,44 @@ class _RestorePageState extends ConsumerState<RestorePage> {
 
   Future<void> _confirm() async {
     final preview = _preview;
-    if (_busy || preview == null || !preview.canReplace) return;
+    if (_busy || preview == null || _previewUri == null || !preview.canReplace) return;
     final l10n = AppLocalizations.of(context)!;
     setState(() {
       _busy = true;
       _notice = null;
     });
+    RestoreResult result;
     try {
-      await ref
-          .read(backupServiceProvider)
-          .replaceAll('restore-${DateTime.now().microsecondsSinceEpoch}', preview.payload);
-      if (mounted) {
-        setState(() {
-          _warning = false;
-          _notice = l10n.restoreSuccess;
-        });
-      }
-    } catch (_) {
+      final stamp = DateTime.now().microsecondsSinceEpoch;
+      result = await ref.read(backupServiceProvider).replaceAll('restore-$stamp', preview.payload);
+    } catch (error) {
+      // Only pre-commit failures reach here; replaceAll never awaits after commit.
       if (mounted) {
         setState(() {
           _warning = true;
-          _notice = l10n.restoreFailed;
+          _notice = backupErrorMessage(l10n, error);
         });
       }
+      return;
     } finally {
       if (mounted) setState(() => _busy = false);
+    }
+    // Committed from here on: never report these post-commit steps as unchanged.
+    invalidateUserDataProviders(ref);
+    ref.read(lastRestoreResultProvider.notifier).show(result);
+    if (!mounted) return;
+    final router = GoRouter.maybeOf(context);
+    if (router != null) {
+      final prefix = GoRouterState.of(context).uri.path.startsWith('/mine') ? '/mine' : '/library';
+      router.go('$prefix/settings');
+    } else {
+      setState(() {
+        _warning = false;
+        _preview = null;
+        _notice = result.safetyBackupUri == null
+            ? l10n.restoreSuccess
+            : '${l10n.restoreSuccess}\n${l10n.restoreSafetyNote(result.safetyBackupUri!)}';
+      });
     }
   }
 
@@ -124,7 +147,7 @@ class _RestorePageState extends ConsumerState<RestorePage> {
                 onDismiss: () => setState(() => _notice = null),
               ),
             ),
-          if (preview != null) ...[
+          if (preview != null)
             Padding(
               padding: const EdgeInsets.all(16),
               child: Column(
@@ -135,25 +158,63 @@ class _RestorePageState extends ConsumerState<RestorePage> {
                     style: const TextStyle(fontWeight: FontWeight.w700),
                   ),
                   Text(l10n.restoreCounts),
-                  Text(
-                    l10n.restoreBackupCount(
-                      preview.backupCounts.favorites,
-                      preview.currentCounts.favorites,
-                    ),
+                  _count(
+                    l10n,
+                    l10n.mineFavorites,
+                    preview.backupCounts.favorites,
+                    preview.currentCounts.favorites,
                   ),
-                  if (preview.pendingSourceNames.isNotEmpty) Text(l10n.restorePendingSources),
-                  if (!preview.canReplace)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 8),
-                      child: Text(
-                        l10n.restoreUnresolved,
-                        style: TextStyle(color: Theme.of(context).colorScheme.error),
-                      ),
+                  _count(
+                    l10n,
+                    l10n.minePlaylists,
+                    preview.backupCounts.playlists,
+                    preview.currentCounts.playlists,
+                  ),
+                  _count(
+                    l10n,
+                    l10n.playlistItemsLabel,
+                    preview.backupCounts.playlistItems,
+                    preview.currentCounts.playlistItems,
+                  ),
+                  _count(
+                    l10n,
+                    l10n.genres,
+                    preview.backupCounts.genreOverrides,
+                    preview.currentCounts.genreOverrides,
+                  ),
+                  _count(
+                    l10n,
+                    l10n.mineRecent,
+                    preview.backupCounts.playHistory,
+                    preview.currentCounts.playHistory,
+                  ),
+                  _count(
+                    l10n,
+                    l10n.settingsTitle,
+                    preview.backupCounts.settings,
+                    preview.currentCounts.settings,
+                  ),
+                  if (preview.earliestPlayedAt != null && preview.latestPlayedAt != null)
+                    Text(
+                      '${l10n.restoreHistoryRange}: '
+                      '${_date(preview.earliestPlayedAt!)} – '
+                      '${_date(preview.latestPlayedAt!)}',
+                    ),
+                  if (preview.pendingSourceNames.isNotEmpty)
+                    Text(
+                      '${l10n.restorePendingSources}: '
+                      '${preview.pendingSourceNames.join('、')}',
+                    ),
+                  if (preview.unresolvedTrackIds.isNotEmpty)
+                    Text(
+                      '${l10n.restoreUnresolved}\n${preview.unresolvedTrackIds.join(', ')}',
+                      style: TextStyle(color: Theme.of(context).colorScheme.error),
                     ),
                   if (preview.canReplace)
                     Padding(
                       padding: const EdgeInsets.only(top: 12),
                       child: FilledButton(
+                        style: FilledButton.styleFrom(minimumSize: const Size(64, 48)),
                         onPressed: _busy ? null : _confirm,
                         child: Text(_busy ? l10n.restoreWorking : l10n.restoreConfirm),
                       ),
@@ -161,9 +222,19 @@ class _RestorePageState extends ConsumerState<RestorePage> {
                 ],
               ),
             ),
-          ],
         ],
       ),
     );
+  }
+
+  Widget _count(AppLocalizations l10n, String label, int backup, int current) {
+    return Text('$label: ${l10n.restoreBackupCount(backup, current)}');
+  }
+
+  static String _date(DateTime value) {
+    final y = value.year;
+    final m = value.month.toString().padLeft(2, '0');
+    final d = value.day.toString().padLeft(2, '0');
+    return '$y-$m-$d';
   }
 }

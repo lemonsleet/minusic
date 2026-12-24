@@ -1208,6 +1208,12 @@ abstract class AppLocalizations {
   /// **'本地备份与恢复'**
   String get backupRestoreTitle;
 
+  /// No description provided for @playlistItemsLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'歌单条目'**
+  String get playlistItemsLabel;
+
   /// No description provided for @backupRestoreNote.
   ///
   /// In zh, this message translates to:
@@ -1357,6 +1363,54 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'版本 {version}'**
   String appVersion(String version);
+
+  /// No description provided for @backupPickerActive.
+  ///
+  /// In zh, this message translates to:
+  /// **'已有文件选择器打开，请先完成或关闭它'**
+  String get backupPickerActive;
+
+  /// No description provided for @backupTooLarge.
+  ///
+  /// In zh, this message translates to:
+  /// **'备份文件过大，无法处理'**
+  String get backupTooLarge;
+
+  /// No description provided for @backupIoError.
+  ///
+  /// In zh, this message translates to:
+  /// **'备份读写失败，请检查存储空间与来源权限'**
+  String get backupIoError;
+
+  /// No description provided for @backupInvalid.
+  ///
+  /// In zh, this message translates to:
+  /// **'备份文件格式无效或版本不受支持'**
+  String get backupInvalid;
+
+  /// No description provided for @backupSafetyFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前数据的安全备份失败，未做任何更改'**
+  String get backupSafetyFailed;
+
+  /// No description provided for @restoreSafetyNote.
+  ///
+  /// In zh, this message translates to:
+  /// **'原数据已备份到 {uri}'**
+  String restoreSafetyNote(String uri);
+
+  /// No description provided for @restoreConcurrent.
+  ///
+  /// In zh, this message translates to:
+  /// **'恢复期间当前数据发生变化，已取消替换以保护新数据'**
+  String get restoreConcurrent;
+
+  /// No description provided for @restoreBackToSettings.
+  ///
+  /// In zh, this message translates to:
+  /// **'返回设置'**
+  String get restoreBackToSettings;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

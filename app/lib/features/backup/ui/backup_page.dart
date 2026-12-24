@@ -38,11 +38,11 @@ class _BackupPageState extends ConsumerState<BackupPage> {
         _warning = false;
         _notice = uri == null ? l10n.backupCancelled : l10n.backupExported;
       });
-    } catch (_) {
+    } catch (error) {
       if (mounted) {
         setState(() {
           _warning = true;
-          _notice = l10n.backupFailed;
+          _notice = backupErrorMessage(l10n, error, fallback: l10n.backupFailed);
         });
       }
     } finally {
@@ -82,6 +82,7 @@ class _BackupPageState extends ConsumerState<BackupPage> {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             child: FilledButton.icon(
+              style: FilledButton.styleFrom(minimumSize: const Size(64, 48)),
               onPressed: _busy ? null : _export,
               icon: const Icon(Icons.upload_outlined),
               label: Text(_busy ? l10n.backupExporting : l10n.backupExport),
@@ -90,6 +91,7 @@ class _BackupPageState extends ConsumerState<BackupPage> {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: OutlinedButton.icon(
+              style: OutlinedButton.styleFrom(minimumSize: const Size(64, 48)),
               onPressed: _busy
                   ? null
                   : () {
@@ -99,7 +101,7 @@ class _BackupPageState extends ConsumerState<BackupPage> {
                       context.push('$prefix/settings/restore');
                     },
               icon: const Icon(Icons.download_outlined),
-              label: Text(l10n.backupRestoreTitle),
+              label: Text(l10n.restoreTitle),
             ),
           ),
         ],

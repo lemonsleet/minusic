@@ -46,7 +46,12 @@ class BackupCodec {
       ],
       'playHistory': [
         for (final h in payload.history)
-          {'trackId': h.trackId, 'playedAtMs': h.playedAtMs, 'listenedMs': h.listenedMs},
+          {
+            'id': h.id,
+            'trackId': h.trackId,
+            'playedAtMs': h.playedAtMs,
+            'listenedMs': h.listenedMs,
+          },
       ],
       'settings': [
         for (final s in payload.settings) {'key': s.key, 'value': s.value},
@@ -119,15 +124,18 @@ class BackupCodec {
           ),
         )
         .toList();
+    _requireUnique(genreOverrides.map((g) => '${g.trackId}\u0000${g.genreId}'), 'genre override');
     final history = _list(decoded['playHistory'], 'playHistory')
         .map(
           (row) => HistoryBackup(
+            id: _int(row, 'id'),
             trackId: _string(row, 'trackId'),
             playedAtMs: _int(row, 'playedAtMs'),
             listenedMs: _int(row, 'listenedMs'),
           ),
         )
         .toList();
+    _requireUnique(history.map((h) => '${h.id}'), 'history id');
     final settings = _list(
       decoded['settings'],
       'settings',

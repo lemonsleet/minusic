@@ -1,4 +1,5 @@
 import 'package:drift/drift.dart';
+import 'package:flutter/foundation.dart';
 import 'package:minusic/core/database/app_database.dart';
 import 'package:minusic/features/backup/data/backup_file_gateway.dart';
 import 'package:minusic/features/backup/domain/backup_codec.dart';
@@ -15,11 +16,12 @@ abstract interface class BackupRepository {
   Future<Set<String>> existingTrackIds();
   Future<List<String>> pendingSourceNames();
 
-  /// Writes the current data to a user-chosen document. Returns null on cancel.
-  Future<String?> writeSafetyBackup(String requestId);
+  /// Writes the safety snapshot to a user-chosen document. Null on cancel.
+  Future<String?> writeSafetyBackup(String requestId, BackupPayload payload);
 
-  /// Replaces the five user-data sets in one transaction.
-  Future<void> replaceUserData(BackupPayload payload);
+  /// Replaces the five user-data sets in one transaction, aborting if the
+  /// current rows no longer match [expectedCurrent] (review C1).
+  Future<void> replaceUserData(BackupPayload payload, {required BackupPayload expectedCurrent});
 }
 
 class DriftBackupRepository implements BackupRepository {
@@ -42,8 +44,7 @@ class DriftBackupRepository implements BackupRepository {
   }
 
   @override
-  Future<String?> writeSafetyBackup(String requestId) async {
-    final payload = await readCurrentPayload();
+  Future<String?> writeSafetyBackup(String requestId, BackupPayload payload) {
     return _gateway.createDocument(
       _filename(payload.createdAt, safety: true),
       BackupCodec.encode(payload),
@@ -69,65 +70,98 @@ class DriftBackupRepository implements BackupRepository {
   }
 
   @override
-  Future<BackupPayload> readCurrentPayload() async {
-    final favorites = (await _database.select(_database.favorites).get())
-        .map((row) => FavoriteBackup(trackId: row.trackId, addedAtMs: row.addedAt))
-        .toList();
-    final playlists = (await _database.select(_database.playlists).get())
-        .map(
-          (row) => PlaylistBackup(
-            id: row.id,
-            name: row.name,
-            createdAtMs: row.createdAt,
-            updatedAtMs: row.updatedAt,
-          ),
-        )
-        .toList();
-    final items = (await _database.select(_database.playlistItems).get())
-        .map(
-          (row) => PlaylistItemBackup(
-            itemId: row.itemId,
-            playlistId: row.playlistId,
-            trackId: row.trackId,
-            position: row.position,
-          ),
-        )
-        .toList();
-    final overrides = (await _database.select(_database.genreOverrides).get())
-        .map(
-          (row) => GenreOverrideBackup(
-            trackId: row.trackId,
-            genreId: row.genreId,
-            createdAtMs: row.createdAt,
-          ),
-        )
-        .toList();
-    final history = (await _database.select(_database.playHistory).get())
-        .map(
-          (row) => HistoryBackup(
-            trackId: row.trackId,
-            playedAtMs: row.playedAt,
-            listenedMs: row.listenedMs,
-          ),
-        )
-        .toList();
-    final settings = (await _database.select(_database.settingsEntries).get())
-        .map((row) => SettingBackup(key: row.key, value: row.value))
-        .toList();
-    return BackupPayload(
-      createdAt: DateTime.now().toUtc(),
-      favorites: favorites,
-      playlists: playlists,
-      playlistItems: items,
-      genreOverrides: overrides,
-      history: history,
-      settings: settings,
-    );
+  Future<BackupPayload> readCurrentPayload() {
+    // One read transaction gives an internally consistent snapshot of all five
+    // user-data sets plus settings, so the safety backup is never torn (C1).
+    return _database.transaction(() async {
+      final favorites =
+          (await (_database.select(
+                _database.favorites,
+              )..orderBy([(row) => OrderingTerm.asc(row.trackId)])).get())
+              .map((row) => FavoriteBackup(trackId: row.trackId, addedAtMs: row.addedAt))
+              .toList();
+      final playlists =
+          (await (_database.select(
+                _database.playlists,
+              )..orderBy([(row) => OrderingTerm.asc(row.id)])).get())
+              .map(
+                (row) => PlaylistBackup(
+                  id: row.id,
+                  name: row.name,
+                  createdAtMs: row.createdAt,
+                  updatedAtMs: row.updatedAt,
+                ),
+              )
+              .toList();
+      final items =
+          (await (_database.select(_database.playlistItems)..orderBy([
+                    (row) => OrderingTerm.asc(row.playlistId),
+                    (row) => OrderingTerm.asc(row.position),
+                    (row) => OrderingTerm.asc(row.itemId),
+                  ]))
+                  .get())
+              .map(
+                (row) => PlaylistItemBackup(
+                  itemId: row.itemId,
+                  playlistId: row.playlistId,
+                  trackId: row.trackId,
+                  position: row.position,
+                ),
+              )
+              .toList();
+      final overrides =
+          (await (_database.select(_database.genreOverrides)..orderBy([
+                    (row) => OrderingTerm.asc(row.trackId),
+                    (row) => OrderingTerm.asc(row.genreId),
+                  ]))
+                  .get())
+              .map(
+                (row) => GenreOverrideBackup(
+                  trackId: row.trackId,
+                  genreId: row.genreId,
+                  createdAtMs: row.createdAt,
+                ),
+              )
+              .toList();
+      final history =
+          (await (_database.select(
+                _database.playHistory,
+              )..orderBy([(row) => OrderingTerm.asc(row.id)])).get())
+              .map(
+                (row) => HistoryBackup(
+                  id: row.id,
+                  trackId: row.trackId,
+                  playedAtMs: row.playedAt,
+                  listenedMs: row.listenedMs,
+                ),
+              )
+              .toList();
+      final settings =
+          (await (_database.select(
+                _database.settingsEntries,
+              )..orderBy([(row) => OrderingTerm.asc(row.key)])).get())
+              .map((row) => SettingBackup(key: row.key, value: row.value))
+              .toList();
+      return BackupPayload(
+        createdAt: DateTime.now().toUtc(),
+        favorites: favorites,
+        playlists: playlists,
+        playlistItems: items,
+        genreOverrides: overrides,
+        history: history,
+        settings: settings,
+      );
+    });
   }
 
   @override
-  Future<void> replaceUserData(BackupPayload payload) {
+  Future<void> replaceUserData(BackupPayload payload, {required BackupPayload expectedCurrent}) {
     return _database.transaction(() async {
+      // Re-read inside the transaction and abort on any concurrent write.
+      final current = await readCurrentPayload();
+      if (!_payloadsEqual(current, expectedCurrent)) {
+        throw const RestoreConcurrentModification();
+      }
       await _database.delete(_database.favorites).go();
       await _database.delete(_database.playlistItems).go();
       await _database.delete(_database.playlists).go();
@@ -179,6 +213,7 @@ class DriftBackupRepository implements BackupRepository {
             .into(_database.playHistory)
             .insert(
               PlayHistoryCompanion.insert(
+                id: Value(h.id),
                 trackId: h.trackId,
                 playedAt: h.playedAtMs,
                 listenedMs: Value(h.listenedMs),
@@ -210,6 +245,17 @@ class DriftBackupRepository implements BackupRepository {
         )
         .get();
     return rows.map((row) => row.read<String>('display_name')).toList();
+  }
+
+  /// Compares only the user-data rows; createdAt is generated per read and is
+  /// intentionally excluded so the same data is never reported as diverged.
+  static bool _payloadsEqual(BackupPayload a, BackupPayload b) {
+    return listEquals(a.favorites, b.favorites) &&
+        listEquals(a.playlists, b.playlists) &&
+        listEquals(a.playlistItems, b.playlistItems) &&
+        listEquals(a.genreOverrides, b.genreOverrides) &&
+        listEquals(a.history, b.history) &&
+        listEquals(a.settings, b.settings);
   }
 
   Set<String> _referencedTracks(BackupPayload payload) => <String>{

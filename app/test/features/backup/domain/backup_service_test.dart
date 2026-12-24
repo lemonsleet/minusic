@@ -1,8 +1,10 @@
+import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:minusic/core/database/app_database.dart';
 import 'package:minusic/features/backup/data/backup_file_gateway.dart';
 import 'package:minusic/features/backup/data/backup_repository.dart';
+import 'package:minusic/features/backup/domain/backup_codec.dart';
 import 'package:minusic/features/backup/domain/backup_models.dart';
 import 'package:minusic/features/backup/domain/backup_service.dart';
 
@@ -16,17 +18,50 @@ class _StubGateway implements BackupFileGateway {
   Future<String?> pickDocument() async => null;
   final written = <String, String>{};
   int createCalls = 0;
+  Future<void> Function()? onCreate;
   @override
   Future<String?> createDocument(String fileName, String contents) async {
     createCalls += 1;
     if (cancel) return null;
     if (failCreate) throw StateError('write failed');
+    await onCreate?.call();
     written[fileName] = contents;
     return 'saf://$fileName';
   }
 
   @override
   Future<String> readDocument(String uri) async => written[uri.replaceFirst('saf://', '')]!;
+}
+
+class _SpyRepository implements BackupRepository {
+  _SpyRepository(this.inner, {this.failPendingSources = false});
+  final BackupRepository inner;
+  final bool failPendingSources;
+  int replaceCalls = 0;
+  @override
+  Future<BackupArtifact> exportBackup(String requestId, {bool safety = false}) =>
+      inner.exportBackup(requestId, safety: safety);
+  @override
+  Future<RestorePreview> inspectBackup(String requestId, String uri) =>
+      inner.inspectBackup(requestId, uri);
+  @override
+  Future<BackupPayload> readCurrentPayload() => inner.readCurrentPayload();
+  @override
+  Future<Set<String>> existingTrackIds() => inner.existingTrackIds();
+  @override
+  Future<List<String>> pendingSourceNames() async {
+    if (failPendingSources) throw StateError('sources query failed');
+    return inner.pendingSourceNames();
+  }
+
+  @override
+  Future<String?> writeSafetyBackup(String requestId, BackupPayload payload) =>
+      inner.writeSafetyBackup(requestId, payload);
+  @override
+  Future<void> replaceUserData(BackupPayload payload, {required BackupPayload expectedCurrent}) {
+    replaceCalls += 1;
+    return inner.replaceUserData(payload, expectedCurrent: expectedCurrent);
+  }
 }
 
 void main() {
@@ -43,88 +78,174 @@ void main() {
 
   tearDown(() async => database.close());
 
-  test('a cancelled safety backup never starts the replacement', () async {
-    final gateway = _StubGateway(cancel: true);
-    service = BackupService(
-      repository: DriftBackupRepository(database: database, gateway: gateway),
+  Future<void> seedAllCategories() async {
+    await database.favoriteDao.setFavorite('recording-1', true, now: DateTime(2026, 1, 1));
+    final playlist = await database.playlistDao.createPlaylist('原歌单');
+    await database.playlistDao.addTrack(playlist, 'recording-1');
+    await database.libraryDao.saveGenreOverrides('recording-1', {'preset:流行'});
+    await database.historyDao.record(
+      trackId: 'recording-1',
+      playedAt: DateTime(2026, 1, 2),
+      listenedMs: 31000,
     );
-    await database.favoriteDao.setFavorite('recording-1', true);
-    final payload = await repository.readCurrentPayload();
+    await database.saveSetting('appearance', 'light');
+  }
 
-    await expectLater(service.replaceAll('r1', payload), throwsA(isA<SafetyBackupFailed>()));
-    // Original favourite must still be present.
-    expect(await database.favoriteDao.isFavorite('recording-1'), isTrue);
+  void expectPayloadRowsEqual(BackupPayload a, BackupPayload b) {
+    expect(a.favorites, b.favorites);
+    expect(a.playlists, b.playlists);
+    expect(a.playlistItems, b.playlistItems);
+    expect(a.genreOverrides, b.genreOverrides);
+    expect(a.history, b.history);
+    expect(a.settings, b.settings);
+  }
+
+  test('cancelled or failed safety backup performs zero replacement calls', () async {
+    await seedAllCategories();
+    for (final gateway in [_StubGateway(cancel: true), _StubGateway(failCreate: true)]) {
+      final spy = _SpyRepository(DriftBackupRepository(database: database, gateway: gateway));
+      final localService = BackupService(repository: spy);
+      final before = await repository.readCurrentPayload();
+      await expectLater(localService.replaceAll('r1', before), throwsA(isA<SafetyBackupFailed>()));
+      expect(spy.replaceCalls, 0);
+      expectPayloadRowsEqual(await repository.readCurrentPayload(), before);
+    }
   });
 
-  test('a failed safety backup write leaves every user-data table untouched', () async {
-    final gateway = _StubGateway(failCreate: true);
-    service = BackupService(
-      repository: DriftBackupRepository(database: database, gateway: gateway),
-    );
-    await database.favoriteDao.setFavorite('recording-1', true);
-    final before = await database.select(database.favorites).get();
-    final payload = await repository.readCurrentPayload();
-
-    await expectLater(service.replaceAll('r1', payload), throwsA(isA<SafetyBackupFailed>()));
-    expect(await database.select(database.favorites).get(), before);
-  });
-
-  test('a mid-transaction failure rolls back all five restored sets', () async {
-    // Pre-existing data that must survive a failed replacement unchanged.
-    await database.favoriteDao.setFavorite('recording-1', true);
-    await database.saveSetting('k', 'old');
-    // The item references a playlist that is not in the payload, so the insert
-    // fails on a foreign key after the new playlist and favorite were written.
+  test('a late settings-stage failure rolls back all five user-data sets byte for byte', () async {
+    await seedAllCategories();
+    final before = await repository.readCurrentPayload();
     final payload = BackupPayload(
       createdAt: DateTime.utc(2026, 12, 24),
-      favorites: const [FavoriteBackup(trackId: 'recording-1', addedAtMs: 999)],
-      playlists: const [PlaylistBackup(id: 'p1', name: '新', createdAtMs: 1, updatedAtMs: 1)],
+      favorites: const [],
+      playlists: const [PlaylistBackup(id: 'new-p', name: '新', createdAtMs: 1, updatedAtMs: 1)],
       playlistItems: const [
         PlaylistItemBackup(
-          itemId: 'i1',
-          playlistId: 'MISSING',
+          itemId: 'new-i',
+          playlistId: 'new-p',
           trackId: 'recording-1',
           position: 0,
         ),
       ],
-      genreOverrides: const [],
-      history: const [],
-      settings: const [SettingBackup(key: 'k', value: 'v')],
+      genreOverrides: const [
+        GenreOverrideBackup(trackId: 'recording-1', genreId: 'preset:摇滚', createdAtMs: 1),
+      ],
+      history: const [
+        HistoryBackup(id: 999, trackId: 'recording-1', playedAtMs: 5, listenedMs: 40000),
+      ],
+      // Duplicate setting keys fail on the last write stage, after every other set was inserted.
+      settings: const [
+        SettingBackup(key: 'dup', value: '1'),
+        SettingBackup(key: 'dup', value: '2'),
+      ],
     );
-
     await expectLater(service.replaceAll('r1', payload), throwsA(anything));
-
-    // Deletes rolled back: original favorite and setting remain untouched.
-    expect(await database.readSetting('k'), 'old');
-    expect(await database.favoriteDao.isFavorite('recording-1'), isTrue);
-    final favorites = await database.select(database.favorites).get();
-    expect(favorites.single.addedAt, isNot(999));
-    // Insert rolled back too: the new playlist must not persist.
-    expect(await database.select(database.playlists).get(), isEmpty);
+    expectPayloadRowsEqual(await repository.readCurrentPayload(), before);
   });
 
-  test('restore keeps duplicate item order, overrides and history and skips snapshot', () async {
-    await database.favoriteDao.setFavorite('recording-1', true);
-    final playlist = await database.playlistDao.createPlaylist('通勤');
-    final first = await database.playlistDao.addTrack(playlist, 'recording-1');
-    await database.playlistDao.addTrack(playlist, 'recording-1');
+  test(
+    'restore keeps duplicate order, overrides and history while leaving playback snapshot untouched',
+    () async {
+      await seedAllCategories();
+      await database
+          .into(database.playbackSnapshots)
+          .insert(
+            PlaybackSnapshotsCompanion.insert(
+              id: const Value(1),
+              currentTrackId: const Value('recording-1'),
+              positionMs: const Value(12345),
+              queueJson: '{"queue":"original"}',
+              mode: const Value('sequence'),
+              queueVersion: const Value(3),
+              updatedAt: 777,
+            ),
+          );
+      final playlist = (await database.select(database.playlists).get()).single.id;
+      await database.playlistDao.addTrack(playlist, 'recording-1');
+      final payload = await repository.readCurrentPayload();
+      expect(BackupCodec.encode(payload), isNot(contains('queueJson')));
+      expect(BackupCodec.encode(payload), isNot(contains('original')));
+
+      await database.delete(database.favorites).go();
+      await database.playlistDao.deletePlaylist(playlist);
+
+      await service.replaceAll('r1', payload);
+
+      final items = await database.playlistDao.watchItems(playlist).first;
+      expect(
+        items.map((i) => i.itemId).toList(),
+        payload.playlistItems.map((i) => i.itemId).toList(),
+      );
+      expect(items.map((i) => i.position).toList(), [0, 1]);
+      expect(await database.favoriteDao.isFavorite('recording-1'), isTrue);
+      final snapshots = await database.select(database.playbackSnapshots).get();
+      expect(snapshots, hasLength(1));
+      expect(snapshots.single.queueJson, '{"queue":"original"}');
+      expect(snapshots.single.positionMs, 12345);
+    },
+  );
+
+  test('equal-timestamp history retains ids and deterministic recency order', () async {
+    await database.libraryDao.upsertAudio(
+      scannedAudio(externalId: '2', identityKey: 'track-2', title: 'B'),
+    );
     await database.historyDao.record(
       trackId: 'recording-1',
-      playedAt: DateTime(2026, 1, 1),
+      playedAt: DateTime.fromMillisecondsSinceEpoch(1000),
+      listenedMs: 30000,
+    );
+    await database.historyDao.record(
+      trackId: 'track-2',
+      playedAt: DateTime.fromMillisecondsSinceEpoch(1000),
       listenedMs: 30000,
     );
     final payload = await repository.readCurrentPayload();
-    // Mutate current state to prove restore overwrites it.
-    await database.delete(database.favorites).go();
-    await database.playlistDao.deletePlaylist(playlist);
-
+    await database.historyDao.clearAll();
     await service.replaceAll('r1', payload);
+    final recent = await database.historyDao.watchRecent().first;
+    expect(recent.map((e) => e.trackId).toList(), ['track-2', 'recording-1']);
+  });
 
-    final items = await database.playlistDao.watchItems(playlist).first;
-    expect(items.map((i) => i.itemId).toList(), containsAll(<String>[first]));
-    expect(items.map((i) => i.position).toList(), [0, 1]);
-    expect(await database.favoriteDao.isFavorite('recording-1'), isTrue);
+  test(
+    'a pendingSourceNames failure happens before commit and leaves current data unchanged',
+    () async {
+      await seedAllCategories();
+      final before = await repository.readCurrentPayload();
+      final spy = _SpyRepository(repository, failPendingSources: true);
+      final localService = BackupService(repository: spy);
+      await expectLater(localService.replaceAll('r1', before), throwsA(isA<StateError>()));
+      expect(spy.replaceCalls, 0);
+      expectPayloadRowsEqual(await repository.readCurrentPayload(), before);
+    },
+  );
+
+  test('a write committed after the safety snapshot aborts restore and keeps that write', () async {
+    await database.favoriteDao.setFavorite('recording-1', true);
+    final gateway = _StubGateway()
+      ..onCreate = () async {
+        await database.historyDao.record(
+          trackId: 'recording-1',
+          playedAt: DateTime(2026, 1, 1),
+          listenedMs: 30000,
+        );
+      };
+    final repo = DriftBackupRepository(database: database, gateway: gateway);
+    service = BackupService(repository: repo);
+    final restore = BackupPayload(
+      createdAt: DateTime.utc(2026, 12, 24),
+      favorites: const [],
+      playlists: const [],
+      playlistItems: const [],
+      genreOverrides: const [],
+      history: const [],
+      settings: const [],
+    );
+    await expectLater(
+      service.replaceAll('r1', restore),
+      throwsA(isA<RestoreConcurrentModification>()),
+    );
     expect(await database.select(database.playHistory).get(), hasLength(1));
+    expect(await database.favoriteDao.isFavorite('recording-1'), isTrue);
   });
 
   test('restore validates references again and refuses ghost tracks', () async {

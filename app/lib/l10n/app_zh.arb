@@ -222,6 +222,7 @@
   "appearanceTitle": "外观",
   "appearanceNote": "浅色主题，跟随系统显示设置",
   "backupRestoreTitle": "本地备份与恢复",
+  "playlistItemsLabel": "歌单条目",
   "backupRestoreNote": "导出或恢复收藏、歌单、分类、最近播放和设置",
   "aboutTitle": "关于",
   "aboutNote": "版本、许可与隐私",
@@ -248,5 +249,14 @@
   "restoreBackupCount": "备份 {backup} / 当前 {current}",
   "@restoreBackupCount": {"placeholders": {"backup": {"type": "int"}, "current": {"type": "int"}}},
   "appVersion": "版本 {version}",
-  "@appVersion": {"placeholders": {"version": {"type": "String"}}}
+  "@appVersion": {"placeholders": {"version": {"type": "String"}}},
+  "backupPickerActive": "已有文件选择器打开，请先完成或关闭它",
+  "backupTooLarge": "备份文件过大，无法处理",
+  "backupIoError": "备份读写失败，请检查存储空间与来源权限",
+  "backupInvalid": "备份文件格式无效或版本不受支持",
+  "backupSafetyFailed": "当前数据的安全备份失败，未做任何更改",
+  "restoreSafetyNote": "原数据已备份到 {uri}",
+  "@restoreSafetyNote": {"placeholders": {"uri": {"type": "String"}}},
+  "restoreConcurrent": "恢复期间当前数据发生变化，已取消替换以保护新数据",
+  "restoreBackToSettings": "返回设置"
 }

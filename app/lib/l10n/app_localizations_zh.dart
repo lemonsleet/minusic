@@ -625,6 +625,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get backupRestoreTitle => '本地备份与恢复';
 
   @override
+  String get playlistItemsLabel => '歌单条目';
+
+  @override
   String get backupRestoreNote => '导出或恢复收藏、歌单、分类、最近播放和设置';
 
   @override
@@ -702,4 +705,30 @@ class AppLocalizationsZh extends AppLocalizations {
   String appVersion(String version) {
     return '版本 $version';
   }
+
+  @override
+  String get backupPickerActive => '已有文件选择器打开，请先完成或关闭它';
+
+  @override
+  String get backupTooLarge => '备份文件过大，无法处理';
+
+  @override
+  String get backupIoError => '备份读写失败，请检查存储空间与来源权限';
+
+  @override
+  String get backupInvalid => '备份文件格式无效或版本不受支持';
+
+  @override
+  String get backupSafetyFailed => '当前数据的安全备份失败，未做任何更改';
+
+  @override
+  String restoreSafetyNote(String uri) {
+    return '原数据已备份到 $uri';
+  }
+
+  @override
+  String get restoreConcurrent => '恢复期间当前数据发生变化，已取消替换以保护新数据';
+
+  @override
+  String get restoreBackToSettings => '返回设置';
 }

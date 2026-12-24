@@ -1,25 +1,75 @@
+import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:minusic/core/database/app_database.dart';
+import 'package:minusic/core/di/providers.dart';
 import 'package:minusic/core/theme/app_theme.dart';
+import 'package:minusic/features/backup/ui/backup_page.dart';
+import 'package:minusic/features/settings/ui/about_page.dart';
 import 'package:minusic/features/settings/ui/settings_page.dart';
 import 'package:minusic/l10n/app_localizations.dart';
 
-Future<void> _pump(WidgetTester tester, {double textScale = 1}) async {
-  tester.view.physicalSize = const Size(390, 844);
+Future<void> _pump(WidgetTester tester, {double textScale = 1, double width = 390}) async {
+  tester.view.physicalSize = Size(width, 844);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(
-    MaterialApp(
-      theme: AppTheme.light,
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      home: MediaQuery(
-        data: MediaQueryData(textScaler: TextScaler.linear(textScale)),
-        child: const Scaffold(body: SettingsPage()),
+    ProviderScope(
+      child: MaterialApp(
+        theme: AppTheme.light,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: MediaQuery(
+          data: MediaQueryData(textScaler: TextScaler.linear(textScale)),
+          child: const Scaffold(body: SettingsPage()),
+        ),
       ),
     ),
   );
   await tester.pump();
+}
+
+Future<GoRouter> _pumpRouter(WidgetTester tester, String initial) async {
+  final db = AppDatabase.forTest(NativeDatabase.memory());
+  addTearDown(db.close);
+  final router = GoRouter(
+    initialLocation: initial,
+    routes: [
+      for (final root in ['/mine', '/library'])
+        GoRoute(
+          path: '$root/settings',
+          builder: (context, state) => const Scaffold(body: SettingsPage()),
+          routes: [
+            GoRoute(
+              path: 'backup',
+              builder: (context, state) => const Scaffold(body: BackupPage()),
+            ),
+            GoRoute(
+              path: 'about',
+              builder: (context, state) => const Scaffold(body: AboutPage()),
+            ),
+          ],
+        ),
+    ],
+  );
+  addTearDown(router.dispose);
+  await tester.pumpWidget(
+    ProviderScope(
+      overrides: [appDatabaseProvider.overrideWithValue(db)],
+      child: MaterialApp.router(
+        theme: AppTheme.light,
+        routerConfig: router,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+      ),
+    ),
+  );
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 100));
+  return router;
 }
 
 void main() {
@@ -44,12 +94,60 @@ void main() {
     }
   });
 
-  testWidgets('settings is scrollable and has labelled controls at 2x text', (tester) async {
-    await _pump(tester, textScale: 2);
-    expect(tester.takeException(), isNull);
-    expect(find.byType(ListView), findsOneWidget);
-    final semantics = tester.getSemantics(find.text('本地备份与恢复'));
-    expect(semantics.label, isNotEmpty);
-    expect(tester.getSize(find.text('本地备份与恢复')).height, greaterThan(0));
+  for (final width in [360.0, 390.0, 480.0]) {
+    for (final scale in [1.0, 2.0]) {
+      testWidgets('settings fits ${width}dp at ${scale}x with 48dp targets and scrolling', (
+        tester,
+      ) async {
+        await _pump(tester, width: width, textScale: scale);
+        expect(tester.takeException(), isNull);
+        expect(tester.getSize(find.byType(BackButton)).width, greaterThanOrEqualTo(48));
+        expect(tester.getSize(find.byType(BackButton)).height, greaterThanOrEqualTo(48));
+        for (final title in ['本地备份与恢复', '关于']) {
+          final tile = find.ancestor(of: find.text(title), matching: find.byType(ListTile)).first;
+          expect(tester.getSize(tile).height, greaterThanOrEqualTo(48));
+          expect(tester.getSemantics(find.text(title)).label, isNotEmpty);
+        }
+        await tester.scrollUntilVisible(
+          find.text('第三方许可').evaluate().isEmpty ? find.text('关于') : find.text('关于'),
+          200,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await tester.pump();
+        expect(tester.takeException(), isNull);
+      });
+    }
+  }
+
+  testWidgets('both mine and library settings routes reach backup and about', (tester) async {
+    final router = await _pumpRouter(tester, '/mine/settings');
+    await tester.tap(find.text('本地备份与恢复'));
+    await tester.pumpAndSettle();
+    expect(find.byType(BackupPage), findsOneWidget);
+    router.pop();
+    await tester.pumpAndSettle();
+    expect(find.byType(SettingsPage), findsOneWidget);
+
+    await tester.tap(find.text('关于'));
+    await tester.pumpAndSettle();
+    expect(find.byType(AboutPage), findsOneWidget);
+    expect(find.text('第三方许可'), findsOneWidget);
+    router.go('/library/settings');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('本地备份与恢复'));
+    await tester.pumpAndSettle();
+    expect(find.byType(BackupPage), findsOneWidget);
+  });
+
+  testWidgets('keyboard Enter on backup entry navigates to backup page', (tester) async {
+    await _pumpRouter(tester, '/mine/settings');
+    // Tab 1 -> BackButton, Tab 2 -> 本地备份与恢复 (外观 has no onTap).
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    expect(find.byType(BackupPage), findsOneWidget);
   });
 }
