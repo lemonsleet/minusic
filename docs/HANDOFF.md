@@ -13,7 +13,7 @@ tags: [handoff, flutter, task-2, engineering]
 
 ## 1. 当前状态
 
-- Task 2 已完成，分支 `feat/task-2-library-scanning`，BASE `89abf59195f0b716f56d04686dfca458f08a864c`；**未提交、未推送**。
+- Task 2 已完成，分支 `feat/task-2-library-scanning`，BASE `89abf59195f0b716f56d04686dfca458f08a864c`；实现提交 `6072a3a`，CI 修复后 HEAD `244caa9`，均已推送。
 - GitHub：`https://github.com/lemonsleet/minusic`（PUBLIC，MIT）。正式工程 `app/`，minSdk26、compile/targetSdk35。
 - 下一步是 Task 3 播放引擎、后台与恢复，按维护者指令开始。
 
@@ -31,4 +31,4 @@ tags: [handoff, flutter, task-2, engineering]
 
 ## 4. 未覆盖
 
-API 32 与永久拒绝未做真机验证；大曲库性能与远端 CI 未验证。不得把自动化测试表述为这些真机项通过。
+API 32 与永久拒绝未做真机验证；大曲库性能未验证。GitHub Actions run `51502051884` 全部通过（生成、格式、分析、测试、原生测试、debug APK）。不得把自动化测试表述为这些真机项通过。

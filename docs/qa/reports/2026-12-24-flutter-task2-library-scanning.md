@@ -1,6 +1,6 @@
 # Task 2 权限、MediaStore 扫描与 Drift 曲库验证
 
-日期：2026-12-24；分支：`feat/task-2-library-scanning`；BASE：`89abf59195f0b716f56d04686dfca458f08a864c`。**Task 2 已完成；未提交、未推送。**
+日期：2026-12-24；分支：`feat/task-2-library-scanning`；BASE：`89abf59195f0b716f56d04686dfca458f08a864c`。**Task 2 已完成并推送；HEAD `244caa9`。**
 
 ## 实现范围
 
@@ -40,7 +40,7 @@
 ## 未覆盖/说明
 
 - API 32 与永久拒绝未做真机验证；四态由自动化测试覆盖，不宣称这些真机项通过。
-- 真实大曲库性能与 CI run 未验证；未提交、未推送。`integration_test` 提示 compileSdk36，但当前批准的 compileSdk35 下构建与设备运行均已实测。
+- 真实大曲库性能未验证。`integration_test` 提示 compileSdk36，但当前批准的 compileSdk35 下构建与设备运行均已实测。GitHub Actions run `51502051884` 全部通过。
 
 ## 下一步
 
