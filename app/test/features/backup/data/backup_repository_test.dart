@@ -11,6 +11,8 @@ import '../../library/fixtures.dart';
 class _MemoryGateway implements BackupFileGateway {
   final Map<String, String> files = {};
   @override
+  Future<String?> pickDocument() async => null;
+  @override
   Future<String?> createDocument(String fileName, String contents) async {
     files[fileName] = contents;
     return 'saf://$fileName';

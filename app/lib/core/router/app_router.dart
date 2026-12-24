@@ -17,6 +17,8 @@ import 'package:minusic/features/library/ui/search_page.dart';
 import 'package:minusic/features/library/ui/sources_page.dart';
 import 'package:minusic/features/library/ui/track_info_page.dart';
 import 'package:minusic/features/onboarding/ui/onboarding_page.dart';
+import 'package:minusic/features/backup/ui/backup_page.dart';
+import 'package:minusic/features/backup/ui/restore_page.dart';
 import 'package:minusic/features/player/ui/player_page.dart';
 import 'package:minusic/features/settings/ui/about_page.dart';
 import 'package:minusic/features/settings/ui/settings_page.dart';
@@ -71,7 +73,11 @@ GoRouter createAppRouter({required Ref ref, required Listenable refreshListenabl
       GoRoute(
         path: 'settings',
         builder: (context, state) => const SettingsPage(),
-        routes: [GoRoute(path: 'about', builder: (context, state) => const AboutPage())],
+        routes: [
+          GoRoute(path: 'about', builder: (context, state) => const AboutPage()),
+          GoRoute(path: 'backup', builder: (context, state) => const BackupPage()),
+          GoRoute(path: 'restore', builder: (context, state) => const RestorePage()),
+        ],
       ),
       GoRoute(path: 'sources', builder: (context, state) => const SourcesPage()),
       GoRoute(path: 'favorites', builder: (context, state) => const FavoritesPage()),

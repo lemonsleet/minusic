@@ -32,6 +32,7 @@ class MainActivity : AudioServiceActivity() {
                         call.argument<String>("contents").orEmpty(),
                         result,
                     )
+                    "pickBackupDocument" -> pickBackupDocument(result)
                     "readBackupDocument" -> readBackupDocument(
                         call.argument<String>("uri").orEmpty(),
                         result,
@@ -83,7 +84,7 @@ class MainActivity : AudioServiceActivity() {
         )
     }
 
-    private fun readBackupDocument(rawUri: String, result: MethodChannel.Result) {
+    private fun pickBackupDocument(result: MethodChannel.Result) {
         if (pickerResult != null) {
             result.error("picker_active", "Another picker is already open", null)
             return
@@ -96,6 +97,19 @@ class MainActivity : AudioServiceActivity() {
             },
             REQUEST_BACKUP_OPEN,
         )
+    }
+
+    private fun readBackupDocument(rawUri: String, result: MethodChannel.Result) {
+        try {
+            val uri = android.net.Uri.parse(rawUri)
+            contentResolver.openInputStream(uri)?.use { stream ->
+                result.success(BackupDocumentOps.decode(stream))
+            } ?: throw IllegalStateException("cannot open backup for reading")
+        } catch (error: BackupDocumentTooLarge) {
+            result.error("backup_too_large", error.message, null)
+        } catch (error: Exception) {
+            result.error("backup_io_error", error.message, null)
+        }
     }
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
@@ -156,9 +170,8 @@ class MainActivity : AudioServiceActivity() {
                 } ?: throw IllegalStateException("cannot open backup for writing")
                 result.success(uri.toString())
             } else {
-                contentResolver.openInputStream(uri)?.use { stream ->
-                    result.success(BackupDocumentOps.decode(stream))
-                } ?: throw IllegalStateException("cannot open backup for reading")
+                contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                result.success(uri.toString())
             }
         } catch (error: BackupDocumentTooLarge) {
             result.error("backup_too_large", error.message, null)

@@ -1,0 +1,109 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:minusic/features/backup/ui/backup_providers.dart';
+import 'package:minusic/l10n/app_localizations.dart';
+import 'package:minusic/shared/feedback/undo_controller.dart';
+import 'package:minusic/shared/widgets/inline_feedback.dart';
+
+/// Backup entry: export the five user-data sets or open restore. All results use
+/// inline feedback, never a toast (AGENTS.md 5).
+class BackupPage extends ConsumerStatefulWidget {
+  const BackupPage({super.key});
+  @override
+  ConsumerState<BackupPage> createState() => _BackupPageState();
+}
+
+class _BackupPageState extends ConsumerState<BackupPage> {
+  var _busy = false;
+  String? _notice;
+  var _warning = false;
+
+  Future<void> _export() async {
+    if (_busy) return;
+    final l10n = AppLocalizations.of(context)!;
+    final repository = ref.read(backupRepositoryProvider);
+    final gateway = ref.read(backupFileGatewayProvider);
+    setState(() {
+      _busy = true;
+      _notice = null;
+    });
+    try {
+      final artifact = await repository.exportBackup(
+        'export-${DateTime.now().microsecondsSinceEpoch}',
+      );
+      final uri = await gateway.createDocument(artifact.suggestedFilename, artifact.content);
+      if (!mounted) return;
+      setState(() {
+        _warning = false;
+        _notice = uri == null ? l10n.backupCancelled : l10n.backupExported;
+      });
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _warning = true;
+          _notice = l10n.backupFailed;
+        });
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return SafeArea(
+      bottom: false,
+      child: ListView(
+        padding: EdgeInsets.fromLTRB(8, 8, 8, 122 + MediaQuery.viewPaddingOf(context).bottom),
+        children: [
+          Row(
+            children: [
+              BackButton(onPressed: () => Navigator.maybePop(context)),
+              Expanded(
+                child: Text(
+                  l10n.backupTitle,
+                  style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800),
+                ),
+              ),
+            ],
+          ),
+          Padding(padding: const EdgeInsets.all(16), child: Text(l10n.backupIncludes)),
+          if (_notice != null)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: InlineFeedbackBanner(
+                text: _notice!,
+                tone: _warning ? UndoTone.warning : UndoTone.success,
+                onDismiss: () => setState(() => _notice = null),
+              ),
+            ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            child: FilledButton.icon(
+              onPressed: _busy ? null : _export,
+              icon: const Icon(Icons.upload_outlined),
+              label: Text(_busy ? l10n.backupExporting : l10n.backupExport),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: OutlinedButton.icon(
+              onPressed: _busy
+                  ? null
+                  : () {
+                      final prefix = GoRouterState.of(context).uri.path.startsWith('/mine')
+                          ? '/mine'
+                          : '/library';
+                      context.push('$prefix/settings/restore');
+                    },
+              icon: const Icon(Icons.download_outlined),
+              label: Text(l10n.backupRestoreTitle),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

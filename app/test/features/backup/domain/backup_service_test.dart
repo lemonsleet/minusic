@@ -12,6 +12,8 @@ class _StubGateway implements BackupFileGateway {
   _StubGateway({this.failCreate = false, this.cancel = false});
   final bool failCreate;
   final bool cancel;
+  @override
+  Future<String?> pickDocument() async => null;
   final written = <String, String>{};
   int createCalls = 0;
   @override

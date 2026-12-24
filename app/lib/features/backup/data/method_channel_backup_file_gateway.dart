@@ -19,6 +19,15 @@ class MethodChannelBackupFileGateway implements BackupFileGateway {
   final MethodChannel _channel;
 
   @override
+  Future<String?> pickDocument() async {
+    try {
+      return await _channel.invokeMethod<String>('pickBackupDocument');
+    } on PlatformException catch (error) {
+      throw BackupDocumentFailure(error.code, error.message ?? 'document pick failed');
+    }
+  }
+
+  @override
   Future<String?> createDocument(String fileName, String contents) async {
     try {
       return await _channel.invokeMethod<String>('createBackupDocument', {
