@@ -1,10 +1,10 @@
 ---
 id: DOC-PLAN-TASK6
 title: Task 6 实施方案：精简设置与本地备份恢复
-status: review
+status: completed
 owner: 项目维护者
-version: 1.0.0
-updated: 2026-12-24
+version: 1.1.0
+updated: 2026-12-25
 supersedes: null
 tags: [flutter, task-6, settings, backup, restore, saf]
 ---
@@ -60,10 +60,10 @@ tags: [flutter, task-6, settings, backup, restore, saf]
 - `BackupFileGateway.createDocument(fileName, contents): Future<String?>`（null=用户取消）
 - `BackupFileGateway.readDocument(uri): Future<String>`
 
-- [ ] **RED:** 写往返导出测试，固定收藏/重复歌单项/手动分类/历史/设置字段及时间戳；写非 JSON、错误版本、重复 ID、缺失 trackId 测试。
-- [ ] **验证 RED：**运行 `flutter test test/features/backup/`，预期因模型/Repository 不存在失败。
-- [ ] **GREEN:** 实现严格编解码和 `DriftBackupRepository` 导出/预览；preview 先校验结构再读当前计数，缺失引用不写库。
-- [ ] **验证 GREEN：**重跑上述测试，预期全部通过。
+- [x] **RED:** 写往返导出测试，固定收藏/重复歌单项/手动分类/历史/设置字段及时间戳；写非 JSON、错误版本、重复 ID、缺失 trackId 测试。
+- [x] **验证 RED：**运行 `flutter test test/features/backup/`，预期因模型/Repository 不存在失败。
+- [x] **GREEN:** 实现严格编解码和 `DriftBackupRepository` 导出/预览；preview 先校验结构再读当前计数，缺失引用不写库。
+- [x] **验证 GREEN：**重跑上述测试，预期全部通过。
 
 ### Task 2: 安全备份、整包事务替换与回滚
 
@@ -77,10 +77,10 @@ tags: [flutter, task-6, settings, backup, restore, saf]
 - `BackupService.replaceAll(requestId, artifact): Future<RestoreResult>`
 - `RestoreResult(safetyBackupUri, pendingSourceNames)`
 
-- [ ] **RED:** 写安全备份文档创建返回取消/写入失败时替换调用次数为 0；写第五类数据注入失败时前五类数据全部保持；写恢复成功后重复歌单顺序、手动分类、历史、设置保留及不含播放快照测试。
-- [ ] **验证 RED：**运行 `flutter test test/features/backup/domain/backup_service_test.dart`，预期失败。
-- [ ] **GREEN:** `replaceAll` 内先重新校验引用，再创建并写出安全备份，最后单事务删除/插入五类数据；成功结果返回 safety URI 和当前失联来源名。
-- [ ] **验证 GREEN：**重跑服务测试及 Task 1 全部备份测试，预期通过。
+- [x] **RED:** 写安全备份文档创建返回取消/写入失败时替换调用次数为 0；写第五类数据注入失败时前五类数据全部保持；写恢复成功后重复歌单顺序、手动分类、历史、设置保留及不含播放快照测试。
+- [x] **验证 RED：**运行 `flutter test test/features/backup/domain/backup_service_test.dart`，预期失败。
+- [x] **GREEN:** `replaceAll` 内先重新校验引用，再创建并写出安全备份，最后单事务删除/插入五类数据；成功结果返回 safety URI 和当前失联来源名。
+- [x] **验证 GREEN：**重跑服务测试及 Task 1 全部备份测试，预期通过。
 
 ### Task 3: Android SAF 文档读写桥
 
@@ -92,12 +92,12 @@ tags: [flutter, task-6, settings, backup, restore, saf]
 
 **Interfaces:**
 - MethodChannel `local_music/library`：`createBackupDocument {fileName, contents}`、`readBackupDocument {uri}`。
-- `application/json`；文件名 `minusic-YYYYMMDD-HHmmss[.safety].json`；读取上限 32 MiB，超限 typed failure。
+- 创建用 `application/json`、文件名 `minusic-YYYYMMDD-HHmmss[.safety].json`；打开用 `*/*` + `EXTRA_MIME_TYPES`（`application/json`/`text/plain`/`application/octet-stream`）兼容各 DocumentsProvider 的 `.json` MIME 上报，内容由 `BackupCodec` 严格校验；读写均限 32 MiB，超限 typed failure。
 
-- [ ] **RED:** Dart MethodChannel 测试覆盖参数、取消 null、创建 URI、读取文本及 I/O 错误；原生测试覆盖请求分发/取消结果（按现有测试模式）。
-- [ ] **验证 RED：**运行对应 Dart/原生测试，预期缺少方法失败。
-- [ ] **GREEN:** 扩展 ACTION_CREATE_DOCUMENT/ACTION_OPEN_DOCUMENT，持久化所需读写权限；单个 picker 防重入，取消不抛未处理异常，写入关闭失败视为失败。
-- [ ] **验证 GREEN：**重跑对应测试，预期通过；真实 SAF 留 Task 7。
+- [x] **RED:** Dart MethodChannel 测试覆盖参数、取消 null、创建 URI、读取文本及 I/O 错误；原生测试覆盖请求分发/取消结果（按现有测试模式）。
+- [x] **验证 RED：**运行对应 Dart/原生测试，预期缺少方法失败。
+- [x] **GREEN:** 扩展 ACTION_CREATE_DOCUMENT/ACTION_OPEN_DOCUMENT，持久化所需读写权限；单个 picker 防重入，取消不抛未处理异常，写入关闭失败视为失败。
+- [x] **验证 GREEN：**重跑对应测试，预期通过；真实 SAF 留 Task 7。
 
 ### Task 4: 精简设置与路由
 
@@ -113,10 +113,10 @@ tags: [flutter, task-6, settings, backup, restore, saf]
 - `/mine/settings`、`/library/settings`；设置子路由 `backup`、`restore`、`about`。
 - 设置项只含外观说明、备份恢复、关于与第三方许可；关于使用真实应用名/版本和 `showLicensePage`。
 
-- [ ] **RED:** Widget 测试设置入口、三项顺序、四个禁止入口不存在、路由到达、2.0× 可滚动及语义标签。
-- [ ] **验证 RED：**运行 `flutter test test/features/settings/`，预期缺少页面/路由失败。
-- [ ] **GREEN:** 实现页面与双分支路由；不加入暗色、来源或扫描开关。
-- [ ] **验证 GREEN：**重跑设置测试，预期通过。
+- [x] **RED:** Widget 测试设置入口、三项顺序、四个禁止入口不存在、路由到达、2.0× 可滚动及语义标签。
+- [x] **验证 RED：**运行 `flutter test test/features/settings/`，预期缺少页面/路由失败。
+- [x] **GREEN:** 实现页面与双分支路由；不加入暗色、来源或扫描开关。
+- [x] **验证 GREEN：**重跑设置测试，预期通过。
 
 ### Task 5: 导出、恢复预览与全量验收
 
@@ -131,14 +131,14 @@ tags: [flutter, task-6, settings, backup, restore, saf]
 
 **Interfaces:**
 - 导出：`exportBackup → createDocument`；恢复：`readDocument → inspectBackup → replaceAll`。
-- 成功替换后失效 favorite/history/playlist/library/sources/classification Repository providers，使全部用户数据 Stream/查询重建；AppDatabase 不关闭。
+- 成功替换后失效 favorite/history/playlist/library/sources/classification 等派生/流/查询 Provider 与 `playerUiControllerProvider` 并清空撤销（保留 Repository 实例与 `AppDatabase`/播放引擎，避免中断在途扫描或播放），经 `lastRestoreResultProvider` 一次性内嵌横幅在 SETTINGS 展示 safety URI 与待重授权来源。
 
-- [ ] **RED:** Widget 覆盖导出成功/取消/失败、无效包、缺失引用、差异预览、安全备份失败、替换回滚和成功反馈；集成测试覆盖内存数据库端到端恢复。
-- [ ] **验证 RED：**运行 `flutter test test/features/backup/ui/ integration_test/backup_test.dart`，预期缺少 UI 失败。
-- [ ] **GREEN:** 实现导出/恢复页面和 controller；确认前可取消，替换中禁止重复提交，结果含 safety URI 与待重授权来源。
-- [ ] **验证 GREEN：**重跑备份全部测试与既有完整测试。
-- [ ] **收尾验证：**依次运行 `flutter gen-l10n`、`dart format .`、`dart format --output=none --set-exit-if-changed .`、`flutter analyze`、`flutter test`、`./gradlew testDebugUnitTest`、`flutter build apk --debug`、`python scripts/validate_design.py`；全部退出 0。
-- [ ] **收尾：**独立代码/设计复核并修复 Critical/Important；同步 BUGS、STATUS、HANDOFF、INDEX、CHANGELOG、报告和 APK 哈希。Task 7 真机项明确标未测。
+- [x] **RED:** Widget 覆盖导出成功/取消/失败、无效包、缺失引用、差异预览、安全备份失败、替换回滚和成功反馈；集成测试覆盖内存数据库端到端恢复。
+- [x] **验证 RED：**运行 `flutter test test/features/backup/ui/ integration_test/backup_test.dart`，预期缺少 UI 失败。
+- [x] **GREEN:** 实现导出/恢复页面和 controller；确认前可取消，替换中禁止重复提交，结果含 safety URI 与待重授权来源。
+- [x] **验证 GREEN：**重跑备份全部测试与既有完整测试。
+- [x] **收尾验证：**依次运行 `flutter gen-l10n`、`dart format .`、`dart format --output=none --set-exit-if-changed .`、`flutter analyze`、`flutter test`、`./gradlew testDebugUnitTest`、`flutter build apk --debug`、`python scripts/validate_design.py`；全部退出 0。
+- [x] **收尾：**独立代码/设计复核并修复 Critical/Important；同步 BUGS、STATUS、HANDOFF、INDEX、CHANGELOG、报告和 APK 哈希。Task 7 真机项明确标未测。
 
 ## 完成定义
 

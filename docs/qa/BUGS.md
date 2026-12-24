@@ -16,3 +16,11 @@
 | BUG-014 | 歌单排序等待后下标错项且缺少上下移，多选缺非长按入口和 Back 处理 | 移除并发稳定邻居测试；上下移、菜单选择、三表面 Android Back Widget 测试 | 高 | closed（itemId 邻居事务、上下移、PopScope） |
 | BUG-015 | 搜索 60、收藏/最近 500 后内容不可达 | 61 条搜索与 501 条收藏/最近加载更多 Widget 测试 | 高 | closed（keyset/加载窗口用户驱动分页，真实总数） |
 | BUG-016 | 批量分类全失败静默关闭，加载失败永久等待 | 全失败、部分失败、加载失败及重试 Widget 测试 | 高 | closed（成功/未变/失败分项反馈，全失败留面板） |
+| BUG-017 | 安全备份逐表读取非一致快照，且快照后并发写入会在整包替换时被静默覆盖 | 安全备份写出回调中并发插入历史/收藏，断言替换中止且新数据保留 | 严重 | closed（85fe48c：单读事务快照 + 写事务内 expectedCurrent 比对，冲突抛 RestoreConcurrentModification） |
+| BUG-018 | 恢复已提交后读取待授权来源或执行 UI 后置步骤失败，被误报为“恢复失败，当前数据未改动” | pendingSourceNames 注入失败、提交后步骤异常测试 | 严重 | closed（85fe48c：pending 来源提交前读取，提交后零 await；UI try/catch 只包提交段） |
+| BUG-019 | 恢复后部分 Future/参数化 Provider 缓存旧值；重选坏文件或取消选择后仍保留并可确认上一份预览 | 预热 favoriteCount 后恢复断言刷新；A 有效→坏 B/取消后断言确认按钮消失 | 高 | closed（85fe48c：失效派生/查询 Provider；每次 pick 开始及异常先清空预览） |
+| BUG-020 | 恢复预览/结果缺歌单条目计数、时间范围、未解析 ID 或未回设置页；错误提示泛化；重复覆盖对与历史 id/同时间戳顺序丢失；codec 拒绝空设置值；设置 schemaVersion 被重置 | 编解码/服务/Widget 测试覆盖六类计数、缺引用拦截、重复覆盖对与历史 id、空值与 schemaVersion 往返 | 高 | closed（85fe48c、484e091） |
+| BUG-021 | 恢复提交时页面已退出仍使用已卸载 WidgetRef 抛 StateError 丢结果；上次恢复成功横幅在后续失败或离开重进设置页后复现 | 安全备份挂起期间卸载 RestorePage 后放行提交；成功 A→失败 B→返回；底部导航离开后经 Mine 齿轮重进 | 高 | closed（484e091、08cb66f：ProviderContainer 收尾；一次性横幅本地接管与消费） |
+| BUG-022 | 备份整表导出并覆盖 settings，把 audio_permission_requested / notification_permission_requested 带到新设备，导致系统音频/通知权限不再弹窗或重复弹窗 | 预置两个权限标记与外观设置，导出与恢复后断言标记保持本机值 | 高 | closed（484e091：权限请求标记导出/解码/替换双侧排除） |
+| BUG-023 | SAF 打开严格限定 application/json 选不到被报为 text/plain 的备份；持久权限失败阻断临时授权读写；主线程执行最大 32 MiB SAF I/O；写入侧无 32 MiB 上限 | 原生 JVM 测试覆盖 MIME 白名单、flags 交集、编码超限抛 BackupDocumentTooLarge；代码审查核对后台 executor 与尽力持久化 | 高 | closed（484e091） |
+| BUG-024 | 用户主动取消安全备份却显示“安全备份失败”告警；安全备份阶段的 picker_active 等 typed SAF 原因丢失；picker_start_failed 误提示检查存储权限 | 分别模拟取消安全备份、安全备份抛 picker_active/backup_io_error 与 picker_start_failed，断言各自文案 | 中 | closed（484e091：SafetyBackupCancelled 独立类型、SafetyBackupFailed 保留 cause、补 picker_start_failed 映射） |
