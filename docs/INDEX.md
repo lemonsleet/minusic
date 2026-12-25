@@ -30,7 +30,8 @@
 | docs/superpowers/specs/2026-12-23-player-density-startup-settings-design.md | 播放区下沉、启动与设置精简设计 | approved |
 | docs/superpowers/plans/2026-12-23-player-density-startup-settings.md | 播放区、启动与设置施工计划 | superseded |
 | docs/superpowers/specs/2026-12-23-flutter-technical-design.md | Flutter 技术设计 | approved(方向) |
-| docs/superpowers/plans/2026-12-23-flutter-technical-implementation.md | Flutter M1 实施计划 | active(Task 6 完成，下一 Task 7) |
+| docs/superpowers/plans/2026-12-23-flutter-technical-implementation.md | Flutter M1 实施计划 | active(Task 1–7 实现与 RC 验证完成，待维护者批准正式发布) |
+| docs/superpowers/plans/2026-12-25-flutter-task7-release-candidate.md | Task 7 全量验收与发布候选实施计划 | completed(发布待维护者批准) |
 | docs/superpowers/plans/2026-12-24-flutter-task5-browse-collections.md | Task 5 浏览、收藏、最近、歌单、分类与来源恢复实现契约 | completed |
 | docs/superpowers/plans/2026-12-24-flutter-task6-settings-backup.md | Task 6 精简设置、本地备份、恢复预览、安全备份与事务回滚 | completed |
 | docs/arch/ARCHITECTURE.md | feature-first 技术架构 | approved |
@@ -44,10 +45,16 @@
 | docs/design/tokens.css | 原型令牌镜像 | review |
 | docs/design/prototype.html | 当前可交互设计原型 | review |
 | docs/eng/CONVENTIONS.md | 工程约定 | approved |
-| docs/eng/RELEASE.md | 发布要求 | draft |
+| docs/eng/RELEASE.md | 发布要求（含回滚约束修正） | approved |
+| docs/release/RUNBOOK.md | 发布、签名、覆盖升级与安全回滚 Runbook | current |
+| docs/release/PRIVACY.md | 隐私政策（0.2.0，含合并 Manifest 无 INTERNET 核查） | current |
+| docs/release/LICENSES.md | 第三方许可说明（含 Media3/AndroidX 与 FFmpeg 边界） | current |
+| docs/release/notes/0.2.0.md | minusic 0.2.0+3 发布候选版本说明 | release-candidate |
 | docs/eng/ | 计划/规范/测试/发布 | draft |
 | docs/qa/BUGS.md | 缺陷 | 持续 |
 | docs/qa/evidence/README.md | 项目证据元数据与提交前清理规范 | approved |
+| docs/qa/evidence/MANIFEST.md | QA 证据登记清单（Task 7 截图与测试来源） | current |
+| docs/qa/reports/2026-12-25-flutter-task7-release-candidate.md | Task 7 全量验收、双版本真机升级/降级、签名门禁与独立复核报告 | current |
 | docs/qa/reports/2026-12-24-flutter-task2-library-scanning.md | Task 2 实现、自动验证与真机阻塞 | current |
 | docs/qa/reports/2026-12-24-flutter-task3-playback-engine.md | Task 3 实现、复核、自动验证与真机阻塞 | current |
 | docs/qa/reports/2026-12-24-flutter-task4-app-shell-player.md | Task 4 AppShell、固定三槽、播放页与自动验证 | current |

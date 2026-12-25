@@ -15,7 +15,19 @@
 - 设计系统深化稿（待审批）。
 ### Decided
 - M0：Android 单平台/Flutter/签名APK/自动扫歌/时长过滤/浮动胶囊导航。
+
+## [0.2.0] - 2026-12-25（发布候选）
+### Added
+- 本地完整媒体库播放体验（M1 Task 1–6）：MediaStore 扫描与 SAF 补充、跨来源去重、多值流派分类与手动分类、收藏/最近/歌单（支持重复项与撤销）、四态队列播放、后台与系统媒体控制、输出断连防外放、AppShell 固定三槽与播放页、浏览/搜索/分页、精简设置与本地备份安全恢复。
+- 关于页通过 `AppVersionRepository`（MethodChannel `PackageInfo`）实时读取真实 `versionName+versionCode`，兼容 API 26 起并在异常时回退内置版本。
+- 独立 release 签名配置与 fail-closed 构建门禁（禁止 release 回退 debug 签名）。
+
+### Fixed
+- 修复独立终审 Critical（`MainActivity.kt` 在 API 26–27 调用 `longVersionCode` 的 `NoSuchMethodError` 风险）与签名门禁字段/文件/任务覆盖 Important，以及 `TrackTile` 菜单按钮触控尺寸（48×48dp）、尾部文本溢出、`undo` 防重入、LIKE 通配符转义断言等。
+
+### Verified
+- 版本 `0.2.0+3` 作为发布候选：`0.2.0+2 → 0.2.0+3` 同证书覆盖升级数据保留与降级拒绝（`INSTALL_FAILED_VERSION_DOWNGRADE`）在 Xiaomi 2201122C（Android 15）通过；269 Flutter 测试、33 原生 XML 单测、lintDebug/lintRelease、release 构建与两轮独立复核（最终 Ready to release: Yes）通过。
+
 ## [0.1.0] - M0 探针
 ### Added
-- Task 6 精简设置与本地备份恢复：设置仅保留外观→本地备份与恢复→关于；SAF 导出/导入（32 MiB 上限、后台 I/O、单飞行选择器、宽松 MIME 过滤 + 严格格式校验）；恢复前一致快照安全备份、并发写比对与单事务回滚，缺失 trackId 拦截，权限请求标记与播放快照不随备份迁移；恢复后刷新用户数据 Provider 并在设置页一次性内嵌展示安全备份位置与待授权来源。经多轮独立复核修复全部 Critical/Important，255 Flutter 测试、原生单测、debug APK 与 CI 通过（真机矩阵留 Task 7）。
 - 可行性探针：扫描/播放/后台/覆盖更新真机验证。

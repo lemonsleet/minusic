@@ -1,0 +1,55 @@
+---
+id: DOC-QA-EVIDENCE-MANIFEST
+title: QA 证据登记清单（Task 7）
+status: current
+owner: 项目维护者
+version: 1.0.0
+updated: 2026-12-25
+tags: [evidence, manifest, task-7]
+---
+
+# QA 证据登记清单（`docs/qa/evidence/`）
+
+本文件按 `README.md` 的证据管理规范登记本目录证据。每条证据均关联：对应功能/问题、生成时间、测试环境、来源命令或脚本、结果及任务/文档编号。
+
+## 通用测试环境
+
+- 设备：Xiaomi 2201122C（代号 `zeus`），Android 15（API 35），MIUI / HyperOS 系统权限管理器（包名 `com.lbe.security.miui`）。
+- ADB 连接：`adb -s ae7b51b1`（主机路径 `C:\Users\cried\AppData\Local\Android\Sdk\platform-tools\adb.exe`）。
+- App 包名：`com.lemonsleet.minusic`；release 证书 SHA-256：`8b819e974ba561d55423bba13ab5d3e599371303427d101c62ec2f90186939ce`。
+- 涉及构建：
+  - 最终提交 `d0a76bf` 构建的可复现签名 release 包：`0.2.0+2`（SHA-256 `A52BA979...`）与 `0.2.0+3`（SHA-256 `ABE43B7B...`），已完成干净安装 v2 → 关于页 → 覆盖升级 v3 → 关于页 → 降级拒绝复验（见验证报告第 5 节）。
+  - 同运行时代码的 Task 7 前序 release 构建：`0.2.0+2`（SHA-256 `48B08897...`）与 `0.2.0+3`（SHA-256 `14B833F5...`）。与最终包的唯一源码差异是 `build.gradle.kts` 中未使用的 `-Pminusic.keyProperties` 相对路径覆盖解析方式，不影响任何 Dart/Kotlin 运行代码、资源或 Manifest。
+  - 采集到 `0.2.0+2`/`0.2.0+3` 在 11:36–12:47 之间的恢复流程截图时，包构建为当日早些时候的 `0.2.0+3` release 构建（备份恢复代码在后续终审修复中未改动）。
+- 可追溯记录文件（位于工作区仓库外 `.tools/minusic-qa/`，不入 Git）：`final_apk_build_and_verify.json`、`task7_upgrade_e2e.json`、`task7_v3_matrix.json`、`task7_v3_extra.json`、`task7_v2_verify_clean.json`。
+- 像素说明：当前执行模型不具备图像输入能力，未用视觉模型查看像素；每张截图在截取的同一时刻均伴随 `uiautomator dump` 语义树断言（下表「同时语义树断言」列记录实测文本）。
+
+## 证据登记表
+
+| 文件 | 大小 / SHA-256 | 生成时间 | 对应功能与版本 | 来源命令/脚本 | 同时语义树断言 / 验收结果 |
+|---|---|---|---|---|---|
+| `task7/mine_v2_baseline.png` | 111,051 B / `8629D317E7FB0129A7965D366F41169192BD41D468D7A426D300985A0A294BA7` | 2026-12-25 15:02:39 | 升级前基线（收藏/最近/歌单）：release `0.2.0+2` | `.tools/minusic-qa/task7_upgrade_e2e.py` | 我的页显示：`收藏 / 1 首 / QA Perf Track 0749`、`最近播放 / 1 首 / QA Perf Track 0749`、`歌单 / 1 个 / QA-UPG`；`versionCode=2` |
+| `task7/about_v2.png` | 90,158 B / `394FB1CA96A00764CEAC621EC39E3F725A02B25657119DF78392E2B994D18A77` | 2026-12-25 14:56:21 | 关于页读取真实 `PackageInfo` 版本（`0.2.0+2`） | `task7_v2_verify_clean.py`（`screencap -p`） | 关于页语义标签：`版本 0.2.0+2`；另外最终包 `0.2.0+2`（`A52BA979`）在 `final_apk_build_and_verify.py` 中也断言到 `['版本 0.2.0+2']` |
+| `task7/about_v3.png` | 88,470 B / `9A6643080BEA3303DEDBF06B8BB5689C4A3B572F1E6D9B4D683645E8016AAE1B` | 2026-12-25 15:03:35 | 覆盖升级到 `0.2.0+3` 后关于页版本更新 | `task7_upgrade_e2e.py` | 关于页显示 `版本 0.2.0+3`，`dumpsys package` 为 `versionCode=3`；最终包 `0.2.0+3`（`ABE43B7B`）亦复验通过 |
+| `task7/mine_v3_after_upgrade.png` | 114,744 B / `F52A2DDB14363EC7CEFEB2182F37DA342F545FB1D92564D1B1CE727A986E84F2` | 2026-12-25 15:13:14 | `0.2.0+2 → 0.2.0+3` 覆盖升级后用户数据保留 | `capture_clean_mine_and_tidy.py` | 截图前语义树精确匹配：`收藏 / 1 首 / QA Perf Track 0749`、`最近播放 / 1 首 / QA Perf Track 0749`、`歌单 / 1 个 / QA-UPG`（与 v2 基线完全一致） |
+| `task7/matrix_360_1x_home.png` | 184,764 B / `BBD9A832AAF235AB994EE30B8FAC187DF5F1187224DA22A3A8C7F63C9204444D` | 2026-12-25 15:06:16 | 360dp @ 1.0× 首页与曲目菜单 48dp 触控（`versionCode=3`） | `task7_v3_matrix.py` | 首页「全部歌曲」加载，全部完整可见行 `更多歌曲操作` 尺寸均为 `48.0×48.0dp`，`RenderFlex overflowed` 0 条 |
+| `task7/matrix_360_1x_about_v3.png` | 85,784 B / `E0496384F4C513CA4ED249688626EF86877A040CC48CA19B1C6CEE084221F6AC` | 2026-12-25 15:06:57 | 360dp @ 1.0× 关于页与版本号 | `task7_v3_matrix.py` | 关于页 `about_ok=True`，显示 `版本 0.2.0+3`，溢出 0 |
+| `task7/matrix_480_1x_home.png` | 192,853 B / `4092726D9F4293B7E32930C3A1E99766FA449C84CBE5799036B6DD81C51E1D23` | 2026-12-25 15:08:07 | 480dp @ 1.0× 首页排版（`versionCode=3`） | `task7_v3_matrix.py` | 首页加载，完整可见菜单按钮 `48.0×48.0dp`，溢出 0 |
+| `task7/matrix_480_1x_backup_v3.png` | 109,216 B / `1BBD6D0C5F64BB7126E3F40FFF2DF3CD2D4D7440EF3A4749D91F2564FB8E7943` | 2026-12-25 15:08:26 | 480dp @ 1.0× 备份页 | `task7_v3_matrix.py` | 备份页 `导出备份` 存在，备份/恢复/关于链路溢出 0 |
+| `task7/restore_360_1x_v3.png` | 66,433 B / `EFD21937161BA531D0EEA3B8DAD3015DFC7DFD69E60B9CB3FCE8E7E2D15C9DEF` | 2026-12-25 15:11:01 | 360dp @ 1.0× 恢复页可达与排版（补测） | `task7_v3_extra.py` | 经 设置→本地备份与恢复→恢复备份 进入恢复页，标签含 `恢复备份`、`选择备份文件`，`overflow=0` |
+| `task7/matrix_360_2x_settings.png` | 203,841 B / `27F429627DEDF86AA3AE696615F9A9D342287B0C096E3B4EA8712A2E90A618B0` | 2026-12-25 15:09:13 | 360dp @ 2.0× 大字体设置页 | `task7_v3_matrix.py` | 设置页正常加载 `本地备份与恢复`，溢出 0 |
+| `task7/matrix_360_2x_backup_v3.png` | 144,645 B / `FBA3600155A528F92881EB15A793DB00013976B6C050A9633E7D95B3CB907A27` | 2026-12-25 15:09:19 | 360dp @ 2.0× 大字体备份页与 48dp 菜单 | `task7_v3_matrix.py` | 备份页加载，完整可见行菜单按钮 `48.0×48.0dp`，关于页可达且显示 `版本 0.2.0+3`，溢出 0 |
+| `task7/settings_after_restore.png` | 203,343 B / `400B4B78C39A70DC14325E29AAAEC624AB22631828EB5D1F8A73FD197E7704FF` | 2026-12-25 11:48:05 | 真实 SAF 恢复成功与设置页一次性内嵌横幅（较早同日 `0.2.0+3` 构建） | `.tools/minusic-qa/verify_after_restore.py` | 恢复后设置页展示安全备份位置；后续 `verify_banner_once.py` 验证离开重进不复现旧横幅（一次性横幅） |
+| `task7/restore_ghost_blocked.png` | 235,916 B / `45EE1DDC1D5D80D2B68DD8D6EDE8F94849594D07974D499BA3DB932B54208C52` | 2026-12-25 12:47:43 | 幽灵 `trackId` 恢复拦截（`ghost-nonexistent-track-999999`） | `.tools/minusic-qa/test_ghost.py`（备份样本 `qa-ghost.json`） | 备份含当前曲库不存在的 `trackId` 时预览阻止确认替换，显示未解析歌曲提示；另有单测与 Widget 测试覆盖 |
+
+## 不入库但有价值的命令/JSON 结果（位置与说明）
+
+以下机器可读结果保存在工作区 `E:\deepseek-harness\work-workspace\.tools\minusic-qa\`（仓库外，不入 Git）：
+- `final_apk_build_and_verify.json`：最终提交源码重建的 `0.2.0+2`/`0.2.0+3` SHA-256、证书指纹、可复现性（`true`）、真机安装/升级/降级命令与退出码。
+- `task7_upgrade_e2e.json`：`0.2.0+2 → 0.2.0+3` 升级数据保留对比及降级拒绝原始输出。
+- `task7_v3_matrix.json`、`task7_v3_extra.json`：冷启动、权限撤权/重授、360/390/480 × 1.0/2.0 矩阵结果与恢复的设备系统设置快照。
+
+## 已归档/清理说明
+
+- 3 张已被新构建截图取代的早期截图（`matrix_360_2x_backup.png`、`matrix_480_1x_backup.png`、`settings_base.png`）已**移出仓库**至 `E:\deepseek-harness\work-workspace\.tools\minusic-qa\_superseded_evidence\` 留档，不提交到 Git。
+- 设备上用于性能测试的 1000 首合成 MP3（`/sdcard/Music/qa-task7-perf/`）、4 首测试音频（`/sdcard/Music/qa-task7-samples/`）及测试备份 JSON 已全部删除，并清理对应 MediaStore 记录（清理后剩余音频行 38 条，无 `qa_perf_`/`QA-` 残留），主人原有音乐与 M0 既有样本（`m0-samples`、`m0-noidx` 中原文件）未触碰。
