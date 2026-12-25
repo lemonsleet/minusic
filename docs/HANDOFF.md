@@ -14,7 +14,7 @@ tags: [handoff, m11, ux-firefighting, dogfood, scanning, playback]
 ## 1. 当前唯一工作状态
 
 - **M1.1 体验救火已实现并装机，等待维护者 dogfood 反馈。**
-- 分支：`feat/task-7-release-candidate`；当前基于 Task 7 文档提交 `55aa5f8`，M1.1 代码和文档随后在同一分支继续。
+- 分支：`feat/task-7-release-candidate`；M1.1 已提交并推送 `77fcdbb`（`fix(m11): harden scanning and playback dogfood flow`），GitHub Actions run `51768233604` **success 全绿**（analyze、Flutter 测试、原生单测、debug APK）。
 - **不要合并 `main`、不要打 tag、不要正式发布**。Task 6 与 Task 7 也尚未合并 main；该分支包含它们的完整历史。
 - Drift `schemaVersion` 保持 7，无迁移；原生扫描/播放桥与备份事务未改。
 

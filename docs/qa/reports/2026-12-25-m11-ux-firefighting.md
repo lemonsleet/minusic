@@ -83,7 +83,12 @@ updated: 2026-12-25
 4. 首屏应直接看到歌曲，不再先看到一整片分类胶囊。
 5. 请直接指出仍不顺手的页面/动作；该反馈比“CI 全绿”更优先。
 
-## 6. 未覆盖与风险
+## 6. 提交与远端 CI
+
+- M1.1 代码与证据提交：`77fcdbb`（`fix(m11): harden scanning and playback dogfood flow`），已推送 `origin/feat/task-7-release-candidate`。
+- GitHub Actions run `51768233604`：**completed / success**，`gh run watch --exit-status` 退出码 0；gen-l10n、build_runner、format、analyze、Flutter test、`./gradlew testDebugUnitTest`、debug APK 全部 ✓。
+
+## 7. 未覆盖与风险
 
 - 本轮未重新执行千级曲库、SAF 全链路、TalkBack、蓝牙耳机断连和 API 26–34 实体机验证；它们保留 Task 7 的既有验证边界，不能视为本轮新通过项。
 - 首页首屏流派筛选已收进「分类」，但筛选状态保留在 Provider；长期多窗口队列/完整队列管理仍是后置范围，未扩展。
