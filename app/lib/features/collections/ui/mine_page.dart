@@ -1,3 +1,4 @@
+// ignore: deprecated_member_use — 待设计重做迁移 material_ui
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -25,9 +26,8 @@ class MinePage extends ConsumerWidget {
               Expanded(
                 child: Text(
                   l10n.navMine,
-                  style: Theme.of(
-                    context,
-                  ).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w800),
+                  style: Theme.of(context).textTheme.headlineMedium
+                      ?.copyWith(fontWeight: FontWeight.w800),
                 ),
               ),
               Semantics(

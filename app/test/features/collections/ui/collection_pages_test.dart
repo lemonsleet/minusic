@@ -1,3 +1,4 @@
+// ignore: deprecated_member_use — 待设计重做迁移 material_ui
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -7,6 +8,7 @@ import 'package:minusic/features/collections/ui/mine_page.dart';
 import 'package:minusic/features/collections/ui/playlist_detail_page.dart';
 import 'package:minusic/features/collections/ui/playlists_page.dart';
 import 'package:minusic/features/collections/ui/recent_page.dart';
+
 import '../../../helpers/task5_page_harness.dart';
 import '../../library/fixtures.dart';
 

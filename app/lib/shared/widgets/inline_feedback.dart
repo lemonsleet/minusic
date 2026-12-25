@@ -1,3 +1,4 @@
+// ignore: deprecated_member_use — 待设计重做迁移 material_ui
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:minusic/core/theme/app_theme.dart';

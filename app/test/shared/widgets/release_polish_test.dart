@@ -1,3 +1,6 @@
+import 'dart:ui' show CheckedState;
+
+// ignore: deprecated_member_use — 待设计重做迁移 material_ui
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -9,6 +12,7 @@ import 'package:minusic/features/library/ui/genre_detail_page.dart';
 import 'package:minusic/l10n/app_localizations.dart';
 import 'package:minusic/shared/widgets/playlist_picker_sheet.dart';
 import 'package:minusic/shared/widgets/sort_sheet.dart';
+
 import '../../helpers/task5_page_harness.dart';
 import '../../features/library/fixtures.dart';
 
@@ -97,7 +101,7 @@ void main() {
     );
     final flags = artistSemantics.getSemanticsData().flagsCollection;
     expect(flags.isInMutuallyExclusiveGroup, isTrue);
-    expect(flags.isChecked, isFalse);
+    expect(flags.isChecked, CheckedState.isFalse);
 
     await tester.tap(find.text('按歌手'));
     await tester.pumpAndSettle();

@@ -34,39 +34,39 @@ void main() {
     const params = TrackListParams(search: '夜');
     final subscription = container.listen(
       pagedTracksProvider(params),
-      (_, __) {},
+      (_, _) {},
       fireImmediately: true,
     );
     await pumpEventQueue();
-    expect(container.exists(pagedTracksProvider(params)), isTrue);
+    expect(container.read(pagedTracksProvider(params).exists), isTrue);
 
     subscription.close();
     await pumpEventQueue();
 
-    expect(container.exists(pagedTracksProvider(params)), isFalse);
+    expect(container.read(pagedTracksProvider(params).exists), isFalse);
   });
 
   test('artist search family is disposed after its last listener leaves', () async {
-    final subscription = container.listen(artistsProvider('夜'), (_, __) {}, fireImmediately: true);
+    final subscription = container.listen(artistsProvider('夜'), (_, _) {}, fireImmediately: true);
     await pumpEventQueue();
-    expect(container.exists(artistsProvider('夜')), isTrue);
+    expect(container.read(artistsProvider('夜').exists), isTrue);
 
     subscription.close();
     await pumpEventQueue();
 
-    expect(container.exists(artistsProvider('夜')), isFalse);
+    expect(container.read(artistsProvider('夜').exists), isFalse);
   });
 
   test('track detail family releases an unused track subscription', () async {
     final subscription = container.listen(
       trackDetailProvider('track-1'),
-      (_, __) {},
+      (_, _) {},
       fireImmediately: true,
     );
     await pumpEventQueue();
     subscription.close();
     await pumpEventQueue();
 
-    expect(container.exists(trackDetailProvider('track-1')), isFalse);
+    expect(container.read(trackDetailProvider('track-1').exists), isFalse);
   });
 }

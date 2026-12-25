@@ -254,11 +254,7 @@ class ScanFailure {
   final String reason;
   final String? fileId;
 
-  Map<String, Object> toJson() => {
-    'uri': uri,
-    'reason': reason,
-    if (fileId != null) 'fileId': fileId!,
-  };
+  Map<String, Object> toJson() => {'uri': uri, 'reason': reason, 'fileId': ?fileId};
 }
 
 class ScanProgress {

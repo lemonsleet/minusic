@@ -6,6 +6,7 @@ import 'package:minusic/features/collections/data/history_dao.dart';
 import 'package:minusic/features/collections/data/playlist_dao.dart';
 import 'package:minusic/features/library/data/library_dao.dart';
 import 'package:minusic/features/library/data/preset_genres.dart';
+
 import 'app_database.steps.dart';
 
 part 'app_database.g.dart';
@@ -356,9 +357,8 @@ class AppDatabase extends _$AppDatabase {
   }
 
   Future<void> saveSetting(String key, String value) {
-    return into(
-      settingsEntries,
-    ).insertOnConflictUpdate(SettingsEntriesCompanion.insert(key: key, value: value));
+    return into(settingsEntries)
+        .insertOnConflictUpdate(SettingsEntriesCompanion.insert(key: key, value: value));
   }
 
   Future<String?> readSetting(String key) async {

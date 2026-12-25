@@ -1,3 +1,4 @@
+// ignore: deprecated_member_use — 待设计重做迁移 material_ui
 import 'package:flutter/material.dart';
 import 'package:minusic/features/library/data/library_models.dart';
 import 'package:minusic/l10n/app_localizations.dart';
@@ -23,9 +24,8 @@ Future<TrackSort?> showSortSheet(BuildContext context, {required TrackSort curre
                   Expanded(
                     child: Text(
                       l10n.sortPanelTitle,
-                      style: Theme.of(
-                        sheetContext,
-                      ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
+                      style: Theme.of(sheetContext).textTheme.titleLarge
+                          ?.copyWith(fontWeight: FontWeight.w800),
                     ),
                   ),
                   IconButton(

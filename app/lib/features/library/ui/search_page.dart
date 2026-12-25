@@ -1,3 +1,4 @@
+// ignore: deprecated_member_use — 待设计重做迁移 material_ui
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -152,7 +153,7 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                 params: params,
               ),
             ),
-          if (tracks.length >= 60 && ref.read(pagedTracksProvider(params).notifier).canLoadMore)
+          if (tracks.length >= 60 && ref.read(pagedTracksProvider(params).notifier).canLoadMore())
             Padding(
               padding: const EdgeInsets.all(12),
               child: TextButton(

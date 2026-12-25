@@ -13,8 +13,10 @@ final appDatabaseProvider = Provider<AppDatabase>((ref) {
   return database;
 });
 
-typedef AppRouterFactory =
-    GoRouter Function({required Ref ref, required Listenable refreshListenable});
+typedef AppRouterFactory = GoRouter Function({
+  required Ref ref,
+  required Listenable refreshListenable,
+});
 
 final appRouterFactoryProvider = Provider<AppRouterFactory>((ref) {
   return createAppRouter;

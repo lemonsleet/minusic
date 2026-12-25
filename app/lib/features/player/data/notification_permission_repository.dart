@@ -50,11 +50,7 @@ class DriftNotificationRequestStore implements NotificationRequestStore {
 }
 
 class NotificationPermissionRepository implements PlaybackNotificationPermission {
-  NotificationPermissionRepository({
-    required NotificationPermissionGateway gateway,
-    required NotificationRequestStore store,
-  }) : _gateway = gateway,
-       _store = store;
+  NotificationPermissionRepository({required this._gateway, required this._store});
 
   final NotificationPermissionGateway _gateway;
   final NotificationRequestStore _store;

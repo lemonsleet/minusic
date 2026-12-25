@@ -25,9 +25,7 @@ abstract interface class BackupRepository {
 }
 
 class DriftBackupRepository implements BackupRepository {
-  DriftBackupRepository({required AppDatabase database, required BackupFileGateway gateway})
-    : _database = database,
-      _gateway = gateway;
+  DriftBackupRepository({required this._database, required this._gateway});
 
   final AppDatabase _database;
   final BackupFileGateway _gateway;

@@ -1,3 +1,4 @@
+// ignore: deprecated_member_use — 待设计重做迁移 material_ui
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -201,9 +202,8 @@ class _FavoritesPageState extends ConsumerState<FavoritesPage> {
               child: Text(
                 l10n.multiSelectTitle(_selected.length),
                 maxLines: 2,
-                style: Theme.of(
-                  context,
-                ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700, color: colors.text),
+                style: Theme.of(context).textTheme.titleMedium
+                    ?.copyWith(fontWeight: FontWeight.w700, color: colors.text),
               ),
             ),
             TextButton(onPressed: () => _selectAll(entries), child: Text(l10n.selectAll)),
@@ -225,9 +225,8 @@ class _FavoritesPageState extends ConsumerState<FavoritesPage> {
               l10n.favoritesTitle,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: Theme.of(
-                context,
-              ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800, color: colors.text),
+              style: Theme.of(context).textTheme.titleLarge
+                  ?.copyWith(fontWeight: FontWeight.w800, color: colors.text),
             ),
           ),
           if (entries.isNotEmpty)
@@ -514,9 +513,8 @@ class _BatchGenreSheetState extends ConsumerState<_BatchGenreSheet> {
                   Expanded(
                     child: Text(
                       l10n.batchApplyGenres,
-                      style: Theme.of(
-                        context,
-                      ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
+                      style: Theme.of(context).textTheme.titleLarge
+                          ?.copyWith(fontWeight: FontWeight.w800),
                     ),
                   ),
                   IconButton(

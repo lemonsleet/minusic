@@ -1,3 +1,6 @@
+// AGP 9 bridge: android.newDsl=false is temporarily required by legacy audio plugin variant APIs.
+@file:Suppress("DEPRECATION")
+
 import java.util.Properties
 
 plugins {
@@ -34,16 +37,12 @@ val hasReleaseSigning = releaseSigningError == null
 
 android {
     namespace = "com.lemonsleet.minusic"
-    compileSdk = 35
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_11
-        targetCompatibility = JavaVersion.VERSION_11
-    }
-
-    kotlinOptions {
-        jvmTarget = JavaVersion.VERSION_11.toString()
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
     }
 
     defaultConfig {
@@ -72,6 +71,12 @@ android {
                 signingConfig = signingConfigs.getByName("release")
             }
         }
+    }
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
     }
 }
 

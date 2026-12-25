@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'dart:math' as math;
 
+// ignore: deprecated_member_use — 待设计重做迁移 material_ui
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:minusic/core/theme/app_theme.dart';

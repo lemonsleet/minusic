@@ -1,3 +1,4 @@
+// ignore: deprecated_member_use — 待设计重做迁移 material_ui
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -42,9 +43,9 @@ class _ArtistsPageState extends ConsumerState<ArtistsPage> {
               child: artists.when(
                 loading: () => ListView.builder(
                   itemCount: 6,
-                  itemBuilder: (_, __) => const BrowseSkeletonTile(),
+                  itemBuilder: (_, _) => const BrowseSkeletonTile(),
                 ),
-                error: (_, __) => BrowseMessage(
+                error: (_, _) => BrowseMessage(
                   icon: Icons.error_outline,
                   message: l10n.libraryReadFailed,
                   actionLabel: l10n.retry,

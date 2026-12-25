@@ -36,7 +36,7 @@ class UnresolvedReferences implements Exception {
 /// awaited after the commit, so a committed restore can never be misreported as
 /// failed (review C2). UI never calls the bulk replace directly (AGENTS.md 4.3).
 class BackupService {
-  BackupService({required BackupRepository repository}) : _repository = repository;
+  BackupService({required this._repository});
 
   final BackupRepository _repository;
 

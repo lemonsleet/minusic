@@ -1,3 +1,4 @@
+// ignore: deprecated_member_use — 待设计重做迁移 material_ui
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:minusic/features/collections/data/history_repository.dart';
@@ -37,7 +38,7 @@ class RecentPage extends ConsumerWidget {
             Expanded(
               child: asyncEntries.when(
                 loading: () => const Center(child: CircularProgressIndicator()),
-                error: (_, __) => Center(
+                error: (_, _) => Center(
                   child: TextButton(
                     onPressed: () => ref.invalidate(recentProvider),
                     child: Text(l10n.retry),
@@ -60,9 +61,8 @@ class RecentPage extends ConsumerWidget {
                             ),
                             for (final entry in group.entries)
                               TrackTile(
-                                data: TrackTileData.fromHistory(
-                                  entry,
-                                ).copyWith(trailingText: _time(entry.playedAt)),
+                                data: TrackTileData.fromHistory(entry)
+                                    .copyWith(trailingText: _time(entry.playedAt)),
                                 onTap: () => launchPlaybackFromTracks(
                                   context,
                                   tracks: tracks,
