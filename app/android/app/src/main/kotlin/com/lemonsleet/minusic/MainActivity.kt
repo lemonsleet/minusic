@@ -2,7 +2,9 @@ package com.lemonsleet.minusic
 
 import android.app.Activity
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import com.ryanheise.audioservice.AudioServiceActivity
@@ -26,13 +28,28 @@ class MainActivity : AudioServiceActivity() {
                 when (call.method) {
                     "getSdkInt" -> result.success(android.os.Build.VERSION.SDK_INT)
                     "getAppVersion" -> {
-                        val info = packageManager.getPackageInfo(packageName, 0)
-                        result.success(
-                            mapOf(
-                                "versionName" to info.versionName,
-                                "versionCode" to info.longVersionCode,
-                            ),
-                        )
+                        try {
+                            val info = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                                packageManager.getPackageInfo(packageName, PackageManager.PackageInfoFlags.of(0))
+                            } else {
+                                @Suppress("DEPRECATION")
+                                packageManager.getPackageInfo(packageName, 0)
+                            }
+                            val versionCode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                                info.longVersionCode
+                            } else {
+                                @Suppress("DEPRECATION")
+                                info.versionCode.toLong()
+                            }
+                            result.success(
+                                mapOf(
+                                    "versionName" to info.versionName,
+                                    "versionCode" to versionCode,
+                                ),
+                            )
+                        } catch (error: Exception) {
+                            result.error("version_unavailable", error.message, null)
+                        }
                     }
                     else -> result.notImplemented()
                 }

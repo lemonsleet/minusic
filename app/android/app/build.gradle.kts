@@ -8,11 +8,29 @@ plugins {
 }
 
 val keyPropertiesOverride = providers.gradleProperty("minusic.keyProperties").orNull
-val keyPropertiesFile = if (keyPropertiesOverride != null) file(keyPropertiesOverride) else rootProject.file("key.properties")
-val hasReleaseSigning = keyPropertiesFile.isFile
+val keyPropertiesFile = if (keyPropertiesOverride != null) rootProject.file(keyPropertiesOverride) else rootProject.file("key.properties")
 val keyProperties = Properties().apply {
-    if (hasReleaseSigning) keyPropertiesFile.inputStream().use { load(it) }
+    if (keyPropertiesFile.isFile) keyPropertiesFile.inputStream().use { load(it) }
 }
+val releaseSigningKeys = listOf("storeFile", "storePassword", "keyAlias", "keyPassword")
+val missingReleaseSigningKeys = if (keyPropertiesFile.isFile) {
+    releaseSigningKeys.filter { keyProperties.getProperty(it).isNullOrBlank() }
+} else {
+    releaseSigningKeys
+}
+val releaseStoreFile = keyProperties.getProperty("storeFile")
+    ?.takeIf { it.isNotBlank() }
+    ?.let { rootProject.file(it) }
+val releaseSigningError: String? = when {
+    !keyPropertiesFile.isFile ->
+        "Release signing is not configured: missing ${keyPropertiesFile.absolutePath}. Refusing debug-signed release."
+    missingReleaseSigningKeys.isNotEmpty() ->
+        "Release signing is incomplete in ${keyPropertiesFile.absolutePath}: missing ${missingReleaseSigningKeys.joinToString(", ")}. Refusing debug-signed release."
+    releaseStoreFile == null || !releaseStoreFile.isFile ->
+        "Release signing keystore not found: ${releaseStoreFile?.absolutePath ?: "<empty>"}. Refusing debug-signed release."
+    else -> null
+}
+val hasReleaseSigning = releaseSigningError == null
 
 android {
     namespace = "com.lemonsleet.minusic"
@@ -39,7 +57,7 @@ android {
     signingConfigs {
         if (hasReleaseSigning) {
             create("release") {
-                storeFile = file(keyProperties.getProperty("storeFile"))
+                storeFile = releaseStoreFile
                 storePassword = keyProperties.getProperty("storePassword")
                 keyAlias = keyProperties.getProperty("keyAlias")
                 keyPassword = keyProperties.getProperty("keyPassword")
@@ -58,12 +76,18 @@ android {
 }
 
 // Fail release packaging explicitly if release signing is absent: no debug-signed release APK.
-tasks.matching { it.name == "packageRelease" || it.name == "bundleRelease" }.configureEach {
+val releaseSigningTasks = setOf(
+    "validateSigningRelease",
+    "packageRelease",
+    "packageReleaseBundle",
+    "signReleaseBundle",
+    "bundleRelease",
+)
+tasks.matching { it.name in releaseSigningTasks }.configureEach {
     doFirst {
-        if (!hasReleaseSigning) {
-            throw GradleException(
-                "Release signing is not configured: missing ${keyPropertiesFile.absolutePath}. Refusing debug-signed release.",
-            )
+        val error = releaseSigningError
+        if (error != null) {
+            throw GradleException(error)
         }
     }
 }

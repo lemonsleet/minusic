@@ -1,45 +1,23 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:minusic/features/settings/data/app_version_repository.dart';
 import 'package:minusic/l10n/app_localizations.dart';
 
 /// Fallback mirroring pubspec.yaml (0.2.0+3) before PackageInfo resolves.
 const appVersion = '0.2.0+3';
 
-class AboutPage extends StatefulWidget {
+final _aboutVersionProvider = FutureProvider<String>((ref) async {
+  final label = await ref.watch(appVersionRepositoryProvider).readVersionLabel();
+  return label ?? appVersion;
+});
+
+class AboutPage extends ConsumerWidget {
   const AboutPage({super.key});
 
   @override
-  State<AboutPage> createState() => _AboutPageState();
-}
-
-class _AboutPageState extends State<AboutPage> {
-  static const _channel = MethodChannel('system_permissions');
-  String _version = appVersion;
-
-  @override
-  void initState() {
-    super.initState();
-    _loadVersion();
-  }
-
-  Future<void> _loadVersion() async {
-    try {
-      final info = await _channel.invokeMapMethod<String, Object?>('getAppVersion');
-      final name = info?['versionName'] as String?;
-      final code = info?['versionCode'] as int?;
-      if (name != null && name.isNotEmpty && code != null && mounted) {
-        setState(() => _version = '$name+$code');
-      }
-    } on PlatformException {
-      // Keep fallback version when platform info is unavailable.
-    } on MissingPluginException {
-      // Widget tests without a mock handler keep the fallback version.
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
+    final version = ref.watch(_aboutVersionProvider).value ?? appVersion;
     return SafeArea(
       bottom: false,
       child: ListView(
@@ -48,7 +26,7 @@ class _AboutPageState extends State<AboutPage> {
           Text(l10n.aboutTitle, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
           const SizedBox(height: 16),
           Text(l10n.appName, style: Theme.of(context).textTheme.titleLarge),
-          Text(l10n.appVersion(_version)),
+          Text(l10n.appVersion(version)),
           const SizedBox(height: 16),
           Text(l10n.privacyNote, style: Theme.of(context).textTheme.bodySmall),
           const SizedBox(height: 24),
@@ -57,7 +35,7 @@ class _AboutPageState extends State<AboutPage> {
             onPressed: () => showLicensePage(
               context: context,
               applicationName: l10n.appName,
-              applicationVersion: _version,
+              applicationVersion: version,
             ),
             icon: const Icon(Icons.description_outlined),
             label: Text(l10n.thirdPartyLicenses),

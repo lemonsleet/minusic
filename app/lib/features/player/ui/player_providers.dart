@@ -154,6 +154,7 @@ class PlayerUiController extends Notifier<PlayerUiState> {
     await ref.read(playlistRepositoryProvider).addTrack(playlistId, track.id);
     _undoTrackId = null;
     _undoValue = null;
+    _undoAddedAt = null;
     _feedback = PlayerActionFeedback.playlistAdded;
     _feedbackPlaylistName = name;
     _feedbackTrackId = track.id;
@@ -163,24 +164,30 @@ class PlayerUiController extends Notifier<PlayerUiState> {
   }
 
   Future<void> undo() async {
+    if (_favoritePending) return;
     final trackId = _undoTrackId;
     final value = _undoValue;
     if (trackId == null || value == null) return;
+    _favoritePending = true;
     final addedAt = _undoAddedAt;
-    await ref.read(favoriteRepositoryProvider).setFavorite(trackId, value, addedAt: addedAt);
-    _undoTrackId = null;
-    _undoValue = null;
-    _undoAddedAt = null;
-    _feedback = PlayerActionFeedback.undone;
-    _feedbackPlaylistName = null;
-    _feedbackTrackId = trackId;
-    if (state.track?.id == trackId) {
-      state = state.copyWith(
-        isFavorite: value,
-        actionFeedback: _feedback,
-        feedbackPlaylistName: null,
-        canUndo: false,
-      );
+    try {
+      await ref.read(favoriteRepositoryProvider).setFavorite(trackId, value, addedAt: addedAt);
+      _undoTrackId = null;
+      _undoValue = null;
+      _undoAddedAt = null;
+      _feedback = PlayerActionFeedback.undone;
+      _feedbackPlaylistName = null;
+      _feedbackTrackId = trackId;
+      if (state.track?.id == trackId) {
+        state = state.copyWith(
+          isFavorite: value,
+          actionFeedback: _feedback,
+          feedbackPlaylistName: null,
+          canUndo: false,
+        );
+      }
+    } finally {
+      _favoritePending = false;
     }
   }
 

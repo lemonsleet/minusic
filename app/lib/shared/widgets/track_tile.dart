@@ -106,7 +106,15 @@ class TrackTile extends StatelessWidget {
         : '${data.artistName} · ${data.genres.join('、')}';
     final trailing = <Widget>[
       if (data.trailingText != null)
-        Text(data.trailingText!, style: TextStyle(color: colors.muted, fontSize: 12)),
+        ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 96),
+          child: Text(
+            data.trailingText!,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(color: colors.muted, fontSize: 12),
+          ),
+        ),
       if (isFavorite)
         Icon(Icons.favorite, size: 18, color: colors.accent, semanticLabel: l10n.favoritesTitle),
       if (onMenu != null)
@@ -114,6 +122,10 @@ class TrackTile extends StatelessWidget {
           onPressed: onMenu,
           icon: const Icon(Icons.more_horiz),
           tooltip: l10n.moreTrackActions,
+          style: IconButton.styleFrom(
+            minimumSize: const Size(48, 48),
+            tapTargetSize: MaterialTapTargetSize.padded,
+          ),
         ),
     ];
     return ListTile(

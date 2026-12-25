@@ -322,9 +322,17 @@ void main() {
     await database.libraryDao.upsertAudio(
       scannedAudio(externalId: '11', identityKey: 'ta2', title: 'B', artist: '100X纯'),
     );
+    await database.libraryDao.upsertAudio(
+      scannedAudio(externalId: '12', identityKey: 'ta3', title: 'C', artist: r'A\B'),
+    );
+    await database.libraryDao.upsertAudio(
+      scannedAudio(externalId: '13', identityKey: 'ta4', title: 'D', artist: 'AXB'),
+    );
     final pct = await browse.watchArtists(search: '%').first;
     expect(pct.map((a) => a.name), ['100%纯']);
     final underscore = await browse.watchArtists(search: '100_纯').first;
     expect(underscore.map((a) => a.name), isEmpty);
+    final backslash = await browse.watchArtists(search: r'\').first;
+    expect(backslash.map((a) => a.name), [r'A\B']);
   });
 }
