@@ -67,5 +67,6 @@
 | docs/qa/reports/2026-12-24-flutter-task6-settings-backup.md | Task 6 精简设置与本地备份恢复、两轮独立复核修复与 255 项自动验证 | current |
 | docs/release/ | 发布/隐私/许可 | draft |
 | scripts/validate_design.py | 设计 Tokens/页面/流程/原型/链接检查 | active |
+| .dsh/skills/README.md | 项目级 Skills 清单、使用约定与来源（22 个，Flutter 3.35.7/Dart 3.9.2 口径） | current |
 规则：新文档登记本索引；superseded 保留并链接替代者。
 注：docs/archive/08-… 为被本 INDEX 取代的旧索引；HANDOFF.md(原00) 为历史交接，当前以 INDEX/STATUS 为准。
