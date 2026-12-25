@@ -34,4 +34,19 @@ void main() {
     expect(await repository.watchFavorite('recording-1').first, isTrue);
     expect(await database.favoriteDao.count(), 1);
   });
+  test('re-adding a removed favorite with explicit addedAt restores original timestamp', () async {
+    await database.libraryDao.upsertAudio(scannedAudio());
+    final repository = DriftFavoriteRepository(database);
+    final original = DateTime.fromMillisecondsSinceEpoch(1700000000123);
+    await repository.setFavorite('recording-1', true, addedAt: original);
+    final captured = await repository.favoriteAddedAt('recording-1');
+    expect(captured, original);
+
+    await repository.setFavorite('recording-1', false);
+    expect(await repository.favoriteAddedAt('recording-1'), isNull);
+    await repository.setFavorite('recording-1', true, addedAt: captured);
+
+    final entry = (await repository.watchFavoriteTracks().first).single;
+    expect(entry.addedAt.millisecondsSinceEpoch, original.millisecondsSinceEpoch);
+  });
 }

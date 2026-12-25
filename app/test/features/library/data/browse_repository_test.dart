@@ -315,4 +315,16 @@ void main() {
     expect(failures.single.reason, '无法读取标签');
     expect(failures.single.uri, 'content://bad');
   });
+  test('artist search escapes percent, underscore and backslash LIKE wildcards', () async {
+    await database.libraryDao.upsertAudio(
+      scannedAudio(externalId: '10', identityKey: 'ta1', title: 'A', artist: '100%纯'),
+    );
+    await database.libraryDao.upsertAudio(
+      scannedAudio(externalId: '11', identityKey: 'ta2', title: 'B', artist: '100X纯'),
+    );
+    final pct = await browse.watchArtists(search: '%').first;
+    expect(pct.map((a) => a.name), ['100%纯']);
+    final underscore = await browse.watchArtists(search: '100_纯').first;
+    expect(underscore.map((a) => a.name), isEmpty);
+  });
 }

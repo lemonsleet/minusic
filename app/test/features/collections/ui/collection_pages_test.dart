@@ -227,6 +227,34 @@ void main() {
     await _flingUntilText(tester, 'Track 1');
     expect(find.text('Track 1'), findsOneWidget);
   });
+
+  testWidgets('undo unfavorite keeps original addedAt order instead of jumping to top', (
+    tester,
+  ) async {
+    final db = task5TestDatabase();
+    addTearDown(db.close);
+    await db.libraryDao.upsertAudio(scannedAudio(identityKey: 'old-track', title: '早收藏'));
+    await db.libraryDao.upsertAudio(
+      scannedAudio(externalId: '2', identityKey: 'new-track', title: '晚收藏'),
+    );
+    await db.favoriteDao.setFavorite('old-track', true, now: DateTime(2026, 1, 1));
+    await db.favoriteDao.setFavorite('new-track', true, now: DateTime(2026, 1, 2));
+    await pumpTask5Page(tester, database: db, path: '/mine/favorites', page: const FavoritesPage());
+    await tester.pump(const Duration(milliseconds: 100));
+
+    await tester.tap(find.byTooltip('取消收藏早收藏'));
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.tap(find.text('撤销'));
+    await tester.pump(const Duration(milliseconds: 200));
+
+    final rows = await (db.select(db.favorites)).get();
+    final restored = rows.firstWhere((r) => r.trackId == 'old-track');
+    expect(restored.addedAt, DateTime(2026, 1, 1).millisecondsSinceEpoch);
+    expect(
+      tester.getTopLeft(find.text('晚收藏')).dy,
+      lessThan(tester.getTopLeft(find.text('早收藏')).dy),
+    );
+  });
 }
 
 Future<void> _flingUntilText(WidgetTester tester, String text) async {

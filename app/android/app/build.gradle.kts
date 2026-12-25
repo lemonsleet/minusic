@@ -1,8 +1,17 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("kotlin-android")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
+}
+
+val keyPropertiesOverride = providers.gradleProperty("minusic.keyProperties").orNull
+val keyPropertiesFile = if (keyPropertiesOverride != null) file(keyPropertiesOverride) else rootProject.file("key.properties")
+val hasReleaseSigning = keyPropertiesFile.isFile
+val keyProperties = Properties().apply {
+    if (hasReleaseSigning) keyPropertiesFile.inputStream().use { load(it) }
 }
 
 android {
@@ -21,18 +30,40 @@ android {
 
     defaultConfig {
         applicationId = "com.lemonsleet.minusic"
-        // You can update the following values to match your application needs.
-        // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = 26
         targetSdk = 35
         versionCode = flutter.versionCode
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        if (hasReleaseSigning) {
+            create("release") {
+                storeFile = file(keyProperties.getProperty("storeFile"))
+                storePassword = keyProperties.getProperty("storePassword")
+                keyAlias = keyProperties.getProperty("keyAlias")
+                keyPassword = keyProperties.getProperty("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // Release signing is configured during the release-hardening task.
-            signingConfig = signingConfigs.getByName("debug")
+            // Never fall back to debug signing: release must use the dedicated keystore.
+            if (hasReleaseSigning) {
+                signingConfig = signingConfigs.getByName("release")
+            }
+        }
+    }
+}
+
+// Fail release packaging explicitly if release signing is absent: no debug-signed release APK.
+tasks.matching { it.name == "packageRelease" || it.name == "bundleRelease" }.configureEach {
+    doFirst {
+        if (!hasReleaseSigning) {
+            throw GradleException(
+                "Release signing is not configured: missing ${keyPropertiesFile.absolutePath}. Refusing debug-signed release.",
+            )
         }
     }
 }

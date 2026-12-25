@@ -124,4 +124,14 @@ void main() {
     final summary = (await repository.watchPlaylists().first).single;
     expect(summary.lastUsedAt, DateTime(2026, 12, 24, 9));
   });
+  test('concurrent createPlaylist with equivalent names only creates one', () async {
+    final results = await Future.wait<Object?>([
+      repository.createPlaylist('通勤').then<Object?>((v) => v).catchError((Object e) => e),
+      repository.createPlaylist(' 通勤 ').then<Object?>((v) => v).catchError((Object e) => e),
+    ]);
+    final failures = results.whereType<CollectionsFailure>().toList();
+    expect(failures, hasLength(1));
+    expect(failures.single.kind, 'name_taken');
+    expect(await repository.count(), 1);
+  });
 }

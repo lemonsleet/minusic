@@ -23,8 +23,19 @@ class MainActivity : AudioServiceActivity() {
         super.configureFlutterEngine(engine)
         MethodChannel(engine.dartExecutor.binaryMessenger, "system_permissions")
             .setMethodCallHandler { call, result ->
-                if (call.method == "getSdkInt") result.success(android.os.Build.VERSION.SDK_INT)
-                else result.notImplemented()
+                when (call.method) {
+                    "getSdkInt" -> result.success(android.os.Build.VERSION.SDK_INT)
+                    "getAppVersion" -> {
+                        val info = packageManager.getPackageInfo(packageName, 0)
+                        result.success(
+                            mapOf(
+                                "versionName" to info.versionName,
+                                "versionCode" to info.longVersionCode,
+                            ),
+                        )
+                    }
+                    else -> result.notImplemented()
+                }
             }
         libraryBridge = LibraryBridge(this)
         libraryBridge.register(EventChannel(engine.dartExecutor.binaryMessenger, "local_music/library/events"))

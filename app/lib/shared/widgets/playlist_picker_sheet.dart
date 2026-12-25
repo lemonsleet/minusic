@@ -193,9 +193,12 @@ class _PlaylistPickerSheetState extends ConsumerState<_PlaylistPickerSheet> {
         children: [
           Text(l10n.trackCount(playlist.itemCount)),
           if (_duplicateNoticeFor == playlist.id)
-            Text(
-              l10n.playlistAlreadyContains,
-              style: TextStyle(color: colors.accent, fontSize: 12),
+            Semantics(
+              liveRegion: true,
+              child: Text(
+                l10n.playlistAlreadyContains,
+                style: TextStyle(color: colors.accent, fontSize: 12),
+              ),
             ),
         ],
       ),

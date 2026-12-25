@@ -17,7 +17,7 @@ class GenreDetailPage extends ConsumerWidget {
     final genre = genres.where((item) => item.id == genreId).firstOrNull;
     return FilteredTracksPage(
       title: genre?.name ?? l10n.genresTitle,
-      description: l10n.genresUnclassifiedNote,
+      description: genreId == unclassifiedGenreId ? l10n.genresUnclassifiedNote : null,
       params: TrackListParams(
         genreIds: genreId == unclassifiedGenreId ? const [] : [genreId],
         unclassifiedOnly: genreId == unclassifiedGenreId,

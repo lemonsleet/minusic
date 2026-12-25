@@ -12,8 +12,9 @@ abstract interface class FavoriteRepository {
   Stream<Set<String>> watchFavoriteIds();
   Stream<List<FavoriteEntry>> watchFavoriteTracks({int limit});
   Future<int> count();
-  Future<bool> setFavorite(String trackId, bool favorite);
+  Future<bool> setFavorite(String trackId, bool favorite, {DateTime? addedAt});
   Future<bool> toggleFavorite(String trackId);
+  Future<DateTime?> favoriteAddedAt(String trackId);
 }
 
 class DriftFavoriteRepository implements FavoriteRepository {
@@ -35,8 +36,12 @@ class DriftFavoriteRepository implements FavoriteRepository {
   Future<int> count() => _database.favoriteDao.count();
 
   @override
-  Future<bool> setFavorite(String trackId, bool favorite) =>
-      _database.favoriteDao.setFavorite(trackId, favorite);
+  Future<bool> setFavorite(String trackId, bool favorite, {DateTime? addedAt}) =>
+      _database.favoriteDao.setFavorite(trackId, favorite, addedAt: addedAt);
+
+  @override
+  Future<DateTime?> favoriteAddedAt(String trackId) =>
+      _database.favoriteDao.favoriteAddedAt(trackId);
 
   @override
   Future<bool> toggleFavorite(String trackId) => _database.favoriteDao.toggleFavorite(trackId);

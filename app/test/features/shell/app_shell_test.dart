@@ -91,12 +91,18 @@ class FakeFavoriteRepository implements FavoriteRepository {
     return controller.stream;
   }
 
+  final addedAtMap = <String, DateTime>{};
+
   @override
-  Future<bool> setFavorite(String trackId, bool favorite) async {
+  Future<bool> setFavorite(String trackId, bool favorite, {DateTime? addedAt}) async {
     values[trackId] = favorite;
+    if (favorite) addedAtMap[trackId] = addedAt ?? DateTime.now();
     _controllers[trackId]?.add(favorite);
     return favorite;
   }
+
+  @override
+  Future<DateTime?> favoriteAddedAt(String trackId) async => addedAtMap[trackId];
 
   @override
   Future<bool> toggleFavorite(String trackId) => setFavorite(trackId, !(values[trackId] ?? false));

@@ -176,20 +176,22 @@ class PlaylistDao {
   Future<String> createPlaylist(String name, {DateTime? now}) async {
     final trimmed = name.trim();
     if (trimmed.isEmpty) throw CollectionsFailure('empty_name', name: name);
-    await _ensureUniqueName(trimmed);
-    final timestamp = (now ?? DateTime.now()).millisecondsSinceEpoch;
-    final id = _newId('playlist');
-    await _database
-        .into(_database.playlists)
-        .insert(
-          PlaylistsCompanion.insert(
-            id: id,
-            name: trimmed,
-            createdAt: timestamp,
-            updatedAt: timestamp,
-          ),
-        );
-    return id;
+    return _database.transaction(() async {
+      await _ensureUniqueName(trimmed);
+      final timestamp = (now ?? DateTime.now()).millisecondsSinceEpoch;
+      final id = _newId('playlist');
+      await _database
+          .into(_database.playlists)
+          .insert(
+            PlaylistsCompanion.insert(
+              id: id,
+              name: trimmed,
+              createdAt: timestamp,
+              updatedAt: timestamp,
+            ),
+          );
+      return id;
+    });
   }
 
   Future<void> renamePlaylist(String playlistId, String name, {DateTime? now}) {

@@ -10,37 +10,40 @@ Future<TrackSort?> showSortSheet(BuildContext context, {required TrackSort curre
     useRootNavigator: true,
     showDragHandle: true,
     builder: (sheetContext) => SafeArea(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(18, 0, 8, 4),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    l10n.sortPanelTitle,
-                    style: Theme.of(
-                      context,
-                    ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
+      child: RadioGroup<TrackSort>(
+        groupValue: current,
+        onChanged: (value) => Navigator.of(sheetContext).pop(value),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(18, 0, 8, 4),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      l10n.sortPanelTitle,
+                      style: Theme.of(
+                        sheetContext,
+                      ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
+                    ),
                   ),
-                ),
-                IconButton(
-                  onPressed: () => Navigator.of(sheetContext).pop(),
-                  icon: const Icon(Icons.close),
-                  tooltip: l10n.close,
-                ),
-              ],
+                  IconButton(
+                    onPressed: () => Navigator.of(sheetContext).pop(),
+                    icon: const Icon(Icons.close),
+                    tooltip: l10n.close,
+                  ),
+                ],
+              ),
             ),
-          ),
-          for (final sort in TrackSort.values)
-            CheckboxListTile(
-              controlAffinity: ListTileControlAffinity.trailing,
-              value: sort == current,
-              title: Text(_label(l10n, sort)),
-              onChanged: (_) => Navigator.of(sheetContext).pop(sort),
-            ),
-        ],
+            for (final sort in TrackSort.values)
+              RadioListTile<TrackSort>(
+                controlAffinity: ListTileControlAffinity.trailing,
+                value: sort,
+                title: Text(_label(l10n, sort)),
+              ),
+          ],
+        ),
       ),
     ),
   );

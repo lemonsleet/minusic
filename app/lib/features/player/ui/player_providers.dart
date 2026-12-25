@@ -64,6 +64,7 @@ class PlayerUiController extends Notifier<PlayerUiState> {
   var _requestSerial = 0;
   String? _undoTrackId;
   bool? _undoValue;
+  DateTime? _undoAddedAt;
   PlayerActionFeedback? _feedback;
   String? _feedbackPlaylistName;
   String? _feedbackTrackId;
@@ -125,9 +126,12 @@ class PlayerUiController extends Notifier<PlayerUiState> {
     _favoritePending = true;
     final previous = state.isFavorite;
     try {
-      final next = await ref.read(favoriteRepositoryProvider).setFavorite(track.id, !previous);
+      final repository = ref.read(favoriteRepositoryProvider);
+      final previousAddedAt = previous ? await repository.favoriteAddedAt(track.id) : null;
+      final next = await repository.setFavorite(track.id, !previous);
       _undoTrackId = track.id;
       _undoValue = previous;
+      _undoAddedAt = previousAddedAt;
       _feedback = next ? PlayerActionFeedback.favorited : PlayerActionFeedback.unfavorited;
       _feedbackPlaylistName = null;
       _feedbackTrackId = track.id;
@@ -162,9 +166,11 @@ class PlayerUiController extends Notifier<PlayerUiState> {
     final trackId = _undoTrackId;
     final value = _undoValue;
     if (trackId == null || value == null) return;
-    await ref.read(favoriteRepositoryProvider).setFavorite(trackId, value);
+    final addedAt = _undoAddedAt;
+    await ref.read(favoriteRepositoryProvider).setFavorite(trackId, value, addedAt: addedAt);
     _undoTrackId = null;
     _undoValue = null;
+    _undoAddedAt = null;
     _feedback = PlayerActionFeedback.undone;
     _feedbackPlaylistName = null;
     _feedbackTrackId = trackId;

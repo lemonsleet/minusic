@@ -91,7 +91,12 @@ class FavoriteDao {
         );
   }
 
-  Future<bool> setFavorite(String trackId, bool favorite, {DateTime? now}) async {
+  Future<bool> setFavorite(
+    String trackId,
+    bool favorite, {
+    DateTime? now,
+    DateTime? addedAt,
+  }) async {
     await _database.transaction(() async {
       if (favorite) {
         await _database
@@ -99,7 +104,7 @@ class FavoriteDao {
             .insert(
               FavoritesCompanion.insert(
                 trackId: trackId,
-                addedAt: (now ?? DateTime.now()).millisecondsSinceEpoch,
+                addedAt: (addedAt ?? now ?? DateTime.now()).millisecondsSinceEpoch,
               ),
               mode: InsertMode.insertOrIgnore,
             );
@@ -131,6 +136,13 @@ class FavoriteDao {
           );
       return true;
     });
+  }
+
+  Future<DateTime?> favoriteAddedAt(String trackId) async {
+    final row = await (_database.select(
+      _database.favorites,
+    )..where((item) => item.trackId.equals(trackId))).getSingleOrNull();
+    return row == null ? null : DateTime.fromMillisecondsSinceEpoch(row.addedAt);
   }
 
   Future<bool> isFavorite(String trackId) async {

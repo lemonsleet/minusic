@@ -205,13 +205,20 @@ class _TrackActionsSheetState extends ConsumerState<_TrackActionsSheet> {
     final notifier = ref.read(undoControllerProvider.notifier);
     setState(() => _busy = true);
     try {
+      final previousAddedAt = isFavorite
+          ? await repository.favoriteAddedAt(widget.data.trackId)
+          : null;
       await repository.setFavorite(widget.data.trackId, !isFavorite);
       notifier.push(
         UndoAction(
           message: isFavorite
               ? l10n.unfavorited(widget.data.title)
               : l10n.favorited(widget.data.title),
-          revert: () => repository.setFavorite(widget.data.trackId, isFavorite),
+          revert: () => repository.setFavorite(
+            widget.data.trackId,
+            isFavorite,
+            addedAt: isFavorite ? previousAddedAt : null,
+          ),
         ),
       );
       if (mounted) setState(() => _showFeedback = true);

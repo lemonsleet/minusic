@@ -103,6 +103,7 @@ class _FavoritesPageState extends ConsumerState<FavoritesPage> {
     final l10n = AppLocalizations.of(context)!;
     final repository = ref.read(favoriteRepositoryProvider);
     setState(() => _selected.remove(entry.trackId));
+    final addedAt = entry.addedAt;
     await repository.setFavorite(entry.trackId, false);
     if (!mounted) return;
     ref
@@ -110,7 +111,7 @@ class _FavoritesPageState extends ConsumerState<FavoritesPage> {
         .push(
           UndoAction(
             message: l10n.unfavorited(entry.title),
-            revert: () => repository.setFavorite(entry.trackId, true),
+            revert: () => repository.setFavorite(entry.trackId, true, addedAt: addedAt),
           ),
         );
   }

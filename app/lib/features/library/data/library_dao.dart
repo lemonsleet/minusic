@@ -448,8 +448,9 @@ class LibraryDao {
     final where = <String>[];
     final variables = <Variable<Object>>[];
     if (search.trim().isNotEmpty) {
-      where.add('LOWER(a.name) LIKE ?');
-      variables.add(Variable.withString('%${search.trim().toLowerCase()}%'));
+      final escapeClause = "ESCAPE '${String.fromCharCode(92)}'";
+      where.add('LOWER(a.name) LIKE ? $escapeClause');
+      variables.add(Variable.withString(_likePattern(search.trim().toLowerCase())));
     }
     final sql = [
       'SELECT a.id, a.name, COUNT(DISTINCT t.id) AS track_count FROM artists a',
