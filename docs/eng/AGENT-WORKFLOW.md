@@ -15,7 +15,7 @@ tags: [agent, handoff, session, workflow]
 
 本文服务于当前实际场景：一名维护者使用 AI 辅助开发，通常一次只有一个工作会话；上下文将满时结束当前会话，再由新会话接续。
 
-本文的重点是**减少重复阅读、重复执行和事实丢失**，不是建立多 Agent 并行制度。暂不引入任务锁、Agent 租约、多分支集成者或独立任务简报。只有未来真的并行开展多个任务时，才扩展这些规则。
+本文的重点是**减少重复阅读、重复执行和事实丢失**，不是建立多 Agent 并行制度。单人会话不引入任务锁、Agent 租约、多分支集成者或独立任务简报。多 Agent 并行的扩展规则见 [MULTI-AGENT-WORKFLOW.md](MULTI-AGENT-WORKFLOW.md)（2026-12-25 交付，待批准）。
 
 ## 2. 职责
 
@@ -89,3 +89,4 @@ tags: [agent, handoff, session, workflow]
 - 多名贡献者同时修改同一仓库；
 - 一个任务需要拆成多个独立分支后再统一集成。
 
+2026-12-25：维护者提出多 Agent 并行开发，上述条件触发；扩展规则见 [MULTI-AGENT-WORKFLOW.md](MULTI-AGENT-WORKFLOW.md)（review，待批准）。本文继续适用于控制者单会话。

@@ -3,7 +3,7 @@ id: DOC-HANDOFF
 title: 项目跨会话交接
 status: current
 owner: 项目维护者
-version: 14.0.0
+version: 14.1.0
 updated: 2026-12-25
 supersedes: 13.x
 tags: [handoff, m11, ux-firefighting, dogfood, scanning, playback]
@@ -61,6 +61,7 @@ tags: [handoff, m11, ux-firefighting, dogfood, scanning, playback]
 1. 维护者反馈通过：提交 M1.1、跑独立复核与 CI；仍不顺手：在同一分支继续小步修复，先不合并。
 2. 独立复核通过且维护者明确批准后，才讨论将本分支（连同 Task 6/7）合入 main 和打 tag。
 3. 不要重跑那些无法模拟的受保护蓝牙断连广播；需要断连复测时用真实耳机。
+4. 多 Agent 并行开发：协作规范 `docs/eng/MULTI-AGENT-WORKFLOW.md` 与波次计划 `docs/superpowers/plans/2026-12-25-multi-agent-parallel-waves.md` 已交付（review，待批准）；批准前不派发实现任务，dogfood 反馈仍优先。
 
 ## 7. 已知边界
 

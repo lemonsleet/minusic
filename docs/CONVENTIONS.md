@@ -4,4 +4,4 @@
 - 图即代码 mermaid；稳定 ID REQ/ADR/BUG/DOC；相对链接不复制正文。
 - 状态机 draft→review→approved→superseded→archived。
 - 命名：目录小写；ADR 四位编号；需求 REQ-xxx。
-- 当前协作：单人 + AI 顺序会话；台账 STATUS；gate 物化文件；会话接续按 eng/AGENT-WORKFLOW.md，交接使用 templates/HANDOFF.md。未来并行写任务时再增加任务所有权与集成规则。
+- 当前协作：单人 + AI 顺序会话；台账 STATUS；gate 物化文件；会话接续按 eng/AGENT-WORKFLOW.md，交接使用 templates/HANDOFF.md。多 Agent 并行写任务按 eng/MULTI-AGENT-WORKFLOW.md（待批准）执行任务所有权与集成规则。

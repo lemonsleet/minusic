@@ -6,6 +6,7 @@
 | docs/STATUS.md | 进度/阻塞 | 常更 |
 | docs/CONVENTIONS.md | 文档/协作规范 | approved |
 | docs/eng/AGENT-WORKFLOW.md | 单人会话执行与跨会话接续流程 | approved |
+| docs/eng/MULTI-AGENT-WORKFLOW.md | 多 Agent 并行协作规范（隔离/所有权/集成） | review(待批准) |
 | docs/templates/HANDOFF.md | 跨会话交接模板 | approved |
 | docs/product/PRD.md | 产品规划 | approved |
 | docs/product/REQUIREMENTS.yaml | 需求清单 | draft |
@@ -33,6 +34,7 @@
 | docs/superpowers/plans/2026-12-23-flutter-technical-implementation.md | Flutter M1 实施计划 | active(Task 1–7 实现与 RC 验证完成，待维护者批准正式发布) |
 | docs/superpowers/plans/2026-12-25-flutter-task7-release-candidate.md | Task 7 全量验收与发布候选实施计划 | completed(发布与合并冻结，体验救火优先) |
 | docs/superpowers/plans/2026-12-25-m11-ux-firefighting.md | M1.1 体验救火冲刺方案（扫描状态机、点歌队列与首屏收敛） | completed-dogfood-pending |
+| docs/superpowers/plans/2026-12-25-multi-agent-parallel-waves.md | M2 首批候选多 Agent 并行波次计划（歌词/专辑封面/外观语言） | review(待批准范围) |
 | docs/superpowers/plans/2026-12-24-flutter-task5-browse-collections.md | Task 5 浏览、收藏、最近、歌单、分类与来源恢复实现契约 | completed |
 | docs/superpowers/plans/2026-12-24-flutter-task6-settings-backup.md | Task 6 精简设置、本地备份、恢复预览、安全备份与事务回滚 | completed |
 | docs/arch/ARCHITECTURE.md | feature-first 技术架构 | approved |

@@ -4,7 +4,7 @@
 
 ## 1. 当前项目与首发边界
 
-本项目是 Android 本地音乐播放器，目标是简约、稳定、流畅且可持续演进。当前处于正式技术方案评审阶段，Flutter 产品工程尚未开始；`m0-android-probe` 仅提供验证经验，不直接扩成产品。
+本项目是 Android 本地音乐播放器，目标是简约、稳定、流畅且可持续演进。M1 Task 1–7 与 M1.1 体验救火已完成，正等待维护者真机 dogfood 反馈；合并 main 与发布冻结中。`m0-android-probe` 仅提供验证经验，不直接扩成产品。
 
 ### 1.1 当前 Android P0
 
@@ -26,6 +26,7 @@
 - 页面/交互：docs/design/DESIGN.md、PAGES.md、UX.md、FLOWS.md、MOTION.md、A11Y.md。
 - 技术/数据/接口：docs/arch/ARCHITECTURE.md、DATA.md、API.yaml。
 - 实施/测试：docs/superpowers/specs/2026-12-23-flutter-technical-design.md、docs/superpowers/plans/2026-12-23-flutter-technical-implementation.md、docs/eng/TEST-PLAN.md。
+- 多 Agent 并行：docs/eng/MULTI-AGENT-WORKFLOW.md、docs/superpowers/plans/2026-12-25-multi-agent-parallel-waves.md（均待批准）。
 
 历史探索稿、旧桌面基线、旧编号路径、早期技术候选方案不得覆盖当前权威文档。发现冲突时先指出影响并提出解决方式，重要决定等待维护者确认。
 
@@ -125,7 +126,7 @@ lib/
 - 需求变化写 docs/product/CHANGES.md；缺陷写 docs/qa/BUGS.md；重要进展写 CHANGELOG.md。
 - 文档需自包含：决策、接口、文件范围、验证结果和下一步明确，另一个 Agent 不依赖聊天记录即可接续。
 - 修改已批准需求、视觉或技术方案前先说明修改位置和原因，获得维护者确认；不要顺手改写无关内容。
-- 当前无 Git 基线；是否初始化 Git、提交、推送、分支策略和发布均按维护者另行授权执行。
+- Git 基线已建立（remote origin，main 与 feat/task-* 分支）。提交与推送按维护者全局授权由 Agent 判断执行，提交即 push；合并 main、打 tag、正式发布与改写历史仍需维护者当次批准。多 Agent 并行开发按 docs/eng/MULTI-AGENT-WORKFLOW.md 执行。
 
 ## 9. 用户决策与完成标准
 
