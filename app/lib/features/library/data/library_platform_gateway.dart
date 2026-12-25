@@ -11,6 +11,7 @@ class ScanEvent {
     this.items = const [],
     this.failure,
     this.isCancelled = false,
+    this.isSuccessful = true,
   });
 
   const ScanEvent.batch({
@@ -35,13 +36,18 @@ class ScanEvent {
          failure: failure,
        );
 
-  const ScanEvent.complete({required int processedCount, int? totalCount, bool isCancelled = false})
-    : this._(
-        type: ScanEventType.complete,
-        processedCount: processedCount,
-        totalCount: totalCount,
-        isCancelled: isCancelled,
-      );
+  const ScanEvent.complete({
+    required int processedCount,
+    int? totalCount,
+    bool isCancelled = false,
+    bool? isSuccessful,
+  }) : this._(
+         type: ScanEventType.complete,
+         processedCount: processedCount,
+         totalCount: totalCount,
+         isCancelled: isCancelled,
+         isSuccessful: isSuccessful ?? !isCancelled,
+       );
 
   final ScanEventType type;
   final String requestId;
@@ -50,6 +56,7 @@ class ScanEvent {
   final List<ScannedAudio> items;
   final ScanFailure? failure;
   final bool isCancelled;
+  final bool isSuccessful;
 
   ScanEvent withRequestId(String value) => ScanEvent._(
     type: type,
@@ -59,6 +66,7 @@ class ScanEvent {
     items: items,
     failure: failure,
     isCancelled: isCancelled,
+    isSuccessful: isSuccessful,
   );
 }
 

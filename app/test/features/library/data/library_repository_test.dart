@@ -232,4 +232,169 @@ void main() {
     expect(result.insertedCount, 1);
     expect(result.isComplete, isTrue);
   });
+
+  test('scanAll never takes the whole library offline during or after cancellation', () async {
+    final first = DriftLibraryRepository(
+      database: database,
+      gateway: FakeGateway([
+        ScanEvent.batch(items: [scannedAudio()], processedCount: 1),
+        const ScanEvent.complete(processedCount: 1),
+      ]),
+    );
+    await first.scanAll('seed').last;
+    await database.libraryDao.upsertAudio(
+      scannedAudio(externalId: '2', identityKey: 'recording-2', title: '保留曲目'),
+    );
+
+    final slow = FakeGateway([])..scanHandler = (_) => const Stream<ScanEvent>.empty();
+    final repository = DriftLibraryRepository(database: database, gateway: slow);
+    final subscription = repository.scanAll('cancel-safe').listen((_) {});
+    await repository.cancelScan('cancel-safe');
+    await subscription.cancel();
+
+    final tracks = await repository.loadTracks(const TrackQuery(limit: 10));
+    expect(tracks, hasLength(2));
+    expect(tracks.every((track) => track.availability == 'available'), isTrue);
+    expect(
+      (await database.libraryDao.findTrackDetail('recording-1'))!.sourceStatus,
+      isNot('offline'),
+    );
+  });
+
+  test('only an authoritative full completion marks unseen MediaStore files offline', () async {
+    final seed = DriftLibraryRepository(
+      database: database,
+      gateway: FakeGateway([
+        ScanEvent.batch(items: [scannedAudio()], processedCount: 1),
+        const ScanEvent.complete(processedCount: 1),
+      ]),
+    );
+    await seed.scanAll('seed').last;
+    await database.libraryDao.upsertAudio(
+      scannedAudio(externalId: '2', identityKey: 'recording-2'),
+    );
+    final repository = DriftLibraryRepository(
+      database: database,
+      gateway: FakeGateway([
+        ScanEvent.batch(items: [scannedAudio()], processedCount: 1),
+        const ScanEvent.complete(processedCount: 1, totalCount: 1),
+      ]),
+    );
+    await repository.scanAll('reconcile-success').last;
+
+    final missing = await database.libraryDao.findTrackById('recording-2');
+    expect(missing!.availability, 'offline');
+    expect((await database.libraryDao.findTrackById('recording-1'))!.availability, 'available');
+  });
+
+  test('a closed native stream without a successful total never marks files offline', () async {
+    final seed = DriftLibraryRepository(
+      database: database,
+      gateway: FakeGateway([
+        ScanEvent.batch(items: [scannedAudio()], processedCount: 1),
+        const ScanEvent.complete(processedCount: 1, totalCount: 1),
+      ]),
+    );
+    await seed.scanAll('seed').last;
+    final repository = DriftLibraryRepository(database: database, gateway: FakeGateway(const []));
+    await repository.scanAll('platform-query-failed').last;
+    expect((await database.libraryDao.findTrackById('recording-1'))!.availability, 'available');
+  });
+
+  test('a native failure completion never marks the library offline', () async {
+    final seed = DriftLibraryRepository(
+      database: database,
+      gateway: FakeGateway([
+        ScanEvent.batch(items: [scannedAudio()], processedCount: 1),
+        const ScanEvent.complete(processedCount: 1, totalCount: 1),
+      ]),
+    );
+    await seed.scanAll('seed').last;
+    final repository = DriftLibraryRepository(
+      database: database,
+      gateway: FakeGateway(const [
+        ScanEvent.complete(processedCount: 0, totalCount: 1, isSuccessful: false),
+      ]),
+    );
+    await repository.scanAll('native-error').last;
+    expect((await database.libraryDao.findTrackById('recording-1'))!.availability, 'available');
+  });
+
+  test('a single failed file still counts as seen and remains available', () async {
+    final seed = DriftLibraryRepository(
+      database: database,
+      gateway: FakeGateway([
+        ScanEvent.batch(items: [scannedAudio()], processedCount: 1),
+        const ScanEvent.complete(processedCount: 1, totalCount: 1),
+      ]),
+    );
+    await seed.scanAll('seed').last;
+    await database.libraryDao.upsertAudio(
+      scannedAudio(externalId: '2', identityKey: 'recording-2'),
+    );
+    final repository = DriftLibraryRepository(
+      database: database,
+      gateway: FakeGateway([
+        ScanEvent.batch(items: [scannedAudio()], processedCount: 1, totalCount: 2),
+        const ScanEvent.failure(
+          processedCount: 2,
+          totalCount: 2,
+          failure: ScanFailure(
+            uri: 'content://media-store/2',
+            reason: '坏文件',
+            fileId: 'media-store:2',
+          ),
+        ),
+        const ScanEvent.complete(processedCount: 2, totalCount: 2),
+      ]),
+    );
+    await repository.scanAll('bad-file-seen').last;
+    expect((await database.libraryDao.findTrackById('recording-2'))!.availability, 'available');
+    expect((await database.libraryDao.readScanJob('bad-file-seen'))!.errorSummary, contains('坏文件'));
+  });
+
+  test('cancelling inside the offline transaction rolls every row back', () async {
+    final seed = DriftLibraryRepository(
+      database: database,
+      gateway: FakeGateway([
+        ScanEvent.batch(items: [scannedAudio()], processedCount: 1),
+        const ScanEvent.complete(processedCount: 1, totalCount: 1),
+      ]),
+    );
+    await seed.scanAll('seed').last;
+    await database.libraryDao.upsertAudio(
+      scannedAudio(externalId: '2', identityKey: 'recording-2'),
+    );
+    var checks = 0;
+    await expectLater(
+      database.libraryDao.markUnseenFilesOffline('media-store', const {
+        'media-store:1',
+      }, isCancelled: () => ++checks > 1),
+      throwsStateError,
+    );
+    final rows = await database.libraryDao.loadTracks(const TrackQuery());
+    expect(rows.every((track) => track.availability == 'available'), isTrue);
+  });
+
+  test('post-commit cancellation compensation restores only changed files', () async {
+    final seed = DriftLibraryRepository(
+      database: database,
+      gateway: FakeGateway([
+        ScanEvent.batch(items: [scannedAudio()], processedCount: 1),
+        const ScanEvent.complete(processedCount: 1, totalCount: 1),
+      ]),
+    );
+    await seed.scanAll('seed').last;
+    await database.libraryDao.upsertAudio(
+      scannedAudio(externalId: '2', identityKey: 'recording-2'),
+    );
+    final changed = await database.libraryDao.markUnseenFilesOffline('media-store', const {
+      'media-store:1',
+    });
+    expect(changed, ['media-store:2']);
+    await database.libraryDao.restoreFilesAvailable(changed);
+    expect((await database.libraryDao.findTrackById('recording-2'))!.availability, 'available');
+    expect((await database.libraryDao.findTrackById('recording-1'))!.availability, 'available');
+    expect((await database.libraryDao.findTrackDetail('recording-1'))!.sourceStatus, 'online');
+  });
 }

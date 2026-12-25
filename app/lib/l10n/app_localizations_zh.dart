@@ -232,6 +232,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get playbackFailed => '音频暂时无法播放';
 
   @override
+  String get playbackPreparing => '正在准备播放器，随后播放所选歌曲';
+
+  @override
   String get deviceLost => '输出设备已断开，播放已暂停';
 
   @override

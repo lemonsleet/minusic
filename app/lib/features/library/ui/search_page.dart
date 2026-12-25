@@ -7,6 +7,7 @@ import 'package:minusic/features/library/ui/browse_providers.dart';
 import 'package:minusic/features/library/ui/library_page.dart';
 import 'package:minusic/l10n/app_localizations.dart';
 import 'package:minusic/shared/playback/queue_launcher.dart';
+import 'package:minusic/shared/widgets/inline_feedback.dart';
 import 'package:minusic/shared/widgets/track_actions_sheet.dart';
 import 'package:minusic/shared/widgets/track_tile.dart';
 
@@ -80,6 +81,7 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                 const SizedBox(width: 12),
               ],
             ),
+            const Padding(padding: EdgeInsets.symmetric(horizontal: 16), child: UndoFeedback()),
             Expanded(
               child: query.isEmpty
                   ? ListView(
@@ -137,7 +139,13 @@ class _SearchPageState extends ConsumerState<SearchPage> {
           for (final track in tracks)
             TrackTile(
               data: TrackTileData.fromTrack(track),
-              onTap: () => launchPlayback(ref, trackId: track.id, params: params, reason: 'search'),
+              onTap: () => launchPlayback(
+                context,
+                trackId: track.id,
+                params: params,
+                tracks: tracks,
+                reason: 'search',
+              ),
               onMenu: () => showTrackActionsSheet(
                 context,
                 data: TrackTileData.fromTrack(track),

@@ -45,8 +45,7 @@ class DriftLibraryRepository implements LibraryRepository {
 
   @override
   Stream<ScanProgress> scanAll(String requestId) async* {
-    await _database.libraryDao.setSourceAvailability('media-store', 'offline');
-    yield* _runScan(requestId, _gateway.scanAll(requestId));
+    yield* _runScan(requestId, _gateway.scanAll(requestId), offlineMissingSourceId: 'media-store');
   }
 
   @override
@@ -61,11 +60,16 @@ class DriftLibraryRepository implements LibraryRepository {
   Stream<ScanProgress> retryFailures(String requestId, List<String> uris) =>
       _runScan(requestId, _gateway.retryFailures(requestId, uris));
 
-  Stream<ScanProgress> _runScan(String requestId, Stream<ScanEvent> events) async* {
+  Stream<ScanProgress> _runScan(
+    String requestId,
+    Stream<ScanEvent> events, {
+    String? offlineMissingSourceId,
+  }) async* {
     var processed = 0;
     var inserted = 0;
     int? total;
     final failures = <ScanFailure>[];
+    final seenFileIds = <String>{};
     var receivedComplete = false;
     await _database.libraryDao.beginScan(requestId);
     try {
@@ -77,6 +81,9 @@ class DriftLibraryRepository implements LibraryRepository {
           case ScanEventType.batch:
             for (final item in event.items) {
               if (_cancelled.contains(requestId)) break;
+              if (offlineMissingSourceId != null && item.source.id == offlineMissingSourceId) {
+                seenFileIds.add('${item.source.id}:${item.file.externalId}');
+              }
               final write = _writeQueue.then((_) => _database.libraryDao.upsertAudio(item));
               _writeQueue = write.catchError((_) {});
               try {
@@ -98,6 +105,9 @@ class DriftLibraryRepository implements LibraryRepository {
           case ScanEventType.failure:
             final failure = event.failure;
             if (failure != null) failures.add(failure);
+            if (failure?.fileId != null && offlineMissingSourceId != null) {
+              seenFileIds.add(failure!.fileId!);
+            }
             yield _record(
               ScanProgress(
                 requestId: requestId,
@@ -118,10 +128,24 @@ class DriftLibraryRepository implements LibraryRepository {
                 failures: List.unmodifiable(failures),
                 isComplete: true,
                 isCancelled: event.isCancelled || _cancelled.contains(requestId),
-                isSuccessful: !event.isCancelled && !_cancelled.contains(requestId),
+                isSuccessful:
+                    event.isSuccessful && !event.isCancelled && !_cancelled.contains(requestId),
               ),
             );
             await _database.libraryDao.completeScan(requestId, result);
+            if (offlineMissingSourceId != null &&
+                result.isSuccessful &&
+                !_cancelled.contains(requestId) &&
+                result.totalCount != null) {
+              final changed = await _database.libraryDao.markUnseenFilesOffline(
+                offlineMissingSourceId,
+                seenFileIds,
+                isCancelled: () => _cancelled.contains(requestId),
+              );
+              if (_cancelled.contains(requestId)) {
+                await _database.libraryDao.restoreFilesAvailable(changed);
+              }
+            }
             yield result;
         }
       }

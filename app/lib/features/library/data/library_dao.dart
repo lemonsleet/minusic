@@ -700,9 +700,14 @@ class LibraryDao {
 
   /// Marks the files that a completed scan did not report as offline, leaving
   /// tracks, favorites, playlists and history references intact (DATA.md 3.4).
-  Future<int> markUnseenFilesOffline(String sourceId, Set<String> seenFileIds) async {
-    var changed = 0;
+  Future<List<String>> markUnseenFilesOffline(
+    String sourceId,
+    Set<String> seenFileIds, {
+    bool Function()? isCancelled,
+  }) async {
+    final changed = <String>[];
     await _database.transaction(() async {
+      if (isCancelled?.call() == true) throw StateError('scan_cancelled');
       final rows =
           await (_database.select(_database.audioFiles)
                 ..where((row) => row.sourceId.equals(sourceId))
@@ -710,18 +715,40 @@ class LibraryDao {
               .get();
       for (final row in rows) {
         if (seenFileIds.contains(row.id)) continue;
+        if (isCancelled?.call() == true) throw StateError('scan_cancelled');
         await (_database.update(_database.audioFiles)..where((item) => item.id.equals(row.id)))
             .write(const AudioFilesCompanion(availability: Value('offline')));
-        changed += 1;
+        changed.add(row.id);
         await _updatePrimaryFile(row.identityKey);
       }
-      if (changed > 0) {
+      if (isCancelled?.call() == true) throw StateError('scan_cancelled');
+      if (changed.isNotEmpty) {
         await (_database.update(_database.sources)..where((row) => row.id.equals(sourceId))).write(
           const SourcesCompanion(status: Value('partial')),
         );
       }
     });
     return changed;
+  }
+
+  Future<void> restoreFilesAvailable(Iterable<String> fileIds) async {
+    final ids = fileIds.toList(growable: false);
+    if (ids.isEmpty) return;
+    await _database.transaction(() async {
+      final rows = await (_database.select(
+        _database.audioFiles,
+      )..where((row) => row.id.isIn(ids))).get();
+      for (final row in rows) {
+        await (_database.update(_database.audioFiles)..where((item) => item.id.equals(row.id)))
+            .write(const AudioFilesCompanion(availability: Value('available')));
+        await _updatePrimaryFile(row.identityKey);
+      }
+      for (final sourceId in rows.map((row) => row.sourceId).toSet()) {
+        await (_database.update(_database.sources)..where((row) => row.id.equals(sourceId))).write(
+          const SourcesCompanion(status: Value('online')),
+        );
+      }
+    });
   }
 
   /// Removing a source never deletes audio or user references; the references
@@ -776,11 +803,15 @@ class LibraryDao {
 
   /// Files still pending after a scan disappeared from the source: they become
   /// offline, and their tracks keep existing with their user data attached.
-  Future<List<String>> finalizePendingFiles(String sourceId) async {
+  Future<List<String>> finalizePendingFiles(
+    String sourceId, {
+    Set<String> exceptFileIds = const {},
+  }) async {
     final pending =
         await (_database.select(_database.audioFiles)
               ..where((row) => row.sourceId.equals(sourceId))
-              ..where((row) => row.availability.equals('pending')))
+              ..where((row) => row.availability.equals('pending'))
+              ..where((row) => row.id.isNotIn(exceptFileIds)))
             .get();
     if (pending.isEmpty) return const [];
     await _database.transaction(() async {

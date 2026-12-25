@@ -31,7 +31,8 @@
 | docs/superpowers/plans/2026-12-23-player-density-startup-settings.md | 播放区、启动与设置施工计划 | superseded |
 | docs/superpowers/specs/2026-12-23-flutter-technical-design.md | Flutter 技术设计 | approved(方向) |
 | docs/superpowers/plans/2026-12-23-flutter-technical-implementation.md | Flutter M1 实施计划 | active(Task 1–7 实现与 RC 验证完成，待维护者批准正式发布) |
-| docs/superpowers/plans/2026-12-25-flutter-task7-release-candidate.md | Task 7 全量验收与发布候选实施计划 | completed(发布待维护者批准) |
+| docs/superpowers/plans/2026-12-25-flutter-task7-release-candidate.md | Task 7 全量验收与发布候选实施计划 | completed(发布与合并冻结，体验救火优先) |
+| docs/superpowers/plans/2026-12-25-m11-ux-firefighting.md | M1.1 体验救火冲刺方案（扫描状态机、点歌队列与首屏收敛） | completed-dogfood-pending |
 | docs/superpowers/plans/2026-12-24-flutter-task5-browse-collections.md | Task 5 浏览、收藏、最近、歌单、分类与来源恢复实现契约 | completed |
 | docs/superpowers/plans/2026-12-24-flutter-task6-settings-backup.md | Task 6 精简设置、本地备份、恢复预览、安全备份与事务回滚 | completed |
 | docs/arch/ARCHITECTURE.md | feature-first 技术架构 | approved |
@@ -55,6 +56,7 @@
 | docs/qa/evidence/README.md | 项目证据元数据与提交前清理规范 | approved |
 | docs/qa/evidence/MANIFEST.md | QA 证据登记清单（Task 7 截图与测试来源） | current |
 | docs/qa/reports/2026-12-25-flutter-task7-release-candidate.md | Task 7 全量验收、双版本真机升级/降级、签名门禁与独立复核报告 | current |
+| docs/qa/reports/2026-12-25-m11-ux-firefighting.md | M1.1 非破坏扫描、点歌队列、首屏收敛与真机 dogfood 验证 | current |
 | docs/qa/reports/2026-12-24-flutter-task2-library-scanning.md | Task 2 实现、自动验证与真机阻塞 | current |
 | docs/qa/reports/2026-12-24-flutter-task3-playback-engine.md | Task 3 实现、复核、自动验证与真机阻塞 | current |
 | docs/qa/reports/2026-12-24-flutter-task4-app-shell-player.md | Task 4 AppShell、固定三槽、播放页与自动验证 | current |

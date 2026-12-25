@@ -113,13 +113,16 @@ class LibraryController extends Notifier<LibraryState> {
   Future<void> _queue = Future.value();
   var _serial = 0;
   var _disposed = false;
+  var _operationGeneration = 0;
   String? _activeRequestId;
+  String? _activeOperation;
 
   @override
   LibraryState build() {
     final repository = ref.read(libraryRepositoryProvider);
     ref.onDispose(() {
       _disposed = true;
+      _operationGeneration += 1;
       final requestId = _activeRequestId;
       if (requestId != null) {
         unawaited(repository.cancelScan(requestId));
@@ -129,28 +132,44 @@ class LibraryController extends Notifier<LibraryState> {
     return const LibraryState();
   }
 
-  Future<void> scanAll() =>
-      _enqueue((requestId) => ref.read(libraryRepositoryProvider).scanAll(requestId));
+  Future<void> scanAll() => _enqueue(
+    (requestId) => ref.read(libraryRepositoryProvider).scanAll(requestId),
+    operation: 'mediaStore',
+  );
 
   Future<void> importFiles() async {
+    final generation = ++_operationGeneration;
     try {
       final uris = await ref.read(libraryRepositoryProvider).pickAudioFiles();
+      if (_disposed || generation != _operationGeneration) return;
       if (uris.isEmpty) return;
-      await _enqueue((requestId) => ref.read(libraryRepositoryProvider).importSaf(requestId, uris));
+      await _enqueue(
+        (requestId) => ref.read(libraryRepositoryProvider).importSaf(requestId, uris),
+        replace: true,
+        generation: generation,
+      );
     } catch (error) {
-      state = LibraryState(error: '$error');
+      if (!_disposed && generation == _operationGeneration) {
+        state = LibraryState(progress: state.progress, error: '$error');
+      }
     }
   }
 
   Future<void> importDirectory() async {
+    final generation = ++_operationGeneration;
     try {
       final uri = await ref.read(libraryRepositoryProvider).pickAudioDirectory();
+      if (_disposed || generation != _operationGeneration) return;
       if (uri == null || uri.isEmpty) return;
       await _enqueue(
         (requestId) => ref.read(libraryRepositoryProvider).importSaf(requestId, [uri]),
+        replace: true,
+        generation: generation,
       );
     } catch (error) {
-      state = LibraryState(error: '$error');
+      if (!_disposed && generation == _operationGeneration) {
+        state = LibraryState(progress: state.progress, error: '$error');
+      }
     }
   }
 
@@ -162,6 +181,7 @@ class LibraryController extends Notifier<LibraryState> {
     if (uris == null || uris.isEmpty) return;
     await _enqueue(
       (requestId) => ref.read(libraryRepositoryProvider).retryFailures(requestId, uris),
+      replace: true,
     );
   }
 
@@ -174,20 +194,43 @@ class LibraryController extends Notifier<LibraryState> {
   Future<void> _cancelActive() async {
     final requestId = _activeRequestId;
     _activeRequestId = null;
+    _activeOperation = null;
     if (requestId != null) {
       await ref.read(libraryRepositoryProvider).cancelScan(requestId);
       await _subscription?.cancel();
     }
   }
 
-  Future<void> _enqueue(Stream<ScanProgress> Function(String requestId) start) {
-    final operation = _queue.then((_) => _start(start));
-    _queue = operation.catchError((_) {});
-    return operation;
+  Future<void> _enqueue(
+    Stream<ScanProgress> Function(String requestId) start, {
+    bool replace = false,
+    String? operation,
+    int? generation,
+  }) {
+    final queued = _queue.then(
+      (_) => _start(start, replace: replace, operation: operation, generation: generation),
+    );
+    _queue = queued.catchError((_) {});
+    return queued;
   }
 
-  Future<void> _start(Stream<ScanProgress> Function(String requestId) start) async {
+  Future<void> _start(
+    Stream<ScanProgress> Function(String requestId) start, {
+    bool replace = false,
+    String? operation,
+    int? generation,
+  }) async {
     if (_disposed) return;
+    if (generation != null && generation != _operationGeneration) return;
+    if (!replace &&
+        _activeRequestId != null &&
+        _activeOperation == 'mediaStore' &&
+        state.progress?.isComplete != true) {
+      // Do not cancel a healthy in-flight scan just because another lifecycle or
+      // observer signal asked for the same work again.
+      return;
+    }
+    if (generation == null) _operationGeneration += 1;
     final previousRequestId = _activeRequestId;
     _activeRequestId = null;
     if (previousRequestId != null) {
@@ -195,19 +238,37 @@ class LibraryController extends Notifier<LibraryState> {
       unawaited(_subscription?.cancel());
     }
     if (_disposed) return;
+    if (generation != null && generation != _operationGeneration) return;
     final requestId = 'scan-${DateTime.now().microsecondsSinceEpoch}-${_serial++}';
     _activeRequestId = requestId;
+    _activeOperation = operation ?? (replace ? 'saf' : 'mediaStore');
     state = const LibraryState();
-    _subscription = start(requestId).listen(
-      (progress) {
-        if (_activeRequestId != requestId || _disposed) return;
-        state = LibraryState(progress: progress);
-      },
-      onError: (Object error) {
-        if (_activeRequestId == requestId && !_disposed) {
-          state = LibraryState(error: '$error');
-        }
-      },
-    );
+    try {
+      _subscription = start(requestId).listen(
+        (progress) {
+          if (_activeRequestId != requestId || _disposed) return;
+          state = LibraryState(progress: progress);
+        },
+        onError: (Object error) {
+          if (_activeRequestId == requestId && !_disposed) {
+            _activeRequestId = null;
+            _activeOperation = null;
+            state = LibraryState(progress: state.progress, error: '$error');
+          }
+        },
+        onDone: () {
+          if (_activeRequestId == requestId) {
+            _activeRequestId = null;
+            _activeOperation = null;
+          }
+        },
+      );
+    } catch (error) {
+      if (_activeRequestId == requestId && !_disposed) {
+        _activeRequestId = null;
+        _activeOperation = null;
+        state = LibraryState(progress: state.progress, error: '$error');
+      }
+    }
   }
 }

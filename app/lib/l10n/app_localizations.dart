@@ -470,6 +470,12 @@ abstract class AppLocalizations {
   /// **'音频暂时无法播放'**
   String get playbackFailed;
 
+  /// No description provided for @playbackPreparing.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在准备播放器，随后播放所选歌曲'**
+  String get playbackPreparing;
+
   /// No description provided for @deviceLost.
   ///
   /// In zh, this message translates to:

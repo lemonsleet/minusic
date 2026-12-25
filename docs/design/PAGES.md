@@ -28,7 +28,7 @@ tags: [pages, states, navigation, p0]
 | 页面 ID / 路由 | 内容与操作 | 必备状态 | 返回与联动 |
 | --- | --- | --- | --- |
 | `PAGE-ONBOARDING` `/onboarding` | 启动先请求系统权限，拒绝后显示离线价值说明、重授、稍后、手动选文件/目录；扫描计数、取消、失败摘要 | 未授权、拒绝、永久拒绝、扫描中、首批可播、部分失败、空库 | 启动即请求；同意立即扫描全部音频进 LIBRARY；拒绝才显示本页；永久拒绝给系统设置入口 |
-| `PAGE-LIBRARY` `/library` | 全部歌曲、搜索入口、歌手/分类 Chips、排序、歌曲行、多选 | 默认、空库、筛选无结果、首批加载、部分失败、来源离线 | 搜索进 SEARCH；歌手/分类进对应页；歌曲进 PLAYER；返回恢复上下文 |
+| `PAGE-LIBRARY` `/library` | 全部歌曲、搜索入口、歌手/分类入口、排序、歌曲行、多选；流派筛选收进分类页，不在首屏平铺；扫描进度轻量展示 | 默认、空库、筛选无结果、首批加载、部分失败、来源撤权 | 搜索进 SEARCH；歌手/分类进对应页；歌曲按当前列表顺序进 PLAYER；返回恢复上下文 |
 | `PAGE-ARTISTS` `/artists` | 歌手列表、曲目数、搜索；未知歌手分组 | 默认、空、加载 | 点歌手进 ARTIST-DETAIL；返回 LIBRARY 并恢复 Chips |
 | `PAGE-ARTIST-DETAIL` `/artists/:artistId` | 歌手名、去重歌曲数、排序、歌曲行 | 默认、无歌曲、部分失联 | 播放进 PLAYER；返回 ARTISTS 原位置 |
 | `PAGE-GENRES` `/genres` | 预置分类与未分类、每类去重歌曲数、空类标识 | 默认、空库、加载 | 点分类进 GENRE-DETAIL；返回 LIBRARY 原 Chips |

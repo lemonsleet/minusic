@@ -1,54 +1,94 @@
 import 'dart:async';
 
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:minusic/features/library/data/library_models.dart';
 import 'package:minusic/features/library/ui/browse_providers.dart';
 import 'package:minusic/features/player/data/playback_providers.dart';
+import 'package:minusic/features/player/domain/playback_engine.dart';
+import 'package:minusic/l10n/app_localizations.dart';
 import 'package:minusic/shared/feedback/undo_controller.dart';
 
-/// Starts playback from a list page. The list itself is the queue source, so
-/// 上一首/下一首 follow what the user was looking at (REQ-004).
-///
-/// Failures stay inline: the player page keeps the previous track, so this only
-/// surfaces a warning when the engine reports one.
-Future<void> launchPlayback(
-  WidgetRef ref, {
-  required String trackId,
-  required TrackListParams params,
-  String reason = 'list',
-}) async {
-  final engine = ref.read(playbackEngineProvider).value;
-  if (engine == null) {
-    return;
-  }
-  final request = 'launch-$reason-${DateTime.now().microsecondsSinceEpoch}';
-  final snapshot = await engine.play(request, trackId, params.toQuery(limit: 100000));
-  if (snapshot.error != null) {
-    ref.read(undoControllerProvider.notifier).pushMessage(snapshot.error!, tone: UndoTone.warning);
+ProviderContainer _container(Object source) {
+  if (source is BuildContext) return ProviderScope.containerOf(source);
+  if (source is ProviderContainer) return source;
+  throw ArgumentError.value(source, 'source', 'Expected BuildContext or ProviderContainer');
+}
+
+void _feedback(ProviderContainer container, String message, {UndoTone tone = UndoTone.warning}) {
+  try {
+    container.read(undoControllerProvider.notifier).pushMessage(message, tone: tone);
+  } on StateError {
+    // The owning ProviderScope was disposed while an async request was in flight.
   }
 }
 
-/// Plays an explicit ordered list (playlist detail, search results): the list
-/// itself becomes the queue source, in its displayed order.
+Future<PlaybackEngine> _engine(ProviderContainer container) async {
+  final ready = container.read(playbackEngineProvider).value;
+  if (ready == null) {
+    final l10n = await AppLocalizations.delegate.load(const Locale('zh'));
+    _feedback(container, l10n.playbackPreparing, tone: UndoTone.success);
+  }
+  return container.read(playbackEngineProvider.future);
+}
+
+/// Starts playback using the same ordered list currently shown on screen.
+Future<void> launchPlayback(
+  Object source, {
+  required String trackId,
+  required TrackListParams params,
+  List<Track>? tracks,
+  String reason = 'list',
+}) async {
+  if (tracks != null) {
+    return launchPlaybackFromTracks(source, tracks: tracks, trackId: trackId, reason: reason);
+  }
+  final container = _container(source);
+  final request = 'launch-$reason-${DateTime.now().microsecondsSinceEpoch}';
+  try {
+    final engine = await _engine(container);
+    final snapshot = await engine.play(request, trackId, params.toQuery(limit: 100000));
+    if (snapshot.error != null) {
+      _feedback(container, snapshot.error!, tone: UndoTone.warning);
+    }
+  } catch (_) {
+    final l10n = await AppLocalizations.delegate.load(const Locale('zh'));
+    _feedback(container, l10n.playbackFailed);
+  }
+}
+
+/// Plays an explicit ordered list (library, playlist detail, search results):
+/// the visible list becomes the queue in exactly its displayed order.
 Future<void> launchPlaybackFromTracks(
-  WidgetRef ref, {
+  Object source, {
   required List<Track> tracks,
   required String trackId,
   List<String>? entryIds,
   String? selectedEntryId,
   String reason = 'tracks',
 }) async {
-  final engine = ref.read(playbackEngineProvider).value;
-  if (engine == null) return;
+  final container = _container(source);
+  final selected = tracks.where((track) => track.id == trackId).firstOrNull;
+  if (selected?.availability == 'revoked') {
+    final l10n = await AppLocalizations.delegate.load(const Locale('zh'));
+    _feedback(container, l10n.availabilityRevoked);
+    return;
+  }
   final request = 'launch-$reason-${DateTime.now().microsecondsSinceEpoch}';
-  final snapshot = await engine.playTracks(
-    request,
-    tracks,
-    trackId,
-    entryIds: entryIds,
-    selectedEntryId: selectedEntryId,
-  );
-  if (snapshot.error != null) {
-    ref.read(undoControllerProvider.notifier).pushMessage(snapshot.error!, tone: UndoTone.warning);
+  try {
+    final engine = await _engine(container);
+    final snapshot = await engine.playTracks(
+      request,
+      tracks,
+      trackId,
+      entryIds: entryIds,
+      selectedEntryId: selectedEntryId,
+    );
+    if (snapshot.error != null) {
+      _feedback(container, snapshot.error!, tone: UndoTone.warning);
+    }
+  } catch (_) {
+    final l10n = await AppLocalizations.delegate.load(const Locale('zh'));
+    _feedback(container, l10n.playbackFailed);
   }
 }

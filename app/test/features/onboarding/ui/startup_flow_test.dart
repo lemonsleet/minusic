@@ -35,6 +35,7 @@ class FakeLibraryRepository extends LibraryRepository {
   final tracksController = StreamController<List<Track>>.broadcast();
   final changesController = StreamController<String>.broadcast();
   var scanCalls = 0;
+  final requestIds = <String>[];
   var existingTracks = false;
   List<String>? importedUris;
   var cancelCalls = 0;
@@ -43,6 +44,7 @@ class FakeLibraryRepository extends LibraryRepository {
   @override
   Stream<ScanProgress> scanAll(String requestId) {
     scanCalls += 1;
+    requestIds.add(requestId);
     return scanController.stream;
   }
 
@@ -152,8 +154,8 @@ void main() {
       ),
     ]);
     library.scanController.add(
-      const ScanProgress(
-        requestId: 'scan-1',
+      ScanProgress(
+        requestId: library.requestIds.single,
         processedCount: 2,
         insertedCount: 1,
         failures: [ScanFailure(uri: 'content://bad', reason: '标签损坏')],
@@ -185,12 +187,40 @@ void main() {
     await tester.pump();
     expect(library.scanCalls, 1);
 
+    library.scanController.add(
+      ScanProgress(
+        requestId: library.requestIds.single,
+        processedCount: 1,
+        insertedCount: 1,
+        failures: const [],
+        isComplete: true,
+        isSuccessful: true,
+      ),
+    );
+    await tester.pump();
     library.changesController.add('mediaStoreChanged');
     await tester.pump(const Duration(milliseconds: 600));
     await tester.pump();
 
     expect(library.cancelCalls, 1);
     expect(library.scanCalls, 2);
+  });
+
+  testWidgets('resuming does not trigger a full MediaStore rescan', (tester) async {
+    final permission = FakePermissionRepository(AudioPermissionStatus.granted);
+    final library = FakeLibraryRepository();
+    addTearDown(library.scanController.close);
+    addTearDown(library.tracksController.close);
+
+    await pumpGate(tester, permission, library);
+    await tester.pump();
+    expect(library.scanCalls, 1);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pump();
+    await tester.pump();
+    expect(library.scanCalls, 1);
+    expect(library.cancelCalls, 0);
   });
 
   testWidgets('denied restart still opens an existing manually imported library', (tester) async {

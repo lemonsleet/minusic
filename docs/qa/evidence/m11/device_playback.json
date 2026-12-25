@@ -1,0 +1,12 @@
+{
+  "no_genre_chips": true,
+  "first_playing": true,
+  "next_tapped": true,
+  "next_second_arctsound": true,
+  "media_evidence": [
+    "01.夜曲 / 周杰伦 / 十一月的肖邦: state=PLAYING(3), position=3139",
+    "arctsound-arabian-cinematic-trailer-653497 / 未知歌手 / Download: state=PLAYING(3), position=152"
+  ],
+  "no_rescan_on_resume": true,
+  "notes": "Final APK 0.2.0+4 after all review fixes. Evidence from actual media_session metadata after tapping the first row title area and the real 下一首 button. Earlier coordinate/timing-inconclusive attempts are excluded."
+}

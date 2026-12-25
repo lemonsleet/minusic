@@ -335,4 +335,32 @@ void main() {
     final backslash = await browse.watchArtists(search: r'\').first;
     expect(backslash.map((a) => a.name), [r'A\B']);
   });
+
+  test('a failed SAF file is preserved instead of being finalized as disappeared', () async {
+    await database.libraryDao.upsertAudio(
+      scannedAudio(
+        sourceId: 'saf-source',
+        sourceType: SourceType.saf,
+        externalId: 'document-1',
+        identityKey: 'saf-track',
+      ),
+    );
+    final library = DriftLibraryRepository(
+      database: database,
+      gateway: FakeGateway([
+        const ScanEvent.failure(
+          processedCount: 1,
+          failure: ScanFailure(
+            uri: 'content://saf-source/document-1',
+            reason: '无法读取文件',
+            fileId: 'saf-source:document-1',
+          ),
+        ),
+        const ScanEvent.complete(processedCount: 1),
+      ]),
+    );
+    final sources = DriftSourcesRepository(database: database, library: library);
+    await sources.reconcile('saf-failure', 'saf-source').last;
+    expect((await database.libraryDao.findTrackById('saf-track'))!.availability, 'available');
+  });
 }

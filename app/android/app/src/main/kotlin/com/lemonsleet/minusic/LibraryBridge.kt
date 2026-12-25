@@ -81,7 +81,7 @@ class LibraryBridge(private val activity: MainActivity) {
                 work()
             } catch (error: Throwable) {
                 emit(failure(requestId, "", error.message ?: error.javaClass.simpleName, 0, null))
-                emit(complete(requestId, 0, null, cancelled.contains(requestId)))
+                emit(complete(requestId, 0, null, cancelled.contains(requestId), false))
             } finally {
                 active -= requestId
             }
@@ -149,12 +149,21 @@ class LibraryBridge(private val activity: MainActivity) {
                         batch.clear()
                     }
                 } catch (error: Exception) {
-                    emit(failure(requestId, uri.toString(), error.message ?: "读取失败", processed, total))
+                    emit(
+                        failure(
+                            requestId,
+                            uri.toString(),
+                            error.message ?: "读取失败",
+                            processed,
+                            total,
+                            "media-store:$id",
+                        ),
+                    )
                 }
             }
             if (batch.isNotEmpty()) emit(batch(requestId, batch, processed, total))
-            emit(complete(requestId, processed, total, cancelled.contains(requestId)))
-        } ?: emit(complete(requestId, 0, null, cancelled.contains(requestId)))
+            emit(complete(requestId, processed, total, cancelled.contains(requestId), !cancelled.contains(requestId)))
+        } ?: emit(complete(requestId, 0, null, cancelled.contains(requestId), false))
     }
 
     private fun scanSaf(requestId: String, uris: List<String>) {
@@ -178,7 +187,7 @@ class LibraryBridge(private val activity: MainActivity) {
                 }
             }
         }
-        emit(complete(requestId, processed, null, cancelled.contains(requestId)))
+        emit(complete(requestId, processed, null, cancelled.contains(requestId), !cancelled.contains(requestId)))
     }
 
     private fun scanTree(
@@ -194,7 +203,7 @@ class LibraryBridge(private val activity: MainActivity) {
             val parent = pending.removeFirst()
             val documentId = DocumentsContract.getDocumentId(parent)
             val children = DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, documentId)
-            activity.contentResolver.query(
+            val childrenCursor = activity.contentResolver.query(
                 children,
                 arrayOf(
                     DocumentsContract.Document.COLUMN_DOCUMENT_ID,
@@ -204,7 +213,8 @@ class LibraryBridge(private val activity: MainActivity) {
                 null,
                 null,
                 null,
-            )?.use { cursor ->
+            ) ?: throw IllegalStateException("无法读取来源目录")
+            childrenCursor.use { cursor ->
                 while (cursor.moveToNext() && !cancelled.contains(requestId)) {
                     val childId = cursor.string(DocumentsContract.Document.COLUMN_DOCUMENT_ID) ?: continue
                     val child = DocumentsContract.buildDocumentUriUsingTree(treeUri, childId)
@@ -230,10 +240,17 @@ class LibraryBridge(private val activity: MainActivity) {
         source: Map<String, Any?>,
         processed: Int,
     ): Map<String, Any?>? {
+        val sourceId = source["sourceId"] as String
+        val documentId = try {
+            DocumentsContract.getDocumentId(uri)
+        } catch (_: Exception) {
+            uri.toString()
+        }
+        val fileId = "$sourceId:$documentId"
         return try {
             val item = mutableMapOf<String, Any?>()
             item += source
-            activity.contentResolver.query(
+            val documentCursor = activity.contentResolver.query(
                 uri,
                 arrayOf(
                     DocumentsContract.Document.COLUMN_DOCUMENT_ID,
@@ -245,11 +262,19 @@ class LibraryBridge(private val activity: MainActivity) {
                 null,
                 null,
                 null,
-            )?.use { cursor ->
-                if (!cursor.moveToFirst()) return null
-                val documentId = cursor.string(DocumentsContract.Document.COLUMN_DOCUMENT_ID) ?: uri.toString()
+            )
+            if (documentCursor == null) {
+                emit(failure(requestId, uri.toString(), "无法读取文件", processed, null, fileId))
+                return null
+            }
+            documentCursor.use { cursor ->
+                if (!cursor.moveToFirst()) {
+                    emit(failure(requestId, uri.toString(), "文件不存在或无法读取", processed, null, fileId))
+                    return null
+                }
+                val rowDocumentId = cursor.string(DocumentsContract.Document.COLUMN_DOCUMENT_ID) ?: documentId
                 val name = cursor.string(DocumentsContract.Document.COLUMN_DISPLAY_NAME) ?: "audio"
-                item["externalId"] = documentId
+                item["externalId"] = rowDocumentId
                 val (identityKey, contentHash) = activity.contentResolver.openInputStream(uri)!!.use {
                     ContentHasher.identity(it)
                 }
@@ -264,7 +289,7 @@ class LibraryBridge(private val activity: MainActivity) {
             item["uri"] = uri.toString()
             metadataReader.read(uri, item)
         } catch (error: Exception) {
-            emit(failure(requestId, uri.toString(), error.message ?: "读取失败", processed, null))
+            emit(failure(requestId, uri.toString(), error.message ?: "读取失败", processed, null, fileId))
             null
         }
     }
@@ -282,7 +307,14 @@ class LibraryBridge(private val activity: MainActivity) {
             "totalCount" to total,
         )
 
-    private fun failure(requestId: String, uri: String, reason: String, processed: Int, total: Int?) =
+    private fun failure(
+        requestId: String,
+        uri: String,
+        reason: String,
+        processed: Int,
+        total: Int?,
+        fileId: String? = null,
+    ) =
         mapOf(
             "type" to "failure",
             "requestId" to requestId,
@@ -290,15 +322,23 @@ class LibraryBridge(private val activity: MainActivity) {
             "reason" to reason,
             "processedCount" to processed,
             "totalCount" to total,
+            "fileId" to fileId,
         )
 
-    private fun complete(requestId: String, processed: Int, total: Int?, isCancelled: Boolean) =
+    private fun complete(
+        requestId: String,
+        processed: Int,
+        total: Int?,
+        isCancelled: Boolean,
+        isSuccessful: Boolean,
+    ) =
         mapOf(
             "type" to "complete",
             "requestId" to requestId,
             "processedCount" to processed,
             "totalCount" to total,
             "isCancelled" to isCancelled,
+            "isSuccessful" to isSuccessful,
         )
 
     private fun hasAudioExtension(name: String): Boolean =

@@ -28,7 +28,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('版本 0.2.0+7'), findsOneWidget);
-    expect(find.textContaining('0.2.0+3'), findsNothing);
+    expect(find.textContaining('0.2.0+4'), findsNothing);
 
     await tester.tap(find.text('第三方许可'));
     await tester.pumpAndSettle();
@@ -49,6 +49,6 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('版本 0.2.0+3'), findsOneWidget);
+    expect(find.text('版本 0.2.0+4'), findsOneWidget);
   });
 }

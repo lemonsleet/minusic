@@ -61,7 +61,17 @@ class DriftSourcesRepository implements SourcesRepository {
         yield progress;
       }
       if (last?.isSuccessful != true) return;
-      final lost = await _database.libraryDao.finalizePendingFiles(sourceId);
+      final preserved = (last?.failures ?? const <ScanFailure>[])
+          .map((failure) => failure.fileId)
+          .whereType<String>()
+          .toSet();
+      final lost = await _database.libraryDao.finalizePendingFiles(
+        sourceId,
+        exceptFileIds: preserved,
+      );
+      // Failures are preserved, not treated as disappeared: restore their
+      // pre-reconcile availability rather than leaving them pending forever.
+      await _database.libraryDao.restorePendingFiles(sourceId);
       finalized = true;
       if (lost.isEmpty) return;
       yield ScanProgress(

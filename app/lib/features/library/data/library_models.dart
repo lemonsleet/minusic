@@ -248,12 +248,17 @@ class GenreEditResult {
 }
 
 class ScanFailure {
-  const ScanFailure({required this.uri, required this.reason});
+  const ScanFailure({required this.uri, required this.reason, this.fileId});
 
   final String uri;
   final String reason;
+  final String? fileId;
 
-  Map<String, Object> toJson() => {'uri': uri, 'reason': reason};
+  Map<String, Object> toJson() => {
+    'uri': uri,
+    'reason': reason,
+    if (fileId != null) 'fileId': fileId!,
+  };
 }
 
 class ScanProgress {

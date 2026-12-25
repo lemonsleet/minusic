@@ -27,6 +27,7 @@ class ScanEventCodec {
           failure: ScanFailure(
             uri: map['uri'] as String? ?? '',
             reason: map['reason'] as String? ?? '无法读取文件',
+            fileId: map['fileId'] as String?,
           ),
         ).withRequestId(requestId);
       case 'complete':
@@ -34,6 +35,7 @@ class ScanEventCodec {
           processedCount: processed,
           totalCount: total,
           isCancelled: map['isCancelled'] as bool? ?? false,
+          isSuccessful: map['isSuccessful'] as bool? ?? true,
         ).withRequestId(requestId);
       default:
         throw FormatException('Unknown library event: $type');

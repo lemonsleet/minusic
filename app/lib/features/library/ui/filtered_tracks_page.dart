@@ -166,9 +166,10 @@ class _FilteredTracksPageState extends ConsumerState<FilteredTracksPage> {
                                   if (!_selected.remove(track.id)) _selected.add(track.id);
                                 }),
                                 onTap: () => launchPlayback(
-                                  ref,
+                                  context,
                                   trackId: track.id,
                                   params: _params,
+                                  tracks: items,
                                   reason: 'filtered-list',
                                 ),
                                 onMenu: () => showTrackActionsSheet(

@@ -49,11 +49,7 @@ class StartupController extends Notifier<StartupState> {
   }
 
   Future<void> refreshAfterResume() async {
-    final wasGranted = state.permission.canScan;
     await ref.read(permissionControllerProvider.notifier).refreshFromSystem();
-    if (wasGranted && state.permission.canScan) {
-      await ref.read(libraryControllerProvider.notifier).scanAll();
-    }
   }
 
   void onPermissionChanged(PermissionSnapshot? previous, PermissionSnapshot next) {

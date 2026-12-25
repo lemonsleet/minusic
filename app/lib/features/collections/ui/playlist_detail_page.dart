@@ -79,7 +79,7 @@ class _PlaylistDetailPageState extends ConsumerState<PlaylistDetailPage> {
                     onPressed: tracks.isEmpty
                         ? null
                         : () => launchPlaybackFromTracks(
-                            ref,
+                            context,
                             tracks: tracks,
                             trackId: tracks.first.id,
                             entryIds: items.map((item) => item.itemId).toList(),
@@ -116,7 +116,7 @@ class _PlaylistDetailPageState extends ConsumerState<PlaylistDetailPage> {
                               item,
                             ).copyWith(trailingText: '${index + 1}'),
                             onTap: () => launchPlaybackFromTracks(
-                              ref,
+                              context,
                               tracks: tracks,
                               trackId: item.trackId,
                               entryIds: items.map((entry) => entry.itemId).toList(),

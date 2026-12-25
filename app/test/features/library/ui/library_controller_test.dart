@@ -32,6 +32,7 @@ class ControllableRepository extends LibraryRepository {
   var cancelCalls = 0;
   List<String>? importedUris;
   Completer<void>? cancelCompleter;
+  Completer<List<String>>? pickCompleter;
 
   @override
   Stream<ScanProgress> scanAll(String requestId) {
@@ -54,7 +55,7 @@ class ControllableRepository extends LibraryRepository {
   @override
   Stream<List<Track>> watchTracks(TrackQuery query) => const Stream.empty();
   @override
-  Future<List<String>> pickAudioFiles() async => const [];
+  Future<List<String>> pickAudioFiles() => pickCompleter?.future ?? Future.value(const []);
   @override
   Future<String?> pickAudioDirectory() async => null;
   @override
@@ -101,7 +102,7 @@ void main() {
     expect(tracks.first.id, 'track-first');
   });
 
-  test('a replacement scan waits for native cancellation and old subscription cleanup', () async {
+  test('a duplicate scan request coalesces instead of cancelling active work', () async {
     final repository = ControllableRepository()..cancelCompleter = Completer<void>();
     final container = ProviderContainer(
       overrides: [libraryRepositoryProvider.overrideWithValue(repository)],
@@ -114,10 +115,10 @@ void main() {
     await Future<void>.delayed(Duration.zero);
     expect(repository.scanCalls, 1);
 
-    repository.cancelCompleter!.complete();
+    repository.cancelCompleter?.complete();
     await replacement;
-    expect(repository.scanCalls, 2);
-    expect(repository.cancelCalls, 1);
+    expect(repository.scanCalls, 1);
+    expect(repository.cancelCalls, 0);
   });
 
   test('disposing the provider cancels the active native scan', () async {
@@ -158,5 +159,99 @@ void main() {
     await controller.retryFailures();
 
     expect(repository.importedUris, ['content://bad/1', 'content://bad/2']);
+  });
+
+  test('a stream error clears active state and preserves failures for retry', () async {
+    final repository = ControllableRepository();
+    final container = ProviderContainer(
+      overrides: [libraryRepositoryProvider.overrideWithValue(repository)],
+    );
+    addTearDown(container.dispose);
+    final controller = container.read(libraryControllerProvider.notifier);
+    await controller.scanAll();
+    repository.scans.values.single.add(
+      const ScanProgress(
+        requestId: 'scan-failed',
+        processedCount: 2,
+        insertedCount: 1,
+        failures: [ScanFailure(uri: 'content://bad/1', reason: '坏文件')],
+      ),
+    );
+    await Future<void>.delayed(Duration.zero);
+    repository.scans.values.single.addError(StateError('boom'));
+    await Future<void>.delayed(Duration.zero);
+
+    await controller.retryFailures();
+    expect(repository.importedUris, ['content://bad/1']);
+
+    await controller.scanAll();
+    expect(repository.scanCalls, 3);
+  });
+
+  test('a valid picker import starts importSaf without a competing operation', () async {
+    final repository = ControllableRepository();
+    final container = ProviderContainer(
+      overrides: [libraryRepositoryProvider.overrideWithValue(repository)],
+    );
+    addTearDown(container.dispose);
+    final controller = container.read(libraryControllerProvider.notifier);
+    repository.pickCompleter = Completer<List<String>>()..complete(const ['content://saf/ok']);
+    await controller.importFiles();
+    expect(repository.importedUris, ['content://saf/ok']);
+    expect(repository.scanCalls, 1);
+  });
+
+  test('a valid picker import still starts after cancelling a previous scan', () async {
+    final repository = ControllableRepository();
+    final container = ProviderContainer(
+      overrides: [libraryRepositoryProvider.overrideWithValue(repository)],
+    );
+    addTearDown(container.dispose);
+    final controller = container.read(libraryControllerProvider.notifier);
+    await controller.scanAll();
+    repository.pickCompleter = Completer<List<String>>()..complete(const ['content://saf/ok']);
+    await controller.importFiles();
+    expect(repository.importedUris, ['content://saf/ok']);
+    expect(repository.scanCalls, 2);
+    expect(repository.cancelCalls, 1);
+  });
+
+  test('a queued picker is rechecked after waiting for the previous cancellation', () async {
+    final repository = ControllableRepository()..cancelCompleter = Completer<void>();
+    final container = ProviderContainer(
+      overrides: [libraryRepositoryProvider.overrideWithValue(repository)],
+    );
+    addTearDown(container.dispose);
+    final controller = container.read(libraryControllerProvider.notifier);
+    await controller.scanAll();
+
+    repository.pickCompleter = Completer<List<String>>()..complete(const ['content://saf/queued']);
+    final importFuture = controller.importFiles();
+    await Future<void>.delayed(Duration.zero);
+    await controller.importDirectory();
+    repository.cancelCompleter!.complete();
+    await importFuture;
+
+    expect(repository.importedUris, isNull);
+    expect(repository.scanCalls, 1);
+  });
+
+  test('an older picker result cannot replace a newer MediaStore scan', () async {
+    final repository = ControllableRepository();
+    final container = ProviderContainer(
+      overrides: [libraryRepositoryProvider.overrideWithValue(repository)],
+    );
+    addTearDown(container.dispose);
+    final controller = container.read(libraryControllerProvider.notifier);
+    final pick = Completer<List<String>>();
+    repository.pickCompleter = pick;
+    final importFuture = controller.importFiles();
+
+    await controller.scanAll();
+    pick.complete(const ['content://saf/late']);
+    await importFuture;
+
+    expect(repository.importedUris, isNull);
+    expect(repository.scanCalls, 1);
   });
 }

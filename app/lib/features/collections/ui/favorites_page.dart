@@ -82,7 +82,7 @@ class _FavoritesPageState extends ConsumerState<FavoritesPage> {
 
   Future<void> _play(FavoriteEntry entry) async {
     final l10n = AppLocalizations.of(context)!;
-    if (entry.availability != 'available') {
+    if (entry.availability == 'revoked') {
       ref
           .read(undoControllerProvider.notifier)
           .pushMessage(_availabilityText(l10n, entry.availability), tone: UndoTone.warning);
@@ -92,7 +92,7 @@ class _FavoritesPageState extends ConsumerState<FavoritesPage> {
         .map((item) => item.toTrack())
         .toList();
     await launchPlaybackFromTracks(
-      ref,
+      context,
       tracks: tracks,
       trackId: entry.trackId,
       reason: 'favorites',

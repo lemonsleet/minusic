@@ -64,7 +64,7 @@ class RecentPage extends ConsumerWidget {
                                   entry,
                                 ).copyWith(trailingText: _time(entry.playedAt)),
                                 onTap: () => launchPlaybackFromTracks(
-                                  ref,
+                                  context,
                                   tracks: tracks,
                                   trackId: entry.trackId,
                                   reason: 'recent',

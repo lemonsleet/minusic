@@ -374,6 +374,14 @@ Future<void> goTo(WidgetTester tester, String path) async {
 }
 
 void main() {
+  testWidgets('library home keeps genre filters behind the genres entry', (tester) async {
+    await pumpShell(tester, engine: FakePlaybackEngine(const PlaybackSnapshot()));
+
+    expect(find.text('全部歌曲'), findsOneWidget);
+    expect(find.byIcon(Icons.category_outlined), findsOneWidget);
+    expect(find.byType(FilterChip), findsNothing);
+  });
+
   testWidgets('library and mine share one fixed three-slot anchor', (tester) async {
     await pumpShell(
       tester,

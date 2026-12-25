@@ -86,6 +86,7 @@
   "retry": "重试",
   "loadMore": "加载更多",
   "playbackFailed": "音频暂时无法播放",
+  "playbackPreparing": "正在准备播放器，随后播放所选歌曲",
   "deviceLost": "输出设备已断开，播放已暂停",
   "resume": "继续播放",
   "notificationDenied": "通知权限未开启，后台媒体控制可能不可用",

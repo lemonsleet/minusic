@@ -3,8 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:minusic/features/settings/data/app_version_repository.dart';
 import 'package:minusic/l10n/app_localizations.dart';
 
-/// Fallback mirroring pubspec.yaml (0.2.0+3) before PackageInfo resolves.
-const appVersion = '0.2.0+3';
+/// Fallback mirroring pubspec.yaml (0.2.0+4) before PackageInfo resolves.
+const appVersion = '0.2.0+4';
 
 final _aboutVersionProvider = FutureProvider<String>((ref) async {
   final label = await ref.watch(appVersionRepositoryProvider).readVersionLabel();

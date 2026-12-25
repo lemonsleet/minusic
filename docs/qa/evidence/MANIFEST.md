@@ -53,3 +53,13 @@ tags: [evidence, manifest, task-7]
 
 - 3 张已被新构建截图取代的早期截图（`matrix_360_2x_backup.png`、`matrix_480_1x_backup.png`、`settings_base.png`）已**移出仓库**至 `E:\deepseek-harness\work-workspace\.tools\minusic-qa\_superseded_evidence\` 留档，不提交到 Git。
 - 设备上用于性能测试的 1000 首合成 MP3（`/sdcard/Music/qa-task7-perf/`）、4 首测试音频（`/sdcard/Music/qa-task7-samples/`）及测试备份 JSON 已全部删除，并清理对应 MediaStore 记录（清理后剩余音频行 38 条，无 `qa_perf_`/`QA-` 残留），主人原有音乐与 M0 既有样本（`m0-samples`、`m0-noidx` 中原文件）未触碰。
+
+## M1.1 体验救火证据（2026-12-25）
+
+| 文件 | 大小 / SHA-256 | 对应功能与来源 | 同时语义树断言 / 结果 |
+|---|---|---|---|
+| `m11/home_0.2.0+4.png` | 165,276 B / `FB3CA33927A4E056974B7A666772C3D45426C77FC64306A2A3F6CEBA0D2A42CB` | 首屏收敛：`0.2.0+4`，Xiaomi 2201122C / Android 15；`m11_capture_evidence.py` 在覆盖安装后 `screencap -p` 获取 | 首页直接出现 `全部歌曲 / 搜索 / 歌手 / 分类 / 按标题 / 01.夜曲 / arctsound...`，无流派胶囊平铺 |
+| `m11/home_0.2.0+4_semantics.json` | 947 B / `A0C03C2E207648C442610A0A365710CB27AD88EC9BC76C2A57A52E66A00275E4` | 与上张截图同一时刻 `uiautomator dump` | `no_genre_chips=true`；保留首页完整语义标签供复核 |
+| `m11/device_playback.json` | 589 B / `296CA3376E07979AA9ADDC3BE91F9F8B3FC3F58CD768F61123D40327A608BDF4` | 第一首播放、下一首顺序、切回不重扫；来自验证过程实际 `dumpsys media_session` 与 `uiautomator` 输出的整理摘要（不是完整原始日志） | `01.夜曲` PLAYING → 点击真实「下一首」→ `arctsound-arabian-cinematic-trailer-653497` PLAYING；切回无 `已处理/正在扫描` |
+
+说明：早期把键值 85（播放/暂停）误用作下一首以及坐标变化导致的无效尝试，已排除，不作为通过证据。上述最终结论只采用真实播放页「下一首」点击后的系统媒体元数据。完整命令和排除说明见 `docs/qa/reports/2026-12-25-m11-ux-firefighting.md`。

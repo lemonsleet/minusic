@@ -29,7 +29,7 @@ class TrackTileData {
   final List<String> genres;
   final String? trailingText;
 
-  bool get isPlayable => availability == 'available';
+  bool get isPlayable => availability != 'revoked';
 
   TrackTileData copyWith({String? trailingText}) => TrackTileData(
     trackId: trackId,
@@ -143,7 +143,7 @@ class TrackTile extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),
-          if (!data.isPlayable)
+          if (data.availability != 'available')
             Text(
               _availabilityLabel(l10n, data.availability),
               style: TextStyle(color: colors.accent, fontSize: 12),

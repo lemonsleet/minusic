@@ -8,6 +8,7 @@ import 'package:minusic/features/collections/data/favorite_repository.dart';
 import 'package:minusic/features/library/data/classification_service.dart';
 import 'package:minusic/features/library/data/library_models.dart';
 import 'package:minusic/features/library/data/preset_genres.dart';
+import 'package:minusic/features/library/data/sources_repository.dart';
 import 'package:minusic/features/library/ui/browse_providers.dart';
 import 'package:minusic/features/library/ui/library_controller.dart';
 import 'package:minusic/l10n/app_localizations.dart';
@@ -231,8 +232,9 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
     final state = ref.watch(libraryControllerProvider);
     final filter = ref.watch(libraryFilterProvider);
     final tracksAsync = ref.watch(pagedTracksProvider(filter));
-    final genresAsync = ref.watch(browseGenresProvider);
     final favoriteIds = ref.watch(favoriteIdsProvider).value ?? const <String>{};
+    final sourceRevoked =
+        ref.watch(sourcesProvider).value?.any((source) => source.status == 'revoked') ?? false;
 
     ref.listen<TrackListParams>(libraryFilterProvider, (previous, next) {
       if (previous == next) return;
@@ -254,29 +256,43 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
       for (final track in items ?? const <Track>[])
         if (_selected.contains(track.id)) track.id,
     ];
-    final unavailable = (items ?? const <Track>[])
-        .where((track) => track.availability != 'available')
-        .length;
     final progress = state.progress;
 
     final header = <Widget>[
       _titleRow(context, l10n, prefix),
       const Padding(padding: EdgeInsets.fromLTRB(16, 0, 16, 4), child: UndoFeedback()),
-      if (state.isScanning && progress != null)
-        Semantics(
-          liveRegion: true,
-          child: ListTile(
-            title: Text(
-              progress.totalCount == null
-                  ? l10n.scanProgress(progress.processedCount)
-                  : l10n.scanProgressWithTotal(progress.processedCount, progress.totalCount!),
-            ),
-            trailing: TextButton(
-              onPressed: () => ref.read(libraryControllerProvider.notifier).cancel(),
-              child: Text(l10n.cancelScan),
-            ),
-          ),
-        ),
+      SizedBox(
+        height: 48,
+        child: state.isScanning && progress != null
+            ? Semantics(
+                liveRegion: true,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 18),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          progress.totalCount == null
+                              ? l10n.scanProgress(progress.processedCount)
+                              : l10n.scanProgressWithTotal(
+                                  progress.processedCount,
+                                  progress.totalCount!,
+                                ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(color: colors.muted, fontSize: 12),
+                        ),
+                      ),
+                      TextButton(
+                        onPressed: () => ref.read(libraryControllerProvider.notifier).cancel(),
+                        child: Text(l10n.cancelScan),
+                      ),
+                    ],
+                  ),
+                ),
+              )
+            : const SizedBox.shrink(),
+      ),
       if (progress != null && progress.failures.isNotEmpty) ...[
         Semantics(
           liveRegion: true,
@@ -334,32 +350,15 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
             onDismiss: () => setState(() => _noticeText = null),
           ),
         )
-      else if (unavailable > 0)
+      else if (sourceRevoked)
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
           child: InlineFeedbackBanner(
             key: libraryNoticeKey,
-            text: l10n.availabilityOffline,
+            text: l10n.availabilityRevoked,
             tone: UndoTone.warning,
             actionLabel: l10n.trackViewSources,
             onAction: () => context.go('$prefix/sources'),
-          ),
-        ),
-      if (genresAsync.hasValue && (filterActive || (items != null && items.isNotEmpty)))
-        _chipSection(l10n, genresAsync.value!, filter),
-      if (genresAsync.hasError)
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(l10n.libraryReadFailed, style: TextStyle(color: colors.muted)),
-              ),
-              TextButton(
-                onPressed: () => ref.invalidate(browseGenresProvider),
-                child: Text(l10n.retry),
-              ),
-            ],
           ),
         ),
       _sortRow(context, l10n, filter),
@@ -405,7 +404,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
                     if (filterActive) return _noFilterResults(l10n);
                     return _emptyLibrary(l10n);
                   }
-                  return _trackTile(items[itemIndex], filter, favoriteIds);
+                  return _trackTile(items[itemIndex], filter, favoriteIds, items);
                 }
                 if (tracksAsync.hasError) return _readError(l10n, filter);
                 return const BrowseSkeletonTile();
@@ -451,31 +450,6 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
             onPressed: () => context.go('$prefix/genres'),
           ),
         ],
-      ),
-    );
-  }
-
-  Widget _chipSection(AppLocalizations l10n, List<GenreSummary> genres, TrackListParams filter) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
-      child: Semantics(
-        label: l10n.filterChips,
-        container: true,
-        child: Wrap(
-          spacing: 8,
-          runSpacing: 4,
-          children: [
-            for (final genre in genres)
-              FilterChip(
-                key: ValueKey('library-chip-${genre.id}'),
-                label: Text(genre.id == unclassifiedGenreId ? l10n.unknownGenre : genre.name),
-                selected: genre.id == unclassifiedGenreId
-                    ? filter.unclassifiedOnly
-                    : filter.genreIds.contains(genre.id),
-                onSelected: (_) => ref.read(libraryFilterProvider.notifier).toggleGenre(genre.id),
-              ),
-          ],
-        ),
       ),
     );
   }
@@ -600,18 +574,25 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
     });
   }
 
-  void _onTrackTap(Track track, TrackListParams params) {
-    if (track.availability != 'available') {
+  void _onTrackTap(Track track, TrackListParams params, List<Track> tracks) {
+    if (track.availability == 'revoked') {
       final l10n = AppLocalizations.of(context)!;
       setState(() {
         _noticeText = browseAvailabilityLabel(l10n, track.availability);
       });
       return;
     }
-    unawaited(launchPlayback(ref, trackId: track.id, params: params, reason: 'library'));
+    unawaited(
+      launchPlayback(context, trackId: track.id, params: params, tracks: tracks, reason: 'library'),
+    );
   }
 
-  Widget _trackTile(Track track, TrackListParams params, Set<String> favoriteIds) {
+  Widget _trackTile(
+    Track track,
+    TrackListParams params,
+    Set<String> favoriteIds,
+    List<Track> tracks,
+  ) {
     final data = TrackTileData.fromTrack(track);
     return TrackTile(
       key: ValueKey('library-track-${track.id}'),
@@ -620,7 +601,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
       selecting: _selecting,
       selected: _selected.contains(track.id),
       onSelect: () => _toggleSelect(track.id),
-      onTap: () => _onTrackTap(track, params),
+      onTap: () => _onTrackTap(track, params, tracks),
       onMenu: _selecting
           ? null
           : () => showTrackActionsSheet(
