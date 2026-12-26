@@ -92,7 +92,7 @@ Future<void> pumpGate(
         audioPermissionRepositoryProvider.overrideWithValue(permission),
         libraryRepositoryProvider.overrideWithValue(library),
       ],
-      child: const MinusicApp(),
+      child: const MinusicApp(localeOverride: Locale('zh')),
     ),
   );
   await tester.pump();

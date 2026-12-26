@@ -7,7 +7,6 @@ import 'package:intl/intl.dart' as intl;
 
 import 'app_localizations_en.dart';
 import 'app_localizations_zh.dart';
-import 'app_localizations_zh_Hant.dart';
 
 // ignore_for_file: type=lint
 
@@ -87,8 +86,8 @@ abstract class AppLocalizations {
 
   /// A list of this localizations delegate's supported locales.
   static const List<Locale> supportedLocales = <Locale>[
-    Locale('zh'),
     Locale('en'),
+    Locale('zh'),
     Locale.fromSubtags(languageCode: 'zh', scriptCode: 'Hant'),
   ];
 
@@ -674,38 +673,106 @@ abstract class AppLocalizations {
   /// **'歌单'**
   String get minePlaylists;
 
+  /// No description provided for @mineSubtitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'把喜欢的留在这里'**
   String get mineSubtitle;
 
+  /// No description provided for @mineRecentToday.
+  ///
+  /// In zh, this message translates to:
+  /// **'今日 {count} 首'**
   String mineRecentToday(int count);
 
+  /// No description provided for @mineCategoryCount.
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 类'**
   String mineCategoryCount(int count);
 
+  /// No description provided for @mineArtistCount.
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 位'**
   String mineArtistCount(int count);
 
+  /// No description provided for @minePlaylistSummary.
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 个 · {tracks} 首'**
   String minePlaylistSummary(int count, int tracks);
 
+  /// No description provided for @mineLatestFavorite.
+  ///
+  /// In zh, this message translates to:
+  /// **'最近收藏：{title}'**
   String mineLatestFavorite(Object title);
 
+  /// No description provided for @mineLatestPlaylist.
+  ///
+  /// In zh, this message translates to:
+  /// **'最近使用：{name}'**
   String mineLatestPlaylist(Object name);
 
+  /// No description provided for @mineTagGenreCount.
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 种'**
   String mineTagGenreCount(int count);
 
+  /// No description provided for @mineAlbumCount.
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 张'**
   String mineAlbumCount(int count);
 
+  /// No description provided for @tagGenresTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'流派'**
   String get tagGenresTitle;
 
+  /// No description provided for @tagGenresNote.
+  ///
+  /// In zh, this message translates to:
+  /// **'原始流派标签只读 · 多值标签在各流派分别计数'**
   String get tagGenresNote;
 
+  /// No description provided for @untaggedGenre.
+  ///
+  /// In zh, this message translates to:
+  /// **'未标注'**
   String get untaggedGenre;
 
+  /// No description provided for @untaggedGenreNote.
+  ///
+  /// In zh, this message translates to:
+  /// **'原始流派标签为空'**
   String get untaggedGenreNote;
 
+  /// No description provided for @distinctTrackCount.
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 首去重歌曲'**
   String distinctTrackCount(int count);
 
+  /// No description provided for @albumsTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'专辑'**
   String get albumsTitle;
 
+  /// No description provided for @albumsNote.
+  ///
+  /// In zh, this message translates to:
+  /// **'共 {count} 张专辑 · 按名称排列，未知专辑置后'**
   String albumsNote(int count);
 
+  /// No description provided for @unknownAlbum.
+  ///
+  /// In zh, this message translates to:
+  /// **'未知专辑'**
   String get unknownAlbum;
 
   /// No description provided for @favoritesTitle.
@@ -1230,28 +1297,76 @@ abstract class AppLocalizations {
   /// **'设置'**
   String get settingsTitle;
 
+  /// No description provided for @settingsPersonalizationGroup.
+  ///
+  /// In zh, this message translates to:
+  /// **'个性化与语言'**
   String get settingsPersonalizationGroup;
 
+  /// No description provided for @settingsDataGroup.
+  ///
+  /// In zh, this message translates to:
+  /// **'数据与备份'**
   String get settingsDataGroup;
 
+  /// No description provided for @settingsAboutGroup.
+  ///
+  /// In zh, this message translates to:
+  /// **'关于'**
   String get settingsAboutGroup;
 
+  /// No description provided for @settingsPlaybackGroup.
+  ///
+  /// In zh, this message translates to:
+  /// **'播放体验'**
   String get settingsPlaybackGroup;
 
+  /// No description provided for @languageTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'多语言'**
   String get languageTitle;
 
+  /// No description provided for @languageSystem.
+  ///
+  /// In zh, this message translates to:
+  /// **'跟随系统'**
   String get languageSystem;
 
+  /// No description provided for @languageCurrent.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前：{name}'**
   String languageCurrent(Object name);
 
+  /// No description provided for @crossfadeTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'歌曲淡入淡出'**
   String get crossfadeTitle;
 
+  /// No description provided for @crossfadeNote.
+  ///
+  /// In zh, this message translates to:
+  /// **'起播时淡入、暂停时淡出'**
   String get crossfadeNote;
 
+  /// No description provided for @crossfadeSeconds.
+  ///
+  /// In zh, this message translates to:
+  /// **'{seconds} 秒'**
   String crossfadeSeconds(Object seconds);
 
+  /// No description provided for @crossfadeDecrease.
+  ///
+  /// In zh, this message translates to:
+  /// **'减少淡入淡出时长'**
   String get crossfadeDecrease;
 
+  /// No description provided for @crossfadeIncrease.
+  ///
+  /// In zh, this message translates to:
+  /// **'增加淡入淡出时长'**
   String get crossfadeIncrease;
 
   /// No description provided for @appearanceTitle.
@@ -1493,45 +1608,180 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'手动分类'**
   String get manualGenresLabel;
+
+  /// No description provided for @themeModeTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'主题模式'**
   String get themeModeTitle;
 
+  /// No description provided for @themeLight.
+  ///
+  /// In zh, this message translates to:
+  /// **'浅色'**
   String get themeLight;
 
+  /// No description provided for @themeDark.
+  ///
+  /// In zh, this message translates to:
+  /// **'深色'**
   String get themeDark;
 
+  /// No description provided for @materialTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'主题'**
   String get materialTitle;
 
+  /// No description provided for @materialDefault.
+  ///
+  /// In zh, this message translates to:
+  /// **'默认'**
   String get materialDefault;
 
+  /// No description provided for @materialDefaultNote.
+  ///
+  /// In zh, this message translates to:
+  /// **'扁平简洁'**
   String get materialDefaultNote;
 
+  /// No description provided for @materialNeumorphic.
+  ///
+  /// In zh, this message translates to:
+  /// **'拟态'**
   String get materialNeumorphic;
 
+  /// No description provided for @materialNeumorphicNote.
+  ///
+  /// In zh, this message translates to:
+  /// **'柔和立体'**
   String get materialNeumorphicNote;
 
+  /// No description provided for @materialGlass.
+  ///
+  /// In zh, this message translates to:
+  /// **'玻璃'**
   String get materialGlass;
 
+  /// No description provided for @materialGlassNote.
+  ///
+  /// In zh, this message translates to:
+  /// **'半透明毛玻璃'**
   String get materialGlassNote;
 
+  /// No description provided for @accentTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'配色设置'**
   String get accentTitle;
 
+  /// No description provided for @accentCeladon.
+  ///
+  /// In zh, this message translates to:
+  /// **'青瓷'**
   String get accentCeladon;
 
+  /// No description provided for @accentForest.
+  ///
+  /// In zh, this message translates to:
+  /// **'森屿'**
   String get accentForest;
 
+  /// No description provided for @accentAmber.
+  ///
+  /// In zh, this message translates to:
+  /// **'琥珀'**
   String get accentAmber;
 
+  /// No description provided for @accentCrimson.
+  ///
+  /// In zh, this message translates to:
+  /// **'绯红'**
   String get accentCrimson;
 
+  /// No description provided for @accentViolet.
+  ///
+  /// In zh, this message translates to:
+  /// **'藤紫'**
   String get accentViolet;
 
+  /// No description provided for @accentWallpaper.
+  ///
+  /// In zh, this message translates to:
+  /// **'跟随壁纸'**
   String get accentWallpaper;
 
+  /// No description provided for @accentWallpaperNote.
+  ///
+  /// In zh, this message translates to:
+  /// **'从当前壁纸提取主色生成主题色'**
   String get accentWallpaperNote;
 
-  String accentCurrent(Object name, Object hex);
+  /// No description provided for @accentCurrent.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前配色：{name} {hex}'**
+  String accentCurrent(String hex, String name);
 
+  /// No description provided for @accentWallpaperFallback.
+  ///
+  /// In zh, this message translates to:
+  /// **'无法读取壁纸主色，已回退青瓷'**
   String get accentWallpaperFallback;
+
+  /// No description provided for @aboutLicensesTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'关于与第三方许可'**
+  String get aboutLicensesTitle;
+
+  /// No description provided for @tagGenreDetailGuide.
+  ///
+  /// In zh, this message translates to:
+  /// **'原始流派标签只读展示；如需修改归属，请使用「分类」手动归类。'**
+  String get tagGenreDetailGuide;
+
+  /// No description provided for @mineLoadingSubtitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在整理收藏与曲库…'**
+  String get mineLoadingSubtitle;
+
+  /// No description provided for @albumSearchHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'搜索本专辑的歌曲'**
+  String get albumSearchHint;
+
+  /// No description provided for @clearSelection.
+  ///
+  /// In zh, this message translates to:
+  /// **'清空'**
+  String get clearSelection;
+
+  /// No description provided for @exitSelection.
+  ///
+  /// In zh, this message translates to:
+  /// **'退出'**
+  String get exitSelection;
+
+  /// No description provided for @batchAddQueue.
+  ///
+  /// In zh, this message translates to:
+  /// **'加入播放列表'**
+  String get batchAddQueue;
+
+  /// No description provided for @addedToQueueFeedback.
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 首歌曲已加入当前播放队列'**
+  String addedToQueueFeedback(int count);
+
+  /// No description provided for @settingsSaveFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'设置保存失败，请重试'**
+  String get settingsSaveFailed;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
@@ -1550,7 +1800,7 @@ class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> 
 }
 
 AppLocalizations lookupAppLocalizations(Locale locale) {
-  // Lookup logic when a language code and script code are specified.
+  // Lookup logic when language+script codes are specified.
   switch (locale.languageCode) {
     case 'zh':
       {

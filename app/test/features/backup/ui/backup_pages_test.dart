@@ -94,6 +94,10 @@ Future<ProviderContainer> _pumpRoute(
     ],
   );
   addTearDown(container.dispose);
+  addTearDown(() async {
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(milliseconds: 100));
+  });
   await tester.pumpWidget(
     UncontrolledProviderScope(
       container: container,
@@ -101,6 +105,7 @@ Future<ProviderContainer> _pumpRoute(
         theme: AppTheme.light,
         routerConfig: router,
         localizationsDelegates: AppLocalizations.localizationsDelegates,
+        locale: const Locale('zh'),
         supportedLocales: AppLocalizations.supportedLocales,
         builder: (context, child) => MediaQuery(
           data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(textScale)),
@@ -372,12 +377,17 @@ void main() {
       await tester.pump();
       await tester.runAsync(() => started.future);
 
+      addTearDown(() async {
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pump(const Duration(milliseconds: 100));
+      });
       await tester.pumpWidget(
         UncontrolledProviderScope(
           container: container,
           child: MaterialApp(
             theme: AppTheme.light,
             localizationsDelegates: AppLocalizations.localizationsDelegates,
+            locale: const Locale('zh'),
             supportedLocales: AppLocalizations.supportedLocales,
             home: const Scaffold(body: SettingsPage()),
           ),

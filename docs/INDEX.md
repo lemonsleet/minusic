@@ -14,16 +14,16 @@
 | docs/product/CHANGES.md | 需求变更 | 持续 |
 | docs/product/M0-DECISIONS.md | M0 决策 | approved |
 | docs/product/M0-VALIDATION.md | M0 验证 | 部分执行 |
-| docs/product/FUTURE-PAGES.md | 后续页面与能力候选 | proposed(不影响P0) |
+| docs/product/FUTURE-PAGES.md | 剩余后置候选（歌词/歌手头像等；外观多语言专辑已移入 P0 的历史说明见文内） | proposed(剩余项不影响P0) |
 | docs/adr/ | 决策记录 | accepted |
-| docs/design/DESIGN.md | 设计系统/组件/适配 | approved(视觉设计 v1.11.0 已确认；Flutter 实现待做) |
-| docs/design/PAGES.md | P0 页面/路由/状态矩阵 | approved(视觉设计 v1.11.0 已确认；Flutter 实现待做) |
-| docs/design/FLOWS.md | 五条主流程与异常分支 | approved(视觉设计 v1.11.0 已确认；Flutter 实现待做) |
-| docs/design/UX.md | Android 跨页交互契约 | approved(视觉设计 v1.11.0 已确认；Flutter 实现待做) |
+| docs/design/DESIGN.md | 设计系统/组件/适配 | approved(视觉设计 v1.11.0 已确认；Flutter 部分落地中，进度见 STATUS.md) |
+| docs/design/PAGES.md | P0 页面/路由/状态矩阵 | approved(视觉设计 v1.11.0 已确认；Flutter 部分落地中，进度见 STATUS.md) |
+| docs/design/FLOWS.md | 五条主流程与异常分支 | approved(视觉设计 v1.11.0 已确认；Flutter 部分落地中，进度见 STATUS.md) |
+| docs/design/UX.md | Android 跨页交互契约 | approved(视觉设计 v1.11.0 已确认；Flutter 部分落地中，进度见 STATUS.md) |
 | docs/design/UX-desktop-baseline.md | 桌面基线 | archived |
-| docs/design/IMPLEMENTATION-HANDOFF.md | 设计→开发唯一入口 | approved(视觉设计 v1.11.0 已确认；Flutter 实现待做) |
-| docs/design/MOTION.md | 动效、打断与减少动态契约 | approved(视觉设计 v1.11.0 已确认；Flutter 实现待做) |
-| docs/design/A11Y.md | 无障碍与适配验收 | approved(视觉设计 v1.11.0 已确认；Flutter 实现待做) |
+| docs/design/IMPLEMENTATION-HANDOFF.md | 设计→开发唯一入口 | approved(视觉设计 v1.11.0 已确认；Flutter 部分落地中，进度见 STATUS.md) |
+| docs/design/MOTION.md | 动效、打断与减少动态契约 | approved(视觉设计 v1.11.0 已确认；Flutter 部分落地中，进度见 STATUS.md) |
+| docs/design/A11Y.md | 无障碍与适配验收 | approved(视觉设计 v1.11.0 已确认；Flutter 部分落地中，进度见 STATUS.md) |
 | docs/superpowers/specs/2026-12-23-compact-persistent-player-nav-design.md | 紧凑导航与原位播放控制设计 | approved |
 | docs/superpowers/plans/2026-12-23-compact-persistent-player-nav.md | 紧凑导航历史施工计划 | superseded |
 | docs/superpowers/specs/2026-12-23-contextual-player-controls-design.md | 上下文底部控制与无 Toast 播放页设计 | approved |
@@ -35,6 +35,7 @@
 | docs/superpowers/plans/2026-12-25-flutter-task7-release-candidate.md | Task 7 全量验收与发布候选实施计划 | completed(发布与合并冻结，体验救火优先) |
 | docs/superpowers/plans/2026-12-25-m11-ux-firefighting.md | M1.1 体验救火冲刺方案（扫描状态机、点歌队列与首屏收敛） | completed-dogfood-pending |
 | docs/superpowers/plans/2026-12-25-multi-agent-parallel-waves.md | M2 首批候选多 Agent 并行波次计划（歌词/专辑封面/外观语言） | review(待批准范围) |
+| docs/superpowers/plans/2026-12-26-mine-settings-v111-repair-plan.md | v1.11.0「我的 + 设置」修复与补齐模块方案（口径决策与边界） | active（维护者指示「开始修吧」后按本方案实施） |
 | docs/superpowers/plans/2026-12-24-flutter-task5-browse-collections.md | Task 5 浏览、收藏、最近、歌单、分类与来源恢复实现契约 | completed |
 | docs/superpowers/plans/2026-12-24-flutter-task6-settings-backup.md | Task 6 精简设置、本地备份、恢复预览、安全备份与事务回滚 | completed |
 | docs/arch/ARCHITECTURE.md | feature-first 技术架构 | approved |
@@ -43,10 +44,10 @@
 | docs/arch/SECURITY.md | 权限、隐私与安全边界 | approved |
 | docs/arch/SLO.yaml | 性能预算候选值 | draft |
 | docs/arch/schema.sql | Drift DATA v2 关系示意（非执行脚本） | review |
-| docs/design/approved.md | 视觉方向与审批状态 | approved(视觉设计 v1.11.0 已确认；Flutter 实现待做) |
-| docs/design/tokens.json | 设计令牌权威源 | approved(视觉设计 v1.11.0 已确认；Flutter 实现待做) |
-| docs/design/tokens.css | 原型令牌镜像 | approved(视觉设计 v1.11.0 已确认；Flutter 实现待做) |
-| docs/design/prototype.html | 当前可交互设计原型 | approved(视觉设计 v1.11.0 已确认；Flutter 实现待做) |
+| docs/design/approved.md | 视觉方向与审批状态 | approved(视觉设计 v1.11.0 已确认；Flutter 部分落地中，进度见 STATUS.md) |
+| docs/design/tokens.json | 设计令牌权威源 | approved(视觉设计 v1.11.0 已确认；Flutter 部分落地中，进度见 STATUS.md) |
+| docs/design/tokens.css | 原型令牌镜像 | approved(视觉设计 v1.11.0 已确认；Flutter 部分落地中，进度见 STATUS.md) |
+| docs/design/prototype.html | 当前可交互设计原型 | approved(视觉设计 v1.11.0 已确认；Flutter 部分落地中，进度见 STATUS.md) |
 | docs/eng/CONVENTIONS.md | 工程约定 | approved |
 | docs/eng/RELEASE.md | 发布要求（含回滚约束修正） | approved |
 | docs/eng/SDK-UPGRADE-3.50.md | Flutter 3.50.4 / Dart 3.14.4 SDK 与依赖链升级方案及验证记录 | in-progress |

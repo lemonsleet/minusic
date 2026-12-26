@@ -33,7 +33,7 @@ class _AppShellState extends ConsumerState<AppShell> {
     final location = widget.location;
     final inPlayer = location.endsWith('/player');
     final root = location == '/library' || location == '/mine';
-    final mode = inPlayer ? NavMode.player : (root ? NavMode.root : NavMode.detail);
+    final mode = inPlayer ? NavMode.player : (root ? NavMode.root : NavMode.fab);
     final inSettings = location.endsWith('/settings');
 
     return Scaffold(
@@ -78,7 +78,10 @@ class _AppShellState extends ConsumerState<AppShell> {
                   }
                 },
                 trackTitle: track?.title ?? '',
-                  artworkPath: track?.artworkRef,
+                artworkPath: track?.artworkRef,
+                progress: snapshot.durationMs > 0
+                    ? (snapshot.positionMs / snapshot.durationMs).clamp(0.0, 1.0).toDouble()
+                    : 0.0,
               ),
             ),
         ],

@@ -203,7 +203,7 @@
   "settingsTitle": "Settings",
   "settingsPersonalizationGroup": "Personalization & language",
   "settingsDataGroup": "Data & backup",
-  "settingsAboutGroup": "About & licenses",
+  "settingsAboutGroup": "About",
   "settingsPlaybackGroup": "Playback experience",
   "languageTitle": "Language",
   "languageSystem": "Follow system",
@@ -272,5 +272,14 @@
   "accentWallpaper": "Follow wallpaper",
   "accentWallpaperNote": "Generate a theme color from your wallpaper",
   "accentCurrent": "Current accent: {name} {hex}",
-  "accentWallpaperFallback": "Could not read the wallpaper color; using Celadon"
+  "accentWallpaperFallback": "Could not read the wallpaper color; using Celadon",
+  "aboutLicensesTitle": "About & third-party licenses",
+  "tagGenreDetailGuide": "Original genre tags are read-only. To change grouping, go to Categories.",
+  "mineLoadingSubtitle": "Organizing favorites and library…",
+  "albumSearchHint": "Search songs on this album",
+  "clearSelection": "Clear",
+  "exitSelection": "Exit",
+  "batchAddQueue": "Add to queue",
+  "addedToQueueFeedback": "Added {count} songs to the playback queue",
+  "settingsSaveFailed": "Could not save setting. Please try again."
 }

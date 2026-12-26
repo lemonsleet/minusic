@@ -43,4 +43,22 @@ void main() {
     expect(settings.crossfadeEnabled, isFalse);
     expect(settings.crossfadeSeconds, 1.5);
   });
+
+  test('storage values follow spec tokens and read legacy values', () async {
+    expect(LanguageChoice.simplifiedChinese.storageValue, 'zh-Hans');
+    expect(LanguageChoice.traditionalChinese.storageValue, 'zh-Hant');
+    expect(ThemeMaterialChoice.neumorphic.storageValue, 'mimic');
+
+    await database.saveSetting('language', 'zh_Hant');
+    await database.saveSetting('theme_material', 'neumorphic');
+    var settings = await repository.watch().first;
+    expect(settings.language, LanguageChoice.traditionalChinese);
+    expect(settings.material, ThemeMaterialChoice.neumorphic);
+
+    await database.saveSetting('language', 'zh-Hans');
+    await database.saveSetting('theme_material', 'mimic');
+    settings = await repository.watch().first;
+    expect(settings.language, LanguageChoice.simplifiedChinese);
+    expect(settings.material, ThemeMaterialChoice.neumorphic);
+  });
 }

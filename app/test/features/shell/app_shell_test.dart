@@ -355,8 +355,15 @@ Future<ProviderContainer> pumpShell(
     ],
   );
   addTearDown(container.dispose);
+  addTearDown(() async {
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(milliseconds: 100));
+  });
   await tester.pumpWidget(
-    UncontrolledProviderScope(container: container, child: const MinusicApp()),
+    UncontrolledProviderScope(
+      container: container,
+      child: const MinusicApp(localeOverride: Locale('zh')),
+    ),
   );
   await settle(tester);
   return container;
@@ -534,21 +541,28 @@ void main() {
     expect(find.text('已撤销上一项操作'), findsOneWidget);
   });
 
-  testWidgets('detail routes use home, play/pause and an unfocusable empty slot', (tester) async {
-    await pumpShell(
-      tester,
-      engine: FakePlaybackEngine(
-        PlaybackSnapshot(currentTrackId: 'track-1', status: PlaybackStatus.paused),
-        currentTrack: testTrack(),
+  testWidgets('detail routes use mode-fab without base or side slots', (tester) async {
+    final engine = FakePlaybackEngine(
+      PlaybackSnapshot(
+        currentTrackId: 'track-1',
+        status: PlaybackStatus.paused,
+        durationMs: 10000,
+        positionMs: 2500,
       ),
+      currentTrack: testTrack(),
     );
+    await pumpShell(tester, engine: engine);
     await goTo(tester, '/library/tracks/track-1');
 
-    expect(find.text('首页'), findsOneWidget);
+    expect(find.text('首页'), findsNothing);
     expect(find.text('我的'), findsNothing);
+    expect(find.byKey(navShellKey), findsNothing);
+    expect(find.byKey(navLeftKey), findsNothing);
     expect(find.byKey(navRightKey), findsNothing);
+    expect(find.byKey(navCenterKey), findsOneWidget);
     await tester.tap(find.byKey(navCenterKey));
     await settle(tester);
+    expect(engine.commands.where((c) => c.startsWith('toggle:')), hasLength(1));
   });
 
   testWidgets('playback errors and device loss use inline recovery instead of a toast', (

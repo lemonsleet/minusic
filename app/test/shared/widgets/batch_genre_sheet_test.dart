@@ -51,6 +51,7 @@ Future<ProviderContainer> pumpBatch(WidgetTester tester, FakeClassificationServi
       child: MaterialApp(
         theme: AppTheme.light,
         localizationsDelegates: AppLocalizations.localizationsDelegates,
+        locale: const Locale('zh'),
         supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(
           body: Builder(

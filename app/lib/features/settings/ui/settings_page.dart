@@ -6,10 +6,18 @@ import 'package:minusic/core/theme/app_theme.dart';
 import 'package:minusic/features/backup/domain/backup_models.dart';
 import 'package:minusic/features/backup/ui/backup_providers.dart';
 import 'package:minusic/features/settings/data/app_settings_repository.dart';
-import 'package:minusic/features/settings/ui/appearance_page.dart';
+import 'package:minusic/features/settings/data/app_version_repository.dart';
+import 'package:minusic/features/settings/ui/about_page.dart' show appVersion;
+import 'package:minusic/features/settings/ui/settings_labels.dart';
 import 'package:minusic/l10n/app_localizations.dart';
 import 'package:minusic/shared/feedback/undo_controller.dart';
+import 'package:minusic/shared/widgets/app_surface_card.dart';
 import 'package:minusic/shared/widgets/inline_feedback.dart';
+
+final _settingsVersionProvider = FutureProvider<String>((ref) async {
+  final label = await ref.watch(appVersionRepositoryProvider).readVersionLabel();
+  return label ?? appVersion;
+});
 
 /// 设置页（docs/design v1.11.0 PAGE-SETTINGS）：分组卡片布局。
 ///
@@ -26,6 +34,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
   RestoreResult? _bannerResult;
   var _shownWhileCurrent = false;
   var _clearScheduled = false;
+  var _aboutExpanded = false;
 
   @override
   void initState() {
@@ -39,9 +48,6 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     });
   }
 
-  /// Takes ownership of a fresh restore result: this page instance shows it
-  /// once on top of the stack, and the global holder is cleared so no later
-  /// Settings visit can ever resurrect it (review N2).
   void _adopt(RestoreResult result) {
     _bannerResult = result;
     _shownWhileCurrent = false;
@@ -80,10 +86,16 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     }
     final shownResult = isCurrent ? _bannerResult : null;
     final appSettings = ref.watch(appSettingsProvider).value ?? const AppSettings();
+    final inset = MediaQuery.sizeOf(context).width < 375 ? 16.0 : 18.0;
     return SafeArea(
       bottom: false,
       child: ListView(
-        padding: EdgeInsets.fromLTRB(18, 8, 18, 32 + MediaQuery.viewPaddingOf(context).bottom),
+        padding: EdgeInsets.fromLTRB(
+          inset,
+          8,
+          inset,
+          32 + MediaQuery.viewPaddingOf(context).bottom,
+        ),
         children: [
           Row(
             children: [
@@ -94,11 +106,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                   textAlign: TextAlign.center,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: colors.text,
-                    fontSize: 24,
-                    fontWeight: FontWeight.w800,
-                  ),
+                  style: TextStyle(color: colors.text, fontSize: 24, fontWeight: FontWeight.w800),
                 ),
               ),
               const SizedBox(width: 48),
@@ -158,19 +166,13 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
             children: [
               _Entry(
                 icon: Icons.info_outline,
-                title: l10n.aboutTitle,
+                title: l10n.aboutLicensesTitle,
                 note: l10n.aboutNote,
-                onTap: () => _push(context, '/settings/about'),
+                expanded: _aboutExpanded,
+                onTap: () => setState(() => _aboutExpanded = !_aboutExpanded),
               ),
+              if (_aboutExpanded) const _AboutDetails(),
             ],
-          ),
-          const SizedBox(height: 16),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 4),
-            child: Text(
-              l10n.privacyNote,
-              style: TextStyle(color: colors.muted, fontSize: 13, height: 1.45),
-            ),
           ),
         ],
       ),
@@ -182,6 +184,42 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     if (router == null) return;
     final prefix = GoRouterState.of(context).uri.path.startsWith('/mine') ? '/mine' : '/library';
     router.push('$prefix$suffix');
+  }
+}
+
+class _AboutDetails extends ConsumerWidget {
+  const _AboutDetails();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context)!;
+    final colors = Theme.of(context).extension<AppColors>()!;
+    final version = ref.watch(_settingsVersionProvider).value ?? appVersion;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 18),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            '${l10n.appName} · ${l10n.appVersion(version)}',
+            style: TextStyle(color: colors.text, fontSize: 13, fontWeight: FontWeight.w600),
+          ),
+          const SizedBox(height: 8),
+          Text(l10n.privacyNote, style: TextStyle(color: colors.muted, fontSize: 12, height: 1.45)),
+          const SizedBox(height: 12),
+          OutlinedButton.icon(
+            style: OutlinedButton.styleFrom(minimumSize: const Size(64, 48)),
+            onPressed: () => showLicensePage(
+              context: context,
+              applicationName: l10n.appName,
+              applicationVersion: version,
+            ),
+            icon: const Icon(Icons.description_outlined, size: 18),
+            label: Text(l10n.thirdPartyLicenses),
+          ),
+        ],
+      ),
+    );
   }
 }
 
@@ -211,17 +249,11 @@ class _SettingsGroup extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).extension<AppColors>()!;
-    return Container(
-      decoration: BoxDecoration(
-        color: colors.surface,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: colors.line),
-      ),
-      clipBehavior: Clip.antiAlias,
+    return AppSurfaceCard(
       child: Column(
         children: [
           for (var i = 0; i < children.length; i++) ...[
-            if (i > 0) Divider(height: 1, indent: 74, color: colors.line),
+            if (i > 0) Divider(height: 1, indent: 66, color: colors.line),
             children[i],
           ],
         ],
@@ -231,59 +263,66 @@ class _SettingsGroup extends StatelessWidget {
 }
 
 class _Entry extends StatelessWidget {
-  const _Entry({required this.icon, required this.title, required this.note, this.onTap});
+  const _Entry({
+    required this.icon,
+    required this.title,
+    required this.note,
+    this.onTap,
+    this.expanded,
+  });
 
   final IconData icon;
   final String title;
   final String note;
   final VoidCallback? onTap;
+  final bool? expanded;
 
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).extension<AppColors>()!;
     final row = Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-      child: Row(
-        children: [
-          Container(
-            width: 44,
-            height: 44,
-            decoration: BoxDecoration(
-              color: colors.accent.withValues(alpha: 0.10),
-              borderRadius: BorderRadius.circular(14),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 52),
+        child: Row(
+          children: [
+            Container(
+              width: 36,
+              height: 36,
+              decoration: BoxDecoration(
+                color: colors.accentSoft,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Icon(icon, color: colors.accentFg, size: 20),
             ),
-            child: Icon(icon, color: colors.accent, size: 24),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: TextStyle(
-                    color: colors.text,
-                    fontSize: 17,
-                    fontWeight: FontWeight.w800,
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(
+                    title,
+                    style: TextStyle(color: colors.text, fontSize: 15, fontWeight: FontWeight.w600),
                   ),
-                ),
-                const SizedBox(height: 3),
-                Text(
-                  note,
-                  maxLines: 3,
-                  style: TextStyle(color: colors.muted, fontSize: 13, height: 1.35),
-                ),
-              ],
+                  const SizedBox(height: 3),
+                  Text(note, style: TextStyle(color: colors.muted, fontSize: 13, height: 1.35)),
+                ],
+              ),
             ),
-          ),
-          if (onTap != null) Icon(Icons.chevron_right, color: colors.muted, size: 20),
-        ],
+            if (expanded != null)
+              Icon(expanded! ? Icons.expand_less : Icons.expand_more, color: colors.muted, size: 22)
+            else if (onTap != null)
+              Icon(Icons.chevron_right, color: colors.muted, size: 20),
+          ],
+        ),
       ),
     );
     return Semantics(
       label: title,
       button: onTap != null,
       container: true,
+      expanded: expanded,
       child: onTap == null
           ? row
           : Material(
@@ -310,10 +349,11 @@ class _LanguageSelector extends ConsumerWidget {
     final l10n = AppLocalizations.of(context)!;
     final colors = Theme.of(context).extension<AppColors>()!;
     final settings = ref.watch(appSettingsProvider).value ?? const AppSettings();
+    final repository = ref.watch(appSettingsRepositoryProvider);
     final locale = Localizations.localeOf(context);
     final resolved = locale.languageCode == 'en'
         ? LanguageChoice.english
-        : locale.scriptCode == 'Hant'
+        : (locale.scriptCode == 'Hant' || const {'TW', 'HK', 'MO'}.contains(locale.countryCode))
         ? LanguageChoice.traditionalChinese
         : LanguageChoice.simplifiedChinese;
     return Padding(
@@ -324,13 +364,13 @@ class _LanguageSelector extends ConsumerWidget {
           Row(
             children: [
               Container(
-                width: 44,
-                height: 44,
+                width: 36,
+                height: 36,
                 decoration: BoxDecoration(
-                  color: colors.accent.withValues(alpha: 0.10),
-                  borderRadius: BorderRadius.circular(14),
+                  color: colors.accentSoft,
+                  borderRadius: BorderRadius.circular(10),
                 ),
-                child: Icon(Icons.language_outlined, color: colors.accent, size: 24),
+                child: Icon(Icons.language_outlined, color: colors.accentFg, size: 20),
               ),
               const SizedBox(width: 14),
               Expanded(
@@ -341,8 +381,8 @@ class _LanguageSelector extends ConsumerWidget {
                       l10n.languageTitle,
                       style: TextStyle(
                         color: colors.text,
-                        fontSize: 17,
-                        fontWeight: FontWeight.w800,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                     const SizedBox(height: 3),
@@ -368,19 +408,18 @@ class _LanguageSelector extends ConsumerWidget {
                   selected: selected,
                   label: _languageName(l10n, choice),
                   child: Material(
-                    color: selected ? colors.accent.withValues(alpha: 0.10) : colors.surface,
+                    color: selected ? colors.accentSoft : colors.surface,
                     borderRadius: BorderRadius.circular(14),
+                    clipBehavior: Clip.antiAlias,
                     child: InkWell(
-                      borderRadius: BorderRadius.circular(14),
-                      onTap: () =>
-                          ref.read(appSettingsRepositoryProvider).saveLanguage(choice),
+                      onTap: () => repository.saveLanguage(choice),
                       child: Container(
                         constraints: const BoxConstraints(minHeight: 48),
                         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                         decoration: BoxDecoration(
                           borderRadius: BorderRadius.circular(14),
                           border: Border.all(
-                            color: selected ? colors.accent : colors.line,
+                            color: selected ? colors.accentFg : colors.line,
                             width: selected ? 1.6 : 1,
                           ),
                         ),
@@ -398,7 +437,7 @@ class _LanguageSelector extends ConsumerWidget {
                                 ),
                               ),
                             ),
-                            if (selected) Icon(Icons.check, color: colors.accent, size: 20),
+                            if (selected) Icon(Icons.check, color: colors.accentFg, size: 20),
                           ],
                         ),
                       ),
@@ -442,28 +481,87 @@ class _LanguageSelector extends ConsumerWidget {
 }
 
 /// 歌曲淡入淡出开关 + 0.5–5.0 秒滑杆与加减按钮，关闭时整组禁用半透明。
-class _CrossfadeControl extends ConsumerWidget {
+/// 滑杆本地乐观更新并在拖动结束时一次落库，避免每帧写库引起回跳。
+class _CrossfadeControl extends ConsumerStatefulWidget {
   const _CrossfadeControl();
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_CrossfadeControl> createState() => _CrossfadeControlState();
+}
+
+class _CrossfadeControlState extends ConsumerState<_CrossfadeControl> {
+  double? _localSeconds;
+  String? _error;
+
+  Future<void> _save({bool? nextEnabled, double? nextSeconds}) async {
+    final settings = ref.read(appSettingsProvider).value ?? const AppSettings();
+    final enabled = nextEnabled ?? settings.crossfadeEnabled;
+    final seconds = (nextSeconds ?? (_localSeconds ?? settings.crossfadeSeconds)).clamp(0.5, 5.0);
+    setState(() {
+      if (nextSeconds != null) _localSeconds = seconds.toDouble();
+      _error = null;
+    });
+    try {
+      await ref
+          .read(appSettingsRepositoryProvider)
+          .saveCrossfade(enabled: enabled, seconds: seconds.toDouble());
+      if (mounted) setState(() => _localSeconds = null);
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _localSeconds = null;
+          _error = AppLocalizations.of(context)!.settingsSaveFailed;
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final colors = Theme.of(context).extension<AppColors>()!;
     final settings = ref.watch(appSettingsProvider).value ?? const AppSettings();
     final enabled = settings.crossfadeEnabled;
-    final seconds = settings.crossfadeSeconds;
+    final seconds = _localSeconds ?? settings.crossfadeSeconds;
+    final largeText = MediaQuery.textScalerOf(context).scale(15) > 22;
     final secondsLabel = seconds == seconds.roundToDouble()
         ? seconds.round().toString()
         : seconds.toStringAsFixed(1);
+    final secondsText = Text(
+      l10n.crossfadeSeconds(secondsLabel),
+      style: TextStyle(color: colors.accentFg, fontSize: 15, fontWeight: FontWeight.w700),
+    );
 
-    void save({bool? nextEnabled, double? nextSeconds}) {
-      ref
-          .read(appSettingsRepositoryProvider)
-          .saveCrossfade(
-            enabled: nextEnabled ?? enabled,
-            seconds: (nextSeconds ?? seconds).clamp(0.5, 5.0),
-          );
-    }
+    final sliderRow = Row(
+      children: [
+        IconButton(
+          tooltip: l10n.crossfadeDecrease,
+          icon: const Icon(Icons.remove),
+          onPressed: enabled && seconds > 0.5 ? () => _save(nextSeconds: seconds - 0.5) : null,
+        ),
+        Expanded(
+          child: Slider(
+            value: seconds,
+            min: 0.5,
+            max: 5,
+            divisions: 9,
+            label: l10n.crossfadeSeconds(secondsLabel),
+            onChanged: enabled
+                ? (value) => setState(() {
+                    _localSeconds = value;
+                  })
+                : null,
+            onChangeEnd: enabled ? (value) => _save(nextSeconds: value) : null,
+          ),
+        ),
+        IconButton(
+          tooltip: l10n.crossfadeIncrease,
+          icon: const Icon(Icons.add),
+          onPressed: enabled && seconds < 5 ? () => _save(nextSeconds: seconds + 0.5) : null,
+        ),
+        if (!largeText) ...[const SizedBox(width: 4), secondsText],
+      ],
+    );
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
@@ -473,13 +571,13 @@ class _CrossfadeControl extends ConsumerWidget {
           Row(
             children: [
               Container(
-                width: 44,
-                height: 44,
+                width: 36,
+                height: 36,
                 decoration: BoxDecoration(
-                  color: colors.accent.withValues(alpha: 0.10),
-                  borderRadius: BorderRadius.circular(14),
+                  color: colors.accentSoft,
+                  borderRadius: BorderRadius.circular(10),
                 ),
-                child: Icon(Icons.graphic_eq_outlined, color: colors.accent, size: 24),
+                child: Icon(Icons.graphic_eq_outlined, color: colors.accentFg, size: 20),
               ),
               const SizedBox(width: 14),
               Expanded(
@@ -490,15 +588,12 @@ class _CrossfadeControl extends ConsumerWidget {
                       l10n.crossfadeTitle,
                       style: TextStyle(
                         color: colors.text,
-                        fontSize: 17,
-                        fontWeight: FontWeight.w800,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                     const SizedBox(height: 3),
-                    Text(
-                      l10n.crossfadeNote,
-                      style: TextStyle(color: colors.muted, fontSize: 13),
-                    ),
+                    Text(l10n.crossfadeNote, style: TextStyle(color: colors.muted, fontSize: 12)),
                   ],
                 ),
               ),
@@ -506,7 +601,7 @@ class _CrossfadeControl extends ConsumerWidget {
                 label: l10n.crossfadeTitle,
                 child: Switch(
                   value: enabled,
-                  onChanged: (value) => save(nextEnabled: value),
+                  onChanged: (value) => _save(nextEnabled: value),
                 ),
               ),
             ],
@@ -514,47 +609,17 @@ class _CrossfadeControl extends ConsumerWidget {
           const SizedBox(height: 8),
           Opacity(
             opacity: enabled ? 1 : 0.45,
-            child: Row(
-              children: [
-                IconButton(
-                  tooltip: l10n.crossfadeDecrease,
-                  icon: const Icon(Icons.remove),
-                  onPressed: enabled && seconds > 0.5
-                      ? () => save(nextSeconds: seconds - 0.5)
-                      : null,
-                ),
-                Expanded(
-                  child: Slider(
-                    value: seconds,
-                    min: 0.5,
-                    max: 5,
-                    divisions: 9,
-                    label: l10n.crossfadeSeconds(secondsLabel),
-                    onChanged: enabled ? (value) => save(nextSeconds: value) : null,
-                  ),
-                ),
-                IconButton(
-                  tooltip: l10n.crossfadeIncrease,
-                  icon: const Icon(Icons.add),
-                  onPressed: enabled && seconds < 5
-                      ? () => save(nextSeconds: seconds + 0.5)
-                      : null,
-                ),
-                SizedBox(
-                  width: 56,
-                  child: Text(
-                    l10n.crossfadeSeconds(secondsLabel),
-                    textAlign: TextAlign.end,
-                    style: TextStyle(
-                      color: colors.accent,
-                      fontSize: 15,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-              ],
-            ),
+            child: largeText
+                ? Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [sliderRow, const SizedBox(height: 4), secondsText],
+                  )
+                : sliderRow,
           ),
+          if (_error != null) ...[
+            const SizedBox(height: 8),
+            InlineFeedbackBanner(text: _error!, tone: UndoTone.warning),
+          ],
         ],
       ),
     );

@@ -5,18 +5,20 @@ import 'package:minusic/core/di/providers.dart';
 /// Language choice (PAGE-SETTINGS 多语言): follow the system or a fixed locale.
 enum LanguageChoice {
   system('system'),
-  simplifiedChinese('zh'),
+  simplifiedChinese('zh-Hans'),
   english('en'),
-  traditionalChinese('zh_Hant');
+  traditionalChinese('zh-Hant');
 
   const LanguageChoice(this.storageValue);
 
   final String storageValue;
 
-  static LanguageChoice fromStorage(String? value) => values.firstWhere(
-    (choice) => choice.storageValue == value,
-    orElse: () => LanguageChoice.system,
-  );
+  static LanguageChoice fromStorage(String? value) => switch (value) {
+    'zh' || 'zh-Hans' => LanguageChoice.simplifiedChinese,
+    'zh_Hant' || 'zh-Hant' => LanguageChoice.traditionalChinese,
+    'en' => LanguageChoice.english,
+    _ => LanguageChoice.system,
+  };
 }
 
 enum ThemeModeChoice {
@@ -35,16 +37,17 @@ enum ThemeModeChoice {
 
 enum ThemeMaterialChoice {
   standard('default'),
-  neumorphic('neumorphic'),
+  neumorphic('mimic'),
   glass('glass');
 
   const ThemeMaterialChoice(this.storageValue);
   final String storageValue;
 
-  static ThemeMaterialChoice fromStorage(String? value) => values.firstWhere(
-    (choice) => choice.storageValue == value,
-    orElse: () => ThemeMaterialChoice.standard,
-  );
+  static ThemeMaterialChoice fromStorage(String? value) => switch (value) {
+    'neumorphic' || 'mimic' => ThemeMaterialChoice.neumorphic,
+    'glass' => ThemeMaterialChoice.glass,
+    _ => ThemeMaterialChoice.standard,
+  };
 }
 
 enum AccentChoice {
@@ -94,27 +97,30 @@ class AppSettings {
   /// contrast; null until 跟随壁纸 has been enabled successfully.
   final int? wallpaperAccentValue;
 
-  int get accentColorValue =>
-      accent == AccentChoice.wallpaper && wallpaperAccentValue != null
+  int get accentColorValue => accent == AccentChoice.wallpaper && wallpaperAccentValue != null
       ? wallpaperAccentValue!
       : accent.colorValue;
 
-  AppSettings copyWith({
-    LanguageChoice? language,
-    bool? crossfadeEnabled,
-    double? crossfadeSeconds,
-    ThemeModeChoice? themeMode,
-    ThemeMaterialChoice? material,
-    AccentChoice? accent,
-    int? wallpaperAccentValue,
-  }) => AppSettings(
-    language: language ?? this.language,
-    crossfadeEnabled: crossfadeEnabled ?? this.crossfadeEnabled,
-    crossfadeSeconds: crossfadeSeconds ?? this.crossfadeSeconds,
-    themeMode: themeMode ?? this.themeMode,
-    material: material ?? this.material,
-    accent: accent ?? this.accent,
-    wallpaperAccentValue: wallpaperAccentValue ?? this.wallpaperAccentValue,
+  @override
+  bool operator ==(Object other) =>
+      other is AppSettings &&
+      other.language == language &&
+      other.crossfadeEnabled == crossfadeEnabled &&
+      other.crossfadeSeconds == crossfadeSeconds &&
+      other.themeMode == themeMode &&
+      other.material == material &&
+      other.accent == accent &&
+      other.wallpaperAccentValue == wallpaperAccentValue;
+
+  @override
+  int get hashCode => Object.hash(
+    language,
+    crossfadeEnabled,
+    crossfadeSeconds,
+    themeMode,
+    material,
+    accent,
+    wallpaperAccentValue,
   );
 }
 
@@ -166,7 +172,8 @@ class DriftAppSettingsRepository implements AppSettingsRepository {
             accent: AccentChoice.fromStorage(values[accentKey]),
             wallpaperAccentValue: int.tryParse(values[wallpaperAccentKey] ?? ''),
           );
-        });
+        })
+        .distinct();
   }
 
   @override
@@ -176,8 +183,10 @@ class DriftAppSettingsRepository implements AppSettingsRepository {
   @override
   Future<void> saveCrossfade({required bool enabled, required double seconds}) async {
     final clamped = (seconds.clamp(0.5, 5.0) * 2).round() / 2;
-    await _database.saveSetting(crossfadeEnabledKey, enabled.toString());
-    await _database.saveSetting(crossfadeSecondsKey, clamped.toString());
+    await _database.transaction(() async {
+      await _database.saveSetting(crossfadeEnabledKey, enabled.toString());
+      await _database.saveSetting(crossfadeSecondsKey, clamped.toString());
+    });
   }
 
   @override

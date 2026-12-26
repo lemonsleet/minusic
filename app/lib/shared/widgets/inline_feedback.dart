@@ -33,8 +33,8 @@ class InlineFeedbackBanner extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         decoration: BoxDecoration(
-          color: warning ? colors.surface : const Color(0xFFF9FBFB),
-          border: Border.all(color: warning ? colors.accent : const Color(0xFFD8E3E6)),
+          color: colors.surface,
+          border: Border.all(color: warning ? colors.accentFg : colors.line),
           borderRadius: BorderRadius.circular(12),
         ),
         child: Row(
@@ -42,11 +42,11 @@ class InlineFeedbackBanner extends StatelessWidget {
             Icon(
               warning ? Icons.error_outline : Icons.check_circle_outline,
               size: 18,
-              color: warning ? colors.accent : colors.muted,
+              color: warning ? colors.accentFg : colors.accentFg,
             ),
             const SizedBox(width: 8),
             Expanded(
-              child: Text(text, style: TextStyle(color: colors.muted, fontSize: 12)),
+              child: Text(text, style: TextStyle(color: colors.text, fontSize: 12)),
             ),
             if (actionLabel != null) TextButton(onPressed: onAction, child: Text(actionLabel!)),
             if (onDismiss != null)

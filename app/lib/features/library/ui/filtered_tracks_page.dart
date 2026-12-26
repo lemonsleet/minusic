@@ -5,17 +5,17 @@ import 'package:minusic/features/collections/data/favorite_repository.dart';
 import 'package:minusic/features/library/data/library_models.dart';
 import 'package:minusic/features/library/ui/browse_providers.dart';
 import 'package:minusic/features/library/ui/library_page.dart';
+import 'package:minusic/features/player/data/playback_providers.dart';
 import 'package:minusic/l10n/app_localizations.dart';
 import 'package:minusic/shared/playback/queue_launcher.dart';
 import 'package:minusic/shared/widgets/inline_feedback.dart';
-import 'package:minusic/shared/widgets/batch_genre_sheet.dart';
 import 'package:minusic/shared/widgets/playlist_picker_sheet.dart';
-import 'package:minusic/shared/widgets/sort_sheet.dart';
 import 'package:minusic/shared/widgets/track_actions_sheet.dart';
 import 'package:minusic/shared/widgets/track_tile.dart';
 
 /// Shared paged track surface for artist and genre details. Filtering, stable
-/// order and playback source all use the same [TrackListParams].
+/// order and playback source all use the same [TrackListParams]. Sorting and
+/// global undo banners are removed per DESIGN.md:138,162.
 class FilteredTracksPage extends ConsumerStatefulWidget {
   const FilteredTracksPage({
     super.key,
@@ -35,20 +35,12 @@ class FilteredTracksPage extends ConsumerStatefulWidget {
 }
 
 class _FilteredTracksPageState extends ConsumerState<FilteredTracksPage> {
-  late TrackListParams _params = widget.params;
+  late final TrackListParams _params = widget.params;
   final Set<String> _selected = <String>{};
   var _busy = false;
+  String? _feedback;
 
   bool get _selecting => _selected.isNotEmpty;
-
-  Future<void> _sort() async {
-    final value = await showSortSheet(context, current: _params.sort);
-    if (value == null || !mounted) return;
-    setState(() {
-      _params = _params.copyWith(sort: value);
-      _selected.clear();
-    });
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -96,16 +88,12 @@ class _FilteredTracksPageState extends ConsumerState<FilteredTracksPage> {
                     if (_selecting)
                       TextButton(
                         onPressed: () => setState(() {
-                          _selected.addAll((tracks ?? const <Track>[]).map((track) => track.id));
+                          _selected.addAll((tracks ?? const <Track>[]).map((t) => t.id));
                         }),
                         child: Text(l10n.selectAll),
                       )
                     else
-                      BrowseIconButton(
-                        icon: Icons.sort,
-                        tooltip: l10n.sortPanelTitle,
-                        onPressed: _sort,
-                      ),
+                      const SizedBox(width: 48),
                   ],
                 ),
               ),
@@ -114,7 +102,14 @@ class _FilteredTracksPageState extends ConsumerState<FilteredTracksPage> {
                   padding: const EdgeInsets.fromLTRB(18, 0, 18, 8),
                   child: Align(alignment: Alignment.centerLeft, child: Text(widget.description!)),
                 ),
-              const Padding(padding: EdgeInsets.symmetric(horizontal: 16), child: UndoFeedback()),
+              if (_feedback != null)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                  child: InlineFeedbackBanner(
+                    text: _feedback!,
+                    onDismiss: () => setState(() => _feedback = null),
+                  ),
+                ),
               Expanded(
                 child: NotificationListener<ScrollNotification>(
                   onNotification: (notification) {
@@ -156,7 +151,9 @@ class _FilteredTracksPageState extends ConsumerState<FilteredTracksPage> {
                                 selecting: _selecting,
                                 selected: _selected.contains(track.id),
                                 onSelect: () => setState(() {
-                                  if (!_selected.remove(track.id)) _selected.add(track.id);
+                                  if (!_selected.remove(track.id)) {
+                                    _selected.add(track.id);
+                                  }
                                 }),
                                 onTap: () => launchPlayback(
                                   context,
@@ -188,11 +185,14 @@ class _FilteredTracksPageState extends ConsumerState<FilteredTracksPage> {
                             ? null
                             : () async {
                                 setState(() => _busy = true);
-                                await showPlaylistPicker(context, trackIds: _selected.toList());
+                                final committed = await showPlaylistPicker(
+                                  context,
+                                  trackIds: _selected.toList(),
+                                );
                                 if (mounted) {
                                   setState(() {
                                     _busy = false;
-                                    _selected.clear();
+                                    if (committed == true) _selected.clear();
                                   });
                                 }
                               },
@@ -200,9 +200,9 @@ class _FilteredTracksPageState extends ConsumerState<FilteredTracksPage> {
                         label: Text(l10n.batchAddToPlaylist),
                       ),
                       OutlinedButton.icon(
-                        onPressed: _busy ? null : () => _batchClassify(),
-                        icon: const Icon(Icons.category_outlined),
-                        label: Text(l10n.batchApplyGenres),
+                        onPressed: _busy ? null : () => _addToQueue(),
+                        icon: const Icon(Icons.queue_outlined),
+                        label: Text(l10n.batchAddQueue),
                       ),
                     ],
                   ),
@@ -214,14 +214,36 @@ class _FilteredTracksPageState extends ConsumerState<FilteredTracksPage> {
     );
   }
 
-  Future<void> _batchClassify() async {
-    setState(() => _busy = true);
-    await showBatchGenrePicker(context, trackIds: _selected.toList());
-    if (mounted) {
-      setState(() {
-        _busy = false;
-        _selected.clear();
-      });
+  Future<void> _addToQueue() async {
+    final ids = _selected.toList();
+    if (ids.isEmpty) return;
+    setState(() {
+      _busy = true;
+      _feedback = null;
+    });
+    var done = 0;
+    var skipped = 0;
+    try {
+      final engine = await ref.read(playbackEngineProvider.future);
+      for (final id in ids) {
+        try {
+          await engine.appendQueue(id);
+          done++;
+        } catch (_) {
+          skipped++;
+        }
+      }
+    } catch (_) {
+      skipped = ids.length - done;
     }
+    if (!mounted) return;
+    final l10n = AppLocalizations.of(context)!;
+    setState(() {
+      _busy = false;
+      if (done > 0) _selected.clear();
+      _feedback = skipped == 0
+          ? l10n.addedToQueueFeedback(done)
+          : l10n.batchPartialResult(done, skipped);
+    });
   }
 }

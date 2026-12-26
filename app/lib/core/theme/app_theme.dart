@@ -1,5 +1,52 @@
+import 'dart:math' as math;
+
 // ignore: deprecated_member_use — 待设计重做迁移 material_ui
 import 'package:flutter/material.dart';
+
+double _srgbChannelToLinear(double value) =>
+    value <= 0.04045 ? value / 12.92 : math.pow((value + 0.055) / 1.055, 2.4).toDouble();
+
+double _relativeLuminance(Color color) =>
+    0.2126 * _srgbChannelToLinear(color.r) +
+    0.7152 * _srgbChannelToLinear(color.g) +
+    0.0722 * _srgbChannelToLinear(color.b);
+
+/// WCAG 2.x contrast ratio in [1, 21] between two opaque colors.
+double colorContrastRatio(Color a, Color b) {
+  final la = _relativeLuminance(a);
+  final lb = _relativeLuminance(b);
+  final light = la > lb ? la : lb;
+  final dark = la > lb ? lb : la;
+  return (light + 0.05) / (dark + 0.05);
+}
+
+double _clampUnit(double value) => value < 0 ? 0 : (value > 1 ? 1 : value);
+
+/// Adjusts HSL lightness away from [background] until contrast >= [minRatio].
+Color ensureAccentContrast(Color color, Color background, double minRatio) {
+  final hsl = HSLColor.fromColor(color);
+  final darken = _relativeLuminance(background) >= 0.18;
+  var lightness = hsl.lightness;
+  for (var i = 0; i < 120; i++) {
+    final candidate = hsl.withLightness(_clampUnit(lightness)).toColor();
+    if (colorContrastRatio(candidate, background) >= minRatio) return candidate;
+    lightness += darken ? -0.015 : 0.015;
+  }
+  return hsl.withLightness(_clampUnit(lightness)).toColor();
+}
+
+/// Normalizes a candidate accent (presets or wallpaper primary color) so white
+/// foreground on its solid fill always reaches >= 4.5:1 (DESIGN.md 配色与对比度).
+Color normalizeAccentFill(Color raw) {
+  final hsl = HSLColor.fromColor(raw);
+  final base = hsl
+      .withLightness(hsl.lightness.clamp(0.25, 0.45))
+      .withSaturation(hsl.saturation.clamp(0.25, 0.80))
+      .toColor();
+  return ensureAccentContrast(base, Colors.white, 4.5);
+}
+
+int normalizeWallpaperAccentValue(int argb) => normalizeAccentFill(Color(argb)).toARGB32();
 
 @immutable
 class AppColors extends ThemeExtension<AppColors> {
@@ -10,6 +57,8 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.muted,
     required this.line,
     required this.accent,
+    required this.accentFg,
+    required this.accentSoft,
     required this.vinyl,
   });
 
@@ -18,7 +67,16 @@ class AppColors extends ThemeExtension<AppColors> {
   final Color text;
   final Color muted;
   final Color line;
+
+  /// Solid accent fill (white icon/text contrast >= 4.5).
   final Color accent;
+
+  /// Foreground accent for text/icons on current surfaces (contrast >= 4.5).
+  final Color accentFg;
+
+  /// Soft accent badge background paired with [accentFg].
+  final Color accentSoft;
+
   final Color vinyl;
 
   static const dark = AppColors(
@@ -28,6 +86,8 @@ class AppColors extends ThemeExtension<AppColors> {
     muted: Color(0xFFA5B2BA),
     line: Color(0xFF2D3A43),
     accent: Color(0xFF477585),
+    accentFg: Color(0xFF8BB8C9),
+    accentSoft: Color(0xFF223740),
     vinyl: Color(0xFF0B0F12),
   );
 
@@ -38,6 +98,8 @@ class AppColors extends ThemeExtension<AppColors> {
     muted: Color(0xFF66727A),
     line: Color(0xFFE4E9EC),
     accent: Color(0xFF477585),
+    accentFg: Color(0xFF477585),
+    accentSoft: Color(0xFFE8F0F2),
     vinyl: Color(0xFF101418),
   );
 
@@ -49,6 +111,8 @@ class AppColors extends ThemeExtension<AppColors> {
     Color? muted,
     Color? line,
     Color? accent,
+    Color? accentFg,
+    Color? accentSoft,
     Color? vinyl,
   }) {
     return AppColors(
@@ -58,6 +122,8 @@ class AppColors extends ThemeExtension<AppColors> {
       muted: muted ?? this.muted,
       line: line ?? this.line,
       accent: accent ?? this.accent,
+      accentFg: accentFg ?? this.accentFg,
+      accentSoft: accentSoft ?? this.accentSoft,
       vinyl: vinyl ?? this.vinyl,
     );
   }
@@ -72,15 +138,65 @@ class AppColors extends ThemeExtension<AppColors> {
       muted: Color.lerp(muted, other.muted, t)!,
       line: Color.lerp(line, other.line, t)!,
       accent: Color.lerp(accent, other.accent, t)!,
+      accentFg: Color.lerp(accentFg, other.accentFg, t)!,
+      accentSoft: Color.lerp(accentSoft, other.accentSoft, t)!,
       vinyl: Color.lerp(vinyl, other.vinyl, t)!,
     );
   }
 }
 
 /// Theme material (PAGE-APPEARANCE): default flat, neumorphic soft-extruded,
-/// glass translucent. Expressed through the shared color tokens so every
-/// surface follows without per-page branches.
+/// glass translucent with local backdrop blur.
 enum AppMaterial { standard, neumorphic, glass }
+
+/// Non-color material tokens consumed by shared cards (DESIGN.md:147,199).
+@immutable
+class AppMaterialStyle extends ThemeExtension<AppMaterialStyle> {
+  const AppMaterialStyle({
+    required this.material,
+    required this.cardShadows,
+    required this.blurSigma,
+    required this.hasBorder,
+    this.pageGradient,
+  });
+
+  final AppMaterial material;
+  final List<BoxShadow> cardShadows;
+  final double blurSigma;
+  final bool hasBorder;
+  final List<Color>? pageGradient;
+
+  bool get isGlass => material == AppMaterial.glass;
+
+  @override
+  AppMaterialStyle copyWith({
+    AppMaterial? material,
+    List<BoxShadow>? cardShadows,
+    double? blurSigma,
+    bool? hasBorder,
+    List<Color>? pageGradient,
+  }) {
+    return AppMaterialStyle(
+      material: material ?? this.material,
+      cardShadows: cardShadows ?? this.cardShadows,
+      blurSigma: blurSigma ?? this.blurSigma,
+      hasBorder: hasBorder ?? this.hasBorder,
+      pageGradient: pageGradient ?? this.pageGradient,
+    );
+  }
+
+  @override
+  AppMaterialStyle lerp(AppMaterialStyle? other, double t) {
+    if (other == null) return this;
+    return AppMaterialStyle(
+      material: t < 0.5 ? material : other.material,
+      cardShadows: t < 0.5 ? cardShadows : other.cardShadows,
+      blurSigma: blurSigma + (other.blurSigma - blurSigma) * t,
+      hasBorder: t < 0.5 ? hasBorder : other.hasBorder,
+      pageGradient: other.pageGradient ?? pageGradient,
+    );
+  }
+}
 
 abstract final class AppTheme {
   static ThemeData get light => build(brightness: Brightness.light);
@@ -91,36 +207,93 @@ abstract final class AppTheme {
     AppMaterial material = AppMaterial.standard,
   }) {
     final dark = brightness == Brightness.dark;
-    var colors = (dark ? AppColors.dark : AppColors.light).copyWith(
-      // Dark surfaces need a lighter accent for text contrast (accent-fg).
-      accent: dark ? Color.lerp(accent, Colors.white, 0.35)! : accent,
+    final base = dark ? AppColors.dark : AppColors.light;
+    final accentFill = normalizeAccentFill(accent);
+
+    var background = base.background;
+    var surface = base.surface;
+    var muted = base.muted;
+    var shadows = const <BoxShadow>[];
+    var blurSigma = 0.0;
+    var hasBorder = true;
+    List<Color>? pageGradient;
+
+    switch (material) {
+      case AppMaterial.standard:
+        break;
+      case AppMaterial.neumorphic:
+        background = dark ? const Color(0xFF161E24) : const Color(0xFFEEF4F6);
+        surface = background;
+        muted = dark ? base.muted : const Color(0xFF59656D);
+        hasBorder = false;
+        shadows = dark
+            ? const [
+                BoxShadow(color: Color(0x99000000), offset: Offset(4, 4), blurRadius: 12),
+                BoxShadow(color: Color(0xFF25343E), offset: Offset(-4, -4), blurRadius: 12),
+              ]
+            : const [
+                BoxShadow(color: Color(0xFFCBD8DE), offset: Offset(4, 4), blurRadius: 12),
+                BoxShadow(color: Color(0xFFFFFFFF), offset: Offset(-4, -4), blurRadius: 12),
+              ];
+        break;
+      case AppMaterial.glass:
+        background = Color.alphaBlend(
+          accentFill.withValues(alpha: dark ? 0.24 : 0.16),
+          base.background,
+        );
+        surface = base.surface.withValues(alpha: 0.88);
+        muted = dark ? base.muted : const Color(0xFF59656D);
+        blurSigma = 14;
+        shadows = const [BoxShadow(color: Color(0x1A192B33), blurRadius: 20, offset: Offset(0, 8))];
+        pageGradient = [
+          Color.lerp(accentFill, base.background, dark ? 0.72 : 0.76)!,
+          background,
+          Color.lerp(accentFill, base.background, dark ? 0.66 : 0.84)!,
+        ];
+        break;
+    }
+
+    final effectiveSurface = Color.alphaBlend(surface, background);
+    var accentFg = ensureAccentContrast(accentFill, effectiveSurface, 4.6);
+    var softAlpha = dark ? 0.22 : 0.10;
+    var accentSoft = Color.alphaBlend(accentFill.withValues(alpha: softAlpha), effectiveSurface);
+    accentFg = ensureAccentContrast(accentFg, accentSoft, 4.6);
+    while (colorContrastRatio(accentFg, accentSoft) < 4.6 && softAlpha > 0.001) {
+      softAlpha -= 0.01;
+      accentSoft = Color.alphaBlend(accentFill.withValues(alpha: softAlpha), effectiveSurface);
+    }
+
+    final colors = base.copyWith(
+      background: background,
+      surface: surface,
+      accent: accentFill,
+      accentFg: accentFg,
+      accentSoft: accentSoft,
+      muted: muted,
     );
-    colors = switch (material) {
-      AppMaterial.standard => colors,
-      AppMaterial.neumorphic => colors.copyWith(
-        background: dark ? const Color(0xFF161E24) : const Color(0xFFEEF4F6),
-        surface: dark ? const Color(0xFF161E24) : const Color(0xFFEEF4F6),
-        muted: dark ? colors.muted : const Color(0xFF59656D),
-      ),
-      AppMaterial.glass => colors.copyWith(
-        background: Color.alphaBlend(
-          accent.withValues(alpha: dark ? 0.22 : 0.14),
-          colors.background,
-        ),
-        surface: colors.surface.withValues(alpha: 0.86),
-        muted: dark ? colors.muted : const Color(0xFF59656D),
-      ),
-    };
+
     return ThemeData(
       useMaterial3: true,
       brightness: brightness,
-      scaffoldBackgroundColor: colors.background,
-      colorScheme: ColorScheme.fromSeed(
-        seedColor: accent,
-        brightness: brightness,
-        surface: colors.surface,
+      scaffoldBackgroundColor: material == AppMaterial.glass
+          ? Colors.transparent
+          : colors.background,
+      colorScheme: ColorScheme.fromSeed(seedColor: accentFill, brightness: brightness).copyWith(
+        primary: accentFill,
+        onPrimary: Colors.white,
+        primaryContainer: accentSoft,
+        surface: effectiveSurface,
       ),
-      extensions: [colors],
+      extensions: [
+        colors,
+        AppMaterialStyle(
+          material: material,
+          cardShadows: shadows,
+          blurSigma: blurSigma,
+          hasBorder: hasBorder,
+          pageGradient: pageGradient,
+        ),
+      ],
     );
   }
 }

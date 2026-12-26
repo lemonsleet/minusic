@@ -19,7 +19,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get permissionTitle => 'Offline music, ready anytime';
 
   @override
-  String get permissionExplanation => 'With permission, minusic scans all shared audio on this device. You can also skip it and pick files or folders manually. Your library is never uploaded.';
+  String get permissionExplanation =>
+      'With permission, minusic scans all shared audio on this device. You can also skip it and pick files or folders manually. Your library is never uploaded.';
 
   @override
   String get allowAudio => 'Allow audio access';
@@ -31,7 +32,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get later => 'Later';
 
   @override
-  String get permissionDeferred => 'System permission skipped for now. You can still add audio manually.';
+  String get permissionDeferred =>
+      'System permission skipped for now. You can still add audio manually.';
 
   @override
   String get manualPickFiles => 'Pick files manually';
@@ -73,7 +75,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get scanFailed => 'Scan didn\'t finish. Try again or pick files manually.';
 
   @override
-  String get libraryReadFailed => 'Your library can\'t be read right now. Reopen the app and try again.';
+  String get libraryReadFailed =>
+      'Your library can\'t be read right now. Reopen the app and try again.';
 
   @override
   String get emptyLibrary => 'No songs found yet';
@@ -242,7 +245,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get resume => 'Resume';
 
   @override
-  String get notificationDenied => 'Notifications are off, so background media controls may not work';
+  String get notificationDenied =>
+      'Notifications are off, so background media controls may not work';
 
   @override
   String progressLabel(String position, String duration) {
@@ -385,7 +389,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tagGenresTitle => 'Genres';
 
   @override
-  String get tagGenresNote => 'Original genre tags are read-only · Multi-value tags count in each genre';
+  String get tagGenresNote =>
+      'Original genre tags are read-only · Multi-value tags count in each genre';
 
   @override
   String get untaggedGenre => 'Untagged';
@@ -434,7 +439,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get clearHistory => 'Clear recently played';
 
   @override
-  String get clearHistoryConfirm => 'Clear your playback history? Favorites, playlists and original files won\'t be affected.';
+  String get clearHistoryConfirm =>
+      'Clear your playback history? Favorites, playlists and original files won\'t be affected.';
 
   @override
   String get historyCleared => 'Playback history cleared';
@@ -521,7 +527,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get genresRawLabel => 'Original tags';
 
   @override
-  String get genresUnclassifiedNote => 'Choosing “Uncategorized” keeps the song out of every preset category. Clearing all overrides restores automatic categorization.';
+  String get genresUnclassifiedNote =>
+      'Choosing “Uncategorized” keeps the song out of every preset category. Clearing all overrides restores automatic categorization.';
 
   @override
   String get genresAutoNote => 'Categories currently come from the original tags';
@@ -680,7 +687,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get playlistSearchHint => 'Search playlists';
 
   @override
-  String get playlistAlreadyContains => 'This song is already in the playlist. You can add it again';
+  String get playlistAlreadyContains =>
+      'This song is already in the playlist. You can add it again';
 
   @override
   String addedToPlaylistCount(Object count, Object name) {
@@ -697,7 +705,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsDataGroup => 'Data & backup';
 
   @override
-  String get settingsAboutGroup => 'About & licenses';
+  String get settingsAboutGroup => 'About';
 
   @override
   String get settingsPlaybackGroup => 'Playback experience';
@@ -743,7 +751,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get playlistItemsLabel => 'Playlist items';
 
   @override
-  String get backupRestoreNote => 'Export or restore favorites, playlists, categories, history and settings';
+  String get backupRestoreNote =>
+      'Export or restore favorites, playlists, categories, history and settings';
 
   @override
   String get aboutTitle => 'About';
@@ -755,7 +764,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get thirdPartyLicenses => 'Third-party licenses';
 
   @override
-  String get privacyNote => 'All data stays on this device. Your library is never uploaded and original audio is never modified.';
+  String get privacyNote =>
+      'All data stays on this device. Your library is never uploaded and original audio is never modified.';
 
   @override
   String get backupTitle => 'Local backup';
@@ -776,7 +786,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get backupFailed => 'Backup failed. Try again';
 
   @override
-  String get backupIncludes => 'Includes favorites, playlists, manual categories, history and settings. Excludes audio, cache and the playback queue.';
+  String get backupIncludes =>
+      'Includes favorites, playlists, manual categories, history and settings. Excludes audio, cache and the playback queue.';
 
   @override
   String get restoreTitle => 'Restore backup';
@@ -800,7 +811,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get restoreFailed => 'Restore failed. Current data is unchanged';
 
   @override
-  String get restoreUnresolved => 'The backup references songs not in your current library. Scan or reconnect sources first.';
+  String get restoreUnresolved =>
+      'The backup references songs not in your current library. Scan or reconnect sources first.';
 
   @override
   String get restorePendingSources => 'Some sources need permission again';
@@ -809,7 +821,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get restoreHistoryRange => 'History time range';
 
   @override
-  String get restoreCounts => 'Will replace: favorites, playlists, manual categories, history, settings';
+  String get restoreCounts =>
+      'Will replace: favorites, playlists, manual categories, history, settings';
 
   @override
   String restoreBackupCount(int backup, int current) {
@@ -828,7 +841,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get backupTooLarge => 'Backup file is too large to process';
 
   @override
-  String get backupIoError => 'Backup read/write failed. Check storage space and source permissions';
+  String get backupIoError =>
+      'Backup read/write failed. Check storage space and source permissions';
 
   @override
   String get backupInvalid => 'Backup file format is invalid or the version isn\'t supported';
@@ -842,13 +856,15 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get restoreConcurrent => 'Current data changed during restore, so replacement was cancelled to protect new data';
+  String get restoreConcurrent =>
+      'Current data changed during restore, so replacement was cancelled to protect new data';
 
   @override
   String get backupSafetyCancelled => 'Safety backup cancelled. No data was changed';
 
   @override
-  String get backupPickerStartFailed => 'Couldn\'t open the system file picker. Check your file manager';
+  String get backupPickerStartFailed =>
+      'Couldn\'t open the system file picker. Check your file manager';
 
   @override
   String get currentDataUnchanged => 'Current data is unchanged';
@@ -911,10 +927,40 @@ class AppLocalizationsEn extends AppLocalizations {
   String get accentWallpaperNote => 'Generate a theme color from your wallpaper';
 
   @override
-  String accentCurrent(Object name, Object hex) {
+  String accentCurrent(String hex, String name) {
     return 'Current accent: $name $hex';
   }
 
   @override
   String get accentWallpaperFallback => 'Could not read the wallpaper color; using Celadon';
+
+  @override
+  String get aboutLicensesTitle => 'About & third-party licenses';
+
+  @override
+  String get tagGenreDetailGuide =>
+      'Original genre tags are read-only. To change grouping, go to Categories.';
+
+  @override
+  String get mineLoadingSubtitle => 'Organizing favorites and library…';
+
+  @override
+  String get albumSearchHint => 'Search songs on this album';
+
+  @override
+  String get clearSelection => 'Clear';
+
+  @override
+  String get exitSelection => 'Exit';
+
+  @override
+  String get batchAddQueue => 'Add to queue';
+
+  @override
+  String addedToQueueFeedback(int count) {
+    return 'Added $count songs to the playback queue';
+  }
+
+  @override
+  String get settingsSaveFailed => 'Could not save setting. Please try again.';
 }

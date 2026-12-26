@@ -1,0 +1,69 @@
+import 'dart:ui' show ImageFilter;
+
+// ignore: deprecated_member_use — 待设计重做迁移 material_ui
+import 'package:flutter/material.dart';
+import 'package:minusic/core/theme/app_theme.dart';
+
+/// Shared card surface that consumes [AppMaterialStyle] and [AppColors]
+/// (DESIGN.md:147): standard flat border, neumorphic double shadow, glass
+/// translucent fill with local BackdropFilter blur (bounded non-long-list
+/// surfaces only when [allowBlur] is true).
+class AppSurfaceCard extends StatelessWidget {
+  const AppSurfaceCard({
+    super.key,
+    required this.child,
+    this.onTap,
+    this.padding = EdgeInsets.zero,
+    this.radius = 16,
+    this.selected = false,
+    this.allowBlur = true,
+  });
+
+  final Widget child;
+  final VoidCallback? onTap;
+  final EdgeInsetsGeometry padding;
+  final double radius;
+  final bool selected;
+  final bool allowBlur;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).extension<AppColors>()!;
+    final style = Theme.of(context).extension<AppMaterialStyle>();
+    final borderRadius = BorderRadius.circular(radius);
+    final useBlur = style?.isGlass == true && (style?.blurSigma ?? 0) > 0 && allowBlur;
+
+    Widget content = Padding(padding: padding, child: child);
+    if (onTap != null) {
+      content = InkWell(onTap: onTap, borderRadius: borderRadius, child: content);
+    }
+
+    final body = useBlur
+        ? ClipRRect(
+            borderRadius: borderRadius,
+            child: BackdropFilter(
+              filter: ImageFilter.blur(sigmaX: style!.blurSigma, sigmaY: style.blurSigma),
+              child: ColoredBox(color: colors.surface, child: content),
+            ),
+          )
+        : Material(
+            color: colors.surface,
+            borderRadius: borderRadius,
+            clipBehavior: Clip.antiAlias,
+            child: content,
+          );
+
+    // Outer Container paints shadows and border outside its inset child so
+    // inner ClipRRect / Material clipping never cuts off drop shadows.
+    return Container(
+      decoration: BoxDecoration(
+        borderRadius: borderRadius,
+        border: (style?.hasBorder ?? true)
+            ? Border.all(color: selected ? colors.accentFg : colors.line, width: selected ? 1.6 : 1)
+            : null,
+        boxShadow: style?.cardShadows,
+      ),
+      child: body,
+    );
+  }
+}

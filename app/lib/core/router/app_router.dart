@@ -80,8 +80,12 @@ GoRouter createAppRouter({required Ref ref, required Listenable refreshListenabl
       ),
       GoRoute(path: 'albums', builder: (context, state) => const AlbumsPage()),
       GoRoute(
-        path: 'albums/:albumKey',
-        builder: (context, state) => AlbumDetailPage(albumKey: state.pathParameters['albumKey']!),
+        path: 'albums/unknown',
+        builder: (context, state) => const AlbumDetailPage(albumName: null),
+      ),
+      GoRoute(
+        path: 'albums/name/:albumName',
+        builder: (context, state) => AlbumDetailPage(albumName: state.pathParameters['albumName']!),
       ),
       GoRoute(path: 'search', builder: (context, state) => const SearchPage()),
       GoRoute(

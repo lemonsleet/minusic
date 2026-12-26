@@ -44,7 +44,7 @@ abstract interface class PlaybackAudioGateway {
   });
 
   Future<void> play(String requestId, int queueVersion);
-  Future<void> pause(String requestId, int queueVersion);
+  Future<void> pause(String requestId, int queueVersion, {bool immediate = false});
   Future<void> seek(String requestId, int queueVersion, int positionMs);
   Future<void> retag(String requestId, int queueVersion);
   Future<void> discard(String requestId);

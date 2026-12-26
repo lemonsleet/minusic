@@ -7,8 +7,25 @@ import 'package:minusic/core/theme/app_theme.dart';
 import 'package:minusic/features/settings/data/app_settings_repository.dart';
 import 'package:minusic/l10n/app_localizations.dart';
 
+/// Resolves supported app locales: zh-TW/HK/MO or explicit Hant map to zh_Hant,
+/// other zh map to Simplified, en maps to English, unsupported fallback to zh.
+Locale resolveAppLocale(Locale? locale, Iterable<Locale> supportedLocales) {
+  if (locale != null && locale.languageCode == 'zh') {
+    final hant =
+        locale.scriptCode == 'Hant' || const {'TW', 'HK', 'MO'}.contains(locale.countryCode);
+    return hant
+        ? const Locale.fromSubtags(languageCode: 'zh', scriptCode: 'Hant')
+        : const Locale('zh');
+  }
+  if (locale != null && locale.languageCode == 'en') return const Locale('en');
+  return const Locale('zh');
+}
+
 class MinusicApp extends ConsumerStatefulWidget {
-  const MinusicApp({super.key});
+  const MinusicApp({super.key, this.localeOverride});
+
+  /// Test hook to pin app locale deterministically.
+  final Locale? localeOverride;
 
   @override
   ConsumerState<MinusicApp> createState() => _MinusicAppState();
@@ -51,15 +68,17 @@ class _MinusicAppState extends ConsumerState<MinusicApp> with WidgetsBindingObse
     return MaterialApp.router(
       // 跟随系统时 locale 为 null，系统语言不受支持时回退 supportedLocales
       // 首项简体中文 (docs/design DESIGN.md 多语言)。
-      locale: switch (language) {
-        LanguageChoice.system => null,
-        LanguageChoice.simplifiedChinese => const Locale('zh'),
-        LanguageChoice.english => const Locale('en'),
-        LanguageChoice.traditionalChinese => const Locale.fromSubtags(
-          languageCode: 'zh',
-          scriptCode: 'Hant',
-        ),
-      },
+      locale:
+          widget.localeOverride ??
+          switch (language) {
+            LanguageChoice.system => null,
+            LanguageChoice.simplifiedChinese => const Locale('zh'),
+            LanguageChoice.english => const Locale('en'),
+            LanguageChoice.traditionalChinese => const Locale.fromSubtags(
+              languageCode: 'zh',
+              scriptCode: 'Hant',
+            ),
+          },
       title: 'minusic',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.build(brightness: Brightness.light, accent: accent, material: material),
@@ -70,8 +89,26 @@ class _MinusicAppState extends ConsumerState<MinusicApp> with WidgetsBindingObse
         ThemeModeChoice.system => ThemeMode.system,
       },
       routerConfig: router,
+      localeResolutionCallback: resolveAppLocale,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
+      builder: (context, child) {
+        final style = Theme.of(context).extension<AppMaterialStyle>();
+        final gradient = style?.pageGradient;
+        if (gradient != null && child != null) {
+          return DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: gradient,
+              ),
+            ),
+            child: child,
+          );
+        }
+        return child ?? const SizedBox.shrink();
+      },
     );
   }
 }

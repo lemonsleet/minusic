@@ -37,4 +37,52 @@ void main() {
     expect(colors.lerp(dark, 1).background, Colors.black);
     expect(colors.lerp(dark, 0.5).background, Color.lerp(colors.background, Colors.black, 0.5));
   });
+
+  test('wallpaper accent normalization guarantees >=4.5 contrast for white icons', () {
+    for (final raw in [0xFF1BB7B7, 0xFFFFFF00, 0xFFFF5722, 0xFF80FFAA]) {
+      final normalized = normalizeWallpaperAccentValue(raw);
+      final ratio = colorContrastRatio(Color(normalized), const Color(0xFFFFFFFF));
+      expect(ratio, greaterThanOrEqualTo(4.5), reason: 'raw $raw -> $normalized');
+    }
+  });
+
+  test('all materials and presets keep accentFg and accentSoft >=4.5 contrast', () {
+    const presets = [0xFF477585, 0xFF3D7656, 0xFFA25620, 0xFFA63F4E, 0xFF6353A3];
+    for (final brightness in Brightness.values) {
+      for (final material in AppMaterial.values) {
+        for (final preset in presets) {
+          final theme = AppTheme.build(
+            brightness: brightness,
+            accent: Color(preset),
+            material: material,
+          );
+          final colors = theme.extension<AppColors>()!;
+          final style = theme.extension<AppMaterialStyle>()!;
+          final effectiveSurface = Color.alphaBlend(colors.surface, colors.background);
+          expect(
+            colorContrastRatio(colors.accentFg, effectiveSurface),
+            greaterThanOrEqualTo(4.5),
+            reason: '$brightness $material $preset accentFg',
+          );
+          expect(
+            colorContrastRatio(colors.accentFg, colors.accentSoft),
+            greaterThanOrEqualTo(4.5),
+            reason: '$brightness $material $preset accentSoft',
+          );
+          expect(
+            colorContrastRatio(colors.accent, const Color(0xFFFFFFFF)),
+            greaterThanOrEqualTo(4.5),
+          );
+          if (material == AppMaterial.neumorphic) {
+            expect(style.cardShadows, hasLength(2));
+            expect(style.hasBorder, isFalse);
+          } else if (material == AppMaterial.glass) {
+            expect(style.blurSigma, greaterThan(0));
+            expect(style.pageGradient, isNotNull);
+            expect(colors.surface.a, greaterThanOrEqualTo(0.86));
+          }
+        }
+      }
+    }
+  });
 }

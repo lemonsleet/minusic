@@ -203,7 +203,7 @@
   "settingsTitle": "設定",
   "settingsPersonalizationGroup": "個人化與語言",
   "settingsDataGroup": "資料與備份",
-  "settingsAboutGroup": "關於與授權",
+  "settingsAboutGroup": "關於",
   "settingsPlaybackGroup": "播放體驗",
   "languageTitle": "多語言",
   "languageSystem": "跟隨系統",
@@ -272,5 +272,14 @@
   "accentWallpaper": "跟隨桌布",
   "accentWallpaperNote": "從目前桌布擷取主色產生主題色",
   "accentCurrent": "目前配色：{name} {hex}",
-  "accentWallpaperFallback": "無法讀取桌布主色，已回復青瓷"
+  "accentWallpaperFallback": "無法讀取桌布主色，已回復青瓷",
+  "aboutLicensesTitle": "關於與第三方許可",
+  "tagGenreDetailGuide": "原始流派標籤唯讀展示；如需修改歸屬，請使用「分類」手動歸類。",
+  "mineLoadingSubtitle": "正在整理收藏與曲庫…",
+  "albumSearchHint": "搜尋本專輯的歌曲",
+  "clearSelection": "清空",
+  "exitSelection": "退出",
+  "batchAddQueue": "加入播放列表",
+  "addedToQueueFeedback": "已將 {count} 首歌曲加入目前播放佇列",
+  "settingsSaveFailed": "設定儲存失敗，請重試"
 }

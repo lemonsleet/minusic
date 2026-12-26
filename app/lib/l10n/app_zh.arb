@@ -482,7 +482,7 @@
   "settingsTitle": "设置",
   "settingsPersonalizationGroup": "个性化与语言",
   "settingsDataGroup": "数据与备份",
-  "settingsAboutGroup": "关于与许可",
+  "settingsAboutGroup": "关于",
   "settingsPlaybackGroup": "播放体验",
   "languageTitle": "多语言",
   "languageSystem": "跟随系统",
@@ -575,5 +575,31 @@
   "accentWallpaper": "跟随壁纸",
   "accentWallpaperNote": "从当前壁纸提取主色生成主题色",
   "accentCurrent": "当前配色：{name} {hex}",
-  "accentWallpaperFallback": "无法读取壁纸主色，已回退青瓷"
+  "accentWallpaperFallback": "无法读取壁纸主色，已回退青瓷",
+  "aboutLicensesTitle": "关于与第三方许可",
+  "tagGenreDetailGuide": "原始流派标签只读展示；如需修改归属，请使用「分类」手动归类。",
+  "mineLoadingSubtitle": "正在整理收藏与曲库…",
+  "albumSearchHint": "搜索本专辑的歌曲",
+  "clearSelection": "清空",
+  "exitSelection": "退出",
+  "batchAddQueue": "加入播放列表",
+  "addedToQueueFeedback": "{count} 首歌曲已加入当前播放队列",
+  "settingsSaveFailed": "设置保存失败，请重试",
+  "@addedToQueueFeedback": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@accentCurrent": {
+    "placeholders": {
+      "hex": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  }
 }

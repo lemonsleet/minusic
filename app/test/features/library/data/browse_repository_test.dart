@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:minusic/core/database/app_database.dart';
@@ -88,20 +89,79 @@ void main() {
     );
     final tagGenres = await browse.watchTagGenres().first;
     TagGenreSummary byId(String id) => tagGenres.firstWhere((genre) => genre.id == id);
-    expect(byId('preset:古典').trackCount, 1);
-    expect(byId('preset:爵士').trackCount, 2);
-    expect(byId(tagGenreId('Trip Hop')).name, 'Trip Hop');
+    expect(tagGenres.map((genre) => genre.id), [
+      'raw:Classical',
+      'raw:Jazz',
+      'raw:Trip Hop',
+      untaggedGenreId,
+    ]);
+    expect(byId('raw:Classical').name, 'Classical');
+    expect(byId('raw:Classical').rawTag, 'Classical');
+    expect(byId('raw:Classical').trackCount, 1);
+    expect(byId('raw:Jazz').trackCount, 2);
+    expect(byId('raw:Trip Hop').name, 'Trip Hop');
+    expect(byId('raw:Trip Hop').rawTag, 'Trip Hop');
     expect(tagGenres.last.id, untaggedGenreId);
+    expect(tagGenres.last.isUntagged, isTrue);
+    expect(tagGenres.last.name, '');
+    expect(tagGenres.last.rawTag, isNull);
     expect(tagGenres.last.trackCount, 1);
 
     // Raw-tag detail ignores manual classification overrides.
     await classification.saveGenreOverrides('t2', {'preset:电子'});
     final jazzTracks = await database.libraryDao.loadTracks(
-      const TrackQuery(tagGenreId: 'preset:爵士'),
+      const TrackQuery(tagGenreRawTag: 'Jazz'),
     );
-    expect(jazzTracks.map((track) => track.id), containsAll(<String>['t1', 't2']));
+    expect(jazzTracks.map((track) => track.id), ['t1', 't2']);
     final untagged = await database.libraryDao.loadTracks(const TrackQuery(untaggedOnly: true));
     expect(untagged.map((track) => track.id), ['t4']);
+  });
+
+  test('raw tag buckets stay separate from preset mapping and keep artwork slots', () async {
+    await seedLibrary();
+    for (final entry in [
+      ('5', 't5', 'E', 'pop', 'shared.jpg'),
+      ('6', 't6', 'F', 'pop music', 'shared.jpg'),
+      ('7', 't7', 'S1', 'Slot Rock', null),
+      ('8', 't8', 'S2', 'Slot Rock', 'dup.jpg'),
+      ('9', 't9', 'S3', 'Slot Rock', null),
+      ('10', 't10', 'S4', 'Slot Rock', 'dup.jpg'),
+      ('11', 't11', 'S5', 'Slot Rock', 'fifth.jpg'),
+    ]) {
+      await database.libraryDao.upsertAudio(
+        scannedAudio(
+          externalId: entry.$1,
+          identityKey: entry.$2,
+          title: entry.$3,
+          artist: '丙',
+          genres: [entry.$4],
+        ),
+      );
+      await (database.update(database.tracks)..where((row) => row.id.equals(entry.$2))).write(
+        TracksCompanion(artworkRef: Value(entry.$5)),
+      );
+    }
+
+    final tagGenres = await browse.watchTagGenres().first;
+    TagGenreSummary byId(String id) => tagGenres.firstWhere((genre) => genre.id == id);
+    // Both raw tags map to preset:流行 but remain separate raw-tag buckets.
+    expect((await browse.findTrackDetail('t5'))!.effectiveGenreIds, contains('preset:流行'));
+    expect((await browse.findTrackDetail('t6'))!.effectiveGenreIds, contains('preset:流行'));
+    expect(byId('raw:pop').name, 'pop');
+    expect(byId('raw:pop').rawTag, 'pop');
+    expect(byId('raw:pop').trackCount, 1);
+    expect(byId('raw:pop music').name, 'pop music');
+    expect(byId('raw:pop music').rawTag, 'pop music');
+    expect(byId('raw:pop music').trackCount, 1);
+    expect(tagGenres.map((genre) => genre.id), isNot(contains('preset:流行')));
+    expect(tagGenres.map((genre) => genre.id), isNot(contains('流行')));
+
+    // First 4 distinct track slots by title order S1..S5: null slots are kept
+    // in place and duplicate artwork paths are not deduplicated.
+    final slotGenre = byId('raw:Slot Rock');
+    expect(slotGenre.trackCount, 5);
+    expect(slotGenre.representativeTitles, ['S1', 'S2']);
+    expect(slotGenre.artworkRefs, [null, 'dup.jpg', null, 'dup.jpg']);
   });
 
   test('albums group by name with unknown last and filter by album', () async {
@@ -114,19 +174,21 @@ void main() {
     await database.libraryDao.upsertAudio(
       scannedAudio(externalId: '3', identityKey: 't3', title: 'C', albumName: null),
     );
+    await database.libraryDao.upsertAudio(
+      scannedAudio(externalId: '4', identityKey: 't4', title: 'D', albumName: ' \n\t '),
+    );
+    await database.libraryDao.upsertAudio(
+      scannedAudio(externalId: '5', identityKey: 't5', title: 'E', albumName: '\t\r\n'),
+    );
     final albums = await browse.watchAlbums().first;
     expect(albums.map((album) => album.name), ['乙专辑', null]);
     expect(albums.first.trackCount, 2);
-    expect(albums.last.trackCount, 1);
+    expect(albums.last.trackCount, 3);
 
-    final albumTracks = await database.libraryDao.loadTracks(
-      const TrackQuery(albumName: '乙专辑'),
-    );
+    final albumTracks = await database.libraryDao.loadTracks(const TrackQuery(albumName: '乙专辑'));
     expect(albumTracks.map((track) => track.id), containsAll(<String>['t1', 't2']));
-    final unknown = await database.libraryDao.loadTracks(
-      const TrackQuery(unknownAlbumOnly: true),
-    );
-    expect(unknown.map((track) => track.id), ['t3']);
+    final unknown = await database.libraryDao.loadTracks(const TrackQuery(unknownAlbumOnly: true));
+    expect(unknown.map((track) => track.id), ['t3', 't4', 't5']);
   });
 
   test('filtering by genre returns tracks in any selected category', () async {

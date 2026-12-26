@@ -115,7 +115,7 @@ class TrackQuery {
     this.genreIds = const [],
     this.unclassifiedOnly = false,
     this.favoritesOnly = false,
-    this.tagGenreId,
+    this.tagGenreRawTag,
     this.untaggedOnly = false,
     this.albumName,
     this.unknownAlbumOnly = false,
@@ -133,9 +133,9 @@ class TrackQuery {
   final bool unclassifiedOnly;
   final bool favoritesOnly;
 
-  /// Raw-tag genre filter (PAGE-TAG-GENRE-DETAIL): matches the original tag
-  /// mapping in track_genre_tags, ignoring manual classification overrides.
-  final String? tagGenreId;
+  /// Raw-tag genre filter (PAGE-TAG-GENRE-DETAIL): matches the trimmed original
+  /// tag text in track_genre_tags, ignoring manual classification overrides.
+  final String? tagGenreRawTag;
   final bool untaggedOnly;
 
   /// Album filter (PAGE-ALBUM-DETAIL): exact album name, or the unknown
@@ -149,7 +149,7 @@ class TrackQuery {
       artistId == other.artistId &&
       unclassifiedOnly == other.unclassifiedOnly &&
       favoritesOnly == other.favoritesOnly &&
-      tagGenreId == other.tagGenreId &&
+      tagGenreRawTag == other.tagGenreRawTag &&
       untaggedOnly == other.untaggedOnly &&
       albumName == other.albumName &&
       unknownAlbumOnly == other.unknownAlbumOnly &&
@@ -185,14 +185,19 @@ class GenreSummary {
   final bool isPreset;
 }
 
-/// One raw-tag genre (PAGE-TAG-GENRES). [id] is the mapped genre id, or
-/// [untaggedGenreId] for tracks whose raw genre tag is empty.
+/// Id of the untagged raw-tag bucket.
 const String untaggedGenreId = 'untagged';
 
+/// One raw-tag genre bucket (PAGE-TAG-GENRES).
+///
+/// For the untagged bucket [id] is [untaggedGenreId], [name] is '' and [rawTag]
+/// is null. For a named genre [id] is 'raw:' + raw tag text, while [name] and
+/// [rawTag] are the trimmed raw tag text from the file.
 class TagGenreSummary {
   const TagGenreSummary({
     required this.id,
     required this.name,
+    this.rawTag,
     required this.trackCount,
     this.representativeTitles = const [],
     this.artworkRefs = const [],
@@ -200,9 +205,13 @@ class TagGenreSummary {
 
   final String id;
   final String name;
+  final String? rawTag;
   final int trackCount;
   final List<String> representativeTitles;
-  final List<String> artworkRefs;
+
+  /// Artwork paths for the first 4 distinct track slots (null for a track
+  /// without artwork; positions are never shifted or deduplicated by path).
+  final List<String?> artworkRefs;
 
   bool get isUntagged => id == untaggedGenreId;
 }

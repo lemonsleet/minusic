@@ -37,6 +37,7 @@ class FakePlayer implements PlaybackPlayer {
   var playCalls = 0;
   final volumeCalls = <double>[];
   var disposed = false;
+  Future<void> Function(double volume)? onSetVolume;
 
   @override
   Stream<PlaybackPlayerEvent> get events => _events.stream;
@@ -70,6 +71,8 @@ class FakePlayer implements PlaybackPlayer {
   @override
   Future<void> setVolume(double volume) async {
     volumeCalls.add(volume);
+    final hook = onSetVolume;
+    if (hook != null) await hook(volume);
   }
 
   @override
@@ -249,5 +252,76 @@ void main() {
     await gateway.dispose();
 
     expect(session.activeCalls, [true, false]);
+  });
+
+  test('disabling crossfade during pause fade pauses player immediately', () async {
+    gateway.updateCrossfade(enabled: true, seconds: 0.5);
+    await gateway.load(track: track('a'), requestId: 'r1', queueVersion: 1);
+    await gateway.play('r1', 1);
+    final player = factory.players.single;
+    await Future<void>.delayed(const Duration(milliseconds: 120));
+
+    await gateway.pause('r1', 1);
+    expect(player.pauseCalls, 0);
+
+    gateway.updateCrossfade(enabled: false, seconds: 0.5);
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+
+    expect(player.pauseCalls, 1);
+    expect(player.volumeCalls.last, 1);
+  });
+
+  test('immediate pause skips crossfade envelope', () async {
+    gateway.updateCrossfade(enabled: true, seconds: 0.5);
+    await gateway.load(track: track('a'), requestId: 'r1', queueVersion: 1);
+    await gateway.play('r1', 1);
+    final player = factory.players.single;
+
+    await gateway.pause('r1', 1, immediate: true);
+
+    expect(player.pauseCalls, 1);
+    expect(player.volumeCalls.last, 1);
+  });
+
+  test('reverse pause while play volume is pending never restarts playback', () async {
+    gateway.updateCrossfade(enabled: true, seconds: 0.5);
+    await gateway.load(track: track('a'), requestId: 'r1', queueVersion: 1);
+    final player = factory.players.single;
+    final volumeGate = Completer<void>();
+    final volumeStarted = Completer<void>();
+    player.onSetVolume = (volume) async {
+      if (volume == 0 && !volumeStarted.isCompleted) {
+        volumeStarted.complete();
+        await volumeGate.future;
+      }
+    };
+
+    final playing = gateway.play('r1', 1);
+    await volumeStarted.future;
+    final pausing = gateway.pause('r1', 1);
+    volumeGate.complete();
+    await Future.wait([playing, pausing]);
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+
+    expect(player.playCalls, 0);
+    expect(player.pauseCalls, 1);
+    expect(player.volumeCalls.last, 1);
+  });
+
+  test('dispose during fade cancels timer', () async {
+    gateway.updateCrossfade(enabled: true, seconds: 0.5);
+    await gateway.load(track: track('a'), requestId: 'r1', queueVersion: 1);
+    await gateway.play('r1', 1);
+    final player = factory.players.single;
+    await Future<void>.delayed(const Duration(milliseconds: 120));
+
+    await gateway.pause('r1', 1);
+    expect(player.pauseCalls, 0);
+
+    await gateway.dispose();
+    await Future<void>.delayed(const Duration(milliseconds: 700));
+
+    expect(player.disposed, isTrue);
+    expect(player.pauseCalls, 0);
   });
 }

@@ -26,13 +26,17 @@ void main() {
     final database = AppDatabase.forTest(NativeDatabase.memory());
     addTearDown(database.close);
 
+    addTearDown(() async {
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump(const Duration(milliseconds: 100));
+    });
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
           appDatabaseProvider.overrideWithValue(database),
           audioPermissionRepositoryProvider.overrideWithValue(DeniedPermissionRepository()),
         ],
-        child: const MinusicApp(),
+        child: const MinusicApp(localeOverride: Locale('zh')),
       ),
     );
     await tester.pumpAndSettle();

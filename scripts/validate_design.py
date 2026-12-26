@@ -151,6 +151,32 @@ for doc in core_docs:
             continue
         require((doc.parent / target).resolve().exists(), f"broken link in {doc.name}: {target}")
 
+requirements_text = text(ROOT / "docs/product/REQUIREMENTS.yaml")
+req_blocks = re.split(r"^  - id: ", requirements_text, flags=re.MULTILINE)[1:]
+seen_req_ids: set[str] = set()
+parsed_reqs: dict[str, dict[str, str]] = {}
+for block in req_blocks:
+    lines = block.splitlines()
+    req_id = lines[0].strip()
+    require(req_id not in seen_req_ids, f"duplicate requirement id: {req_id}")
+    seen_req_ids.add(req_id)
+    keys: list[str] = []
+    values: dict[str, str] = {}
+    for line in lines[1:]:
+        m = re.match(r"^    ([a-z_]+):\s*(.*)$", line)
+        if m:
+            key, value = m.group(1), m.group(2).strip()
+            require(key not in keys, f"duplicate YAML key '{key}' in requirement {req_id}")
+            keys.append(key)
+            values[key] = value
+    for required_key in ("title", "priority", "status"):
+        require(required_key in values, f"requirement {req_id} missing {required_key}")
+    parsed_reqs[req_id] = values
+
+for p0_id in ("REQ-005", "REQ-007", "REQ-016"):
+    require(parsed_reqs.get(p0_id, {}).get("priority") == "P0", f"{p0_id} must parse as P0")
+    require(parsed_reqs.get(p0_id, {}).get("status") == "approved", f"{p0_id} must parse as approved")
+
 if errors:
     print(f"DESIGN VALIDATION FAILED: {len(errors)} issue(s)")
     for error in errors:

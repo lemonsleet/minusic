@@ -15,7 +15,7 @@ class TrackListParams {
     this.genreIds = const [],
     this.favoritesOnly = false,
     this.unclassifiedOnly = false,
-    this.tagGenreId,
+    this.tagGenreRawTag,
     this.untaggedOnly = false,
     this.albumName,
     this.unknownAlbumOnly = false,
@@ -27,7 +27,7 @@ class TrackListParams {
   final List<String> genreIds;
   final bool favoritesOnly;
   final bool unclassifiedOnly;
-  final String? tagGenreId;
+  final String? tagGenreRawTag;
   final bool untaggedOnly;
   final String? albumName;
   final bool unknownAlbumOnly;
@@ -39,7 +39,7 @@ class TrackListParams {
     genreIds: genreIds,
     favoritesOnly: favoritesOnly,
     unclassifiedOnly: unclassifiedOnly,
-    tagGenreId: tagGenreId,
+    tagGenreRawTag: tagGenreRawTag,
     untaggedOnly: untaggedOnly,
     albumName: albumName,
     unknownAlbumOnly: unknownAlbumOnly,
@@ -54,7 +54,7 @@ class TrackListParams {
     genreIds: genreIds,
     favoritesOnly: favoritesOnly,
     unclassifiedOnly: unclassifiedOnly,
-    tagGenreId: tagGenreId,
+    tagGenreRawTag: tagGenreRawTag,
     untaggedOnly: untaggedOnly,
     albumName: albumName,
     unknownAlbumOnly: unknownAlbumOnly,
@@ -68,7 +68,7 @@ class TrackListParams {
       other.artistId == artistId &&
       other.favoritesOnly == favoritesOnly &&
       other.unclassifiedOnly == unclassifiedOnly &&
-      other.tagGenreId == tagGenreId &&
+      other.tagGenreRawTag == tagGenreRawTag &&
       other.untaggedOnly == untaggedOnly &&
       other.albumName == albumName &&
       other.unknownAlbumOnly == unknownAlbumOnly &&
@@ -81,7 +81,7 @@ class TrackListParams {
     artistId,
     favoritesOnly,
     unclassifiedOnly,
-    tagGenreId,
+    tagGenreRawTag,
     untaggedOnly,
     albumName,
     unknownAlbumOnly,

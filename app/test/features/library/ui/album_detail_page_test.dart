@@ -1,0 +1,223 @@
+// ignore: deprecated_member_use — 待设计重做迁移 material_ui
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:minusic/core/database/app_database.dart';
+import 'package:minusic/core/di/providers.dart';
+import 'package:minusic/core/theme/app_theme.dart';
+import 'package:minusic/features/library/data/library_models.dart';
+import 'package:minusic/features/library/ui/albums_page.dart'
+    show AlbumDetailPage, albumHeroKey, albumPlayAllKey, albumBatchButtonKey;
+import 'package:minusic/features/player/data/playback_providers.dart';
+import 'package:minusic/features/player/domain/playback_engine.dart';
+import 'package:minusic/features/player/domain/playback_models.dart';
+import 'package:minusic/l10n/app_localizations.dart';
+import 'package:minusic/shared/widgets/inline_feedback.dart';
+
+import '../../../helpers/task5_page_harness.dart' show task5TestDatabase;
+import '../fixtures.dart' show scannedAudio;
+
+class _FakeEngine implements PlaybackEngine {
+  final List<String> commands = <String>[];
+  @override
+  PlaybackSnapshot snapshot = const PlaybackSnapshot(
+    currentTrackId: 't1',
+    status: PlaybackStatus.playing,
+  );
+  @override
+  Track? get currentTrack => null;
+  @override
+  Stream<PlaybackSnapshot> watchSnapshot() => const Stream.empty();
+  @override
+  Future<PlaybackSnapshot> play(String requestId, String trackId, TrackQuery q) async {
+    commands.add('play:$trackId');
+    return snapshot;
+  }
+
+  @override
+  Future<PlaybackSnapshot> playTracks(
+    String requestId,
+    List<Track> tracks,
+    String trackId, {
+    List<String>? entryIds,
+    String? selectedEntryId,
+  }) async {
+    commands.add('playTracks:$trackId:${tracks.length}');
+    return snapshot;
+  }
+
+  @override
+  Future<PlaybackSnapshot> togglePlayPause(String requestId) async => snapshot;
+  @override
+  Future<PlaybackSnapshot> next(String requestId) async => snapshot;
+  @override
+  Future<PlaybackSnapshot> previous(String requestId) async => snapshot;
+  @override
+  Future<PlaybackSnapshot> seek(String requestId, int positionMs) async => snapshot;
+  @override
+  Future<PlaybackSnapshot> setMode(String requestId, PlaybackMode mode) async {
+    commands.add('setMode:${mode.name}');
+    return snapshot;
+  }
+
+  @override
+  Future<PlaybackSnapshot> retryCurrent(String requestId) async => snapshot;
+  @override
+  Future<QueueEditResult> queueNext(String trackId) async =>
+      QueueEditResult(entryId: trackId, queueVersion: 1);
+  @override
+  Future<QueueEditResult> appendQueue(String trackId) async {
+    commands.add('append:$trackId');
+    return QueueEditResult(entryId: trackId, queueVersion: 1);
+  }
+
+  @override
+  Future<QueueEditResult?> undoQueueEdit(String entryId) async => null;
+}
+
+Future<void> _settleFrames(WidgetTester tester) async {
+  for (var i = 0; i < 6; i++) {
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+}
+
+Future<_FakeEngine> _pumpAlbum(WidgetTester tester, AppDatabase db, {double textScale = 1}) async {
+  final engine = _FakeEngine();
+  tester.view.physicalSize = const Size(390, 844);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  addTearDown(db.close);
+  final router = GoRouter(
+    initialLocation: '/library/albums/open',
+    routes: [
+      GoRoute(
+        path: '/library/albums/open',
+        builder: (context, state) => const Scaffold(body: AlbumDetailPage(albumName: '夜航集')),
+      ),
+      GoRoute(
+        path: '/library/player',
+        builder: (context, state) => const Scaffold(body: Text('PLAYER_STUB')),
+      ),
+    ],
+  );
+  addTearDown(router.dispose);
+  await tester.pumpWidget(
+    ProviderScope(
+      overrides: [
+        appDatabaseProvider.overrideWithValue(db),
+        playbackEngineProvider.overrideWith((ref) async => engine),
+      ],
+      child: MaterialApp.router(
+        theme: AppTheme.light,
+        locale: const Locale('zh'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        routerConfig: router,
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(textScale)),
+          child: child!,
+        ),
+      ),
+    ),
+  );
+  addTearDown(() async {
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(milliseconds: 100));
+  });
+  await _settleFrames(tester);
+  return engine;
+}
+
+void main() {
+  Future<AppDatabase> seed() async {
+    final db = task5TestDatabase();
+    await db.libraryDao.upsertAudio(
+      scannedAudio(externalId: '1', identityKey: 't1', title: '夜航', albumName: '夜航集'),
+    );
+    await db.libraryDao.upsertAudio(
+      scannedAudio(externalId: '2', identityKey: 't2', title: '远星', albumName: '夜航集'),
+    );
+    return db;
+  }
+
+  testWidgets('play all uses current mode without changing mode and opens player', (tester) async {
+    final db = await seed();
+    final engine = await _pumpAlbum(tester, db);
+    expect(find.byKey(albumHeroKey), findsOneWidget);
+    await tester.tap(find.byKey(albumPlayAllKey));
+    await _settleFrames(tester);
+    expect(engine.commands.where((c) => c.startsWith('playTracks:')), hasLength(1));
+    expect(engine.commands.where((c) => c.startsWith('setMode:')), isEmpty);
+    expect(find.text('PLAYER_STUB'), findsOneWidget);
+  });
+
+  testWidgets('batch starts with 0 selected disabled and queue submit exits with feedback', (
+    tester,
+  ) async {
+    final db = await seed();
+    final engine = await _pumpAlbum(tester, db);
+    await tester.tap(find.byKey(albumBatchButtonKey));
+    await tester.pump();
+    final addPlaylistBtn = tester.widget<FilledButton>(find.widgetWithText(FilledButton, '加入歌单'));
+    final addQueueBtn = tester.widget<FilledButton>(find.widgetWithText(FilledButton, '加入播放列表'));
+    expect(addPlaylistBtn.onPressed, isNull);
+    expect(addQueueBtn.onPressed, isNull);
+
+    await tester.tap(find.text('夜航'));
+    await tester.pump();
+    await tester.tap(find.text('加入播放列表'));
+    await _settleFrames(tester);
+    expect(engine.commands, contains('append:t1'));
+    expect(find.text('已选择 1 首'), findsNothing);
+    expect(find.text('1 首歌曲已加入当前播放队列'), findsOneWidget);
+  });
+
+  testWidgets('closing playlist sheet keeps selection and detail has no sort or undo', (
+    tester,
+  ) async {
+    final db = await seed();
+    await _pumpAlbum(tester, db);
+    expect(find.byIcon(Icons.sort), findsNothing);
+    expect(find.byType(UndoFeedback), findsNothing);
+
+    await tester.tap(find.byKey(albumBatchButtonKey));
+    await tester.pump();
+    await tester.tap(find.text('夜航'));
+    await tester.pump();
+    await tester.tap(find.widgetWithText(FilledButton, '加入歌单'));
+    await tester.pumpAndSettle();
+    // Close bottom sheet without adding.
+    await tester.tap(find.byIcon(Icons.close).last);
+    await tester.pumpAndSettle();
+    expect(find.text('已选择 1 首'), findsOneWidget);
+  });
+
+  testWidgets('in-page search hides hero and play all when query is empty and restores on cancel', (
+    tester,
+  ) async {
+    final db = await seed();
+    await _pumpAlbum(tester, db);
+    await tester.tap(find.byIcon(Icons.search).first);
+    await tester.pump();
+    expect(find.byKey(albumHeroKey), findsNothing);
+    expect(find.byKey(albumPlayAllKey), findsNothing);
+
+    await tester.enterText(find.byType(TextField), '远星');
+    await tester.pump();
+    expect(find.text('远星'), findsNWidgets(2)); // 输入框文本 + 结果行
+    expect(find.descendant(of: find.byType(ListView), matching: find.text('远星')), findsOneWidget);
+    expect(find.text('夜航'), findsNothing);
+
+    await tester.tap(find.text('取消'));
+    await tester.pump();
+    expect(find.byKey(albumHeroKey), findsOneWidget);
+    expect(find.text('夜航'), findsOneWidget);
+  });
+
+  testWidgets('album detail survives 2.0x text scale', (tester) async {
+    final db = await seed();
+    await _pumpAlbum(tester, db, textScale: 2);
+    expect(tester.takeException(), isNull);
+  });
+}

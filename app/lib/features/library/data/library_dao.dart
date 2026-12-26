@@ -9,6 +9,11 @@ import 'package:minusic/features/library/data/preset_genres.dart';
 const String unknownArtistOrder =
     "ORDER BY CASE WHEN a.name = '未知歌手' THEN 1 ELSE 0 END, LOWER(a.name) ASC";
 
+/// Shared album-name trim SQL expression (spaces, tabs, LF and CR), so album
+/// grouping, album detail filters and unknown-album checks agree.
+const String albumNameTrimExpr =
+    "TRIM(IFNULL(t.album_name, ''), ' ' || char(9) || char(10) || char(13))";
+
 class LibraryDao {
   LibraryDao(this._database);
 
@@ -252,24 +257,27 @@ class LibraryDao {
     if (query.favoritesOnly) {
       where.add('EXISTS (SELECT 1 FROM favorites fav WHERE fav.track_id = t.id)');
     }
-    final tagGenreId = query.tagGenreId;
-    if (tagGenreId != null) {
+    final tagGenreRawTag = query.tagGenreRawTag;
+    if (tagGenreRawTag != null) {
       where.add(
         'EXISTS (SELECT 1 FROM track_genre_tags tgt WHERE tgt.track_id = t.id'
-        ' AND tgt.genre_id = ?)',
+        ' AND TRIM(tgt.raw_tag_value) = ?)',
       );
-      variables.add(Variable.withString(tagGenreId));
+      variables.add(Variable.withString(tagGenreRawTag));
     }
     if (query.untaggedOnly) {
-      where.add('NOT EXISTS (SELECT 1 FROM track_genre_tags tgt WHERE tgt.track_id = t.id)');
+      where.add(
+        "NOT EXISTS (SELECT 1 FROM track_genre_tags tgt WHERE tgt.track_id = t.id"
+        " AND TRIM(tgt.raw_tag_value) != '')",
+      );
     }
     final albumName = query.albumName;
     if (albumName != null) {
-      where.add("TRIM(IFNULL(t.album_name, '')) = ?");
+      where.add('$albumNameTrimExpr = ?');
       variables.add(Variable.withString(albumName));
     }
     if (query.unknownAlbumOnly) {
-      where.add("TRIM(IFNULL(t.album_name, '')) = ''");
+      where.add("$albumNameTrimExpr = ''");
     }
     final after = query.after;
     if (after != null) {
@@ -495,35 +503,39 @@ class LibraryDao {
         );
   }
 
-  /// Raw-tag genres (PAGE-TAG-GENRES): grouped by the mapped genre of the
-  /// original tags, multi-tag tracks counted once in each genre, plus the
-  /// untagged bucket last. Manual overrides never affect this view.
+  /// Raw-tag genres (PAGE-TAG-GENRES): grouped by the trimmed original tag text
+  /// from track_genre_tags (independent of mapped preset categories and manual
+  /// overrides), multi-tag tracks counted once in each bucket, untagged last.
   Stream<List<TagGenreSummary>> watchTagGenres() {
     const sql = [
-      'SELECT tgt.genre_id AS genre_id, g.name AS name, t.id AS track_id,',
-      ' t.title AS title, t.artwork_ref AS artwork_ref, 0 AS is_untagged',
-      'FROM track_genre_tags tgt',
-      'JOIN genres g ON g.id = tgt.genre_id',
-      'JOIN tracks t ON t.id = tgt.track_id',
-      'UNION ALL',
-      "SELECT '$untaggedGenreId', '', t.id, t.title, t.artwork_ref, 1",
-      'FROM tracks t',
-      'WHERE NOT EXISTS (SELECT 1 FROM track_genre_tags x WHERE x.track_id = t.id)',
-      'ORDER BY is_untagged ASC, LOWER(name) ASC, LOWER(title) ASC, track_id ASC',
+      'SELECT name, track_id, title, artwork_ref, is_untagged FROM (',
+      ' SELECT TRIM(tgt.raw_tag_value) AS name, t.id AS track_id, t.title AS title,',
+      ' t.artwork_ref AS artwork_ref, 0 AS is_untagged',
+      ' FROM track_genre_tags tgt JOIN tracks t ON t.id = tgt.track_id',
+      " WHERE TRIM(tgt.raw_tag_value) != ''",
+      ' UNION ALL',
+      " SELECT '' AS name, t.id AS track_id, t.title AS title, t.artwork_ref AS artwork_ref,",
+      ' 1 AS is_untagged FROM tracks t',
+      ' WHERE NOT EXISTS (SELECT 1 FROM track_genre_tags x WHERE x.track_id = t.id',
+      " AND TRIM(x.raw_tag_value) != '')",
+      ') ORDER BY is_untagged ASC, LOWER(name) ASC, name ASC, LOWER(title) ASC, track_id ASC',
     ];
     return _database
-        .customSelect(
-          sql.join(' '),
-          readsFrom: {_database.trackGenreTags, _database.genres, _database.tracks},
-        )
+        .customSelect(sql.join(' '), readsFrom: {_database.trackGenreTags, _database.tracks})
         .watch()
         .map((rows) {
           final byId = <String, _TagGenreAccumulator>{};
           for (final row in rows) {
-            final id = row.read<String>('genre_id');
+            final isUntagged = row.read<int>('is_untagged') == 1;
+            final tagText = row.read<String>('name');
+            final id = isUntagged ? untaggedGenreId : 'raw:$tagText';
             final acc = byId.putIfAbsent(
               id,
-              () => _TagGenreAccumulator(id: id, name: row.read<String>('name')),
+              () => _TagGenreAccumulator(
+                id: id,
+                name: isUntagged ? '' : tagText,
+                rawTag: isUntagged ? null : tagText,
+              ),
             );
             acc.addTrack(
               row.read<String>('track_id'),
@@ -531,18 +543,26 @@ class LibraryDao {
               row.read<String?>('artwork_ref'),
             );
           }
-          return byId.values.map((acc) => acc.build()).toList();
+          final summaries = byId.values.map((acc) => acc.build()).toList();
+          summaries.sort((a, b) {
+            final untaggedOrder = (a.isUntagged ? 1 : 0).compareTo(b.isUntagged ? 1 : 0);
+            if (untaggedOrder != 0) return untaggedOrder;
+            final lowerNameOrder = a.name.toLowerCase().compareTo(b.name.toLowerCase());
+            if (lowerNameOrder != 0) return lowerNameOrder;
+            return a.name.compareTo(b.name);
+          });
+          return summaries;
         });
   }
 
   /// Albums (PAGE-ALBUMS): grouped by trimmed album name, name order with
   /// the unknown album last.
   Stream<List<AlbumSummary>> watchAlbums() {
-    const sql = [
-      "SELECT TRIM(IFNULL(t.album_name, '')) AS album_name, t.id AS track_id,",
+    final sql = [
+      'SELECT $albumNameTrimExpr AS album_name, t.id AS track_id,',
       ' t.title AS title, t.artwork_ref AS artwork_ref, a.name AS artist_name',
       'FROM tracks t LEFT JOIN artists a ON a.id = t.artist_id',
-      "ORDER BY CASE WHEN TRIM(IFNULL(t.album_name, '')) = '' THEN 1 ELSE 0 END,",
+      "ORDER BY CASE WHEN $albumNameTrimExpr = '' THEN 1 ELSE 0 END,",
       ' LOWER(album_name) ASC, LOWER(t.title) ASC, t.id ASC',
     ];
     return _database
@@ -932,28 +952,28 @@ class LibraryDao {
 }
 
 class _TagGenreAccumulator {
-  _TagGenreAccumulator({required this.id, required this.name});
+  _TagGenreAccumulator({required this.id, required this.name, this.rawTag});
 
   final String id;
   final String name;
+  final String? rawTag;
   final Set<String> _trackIds = {};
   final List<String> _titles = [];
-  final List<String> _artworkRefs = [];
+  final List<String?> _artworkRefs = [];
 
   void addTrack(String trackId, String title, String? artworkRef) {
     if (!_trackIds.add(trackId)) return;
+    if (_artworkRefs.length < 4) _artworkRefs.add(artworkRef);
     if (_titles.length < 2 && !_titles.contains(title)) _titles.add(title);
-    if (artworkRef != null && _artworkRefs.length < 4 && !_artworkRefs.contains(artworkRef)) {
-      _artworkRefs.add(artworkRef);
-    }
   }
 
   TagGenreSummary build() => TagGenreSummary(
     id: id,
     name: name,
+    rawTag: rawTag,
     trackCount: _trackIds.length,
-    representativeTitles: List.unmodifiable(_titles),
-    artworkRefs: List.unmodifiable(_artworkRefs),
+    representativeTitles: List<String>.unmodifiable(_titles),
+    artworkRefs: List<String?>.unmodifiable(_artworkRefs),
   );
 }
 

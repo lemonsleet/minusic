@@ -22,10 +22,7 @@ final playbackAudioGatewayProvider = FutureProvider<PlaybackAudioGateway>((ref) 
   ref.onDispose(gateway.dispose);
   void applySettings(AppSettings? settings) {
     if (settings == null) return;
-    gateway.updateCrossfade(
-      enabled: settings.crossfadeEnabled,
-      seconds: settings.crossfadeSeconds,
-    );
+    gateway.updateCrossfade(enabled: settings.crossfadeEnabled, seconds: settings.crossfadeSeconds);
   }
 
   applySettings(ref.read(appSettingsProvider).value);

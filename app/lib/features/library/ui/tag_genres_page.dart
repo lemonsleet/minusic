@@ -1,5 +1,3 @@
-import 'dart:io';
-
 // ignore: deprecated_member_use — 待设计重做迁移 material_ui
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -10,6 +8,9 @@ import 'package:minusic/features/library/ui/browse_providers.dart';
 import 'package:minusic/features/library/ui/filtered_tracks_page.dart';
 import 'package:minusic/features/library/ui/library_page.dart';
 import 'package:minusic/l10n/app_localizations.dart';
+import 'package:minusic/shared/widgets/browse_cards.dart';
+
+double _horizontalInset(BuildContext context) => MediaQuery.sizeOf(context).width < 375 ? 16 : 18;
 
 /// 流派页（docs/design v1.11.0 PAGE-TAG-GENRES）：与分类页同款四宫格横卡，
 /// 数据来自原始流派标签，只读、多值分别计数，未标注置后。
@@ -22,50 +23,98 @@ class TagGenresPage extends ConsumerWidget {
     final colors = Theme.of(context).extension<AppColors>()!;
     final genres = ref.watch(tagGenresProvider);
     final prefix = browseBranchPrefix(context);
+    final inset = _horizontalInset(context);
     return SafeArea(
       bottom: false,
-      child: ListView(
-        padding: EdgeInsets.fromLTRB(18, 8, 18, 122 + MediaQuery.viewPaddingOf(context).bottom),
-        children: [
-          Row(
-            children: [
-              BackButton(onPressed: () => Navigator.maybePop(context)),
-              Expanded(
-                child: Text(
-                  l10n.tagGenresTitle,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: colors.text, fontSize: 24, fontWeight: FontWeight.w800),
+      child: CustomScrollView(
+        slivers: [
+          SliverPadding(
+            padding: EdgeInsets.fromLTRB(inset, 8, inset, 0),
+            sliver: SliverToBoxAdapter(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      BackButton(onPressed: () => Navigator.maybePop(context)),
+                      Expanded(
+                        child: Text(
+                          l10n.tagGenresTitle,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: colors.text,
+                            fontSize: 24,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 48),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Text(l10n.tagGenresNote, style: TextStyle(color: colors.muted, fontSize: 14)),
+                  const SizedBox(height: 16),
+                ],
+              ),
+            ),
+          ),
+          genres.when(
+            loading: () => SliverPadding(
+              padding: EdgeInsets.symmetric(horizontal: inset),
+              sliver: SliverList(
+                delegate: SliverChildBuilderDelegate(
+                  (context, index) => const Padding(
+                    padding: EdgeInsets.only(bottom: 12),
+                    child: _TagGenreSkeleton(),
+                  ),
+                  childCount: 6,
                 ),
               ),
-              const SizedBox(width: 48),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Text(l10n.tagGenresNote, style: TextStyle(color: colors.muted, fontSize: 14)),
-          const SizedBox(height: 16),
-          genres.when(
-            loading: () => Column(
-              children: [for (var i = 0; i < 6; i++) const BrowseSkeletonTile()],
             ),
-            error: (_, _) => BrowseMessage(
-              icon: Icons.error_outline,
-              message: l10n.libraryReadFailed,
-              actionLabel: l10n.retry,
-              onAction: () => ref.invalidate(tagGenresProvider),
+            error: (_, _) => SliverFillRemaining(
+              hasScrollBody: false,
+              child: BrowseMessage(
+                icon: Icons.error_outline,
+                message: l10n.libraryReadFailed,
+                actionLabel: l10n.retry,
+                onAction: () => ref.invalidate(tagGenresProvider),
+              ),
             ),
             data: (items) => items.isEmpty
-                ? BrowseMessage(icon: Icons.label_off_outlined, message: l10n.emptyLibrary)
-                : Column(
-                    children: [
-                      for (final genre in items) ...[
-                        _TagGenreCard(
-                          genre: genre,
-                          onTap: () =>
-                              context.push('$prefix/tag-genres/${Uri.encodeComponent(genre.id)}'),
-                        ),
-                        const SizedBox(height: 12),
-                      ],
-                    ],
+                ? SliverFillRemaining(
+                    hasScrollBody: false,
+                    child: BrowseMessage(
+                      icon: Icons.label_off_outlined,
+                      message: l10n.emptyLibrary,
+                    ),
+                  )
+                : SliverPadding(
+                    padding: EdgeInsets.fromLTRB(inset, 0, inset, 122),
+                    sliver: SliverList.builder(
+                      itemCount: items.length,
+                      itemBuilder: (context, index) {
+                        final genre = items[index];
+                        final title = genre.isUntagged ? l10n.untaggedGenre : genre.name;
+                        final detail = genre.isUntagged
+                            ? l10n.untaggedGenreNote
+                            : genre.representativeTitles.join(' · ');
+                        return Padding(
+                          padding: EdgeInsets.only(
+                            bottom: index == items.length - 1
+                                ? MediaQuery.viewPaddingOf(context).bottom
+                                : 12,
+                          ),
+                          child: CategoryCoverCard(
+                            title: title,
+                            countLabel: l10n.distinctTrackCount(genre.trackCount),
+                            detail: detail,
+                            artworkRefs: genre.artworkRefs,
+                            onTap: () =>
+                                context.push('$prefix/tag-genres/${Uri.encodeComponent(genre.id)}'),
+                          ),
+                        );
+                      },
+                    ),
                   ),
           ),
         ],
@@ -85,149 +134,64 @@ class TagGenreDetailPage extends ConsumerWidget {
     final genres = ref.watch(tagGenresProvider).value ?? const <TagGenreSummary>[];
     final genre = genres.where((item) => item.id == tagId).firstOrNull;
     final untagged = tagId == untaggedGenreId;
+    final rawTag = untagged
+        ? null
+        : (genre?.rawTag ?? (tagId.startsWith('raw:') ? tagId.substring(4) : tagId));
     return FilteredTracksPage(
-      title: untagged ? l10n.untaggedGenre : (genre?.name ?? l10n.tagGenresTitle),
-      description: untagged ? l10n.untaggedGenreNote : l10n.tagGenresNote,
-      params: TrackListParams(tagGenreId: untagged ? null : tagId, untaggedOnly: untagged),
+      title: untagged ? l10n.untaggedGenre : (genre?.name ?? rawTag ?? l10n.tagGenresTitle),
+      description: [if (untagged) l10n.untaggedGenreNote, l10n.tagGenreDetailGuide].join('\n'),
+      params: TrackListParams(tagGenreRawTag: rawTag, untaggedOnly: untagged),
       emptyMessage: l10n.noFilterResults,
     );
   }
 }
 
-class _TagGenreCard extends StatelessWidget {
-  const _TagGenreCard({required this.genre, required this.onTap});
-
-  final TagGenreSummary genre;
-  final VoidCallback onTap;
+class _TagGenreSkeleton extends StatelessWidget {
+  const _TagGenreSkeleton();
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
     final colors = Theme.of(context).extension<AppColors>()!;
-    final title = genre.isUntagged ? l10n.untaggedGenre : genre.name;
-    final detail = genre.isUntagged
-        ? l10n.untaggedGenreNote
-        : genre.representativeTitles.join(' · ');
-    return Semantics(
-      button: true,
-      label: '$title，${l10n.distinctTrackCount(genre.trackCount)}，$detail',
-      child: Material(
+    Widget bar(double width, double height) => Container(
+      width: width,
+      height: height,
+      decoration: BoxDecoration(
+        color: colors.accentSoft,
+        borderRadius: BorderRadius.circular(height / 2),
+      ),
+    );
+    return Container(
+      constraints: const BoxConstraints(minHeight: 88),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+      decoration: BoxDecoration(
         color: colors.surface,
-        borderRadius: BorderRadius.circular(20),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(20),
-          onTap: onTap,
-          child: Container(
-            constraints: const BoxConstraints(minHeight: 88),
-            padding: const EdgeInsets.all(14),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: colors.line),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 60,
+            height: 60,
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: colors.line),
+              color: colors.accentSoft,
+              borderRadius: BorderRadius.circular(12),
             ),
-            child: Row(
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _Collage(artworkRefs: genre.artworkRefs),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Text(
-                        title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: colors.text,
-                          fontSize: 18,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                      const SizedBox(height: 3),
-                      Text(
-                        l10n.distinctTrackCount(genre.trackCount),
-                        style: TextStyle(
-                          color: colors.accent,
-                          fontSize: 14,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      if (detail.isNotEmpty) ...[
-                        const SizedBox(height: 3),
-                        Text(
-                          detail,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(color: colors.muted, fontSize: 13),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-                Icon(Icons.chevron_right, color: colors.muted, size: 20),
+                bar(110, 16),
+                const SizedBox(height: 8),
+                bar(72, 12),
+                const SizedBox(height: 6),
+                bar(150, 12),
               ],
             ),
           ),
-        ),
-      ),
-    );
-  }
-}
-
-/// 60dp 四宫格封面拼贴：真实封面优先，缺位用音乐图标占位。
-class _Collage extends StatelessWidget {
-  const _Collage({required this.artworkRefs});
-
-  final List<String> artworkRefs;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).extension<AppColors>()!;
-    Widget cell(int index) {
-      final ref = index < artworkRefs.length ? artworkRefs[index] : null;
-      if (ref == null) {
-        return Container(
-          color: colors.accent.withValues(alpha: 0.08),
-          child: Icon(Icons.music_note_outlined, color: colors.accent, size: 16),
-        );
-      }
-      return Image.file(
-        File(ref),
-        fit: BoxFit.cover,
-        cacheWidth: 90,
-        cacheHeight: 90,
-        errorBuilder: (_, _, _) => Container(
-          color: colors.accent.withValues(alpha: 0.08),
-          child: Icon(Icons.music_note_outlined, color: colors.accent, size: 16),
-        ),
-      );
-    }
-
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(14),
-      child: SizedBox(
-        width: 60,
-        height: 60,
-        child: Column(
-          children: [
-            Expanded(
-              child: Row(
-                children: [
-                  Expanded(child: cell(0)),
-                  Expanded(child: cell(1)),
-                ],
-              ),
-            ),
-            Expanded(
-              child: Row(
-                children: [
-                  Expanded(child: cell(2)),
-                  Expanded(child: cell(3)),
-                ],
-              ),
-            ),
-          ],
-        ),
+        ],
       ),
     );
   }
