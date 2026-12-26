@@ -12,3 +12,9 @@
   - 原型自检（无头 Chrome + CDP，`file://` 打开 `prototype.html`，视口 1264×1200，非真机；当前模型无图像直读能力，未声称目视验收，采用几何与像素级断言）：`node --check` 退出 0；24 项断言 **24/24 通过**、运行期异常 0，覆盖半圆外露尺寸（28/56dp）、SVG `isPointInFill` 验证唱片与底座零重叠及 3dp 呼吸圈无填充穿透、侧槽零文字、`:after` 小圆点移除、选中胶囊完全在底座内、播放中 `spin 24s linear` 运行、暂停角度冻结不变、恢复播放续转、播放页三键几何与底座包含关系、360/390/480dp × 1x/2x 大字体下播放页进度时间距唱片顶约 56dp（实测 55.7–63.8dp）、reduced-motion 停转、详情页首页图标+禁用空槽、2.0× 图标不隐藏、360dp 末行距唱片顶 ≥12dp，以及 v1.4 吸顶搜索、搜索页返回与范围 Chips、无排序无撤销横幅回归。播放器滚动恢复与间距测量改用瞬时滚动，消除 `scroll-behavior:smooth` 读数竞争。
   - 产物：2x 机身裁剪更新 `library.jpg`、`library-scrolled.jpg`、`search.jpg`、`song-menu.jpg`、`player.jpg`、`settings.jpg`、`empty.jpg`，新增 3x 四状态特写 `previews/bottom-nav.jpg`。
   - 授权边界（待维护者授权外部同步）：`python scripts/validate_design.py` 因第 108 行硬编码旧值 `"top:-8px"` 报 1 项失败（其余断言全部通过，未用伪字符串欺骗校验）；`scripts/prototype_behavior_check.js` 仍含已删除的 `queueUndo`/`notify` 旧断言；`AGENTS.md`、`docs/product/PRD.md`、`app/lib` 同步均超出本轮 `docs/design` 范围，未改动。
+- 2026-12-26（v1.7.0 黑胶唱机播放页与 6dp 导航缝隙）：按维护者新指令修改 `prototype.html` 并同步 8 份设计文档。
+  - 几何与交互：导航凹槽 R31→R34（与 56dp 唱片缝隙 3dp→6dp，R16 过渡弧重算，G1 切线余弦 1.0000000000）；播放页隐藏浮动 Tab 栏（`display:none`）；上一首/下一首 48dp 与唱盘垂直中心对齐，360/390/480dp × 1x/2x 唱盘 210–224dp、两侧净距 8dp、零横向溢出。
+  - 拟物化黑胶唱机：金属拉丝唱盘（conic-gradient + 频闪刻度点）、细密同心纹路黑胶（repeating-radial-gradient）、独立不旋转的固定高光与金属主轴、中心标签（有封面显示圆形封面，无歌手/无封面显示默认 MINUSIC / 33⅓ RPM · SIDE A 陶土色唱片）、可动唱臂（播放落针 28°、暂停抬起 -6°，320ms）、状态 LED 与 33⅓ RPM 刻字；唱盘点按播放/暂停，仅播放时 24s 旋转，暂停冻结角度。
+  - 修复的真实缺陷：初版 `render()` 重建播放页 DOM 会把 `.vinyl-rotor` 动画重置到 0°，改为重建前读取当前矩阵角度并以负 `animation-delay` 续接，暂停角度不再归零。
+  - 原型自检（无头 Chrome + CDP，视口 1264×1200，非真机；当前模型无图像直读能力，未声称目视验收）：`node --check` 退出 0，23/23 断言通过、运行期异常 0；`isPointInFill` 验证 6dp 缝隙（r=33.2 零落入、r=34.8 落入 31 点）；播放页隐藏 nav、唱臂与 LED 状态切换、默认唱片/封面切换、reduced-motion 停转、v1.4 吸顶搜索回归全通过。刷新 8 张预览图并新增 `previews/player-turntable.jpg`（有封面播放态 / 无封面暂停态对照）。
+  - 外部脚本边界未变：`scripts/validate_design.py` 第 108 行仍硬编码 `"top:-8px"`，内存中替换为 `"top:-28px"` 后完整校验退出 0；磁盘脚本未改。

@@ -3,7 +3,7 @@ id: DOC-DESIGN-FLOWS
 title: Android P0 主流程与异常分支
 status: review
 owner: 项目维护者
-version: 1.5.0
+version: 1.7.0
 updated: 2026-12-26
 supersedes: null
 tags: [flows, acceptance, android, p0]
