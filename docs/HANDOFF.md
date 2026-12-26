@@ -32,7 +32,7 @@
 - tag、GitHub Release、正式分发继续冻结，等维护者当次批准。
 
 ## 6. 下一步
-1. 核对本分支最新 push 对应的 GitHub Actions `flutter-ci` run 结果（`gh run list --branch design/mine-settings-v111 --limit 3`）；若失败先修到全绿，再回写 `docs/STATUS.md`。
+1. 本分支修复提交 `8e89aae` 的 GitHub Actions [CI 51945796505](https://github.com/lemonsleet/minusic/actions/runs/51945796505) 已实跑 **success**（后续纯文档同步提交用 `[skip ci]` 不触发新 run）。后续若有代码改动推送，继续用 `gh run list --branch design/mine-settings-v111 --limit 3` 核对其 CI 结果。
 2. 维护者决定是否合入 `main`（需当次批准）与是否安排 Android 15 真机 dogfood（壁纸色/深浅切换/毛玻璃与拟态/繁体跟随系统/暂停淡出与断连听感）。
 3. 后续模块按各自已批准方案推进：首页圆形与根 Tab 栏（含 R34 底座、纯图标胶囊、进度环与小唱片仅播放旋转全局收敛）、`/player` 播放页新视觉与三态底栏、歌手详情/歌手列表公共模板（复用已抽出的 `CategoryCoverCard`、`CircleBrowseItem`）、分类页四宫格卡片复用。
 4. 多 Agent 并行规范 `docs/eng/MULTI-AGENT-WORKFLOW.md` 与波次计划仍 `review` 待批准；批准前不按该规范派发实现任务。
