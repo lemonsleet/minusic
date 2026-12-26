@@ -1,3 +1,4 @@
+// ignore: deprecated_member_use — 待设计重做迁移 material_ui
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:minusic/features/library/ui/artists_page.dart';
@@ -8,6 +9,7 @@ import 'package:minusic/features/library/ui/browse_providers.dart';
 import 'package:minusic/features/library/ui/search_page.dart';
 import 'package:minusic/features/library/ui/sources_page.dart';
 import 'package:minusic/features/library/ui/track_info_page.dart';
+
 import '../../../helpers/task5_page_harness.dart';
 import '../../library/fixtures.dart';
 

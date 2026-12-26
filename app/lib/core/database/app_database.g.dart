@@ -5545,20 +5545,18 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   ];
 }
 
-typedef $$SettingsEntriesTableCreateCompanionBuilder =
-    SettingsEntriesCompanion Function({
-      required String key,
-      required String value,
-      Value<int> schemaVersion,
-      Value<int> rowid,
-    });
-typedef $$SettingsEntriesTableUpdateCompanionBuilder =
-    SettingsEntriesCompanion Function({
-      Value<String> key,
-      Value<String> value,
-      Value<int> schemaVersion,
-      Value<int> rowid,
-    });
+typedef $$SettingsEntriesTableCreateCompanionBuilder = SettingsEntriesCompanion Function({
+  required String key,
+  required String value,
+  Value<int> schemaVersion,
+  Value<int> rowid,
+});
+typedef $$SettingsEntriesTableUpdateCompanionBuilder = SettingsEntriesCompanion Function({
+  Value<String> key,
+  Value<String> value,
+  Value<int> schemaVersion,
+  Value<int> rowid,
+});
 
 class $$SettingsEntriesTableFilterComposer extends Composer<_$AppDatabase, $SettingsEntriesTable> {
   $$SettingsEntriesTableFilterComposer({
@@ -5668,8 +5666,14 @@ class $$SettingsEntriesTableTableManager
                 schemaVersion: schemaVersion,
                 rowid: rowid,
               ),
-          withReferenceMapper: (p0) =>
-              p0.map((e) => (e.readTable(table), BaseReferences(db, table, e))).toList(),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$SettingsEntriesTable, SettingsEntry>(table),
+                  BaseReferences<_$AppDatabase, $SettingsEntriesTable, SettingsEntry>(db, table, e),
+                ),
+              )
+              .toList(),
           prefetchHooksCallback: null,
         ),
       );
@@ -5689,28 +5693,26 @@ typedef $$SettingsEntriesTableProcessedTableManager =
       SettingsEntry,
       PrefetchHooks Function()
     >;
-typedef $$SourcesTableCreateCompanionBuilder =
-    SourcesCompanion Function({
-      required String id,
-      required String type,
-      required String uri,
-      required String displayName,
-      Value<int?> grantedAt,
-      required int lastSeenAt,
-      Value<String> status,
-      Value<int> rowid,
-    });
-typedef $$SourcesTableUpdateCompanionBuilder =
-    SourcesCompanion Function({
-      Value<String> id,
-      Value<String> type,
-      Value<String> uri,
-      Value<String> displayName,
-      Value<int?> grantedAt,
-      Value<int> lastSeenAt,
-      Value<String> status,
-      Value<int> rowid,
-    });
+typedef $$SourcesTableCreateCompanionBuilder = SourcesCompanion Function({
+  required String id,
+  required String type,
+  required String uri,
+  required String displayName,
+  Value<int?> grantedAt,
+  required int lastSeenAt,
+  Value<String> status,
+  Value<int> rowid,
+});
+typedef $$SourcesTableUpdateCompanionBuilder = SourcesCompanion Function({
+  Value<String> id,
+  Value<String> type,
+  Value<String> uri,
+  Value<String> displayName,
+  Value<int?> grantedAt,
+  Value<int> lastSeenAt,
+  Value<String> status,
+  Value<int> rowid,
+});
 
 final class $$SourcesTableReferences extends BaseReferences<_$AppDatabase, $SourcesTable, Source> {
   $$SourcesTableReferences(super.$_db, super.$_table, super.$_typedResult);
@@ -5719,7 +5721,7 @@ final class $$SourcesTableReferences extends BaseReferences<_$AppDatabase, $Sour
     _$AppDatabase db,
   ) => MultiTypedResultKey.fromTable(
     db.audioFiles,
-    aliasName: $_aliasNameGenerator(db.sources.id, db.audioFiles.sourceId),
+    aliasName: 'sources__id__audio_files__source_id',
   );
 
   $$AudioFilesTableProcessedTableManager get audioFilesRefs {
@@ -5733,10 +5735,7 @@ final class $$SourcesTableReferences extends BaseReferences<_$AppDatabase, $Sour
   }
 
   static MultiTypedResultKey<$ScanJobsTable, List<ScanJob>> _scanJobsRefsTable(_$AppDatabase db) =>
-      MultiTypedResultKey.fromTable(
-        db.scanJobs,
-        aliasName: $_aliasNameGenerator(db.sources.id, db.scanJobs.sourceId),
-      );
+      MultiTypedResultKey.fromTable(db.scanJobs, aliasName: 'sources__id__scan_jobs__source_id');
 
   $$ScanJobsTableProcessedTableManager get scanJobsRefs {
     final manager = $$ScanJobsTableTableManager(
@@ -5979,8 +5978,14 @@ class $$SourcesTableTableManager
                 status: status,
                 rowid: rowid,
               ),
-          withReferenceMapper: (p0) =>
-              p0.map((e) => (e.readTable(table), $$SourcesTableReferences(db, table, e))).toList(),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$SourcesTable, Source>(table),
+                  $$SourcesTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
           prefetchHooksCallback: ({audioFilesRefs = false, scanJobsRefs = false}) {
             return PrefetchHooks(
               db: db,
@@ -5992,23 +5997,33 @@ class $$SourcesTableTableManager
               getPrefetchedDataCallback: (items) async {
                 return [
                   if (audioFilesRefs)
-                    await $_getPrefetchedData<Source, $SourcesTable, AudioFile>(
+                    await $_getPrefetchedDataByColumns<
+                      Source,
+                      $SourcesTable,
+                      AudioFile,
+                      $AudioFilesTable
+                    >(
                       currentTable: table,
                       referencedTable: $$SourcesTableReferences._audioFilesRefsTable(db),
                       managerFromTypedResult: (p0) =>
                           $$SourcesTableReferences(db, table, p0).audioFilesRefs,
-                      referencedItemsForCurrentItem: (item, referencedItems) =>
-                          referencedItems.where((e) => e.sourceId == item.id),
+                      currentColumn: 'id',
+                      referencedColumn: 'source_id',
                       typedResults: items,
                     ),
                   if (scanJobsRefs)
-                    await $_getPrefetchedData<Source, $SourcesTable, ScanJob>(
+                    await $_getPrefetchedDataByColumns<
+                      Source,
+                      $SourcesTable,
+                      ScanJob,
+                      $ScanJobsTable
+                    >(
                       currentTable: table,
                       referencedTable: $$SourcesTableReferences._scanJobsRefsTable(db),
                       managerFromTypedResult: (p0) =>
                           $$SourcesTableReferences(db, table, p0).scanJobsRefs,
-                      referencedItemsForCurrentItem: (item, referencedItems) =>
-                          referencedItems.where((e) => e.sourceId == item.id),
+                      currentColumn: 'id',
+                      referencedColumn: 'source_id',
                       typedResults: items,
                     ),
                 ];
@@ -6033,41 +6048,39 @@ typedef $$SourcesTableProcessedTableManager =
       Source,
       PrefetchHooks Function({bool audioFilesRefs, bool scanJobsRefs})
     >;
-typedef $$AudioFilesTableCreateCompanionBuilder =
-    AudioFilesCompanion Function({
-      required String id,
-      required String sourceId,
-      required String externalId,
-      required String uri,
-      required String relativePath,
-      Value<int?> sizeBytes,
-      Value<int?> mtimeMs,
-      Value<String?> contentHash,
-      required String identityKey,
-      Value<String> availability,
-      Value<int> rowid,
-    });
-typedef $$AudioFilesTableUpdateCompanionBuilder =
-    AudioFilesCompanion Function({
-      Value<String> id,
-      Value<String> sourceId,
-      Value<String> externalId,
-      Value<String> uri,
-      Value<String> relativePath,
-      Value<int?> sizeBytes,
-      Value<int?> mtimeMs,
-      Value<String?> contentHash,
-      Value<String> identityKey,
-      Value<String> availability,
-      Value<int> rowid,
-    });
+typedef $$AudioFilesTableCreateCompanionBuilder = AudioFilesCompanion Function({
+  required String id,
+  required String sourceId,
+  required String externalId,
+  required String uri,
+  required String relativePath,
+  Value<int?> sizeBytes,
+  Value<int?> mtimeMs,
+  Value<String?> contentHash,
+  required String identityKey,
+  Value<String> availability,
+  Value<int> rowid,
+});
+typedef $$AudioFilesTableUpdateCompanionBuilder = AudioFilesCompanion Function({
+  Value<String> id,
+  Value<String> sourceId,
+  Value<String> externalId,
+  Value<String> uri,
+  Value<String> relativePath,
+  Value<int?> sizeBytes,
+  Value<int?> mtimeMs,
+  Value<String?> contentHash,
+  Value<String> identityKey,
+  Value<String> availability,
+  Value<int> rowid,
+});
 
 final class $$AudioFilesTableReferences
     extends BaseReferences<_$AppDatabase, $AudioFilesTable, AudioFile> {
   $$AudioFilesTableReferences(super.$_db, super.$_table, super.$_typedResult);
 
   static $SourcesTable _sourceIdTable(_$AppDatabase db) =>
-      db.sources.createAlias($_aliasNameGenerator(db.audioFiles.sourceId, db.sources.id));
+      db.sources.createAlias('audio_files__source_id__sources__id');
 
   $$SourcesTableProcessedTableManager get sourceId {
     final $_column = $_itemColumn<String>('source_id')!;
@@ -6084,7 +6097,7 @@ final class $$AudioFilesTableReferences
   static MultiTypedResultKey<$TracksTable, List<TrackRow>> _tracksRefsTable(_$AppDatabase db) =>
       MultiTypedResultKey.fromTable(
         db.tracks,
-        aliasName: $_aliasNameGenerator(db.audioFiles.id, db.tracks.primaryFileId),
+        aliasName: 'audio_files__id__tracks__primary_file_id',
       );
 
   $$TracksTableProcessedTableManager get tracksRefs {
@@ -6375,7 +6388,12 @@ class $$AudioFilesTableTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), $$AudioFilesTableReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$AudioFilesTable, AudioFile>(table),
+                  $$AudioFilesTableReferences(db, table, e),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: ({sourceId = false, tracksRefs = false}) {
             return PrefetchHooks(
@@ -6398,14 +6416,12 @@ class $$AudioFilesTableTableManager
                     >
                   >(state) {
                     if (sourceId) {
-                      state =
-                          state.withJoin(
-                                currentTable: table,
-                                currentColumn: table.sourceId,
-                                referencedTable: $$AudioFilesTableReferences._sourceIdTable(db),
-                                referencedColumn: $$AudioFilesTableReferences._sourceIdTable(db).id,
-                              )
-                              as T;
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.sourceId,
+                        referencedTable: $$AudioFilesTableReferences._sourceIdTable(db),
+                        referencedColumn: $$AudioFilesTableReferences._sourceIdTable(db).id,
+                      ) as T;
                     }
 
                     return state;
@@ -6413,13 +6429,18 @@ class $$AudioFilesTableTableManager
               getPrefetchedDataCallback: (items) async {
                 return [
                   if (tracksRefs)
-                    await $_getPrefetchedData<AudioFile, $AudioFilesTable, TrackRow>(
+                    await $_getPrefetchedDataByColumns<
+                      AudioFile,
+                      $AudioFilesTable,
+                      TrackRow,
+                      $TracksTable
+                    >(
                       currentTable: table,
                       referencedTable: $$AudioFilesTableReferences._tracksRefsTable(db),
                       managerFromTypedResult: (p0) =>
                           $$AudioFilesTableReferences(db, table, p0).tracksRefs,
-                      referencedItemsForCurrentItem: (item, referencedItems) =>
-                          referencedItems.where((e) => e.primaryFileId == item.id),
+                      currentColumn: 'id',
+                      referencedColumn: 'primary_file_id',
                       typedResults: items,
                     ),
                 ];
@@ -6444,31 +6465,26 @@ typedef $$AudioFilesTableProcessedTableManager =
       AudioFile,
       PrefetchHooks Function({bool sourceId, bool tracksRefs})
     >;
-typedef $$ArtistsTableCreateCompanionBuilder =
-    ArtistsCompanion Function({
-      required String id,
-      required String name,
-      required String normalizedName,
-      Value<String?> artworkRef,
-      Value<int> rowid,
-    });
-typedef $$ArtistsTableUpdateCompanionBuilder =
-    ArtistsCompanion Function({
-      Value<String> id,
-      Value<String> name,
-      Value<String> normalizedName,
-      Value<String?> artworkRef,
-      Value<int> rowid,
-    });
+typedef $$ArtistsTableCreateCompanionBuilder = ArtistsCompanion Function({
+  required String id,
+  required String name,
+  required String normalizedName,
+  Value<String?> artworkRef,
+  Value<int> rowid,
+});
+typedef $$ArtistsTableUpdateCompanionBuilder = ArtistsCompanion Function({
+  Value<String> id,
+  Value<String> name,
+  Value<String> normalizedName,
+  Value<String?> artworkRef,
+  Value<int> rowid,
+});
 
 final class $$ArtistsTableReferences extends BaseReferences<_$AppDatabase, $ArtistsTable, Artist> {
   $$ArtistsTableReferences(super.$_db, super.$_table, super.$_typedResult);
 
   static MultiTypedResultKey<$TracksTable, List<TrackRow>> _tracksRefsTable(_$AppDatabase db) =>
-      MultiTypedResultKey.fromTable(
-        db.tracks,
-        aliasName: $_aliasNameGenerator(db.artists.id, db.tracks.artistId),
-      );
+      MultiTypedResultKey.fromTable(db.tracks, aliasName: 'artists__id__tracks__artist_id');
 
   $$TracksTableProcessedTableManager get tracksRefs {
     final manager = $$TracksTableTableManager(
@@ -6636,8 +6652,14 @@ class $$ArtistsTableTableManager
                 artworkRef: artworkRef,
                 rowid: rowid,
               ),
-          withReferenceMapper: (p0) =>
-              p0.map((e) => (e.readTable(table), $$ArtistsTableReferences(db, table, e))).toList(),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$ArtistsTable, Artist>(table),
+                  $$ArtistsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
           prefetchHooksCallback: ({tracksRefs = false}) {
             return PrefetchHooks(
               db: db,
@@ -6646,13 +6668,18 @@ class $$ArtistsTableTableManager
               getPrefetchedDataCallback: (items) async {
                 return [
                   if (tracksRefs)
-                    await $_getPrefetchedData<Artist, $ArtistsTable, TrackRow>(
+                    await $_getPrefetchedDataByColumns<
+                      Artist,
+                      $ArtistsTable,
+                      TrackRow,
+                      $TracksTable
+                    >(
                       currentTable: table,
                       referencedTable: $$ArtistsTableReferences._tracksRefsTable(db),
                       managerFromTypedResult: (p0) =>
                           $$ArtistsTableReferences(db, table, p0).tracksRefs,
-                      referencedItemsForCurrentItem: (item, referencedItems) =>
-                          referencedItems.where((e) => e.artistId == item.id),
+                      currentColumn: 'id',
+                      referencedColumn: 'artist_id',
                       typedResults: items,
                     ),
                 ];
@@ -6677,46 +6704,44 @@ typedef $$ArtistsTableProcessedTableManager =
       Artist,
       PrefetchHooks Function({bool tracksRefs})
     >;
-typedef $$TracksTableCreateCompanionBuilder =
-    TracksCompanion Function({
-      required String id,
-      required String identityKey,
-      required String primaryFileId,
-      required String title,
-      Value<String?> artistId,
-      Value<String?> albumName,
-      Value<int?> durationMs,
-      Value<String?> mimeType,
-      Value<String?> container,
-      Value<String?> codec,
-      Value<String> titleSource,
-      Value<String> artistSource,
-      Value<String?> artworkRef,
-      Value<int> rowid,
-    });
-typedef $$TracksTableUpdateCompanionBuilder =
-    TracksCompanion Function({
-      Value<String> id,
-      Value<String> identityKey,
-      Value<String> primaryFileId,
-      Value<String> title,
-      Value<String?> artistId,
-      Value<String?> albumName,
-      Value<int?> durationMs,
-      Value<String?> mimeType,
-      Value<String?> container,
-      Value<String?> codec,
-      Value<String> titleSource,
-      Value<String> artistSource,
-      Value<String?> artworkRef,
-      Value<int> rowid,
-    });
+typedef $$TracksTableCreateCompanionBuilder = TracksCompanion Function({
+  required String id,
+  required String identityKey,
+  required String primaryFileId,
+  required String title,
+  Value<String?> artistId,
+  Value<String?> albumName,
+  Value<int?> durationMs,
+  Value<String?> mimeType,
+  Value<String?> container,
+  Value<String?> codec,
+  Value<String> titleSource,
+  Value<String> artistSource,
+  Value<String?> artworkRef,
+  Value<int> rowid,
+});
+typedef $$TracksTableUpdateCompanionBuilder = TracksCompanion Function({
+  Value<String> id,
+  Value<String> identityKey,
+  Value<String> primaryFileId,
+  Value<String> title,
+  Value<String?> artistId,
+  Value<String?> albumName,
+  Value<int?> durationMs,
+  Value<String?> mimeType,
+  Value<String?> container,
+  Value<String?> codec,
+  Value<String> titleSource,
+  Value<String> artistSource,
+  Value<String?> artworkRef,
+  Value<int> rowid,
+});
 
 final class $$TracksTableReferences extends BaseReferences<_$AppDatabase, $TracksTable, TrackRow> {
   $$TracksTableReferences(super.$_db, super.$_table, super.$_typedResult);
 
   static $AudioFilesTable _primaryFileIdTable(_$AppDatabase db) =>
-      db.audioFiles.createAlias($_aliasNameGenerator(db.tracks.primaryFileId, db.audioFiles.id));
+      db.audioFiles.createAlias('tracks__primary_file_id__audio_files__id');
 
   $$AudioFilesTableProcessedTableManager get primaryFileId {
     final $_column = $_itemColumn<String>('primary_file_id')!;
@@ -6731,7 +6756,7 @@ final class $$TracksTableReferences extends BaseReferences<_$AppDatabase, $Track
   }
 
   static $ArtistsTable _artistIdTable(_$AppDatabase db) =>
-      db.artists.createAlias($_aliasNameGenerator(db.tracks.artistId, db.artists.id));
+      db.artists.createAlias('tracks__artist_id__artists__id');
 
   $$ArtistsTableProcessedTableManager? get artistId {
     final $_column = $_itemColumn<String>('artist_id');
@@ -6749,7 +6774,7 @@ final class $$TracksTableReferences extends BaseReferences<_$AppDatabase, $Track
     _$AppDatabase db,
   ) => MultiTypedResultKey.fromTable(
     db.trackGenres,
-    aliasName: $_aliasNameGenerator(db.tracks.id, db.trackGenres.trackId),
+    aliasName: 'tracks__id__track_genres__track_id',
   );
 
   $$TrackGenresTableProcessedTableManager get trackGenresRefs {
@@ -6766,7 +6791,7 @@ final class $$TracksTableReferences extends BaseReferences<_$AppDatabase, $Track
     _$AppDatabase db,
   ) => MultiTypedResultKey.fromTable(
     db.trackGenreTags,
-    aliasName: $_aliasNameGenerator(db.tracks.id, db.trackGenreTags.trackId),
+    aliasName: 'tracks__id__track_genre_tags__track_id',
   );
 
   $$TrackGenreTagsTableProcessedTableManager get trackGenreTagsRefs {
@@ -6782,7 +6807,7 @@ final class $$TracksTableReferences extends BaseReferences<_$AppDatabase, $Track
   static MultiTypedResultKey<$PlaybackSnapshotsTable, List<PlaybackSnapshotRow>>
   _playbackSnapshotsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
     db.playbackSnapshots,
-    aliasName: $_aliasNameGenerator(db.tracks.id, db.playbackSnapshots.currentTrackId),
+    aliasName: 'tracks__id__playback_snapshot__current_track_id',
   );
 
   $$PlaybackSnapshotsTableProcessedTableManager get playbackSnapshotsRefs {
@@ -6797,10 +6822,7 @@ final class $$TracksTableReferences extends BaseReferences<_$AppDatabase, $Track
 
   static MultiTypedResultKey<$FavoritesTable, List<Favorite>> _favoritesRefsTable(
     _$AppDatabase db,
-  ) => MultiTypedResultKey.fromTable(
-    db.favorites,
-    aliasName: $_aliasNameGenerator(db.tracks.id, db.favorites.trackId),
-  );
+  ) => MultiTypedResultKey.fromTable(db.favorites, aliasName: 'tracks__id__favorites__track_id');
 
   $$FavoritesTableProcessedTableManager get favoritesRefs {
     final manager = $$FavoritesTableTableManager(
@@ -6816,7 +6838,7 @@ final class $$TracksTableReferences extends BaseReferences<_$AppDatabase, $Track
     _$AppDatabase db,
   ) => MultiTypedResultKey.fromTable(
     db.playlistItems,
-    aliasName: $_aliasNameGenerator(db.tracks.id, db.playlistItems.trackId),
+    aliasName: 'tracks__id__playlist_items__track_id',
   );
 
   $$PlaylistItemsTableProcessedTableManager get playlistItemsRefs {
@@ -6833,7 +6855,7 @@ final class $$TracksTableReferences extends BaseReferences<_$AppDatabase, $Track
     _$AppDatabase db,
   ) => MultiTypedResultKey.fromTable(
     db.playHistory,
-    aliasName: $_aliasNameGenerator(db.tracks.id, db.playHistory.trackId),
+    aliasName: 'tracks__id__play_history__track_id',
   );
 
   $$PlayHistoryTableProcessedTableManager get playHistoryRefs {
@@ -6850,7 +6872,7 @@ final class $$TracksTableReferences extends BaseReferences<_$AppDatabase, $Track
     _$AppDatabase db,
   ) => MultiTypedResultKey.fromTable(
     db.genreOverrides,
-    aliasName: $_aliasNameGenerator(db.tracks.id, db.genreOverrides.trackId),
+    aliasName: 'tracks__id__genre_overrides__track_id',
   );
 
   $$GenreOverridesTableProcessedTableManager get genreOverridesRefs {
@@ -7474,8 +7496,14 @@ class $$TracksTableTableManager
                 artworkRef: artworkRef,
                 rowid: rowid,
               ),
-          withReferenceMapper: (p0) =>
-              p0.map((e) => (e.readTable(table), $$TracksTableReferences(db, table, e))).toList(),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$TracksTable, TrackRow>(table),
+                  $$TracksTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
           prefetchHooksCallback:
               ({
                 primaryFileId = false,
@@ -7516,28 +7544,20 @@ class $$TracksTableTableManager
                         >
                       >(state) {
                         if (primaryFileId) {
-                          state =
-                              state.withJoin(
-                                    currentTable: table,
-                                    currentColumn: table.primaryFileId,
-                                    referencedTable: $$TracksTableReferences._primaryFileIdTable(
-                                      db,
-                                    ),
-                                    referencedColumn: $$TracksTableReferences
-                                        ._primaryFileIdTable(db)
-                                        .id,
-                                  )
-                                  as T;
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.primaryFileId,
+                            referencedTable: $$TracksTableReferences._primaryFileIdTable(db),
+                            referencedColumn: $$TracksTableReferences._primaryFileIdTable(db).id,
+                          ) as T;
                         }
                         if (artistId) {
-                          state =
-                              state.withJoin(
-                                    currentTable: table,
-                                    currentColumn: table.artistId,
-                                    referencedTable: $$TracksTableReferences._artistIdTable(db),
-                                    referencedColumn: $$TracksTableReferences._artistIdTable(db).id,
-                                  )
-                                  as T;
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.artistId,
+                            referencedTable: $$TracksTableReferences._artistIdTable(db),
+                            referencedColumn: $$TracksTableReferences._artistIdTable(db).id,
+                          ) as T;
                         }
 
                         return state;
@@ -7545,73 +7565,108 @@ class $$TracksTableTableManager
                   getPrefetchedDataCallback: (items) async {
                     return [
                       if (trackGenresRefs)
-                        await $_getPrefetchedData<TrackRow, $TracksTable, TrackGenre>(
+                        await $_getPrefetchedDataByColumns<
+                          TrackRow,
+                          $TracksTable,
+                          TrackGenre,
+                          $TrackGenresTable
+                        >(
                           currentTable: table,
                           referencedTable: $$TracksTableReferences._trackGenresRefsTable(db),
                           managerFromTypedResult: (p0) =>
                               $$TracksTableReferences(db, table, p0).trackGenresRefs,
-                          referencedItemsForCurrentItem: (item, referencedItems) =>
-                              referencedItems.where((e) => e.trackId == item.id),
+                          currentColumn: 'id',
+                          referencedColumn: 'track_id',
                           typedResults: items,
                         ),
                       if (trackGenreTagsRefs)
-                        await $_getPrefetchedData<TrackRow, $TracksTable, TrackGenreTag>(
+                        await $_getPrefetchedDataByColumns<
+                          TrackRow,
+                          $TracksTable,
+                          TrackGenreTag,
+                          $TrackGenreTagsTable
+                        >(
                           currentTable: table,
                           referencedTable: $$TracksTableReferences._trackGenreTagsRefsTable(db),
                           managerFromTypedResult: (p0) =>
                               $$TracksTableReferences(db, table, p0).trackGenreTagsRefs,
-                          referencedItemsForCurrentItem: (item, referencedItems) =>
-                              referencedItems.where((e) => e.trackId == item.id),
+                          currentColumn: 'id',
+                          referencedColumn: 'track_id',
                           typedResults: items,
                         ),
                       if (playbackSnapshotsRefs)
-                        await $_getPrefetchedData<TrackRow, $TracksTable, PlaybackSnapshotRow>(
+                        await $_getPrefetchedDataByColumns<
+                          TrackRow,
+                          $TracksTable,
+                          PlaybackSnapshotRow,
+                          $PlaybackSnapshotsTable
+                        >(
                           currentTable: table,
                           referencedTable: $$TracksTableReferences._playbackSnapshotsRefsTable(db),
                           managerFromTypedResult: (p0) =>
                               $$TracksTableReferences(db, table, p0).playbackSnapshotsRefs,
-                          referencedItemsForCurrentItem: (item, referencedItems) =>
-                              referencedItems.where((e) => e.currentTrackId == item.id),
+                          currentColumn: 'id',
+                          referencedColumn: 'current_track_id',
                           typedResults: items,
                         ),
                       if (favoritesRefs)
-                        await $_getPrefetchedData<TrackRow, $TracksTable, Favorite>(
+                        await $_getPrefetchedDataByColumns<
+                          TrackRow,
+                          $TracksTable,
+                          Favorite,
+                          $FavoritesTable
+                        >(
                           currentTable: table,
                           referencedTable: $$TracksTableReferences._favoritesRefsTable(db),
                           managerFromTypedResult: (p0) =>
                               $$TracksTableReferences(db, table, p0).favoritesRefs,
-                          referencedItemsForCurrentItem: (item, referencedItems) =>
-                              referencedItems.where((e) => e.trackId == item.id),
+                          currentColumn: 'id',
+                          referencedColumn: 'track_id',
                           typedResults: items,
                         ),
                       if (playlistItemsRefs)
-                        await $_getPrefetchedData<TrackRow, $TracksTable, PlaylistItem>(
+                        await $_getPrefetchedDataByColumns<
+                          TrackRow,
+                          $TracksTable,
+                          PlaylistItem,
+                          $PlaylistItemsTable
+                        >(
                           currentTable: table,
                           referencedTable: $$TracksTableReferences._playlistItemsRefsTable(db),
                           managerFromTypedResult: (p0) =>
                               $$TracksTableReferences(db, table, p0).playlistItemsRefs,
-                          referencedItemsForCurrentItem: (item, referencedItems) =>
-                              referencedItems.where((e) => e.trackId == item.id),
+                          currentColumn: 'id',
+                          referencedColumn: 'track_id',
                           typedResults: items,
                         ),
                       if (playHistoryRefs)
-                        await $_getPrefetchedData<TrackRow, $TracksTable, PlayHistoryRow>(
+                        await $_getPrefetchedDataByColumns<
+                          TrackRow,
+                          $TracksTable,
+                          PlayHistoryRow,
+                          $PlayHistoryTable
+                        >(
                           currentTable: table,
                           referencedTable: $$TracksTableReferences._playHistoryRefsTable(db),
                           managerFromTypedResult: (p0) =>
                               $$TracksTableReferences(db, table, p0).playHistoryRefs,
-                          referencedItemsForCurrentItem: (item, referencedItems) =>
-                              referencedItems.where((e) => e.trackId == item.id),
+                          currentColumn: 'id',
+                          referencedColumn: 'track_id',
                           typedResults: items,
                         ),
                       if (genreOverridesRefs)
-                        await $_getPrefetchedData<TrackRow, $TracksTable, GenreOverride>(
+                        await $_getPrefetchedDataByColumns<
+                          TrackRow,
+                          $TracksTable,
+                          GenreOverride,
+                          $GenreOverridesTable
+                        >(
                           currentTable: table,
                           referencedTable: $$TracksTableReferences._genreOverridesRefsTable(db),
                           managerFromTypedResult: (p0) =>
                               $$TracksTableReferences(db, table, p0).genreOverridesRefs,
-                          referencedItemsForCurrentItem: (item, referencedItems) =>
-                              referencedItems.where((e) => e.trackId == item.id),
+                          currentColumn: 'id',
+                          referencedColumn: 'track_id',
                           typedResults: items,
                         ),
                     ];
@@ -7646,22 +7701,20 @@ typedef $$TracksTableProcessedTableManager =
         bool genreOverridesRefs,
       })
     >;
-typedef $$GenresTableCreateCompanionBuilder =
-    GenresCompanion Function({
-      required String id,
-      required String name,
-      Value<bool> isPreset,
-      Value<int> sortOrder,
-      Value<int> rowid,
-    });
-typedef $$GenresTableUpdateCompanionBuilder =
-    GenresCompanion Function({
-      Value<String> id,
-      Value<String> name,
-      Value<bool> isPreset,
-      Value<int> sortOrder,
-      Value<int> rowid,
-    });
+typedef $$GenresTableCreateCompanionBuilder = GenresCompanion Function({
+  required String id,
+  required String name,
+  Value<bool> isPreset,
+  Value<int> sortOrder,
+  Value<int> rowid,
+});
+typedef $$GenresTableUpdateCompanionBuilder = GenresCompanion Function({
+  Value<String> id,
+  Value<String> name,
+  Value<bool> isPreset,
+  Value<int> sortOrder,
+  Value<int> rowid,
+});
 
 final class $$GenresTableReferences extends BaseReferences<_$AppDatabase, $GenresTable, Genre> {
   $$GenresTableReferences(super.$_db, super.$_table, super.$_typedResult);
@@ -7670,7 +7723,7 @@ final class $$GenresTableReferences extends BaseReferences<_$AppDatabase, $Genre
     _$AppDatabase db,
   ) => MultiTypedResultKey.fromTable(
     db.trackGenres,
-    aliasName: $_aliasNameGenerator(db.genres.id, db.trackGenres.genreId),
+    aliasName: 'genres__id__track_genres__genre_id',
   );
 
   $$TrackGenresTableProcessedTableManager get trackGenresRefs {
@@ -7687,7 +7740,7 @@ final class $$GenresTableReferences extends BaseReferences<_$AppDatabase, $Genre
     _$AppDatabase db,
   ) => MultiTypedResultKey.fromTable(
     db.trackGenreTags,
-    aliasName: $_aliasNameGenerator(db.genres.id, db.trackGenreTags.genreId),
+    aliasName: 'genres__id__track_genre_tags__genre_id',
   );
 
   $$TrackGenreTagsTableProcessedTableManager get trackGenreTagsRefs {
@@ -7704,7 +7757,7 @@ final class $$GenresTableReferences extends BaseReferences<_$AppDatabase, $Genre
     _$AppDatabase db,
   ) => MultiTypedResultKey.fromTable(
     db.genreOverrides,
-    aliasName: $_aliasNameGenerator(db.genres.id, db.genreOverrides.genreId),
+    aliasName: 'genres__id__genre_overrides__genre_id',
   );
 
   $$GenreOverridesTableProcessedTableManager get genreOverridesRefs {
@@ -7721,7 +7774,7 @@ final class $$GenresTableReferences extends BaseReferences<_$AppDatabase, $Genre
     _$AppDatabase db,
   ) => MultiTypedResultKey.fromTable(
     db.genreAliases,
-    aliasName: $_aliasNameGenerator(db.genres.id, db.genreAliases.genreId),
+    aliasName: 'genres__id__genre_aliases__genre_id',
   );
 
   $$GenreAliasesTableProcessedTableManager get genreAliasesRefs {
@@ -8015,8 +8068,14 @@ class $$GenresTableTableManager
                 sortOrder: sortOrder,
                 rowid: rowid,
               ),
-          withReferenceMapper: (p0) =>
-              p0.map((e) => (e.readTable(table), $$GenresTableReferences(db, table, e))).toList(),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$GenresTable, Genre>(table),
+                  $$GenresTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
           prefetchHooksCallback:
               ({
                 trackGenresRefs = false,
@@ -8036,43 +8095,63 @@ class $$GenresTableTableManager
                   getPrefetchedDataCallback: (items) async {
                     return [
                       if (trackGenresRefs)
-                        await $_getPrefetchedData<Genre, $GenresTable, TrackGenre>(
+                        await $_getPrefetchedDataByColumns<
+                          Genre,
+                          $GenresTable,
+                          TrackGenre,
+                          $TrackGenresTable
+                        >(
                           currentTable: table,
                           referencedTable: $$GenresTableReferences._trackGenresRefsTable(db),
                           managerFromTypedResult: (p0) =>
                               $$GenresTableReferences(db, table, p0).trackGenresRefs,
-                          referencedItemsForCurrentItem: (item, referencedItems) =>
-                              referencedItems.where((e) => e.genreId == item.id),
+                          currentColumn: 'id',
+                          referencedColumn: 'genre_id',
                           typedResults: items,
                         ),
                       if (trackGenreTagsRefs)
-                        await $_getPrefetchedData<Genre, $GenresTable, TrackGenreTag>(
+                        await $_getPrefetchedDataByColumns<
+                          Genre,
+                          $GenresTable,
+                          TrackGenreTag,
+                          $TrackGenreTagsTable
+                        >(
                           currentTable: table,
                           referencedTable: $$GenresTableReferences._trackGenreTagsRefsTable(db),
                           managerFromTypedResult: (p0) =>
                               $$GenresTableReferences(db, table, p0).trackGenreTagsRefs,
-                          referencedItemsForCurrentItem: (item, referencedItems) =>
-                              referencedItems.where((e) => e.genreId == item.id),
+                          currentColumn: 'id',
+                          referencedColumn: 'genre_id',
                           typedResults: items,
                         ),
                       if (genreOverridesRefs)
-                        await $_getPrefetchedData<Genre, $GenresTable, GenreOverride>(
+                        await $_getPrefetchedDataByColumns<
+                          Genre,
+                          $GenresTable,
+                          GenreOverride,
+                          $GenreOverridesTable
+                        >(
                           currentTable: table,
                           referencedTable: $$GenresTableReferences._genreOverridesRefsTable(db),
                           managerFromTypedResult: (p0) =>
                               $$GenresTableReferences(db, table, p0).genreOverridesRefs,
-                          referencedItemsForCurrentItem: (item, referencedItems) =>
-                              referencedItems.where((e) => e.genreId == item.id),
+                          currentColumn: 'id',
+                          referencedColumn: 'genre_id',
                           typedResults: items,
                         ),
                       if (genreAliasesRefs)
-                        await $_getPrefetchedData<Genre, $GenresTable, GenreAliase>(
+                        await $_getPrefetchedDataByColumns<
+                          Genre,
+                          $GenresTable,
+                          GenreAliase,
+                          $GenreAliasesTable
+                        >(
                           currentTable: table,
                           referencedTable: $$GenresTableReferences._genreAliasesRefsTable(db),
                           managerFromTypedResult: (p0) =>
                               $$GenresTableReferences(db, table, p0).genreAliasesRefs,
-                          referencedItemsForCurrentItem: (item, referencedItems) =>
-                              referencedItems.where((e) => e.genreId == item.id),
+                          currentColumn: 'id',
+                          referencedColumn: 'genre_id',
                           typedResults: items,
                         ),
                     ];
@@ -8102,29 +8181,27 @@ typedef $$GenresTableProcessedTableManager =
         bool genreAliasesRefs,
       })
     >;
-typedef $$TrackGenresTableCreateCompanionBuilder =
-    TrackGenresCompanion Function({
-      required String trackId,
-      required String genreId,
-      required String origin,
-      required String rawTagValue,
-      Value<int> rowid,
-    });
-typedef $$TrackGenresTableUpdateCompanionBuilder =
-    TrackGenresCompanion Function({
-      Value<String> trackId,
-      Value<String> genreId,
-      Value<String> origin,
-      Value<String> rawTagValue,
-      Value<int> rowid,
-    });
+typedef $$TrackGenresTableCreateCompanionBuilder = TrackGenresCompanion Function({
+  required String trackId,
+  required String genreId,
+  required String origin,
+  required String rawTagValue,
+  Value<int> rowid,
+});
+typedef $$TrackGenresTableUpdateCompanionBuilder = TrackGenresCompanion Function({
+  Value<String> trackId,
+  Value<String> genreId,
+  Value<String> origin,
+  Value<String> rawTagValue,
+  Value<int> rowid,
+});
 
 final class $$TrackGenresTableReferences
     extends BaseReferences<_$AppDatabase, $TrackGenresTable, TrackGenre> {
   $$TrackGenresTableReferences(super.$_db, super.$_table, super.$_typedResult);
 
   static $TracksTable _trackIdTable(_$AppDatabase db) =>
-      db.tracks.createAlias($_aliasNameGenerator(db.trackGenres.trackId, db.tracks.id));
+      db.tracks.createAlias('track_genres__track_id__tracks__id');
 
   $$TracksTableProcessedTableManager get trackId {
     final $_column = $_itemColumn<String>('track_id')!;
@@ -8139,7 +8216,7 @@ final class $$TrackGenresTableReferences
   }
 
   static $GenresTable _genreIdTable(_$AppDatabase db) =>
-      db.genres.createAlias($_aliasNameGenerator(db.trackGenres.genreId, db.genres.id));
+      db.genres.createAlias('track_genres__genre_id__genres__id');
 
   $$GenresTableProcessedTableManager get genreId {
     final $_column = $_itemColumn<String>('genre_id')!;
@@ -8360,7 +8437,12 @@ class $$TrackGenresTableTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), $$TrackGenresTableReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$TrackGenresTable, TrackGenre>(table),
+                  $$TrackGenresTableReferences(db, table, e),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: ({trackId = false, genreId = false}) {
             return PrefetchHooks(
@@ -8383,24 +8465,20 @@ class $$TrackGenresTableTableManager
                     >
                   >(state) {
                     if (trackId) {
-                      state =
-                          state.withJoin(
-                                currentTable: table,
-                                currentColumn: table.trackId,
-                                referencedTable: $$TrackGenresTableReferences._trackIdTable(db),
-                                referencedColumn: $$TrackGenresTableReferences._trackIdTable(db).id,
-                              )
-                              as T;
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.trackId,
+                        referencedTable: $$TrackGenresTableReferences._trackIdTable(db),
+                        referencedColumn: $$TrackGenresTableReferences._trackIdTable(db).id,
+                      ) as T;
                     }
                     if (genreId) {
-                      state =
-                          state.withJoin(
-                                currentTable: table,
-                                currentColumn: table.genreId,
-                                referencedTable: $$TrackGenresTableReferences._genreIdTable(db),
-                                referencedColumn: $$TrackGenresTableReferences._genreIdTable(db).id,
-                              )
-                              as T;
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.genreId,
+                        referencedTable: $$TrackGenresTableReferences._genreIdTable(db),
+                        referencedColumn: $$TrackGenresTableReferences._genreIdTable(db).id,
+                      ) as T;
                     }
 
                     return state;
@@ -8428,29 +8506,27 @@ typedef $$TrackGenresTableProcessedTableManager =
       TrackGenre,
       PrefetchHooks Function({bool trackId, bool genreId})
     >;
-typedef $$TrackGenreTagsTableCreateCompanionBuilder =
-    TrackGenreTagsCompanion Function({
-      Value<int> id,
-      required String trackId,
-      required String genreId,
-      required String rawTagValue,
-      required int position,
-    });
-typedef $$TrackGenreTagsTableUpdateCompanionBuilder =
-    TrackGenreTagsCompanion Function({
-      Value<int> id,
-      Value<String> trackId,
-      Value<String> genreId,
-      Value<String> rawTagValue,
-      Value<int> position,
-    });
+typedef $$TrackGenreTagsTableCreateCompanionBuilder = TrackGenreTagsCompanion Function({
+  Value<int> id,
+  required String trackId,
+  required String genreId,
+  required String rawTagValue,
+  required int position,
+});
+typedef $$TrackGenreTagsTableUpdateCompanionBuilder = TrackGenreTagsCompanion Function({
+  Value<int> id,
+  Value<String> trackId,
+  Value<String> genreId,
+  Value<String> rawTagValue,
+  Value<int> position,
+});
 
 final class $$TrackGenreTagsTableReferences
     extends BaseReferences<_$AppDatabase, $TrackGenreTagsTable, TrackGenreTag> {
   $$TrackGenreTagsTableReferences(super.$_db, super.$_table, super.$_typedResult);
 
   static $TracksTable _trackIdTable(_$AppDatabase db) =>
-      db.tracks.createAlias($_aliasNameGenerator(db.trackGenreTags.trackId, db.tracks.id));
+      db.tracks.createAlias('track_genre_tags__track_id__tracks__id');
 
   $$TracksTableProcessedTableManager get trackId {
     final $_column = $_itemColumn<String>('track_id')!;
@@ -8465,7 +8541,7 @@ final class $$TrackGenreTagsTableReferences
   }
 
   static $GenresTable _genreIdTable(_$AppDatabase db) =>
-      db.genres.createAlias($_aliasNameGenerator(db.trackGenreTags.genreId, db.genres.id));
+      db.genres.createAlias('track_genre_tags__genre_id__genres__id');
 
   $$GenresTableProcessedTableManager get genreId {
     final $_column = $_itemColumn<String>('genre_id')!;
@@ -8697,7 +8773,12 @@ class $$TrackGenreTagsTableTableManager
                 position: position,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), $$TrackGenreTagsTableReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$TrackGenreTagsTable, TrackGenreTag>(table),
+                  $$TrackGenreTagsTableReferences(db, table, e),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: ({trackId = false, genreId = false}) {
             return PrefetchHooks(
@@ -8720,28 +8801,20 @@ class $$TrackGenreTagsTableTableManager
                     >
                   >(state) {
                     if (trackId) {
-                      state =
-                          state.withJoin(
-                                currentTable: table,
-                                currentColumn: table.trackId,
-                                referencedTable: $$TrackGenreTagsTableReferences._trackIdTable(db),
-                                referencedColumn: $$TrackGenreTagsTableReferences
-                                    ._trackIdTable(db)
-                                    .id,
-                              )
-                              as T;
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.trackId,
+                        referencedTable: $$TrackGenreTagsTableReferences._trackIdTable(db),
+                        referencedColumn: $$TrackGenreTagsTableReferences._trackIdTable(db).id,
+                      ) as T;
                     }
                     if (genreId) {
-                      state =
-                          state.withJoin(
-                                currentTable: table,
-                                currentColumn: table.genreId,
-                                referencedTable: $$TrackGenreTagsTableReferences._genreIdTable(db),
-                                referencedColumn: $$TrackGenreTagsTableReferences
-                                    ._genreIdTable(db)
-                                    .id,
-                              )
-                              as T;
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.genreId,
+                        referencedTable: $$TrackGenreTagsTableReferences._genreIdTable(db),
+                        referencedColumn: $$TrackGenreTagsTableReferences._genreIdTable(db).id,
+                      ) as T;
                     }
 
                     return state;
@@ -8769,37 +8842,35 @@ typedef $$TrackGenreTagsTableProcessedTableManager =
       TrackGenreTag,
       PrefetchHooks Function({bool trackId, bool genreId})
     >;
-typedef $$ScanJobsTableCreateCompanionBuilder =
-    ScanJobsCompanion Function({
-      required String id,
-      Value<String?> sourceId,
-      required String status,
-      Value<int> processedCount,
-      Value<int?> totalCount,
-      Value<String?> errorSummary,
-      required int startedAt,
-      Value<int?> finishedAt,
-      Value<int> rowid,
-    });
-typedef $$ScanJobsTableUpdateCompanionBuilder =
-    ScanJobsCompanion Function({
-      Value<String> id,
-      Value<String?> sourceId,
-      Value<String> status,
-      Value<int> processedCount,
-      Value<int?> totalCount,
-      Value<String?> errorSummary,
-      Value<int> startedAt,
-      Value<int?> finishedAt,
-      Value<int> rowid,
-    });
+typedef $$ScanJobsTableCreateCompanionBuilder = ScanJobsCompanion Function({
+  required String id,
+  Value<String?> sourceId,
+  required String status,
+  Value<int> processedCount,
+  Value<int?> totalCount,
+  Value<String?> errorSummary,
+  required int startedAt,
+  Value<int?> finishedAt,
+  Value<int> rowid,
+});
+typedef $$ScanJobsTableUpdateCompanionBuilder = ScanJobsCompanion Function({
+  Value<String> id,
+  Value<String?> sourceId,
+  Value<String> status,
+  Value<int> processedCount,
+  Value<int?> totalCount,
+  Value<String?> errorSummary,
+  Value<int> startedAt,
+  Value<int?> finishedAt,
+  Value<int> rowid,
+});
 
 final class $$ScanJobsTableReferences
     extends BaseReferences<_$AppDatabase, $ScanJobsTable, ScanJob> {
   $$ScanJobsTableReferences(super.$_db, super.$_table, super.$_typedResult);
 
   static $SourcesTable _sourceIdTable(_$AppDatabase db) =>
-      db.sources.createAlias($_aliasNameGenerator(db.scanJobs.sourceId, db.sources.id));
+      db.sources.createAlias('scan_jobs__source_id__sources__id');
 
   $$SourcesTableProcessedTableManager? get sourceId {
     final $_column = $_itemColumn<String>('source_id');
@@ -9028,8 +9099,14 @@ class $$ScanJobsTableTableManager
                 finishedAt: finishedAt,
                 rowid: rowid,
               ),
-          withReferenceMapper: (p0) =>
-              p0.map((e) => (e.readTable(table), $$ScanJobsTableReferences(db, table, e))).toList(),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$ScanJobsTable, ScanJob>(table),
+                  $$ScanJobsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
           prefetchHooksCallback: ({sourceId = false}) {
             return PrefetchHooks(
               db: db,
@@ -9051,14 +9128,12 @@ class $$ScanJobsTableTableManager
                     >
                   >(state) {
                     if (sourceId) {
-                      state =
-                          state.withJoin(
-                                currentTable: table,
-                                currentColumn: table.sourceId,
-                                referencedTable: $$ScanJobsTableReferences._sourceIdTable(db),
-                                referencedColumn: $$ScanJobsTableReferences._sourceIdTable(db).id,
-                              )
-                              as T;
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.sourceId,
+                        referencedTable: $$ScanJobsTableReferences._sourceIdTable(db),
+                        referencedColumn: $$ScanJobsTableReferences._sourceIdTable(db).id,
+                      ) as T;
                     }
 
                     return state;
@@ -9086,34 +9161,31 @@ typedef $$ScanJobsTableProcessedTableManager =
       ScanJob,
       PrefetchHooks Function({bool sourceId})
     >;
-typedef $$PlaybackSnapshotsTableCreateCompanionBuilder =
-    PlaybackSnapshotsCompanion Function({
-      Value<int> id,
-      Value<String?> currentTrackId,
-      Value<int> positionMs,
-      required String queueJson,
-      Value<String> mode,
-      Value<int> queueVersion,
-      required int updatedAt,
-    });
-typedef $$PlaybackSnapshotsTableUpdateCompanionBuilder =
-    PlaybackSnapshotsCompanion Function({
-      Value<int> id,
-      Value<String?> currentTrackId,
-      Value<int> positionMs,
-      Value<String> queueJson,
-      Value<String> mode,
-      Value<int> queueVersion,
-      Value<int> updatedAt,
-    });
+typedef $$PlaybackSnapshotsTableCreateCompanionBuilder = PlaybackSnapshotsCompanion Function({
+  Value<int> id,
+  Value<String?> currentTrackId,
+  Value<int> positionMs,
+  required String queueJson,
+  Value<String> mode,
+  Value<int> queueVersion,
+  required int updatedAt,
+});
+typedef $$PlaybackSnapshotsTableUpdateCompanionBuilder = PlaybackSnapshotsCompanion Function({
+  Value<int> id,
+  Value<String?> currentTrackId,
+  Value<int> positionMs,
+  Value<String> queueJson,
+  Value<String> mode,
+  Value<int> queueVersion,
+  Value<int> updatedAt,
+});
 
 final class $$PlaybackSnapshotsTableReferences
     extends BaseReferences<_$AppDatabase, $PlaybackSnapshotsTable, PlaybackSnapshotRow> {
   $$PlaybackSnapshotsTableReferences(super.$_db, super.$_table, super.$_typedResult);
 
-  static $TracksTable _currentTrackIdTable(_$AppDatabase db) => db.tracks.createAlias(
-    $_aliasNameGenerator(db.playbackSnapshots.currentTrackId, db.tracks.id),
-  );
+  static $TracksTable _currentTrackIdTable(_$AppDatabase db) =>
+      db.tracks.createAlias('playback_snapshot__current_track_id__tracks__id');
 
   $$TracksTableProcessedTableManager? get currentTrackId {
     final $_column = $_itemColumn<String>('current_track_id');
@@ -9328,7 +9400,12 @@ class $$PlaybackSnapshotsTableTableManager
                 updatedAt: updatedAt,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), $$PlaybackSnapshotsTableReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$PlaybackSnapshotsTable, PlaybackSnapshotRow>(table),
+                  $$PlaybackSnapshotsTableReferences(db, table, e),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: ({currentTrackId = false}) {
             return PrefetchHooks(
@@ -9351,17 +9428,16 @@ class $$PlaybackSnapshotsTableTableManager
                     >
                   >(state) {
                     if (currentTrackId) {
-                      state =
-                          state.withJoin(
-                                currentTable: table,
-                                currentColumn: table.currentTrackId,
-                                referencedTable: $$PlaybackSnapshotsTableReferences
-                                    ._currentTrackIdTable(db),
-                                referencedColumn: $$PlaybackSnapshotsTableReferences
-                                    ._currentTrackIdTable(db)
-                                    .id,
-                              )
-                              as T;
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.currentTrackId,
+                        referencedTable: $$PlaybackSnapshotsTableReferences._currentTrackIdTable(
+                          db,
+                        ),
+                        referencedColumn: $$PlaybackSnapshotsTableReferences
+                            ._currentTrackIdTable(db)
+                            .id,
+                      ) as T;
                     }
 
                     return state;
@@ -9389,17 +9465,23 @@ typedef $$PlaybackSnapshotsTableProcessedTableManager =
       PlaybackSnapshotRow,
       PrefetchHooks Function({bool currentTrackId})
     >;
-typedef $$FavoritesTableCreateCompanionBuilder =
-    FavoritesCompanion Function({required String trackId, required int addedAt, Value<int> rowid});
-typedef $$FavoritesTableUpdateCompanionBuilder =
-    FavoritesCompanion Function({Value<String> trackId, Value<int> addedAt, Value<int> rowid});
+typedef $$FavoritesTableCreateCompanionBuilder = FavoritesCompanion Function({
+  required String trackId,
+  required int addedAt,
+  Value<int> rowid,
+});
+typedef $$FavoritesTableUpdateCompanionBuilder = FavoritesCompanion Function({
+  Value<String> trackId,
+  Value<int> addedAt,
+  Value<int> rowid,
+});
 
 final class $$FavoritesTableReferences
     extends BaseReferences<_$AppDatabase, $FavoritesTable, Favorite> {
   $$FavoritesTableReferences(super.$_db, super.$_table, super.$_typedResult);
 
   static $TracksTable _trackIdTable(_$AppDatabase db) =>
-      db.tracks.createAlias($_aliasNameGenerator(db.favorites.trackId, db.tracks.id));
+      db.tracks.createAlias('favorites__track_id__tracks__id');
 
   $$TracksTableProcessedTableManager get trackId {
     final $_column = $_itemColumn<String>('track_id')!;
@@ -9528,20 +9610,23 @@ class $$FavoritesTableTableManager
           createOrderingComposer: () => $$FavoritesTableOrderingComposer($db: db, $table: table),
           createComputedFieldComposer: () =>
               $$FavoritesTableAnnotationComposer($db: db, $table: table),
-          updateCompanionCallback:
-              ({
-                Value<String> trackId = const Value.absent(),
-                Value<int> addedAt = const Value.absent(),
-                Value<int> rowid = const Value.absent(),
-              }) => FavoritesCompanion(trackId: trackId, addedAt: addedAt, rowid: rowid),
-          createCompanionCallback:
-              ({
-                required String trackId,
-                required int addedAt,
-                Value<int> rowid = const Value.absent(),
-              }) => FavoritesCompanion.insert(trackId: trackId, addedAt: addedAt, rowid: rowid),
+          updateCompanionCallback: ({
+            Value<String> trackId = const Value.absent(),
+            Value<int> addedAt = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) => FavoritesCompanion(trackId: trackId, addedAt: addedAt, rowid: rowid),
+          createCompanionCallback: ({
+            required String trackId,
+            required int addedAt,
+            Value<int> rowid = const Value.absent(),
+          }) => FavoritesCompanion.insert(trackId: trackId, addedAt: addedAt, rowid: rowid),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), $$FavoritesTableReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$FavoritesTable, Favorite>(table),
+                  $$FavoritesTableReferences(db, table, e),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: ({trackId = false}) {
             return PrefetchHooks(
@@ -9564,14 +9649,12 @@ class $$FavoritesTableTableManager
                     >
                   >(state) {
                     if (trackId) {
-                      state =
-                          state.withJoin(
-                                currentTable: table,
-                                currentColumn: table.trackId,
-                                referencedTable: $$FavoritesTableReferences._trackIdTable(db),
-                                referencedColumn: $$FavoritesTableReferences._trackIdTable(db).id,
-                              )
-                              as T;
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.trackId,
+                        referencedTable: $$FavoritesTableReferences._trackIdTable(db),
+                        referencedColumn: $$FavoritesTableReferences._trackIdTable(db).id,
+                      ) as T;
                     }
 
                     return state;
@@ -9599,22 +9682,20 @@ typedef $$FavoritesTableProcessedTableManager =
       Favorite,
       PrefetchHooks Function({bool trackId})
     >;
-typedef $$PlaylistsTableCreateCompanionBuilder =
-    PlaylistsCompanion Function({
-      required String id,
-      required String name,
-      required int createdAt,
-      required int updatedAt,
-      Value<int> rowid,
-    });
-typedef $$PlaylistsTableUpdateCompanionBuilder =
-    PlaylistsCompanion Function({
-      Value<String> id,
-      Value<String> name,
-      Value<int> createdAt,
-      Value<int> updatedAt,
-      Value<int> rowid,
-    });
+typedef $$PlaylistsTableCreateCompanionBuilder = PlaylistsCompanion Function({
+  required String id,
+  required String name,
+  required int createdAt,
+  required int updatedAt,
+  Value<int> rowid,
+});
+typedef $$PlaylistsTableUpdateCompanionBuilder = PlaylistsCompanion Function({
+  Value<String> id,
+  Value<String> name,
+  Value<int> createdAt,
+  Value<int> updatedAt,
+  Value<int> rowid,
+});
 
 final class $$PlaylistsTableReferences
     extends BaseReferences<_$AppDatabase, $PlaylistsTable, Playlist> {
@@ -9624,7 +9705,7 @@ final class $$PlaylistsTableReferences
     _$AppDatabase db,
   ) => MultiTypedResultKey.fromTable(
     db.playlistItems,
-    aliasName: $_aliasNameGenerator(db.playlists.id, db.playlistItems.playlistId),
+    aliasName: 'playlists__id__playlist_items__playlist_id',
   );
 
   $$PlaylistItemsTableProcessedTableManager get playlistItemsRefs {
@@ -9794,7 +9875,12 @@ class $$PlaylistsTableTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), $$PlaylistsTableReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$PlaylistsTable, Playlist>(table),
+                  $$PlaylistsTableReferences(db, table, e),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: ({playlistItemsRefs = false}) {
             return PrefetchHooks(
@@ -9804,13 +9890,18 @@ class $$PlaylistsTableTableManager
               getPrefetchedDataCallback: (items) async {
                 return [
                   if (playlistItemsRefs)
-                    await $_getPrefetchedData<Playlist, $PlaylistsTable, PlaylistItem>(
+                    await $_getPrefetchedDataByColumns<
+                      Playlist,
+                      $PlaylistsTable,
+                      PlaylistItem,
+                      $PlaylistItemsTable
+                    >(
                       currentTable: table,
                       referencedTable: $$PlaylistsTableReferences._playlistItemsRefsTable(db),
                       managerFromTypedResult: (p0) =>
                           $$PlaylistsTableReferences(db, table, p0).playlistItemsRefs,
-                      referencedItemsForCurrentItem: (item, referencedItems) =>
-                          referencedItems.where((e) => e.playlistId == item.id),
+                      currentColumn: 'id',
+                      referencedColumn: 'playlist_id',
                       typedResults: items,
                     ),
                 ];
@@ -9835,29 +9926,27 @@ typedef $$PlaylistsTableProcessedTableManager =
       Playlist,
       PrefetchHooks Function({bool playlistItemsRefs})
     >;
-typedef $$PlaylistItemsTableCreateCompanionBuilder =
-    PlaylistItemsCompanion Function({
-      required String itemId,
-      required String playlistId,
-      required String trackId,
-      required int position,
-      Value<int> rowid,
-    });
-typedef $$PlaylistItemsTableUpdateCompanionBuilder =
-    PlaylistItemsCompanion Function({
-      Value<String> itemId,
-      Value<String> playlistId,
-      Value<String> trackId,
-      Value<int> position,
-      Value<int> rowid,
-    });
+typedef $$PlaylistItemsTableCreateCompanionBuilder = PlaylistItemsCompanion Function({
+  required String itemId,
+  required String playlistId,
+  required String trackId,
+  required int position,
+  Value<int> rowid,
+});
+typedef $$PlaylistItemsTableUpdateCompanionBuilder = PlaylistItemsCompanion Function({
+  Value<String> itemId,
+  Value<String> playlistId,
+  Value<String> trackId,
+  Value<int> position,
+  Value<int> rowid,
+});
 
 final class $$PlaylistItemsTableReferences
     extends BaseReferences<_$AppDatabase, $PlaylistItemsTable, PlaylistItem> {
   $$PlaylistItemsTableReferences(super.$_db, super.$_table, super.$_typedResult);
 
   static $PlaylistsTable _playlistIdTable(_$AppDatabase db) =>
-      db.playlists.createAlias($_aliasNameGenerator(db.playlistItems.playlistId, db.playlists.id));
+      db.playlists.createAlias('playlist_items__playlist_id__playlists__id');
 
   $$PlaylistsTableProcessedTableManager get playlistId {
     final $_column = $_itemColumn<String>('playlist_id')!;
@@ -9872,7 +9961,7 @@ final class $$PlaylistItemsTableReferences
   }
 
   static $TracksTable _trackIdTable(_$AppDatabase db) =>
-      db.tracks.createAlias($_aliasNameGenerator(db.playlistItems.trackId, db.tracks.id));
+      db.tracks.createAlias('playlist_items__track_id__tracks__id');
 
   $$TracksTableProcessedTableManager get trackId {
     final $_column = $_itemColumn<String>('track_id')!;
@@ -10094,7 +10183,12 @@ class $$PlaylistItemsTableTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), $$PlaylistItemsTableReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$PlaylistItemsTable, PlaylistItem>(table),
+                  $$PlaylistItemsTableReferences(db, table, e),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: ({playlistId = false, trackId = false}) {
             return PrefetchHooks(
@@ -10117,30 +10211,20 @@ class $$PlaylistItemsTableTableManager
                     >
                   >(state) {
                     if (playlistId) {
-                      state =
-                          state.withJoin(
-                                currentTable: table,
-                                currentColumn: table.playlistId,
-                                referencedTable: $$PlaylistItemsTableReferences._playlistIdTable(
-                                  db,
-                                ),
-                                referencedColumn: $$PlaylistItemsTableReferences
-                                    ._playlistIdTable(db)
-                                    .id,
-                              )
-                              as T;
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.playlistId,
+                        referencedTable: $$PlaylistItemsTableReferences._playlistIdTable(db),
+                        referencedColumn: $$PlaylistItemsTableReferences._playlistIdTable(db).id,
+                      ) as T;
                     }
                     if (trackId) {
-                      state =
-                          state.withJoin(
-                                currentTable: table,
-                                currentColumn: table.trackId,
-                                referencedTable: $$PlaylistItemsTableReferences._trackIdTable(db),
-                                referencedColumn: $$PlaylistItemsTableReferences
-                                    ._trackIdTable(db)
-                                    .id,
-                              )
-                              as T;
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.trackId,
+                        referencedTable: $$PlaylistItemsTableReferences._trackIdTable(db),
+                        referencedColumn: $$PlaylistItemsTableReferences._trackIdTable(db).id,
+                      ) as T;
                     }
 
                     return state;
@@ -10168,27 +10252,25 @@ typedef $$PlaylistItemsTableProcessedTableManager =
       PlaylistItem,
       PrefetchHooks Function({bool playlistId, bool trackId})
     >;
-typedef $$PlayHistoryTableCreateCompanionBuilder =
-    PlayHistoryCompanion Function({
-      Value<int> id,
-      required String trackId,
-      required int playedAt,
-      Value<int> listenedMs,
-    });
-typedef $$PlayHistoryTableUpdateCompanionBuilder =
-    PlayHistoryCompanion Function({
-      Value<int> id,
-      Value<String> trackId,
-      Value<int> playedAt,
-      Value<int> listenedMs,
-    });
+typedef $$PlayHistoryTableCreateCompanionBuilder = PlayHistoryCompanion Function({
+  Value<int> id,
+  required String trackId,
+  required int playedAt,
+  Value<int> listenedMs,
+});
+typedef $$PlayHistoryTableUpdateCompanionBuilder = PlayHistoryCompanion Function({
+  Value<int> id,
+  Value<String> trackId,
+  Value<int> playedAt,
+  Value<int> listenedMs,
+});
 
 final class $$PlayHistoryTableReferences
     extends BaseReferences<_$AppDatabase, $PlayHistoryTable, PlayHistoryRow> {
   $$PlayHistoryTableReferences(super.$_db, super.$_table, super.$_typedResult);
 
   static $TracksTable _trackIdTable(_$AppDatabase db) =>
-      db.tracks.createAlias($_aliasNameGenerator(db.playHistory.trackId, db.tracks.id));
+      db.tracks.createAlias('play_history__track_id__tracks__id');
 
   $$TracksTableProcessedTableManager get trackId {
     final $_column = $_itemColumn<String>('track_id')!;
@@ -10359,7 +10441,12 @@ class $$PlayHistoryTableTableManager
                 listenedMs: listenedMs,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), $$PlayHistoryTableReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$PlayHistoryTable, PlayHistoryRow>(table),
+                  $$PlayHistoryTableReferences(db, table, e),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: ({trackId = false}) {
             return PrefetchHooks(
@@ -10382,14 +10469,12 @@ class $$PlayHistoryTableTableManager
                     >
                   >(state) {
                     if (trackId) {
-                      state =
-                          state.withJoin(
-                                currentTable: table,
-                                currentColumn: table.trackId,
-                                referencedTable: $$PlayHistoryTableReferences._trackIdTable(db),
-                                referencedColumn: $$PlayHistoryTableReferences._trackIdTable(db).id,
-                              )
-                              as T;
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.trackId,
+                        referencedTable: $$PlayHistoryTableReferences._trackIdTable(db),
+                        referencedColumn: $$PlayHistoryTableReferences._trackIdTable(db).id,
+                      ) as T;
                     }
 
                     return state;
@@ -10417,27 +10502,25 @@ typedef $$PlayHistoryTableProcessedTableManager =
       PlayHistoryRow,
       PrefetchHooks Function({bool trackId})
     >;
-typedef $$GenreOverridesTableCreateCompanionBuilder =
-    GenreOverridesCompanion Function({
-      required String trackId,
-      required String genreId,
-      required int createdAt,
-      Value<int> rowid,
-    });
-typedef $$GenreOverridesTableUpdateCompanionBuilder =
-    GenreOverridesCompanion Function({
-      Value<String> trackId,
-      Value<String> genreId,
-      Value<int> createdAt,
-      Value<int> rowid,
-    });
+typedef $$GenreOverridesTableCreateCompanionBuilder = GenreOverridesCompanion Function({
+  required String trackId,
+  required String genreId,
+  required int createdAt,
+  Value<int> rowid,
+});
+typedef $$GenreOverridesTableUpdateCompanionBuilder = GenreOverridesCompanion Function({
+  Value<String> trackId,
+  Value<String> genreId,
+  Value<int> createdAt,
+  Value<int> rowid,
+});
 
 final class $$GenreOverridesTableReferences
     extends BaseReferences<_$AppDatabase, $GenreOverridesTable, GenreOverride> {
   $$GenreOverridesTableReferences(super.$_db, super.$_table, super.$_typedResult);
 
   static $TracksTable _trackIdTable(_$AppDatabase db) =>
-      db.tracks.createAlias($_aliasNameGenerator(db.genreOverrides.trackId, db.tracks.id));
+      db.tracks.createAlias('genre_overrides__track_id__tracks__id');
 
   $$TracksTableProcessedTableManager get trackId {
     final $_column = $_itemColumn<String>('track_id')!;
@@ -10452,7 +10535,7 @@ final class $$GenreOverridesTableReferences
   }
 
   static $GenresTable _genreIdTable(_$AppDatabase db) =>
-      db.genres.createAlias($_aliasNameGenerator(db.genreOverrides.genreId, db.genres.id));
+      db.genres.createAlias('genre_overrides__genre_id__genres__id');
 
   $$GenresTableProcessedTableManager get genreId {
     final $_column = $_itemColumn<String>('genre_id')!;
@@ -10663,7 +10746,12 @@ class $$GenreOverridesTableTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), $$GenreOverridesTableReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$GenreOverridesTable, GenreOverride>(table),
+                  $$GenreOverridesTableReferences(db, table, e),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: ({trackId = false, genreId = false}) {
             return PrefetchHooks(
@@ -10686,28 +10774,20 @@ class $$GenreOverridesTableTableManager
                     >
                   >(state) {
                     if (trackId) {
-                      state =
-                          state.withJoin(
-                                currentTable: table,
-                                currentColumn: table.trackId,
-                                referencedTable: $$GenreOverridesTableReferences._trackIdTable(db),
-                                referencedColumn: $$GenreOverridesTableReferences
-                                    ._trackIdTable(db)
-                                    .id,
-                              )
-                              as T;
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.trackId,
+                        referencedTable: $$GenreOverridesTableReferences._trackIdTable(db),
+                        referencedColumn: $$GenreOverridesTableReferences._trackIdTable(db).id,
+                      ) as T;
                     }
                     if (genreId) {
-                      state =
-                          state.withJoin(
-                                currentTable: table,
-                                currentColumn: table.genreId,
-                                referencedTable: $$GenreOverridesTableReferences._genreIdTable(db),
-                                referencedColumn: $$GenreOverridesTableReferences
-                                    ._genreIdTable(db)
-                                    .id,
-                              )
-                              as T;
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.genreId,
+                        referencedTable: $$GenreOverridesTableReferences._genreIdTable(db),
+                        referencedColumn: $$GenreOverridesTableReferences._genreIdTable(db).id,
+                      ) as T;
                     }
 
                     return state;
@@ -10735,21 +10815,23 @@ typedef $$GenreOverridesTableProcessedTableManager =
       GenreOverride,
       PrefetchHooks Function({bool trackId, bool genreId})
     >;
-typedef $$GenreAliasesTableCreateCompanionBuilder =
-    GenreAliasesCompanion Function({
-      required String alias,
-      required String genreId,
-      Value<int> rowid,
-    });
-typedef $$GenreAliasesTableUpdateCompanionBuilder =
-    GenreAliasesCompanion Function({Value<String> alias, Value<String> genreId, Value<int> rowid});
+typedef $$GenreAliasesTableCreateCompanionBuilder = GenreAliasesCompanion Function({
+  required String alias,
+  required String genreId,
+  Value<int> rowid,
+});
+typedef $$GenreAliasesTableUpdateCompanionBuilder = GenreAliasesCompanion Function({
+  Value<String> alias,
+  Value<String> genreId,
+  Value<int> rowid,
+});
 
 final class $$GenreAliasesTableReferences
     extends BaseReferences<_$AppDatabase, $GenreAliasesTable, GenreAliase> {
   $$GenreAliasesTableReferences(super.$_db, super.$_table, super.$_typedResult);
 
   static $GenresTable _genreIdTable(_$AppDatabase db) =>
-      db.genres.createAlias($_aliasNameGenerator(db.genreAliases.genreId, db.genres.id));
+      db.genres.createAlias('genre_aliases__genre_id__genres__id');
 
   $$GenresTableProcessedTableManager get genreId {
     final $_column = $_itemColumn<String>('genre_id')!;
@@ -10878,20 +10960,23 @@ class $$GenreAliasesTableTableManager
           createOrderingComposer: () => $$GenreAliasesTableOrderingComposer($db: db, $table: table),
           createComputedFieldComposer: () =>
               $$GenreAliasesTableAnnotationComposer($db: db, $table: table),
-          updateCompanionCallback:
-              ({
-                Value<String> alias = const Value.absent(),
-                Value<String> genreId = const Value.absent(),
-                Value<int> rowid = const Value.absent(),
-              }) => GenreAliasesCompanion(alias: alias, genreId: genreId, rowid: rowid),
-          createCompanionCallback:
-              ({
-                required String alias,
-                required String genreId,
-                Value<int> rowid = const Value.absent(),
-              }) => GenreAliasesCompanion.insert(alias: alias, genreId: genreId, rowid: rowid),
+          updateCompanionCallback: ({
+            Value<String> alias = const Value.absent(),
+            Value<String> genreId = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) => GenreAliasesCompanion(alias: alias, genreId: genreId, rowid: rowid),
+          createCompanionCallback: ({
+            required String alias,
+            required String genreId,
+            Value<int> rowid = const Value.absent(),
+          }) => GenreAliasesCompanion.insert(alias: alias, genreId: genreId, rowid: rowid),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), $$GenreAliasesTableReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$GenreAliasesTable, GenreAliase>(table),
+                  $$GenreAliasesTableReferences(db, table, e),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: ({genreId = false}) {
             return PrefetchHooks(
@@ -10914,16 +10999,12 @@ class $$GenreAliasesTableTableManager
                     >
                   >(state) {
                     if (genreId) {
-                      state =
-                          state.withJoin(
-                                currentTable: table,
-                                currentColumn: table.genreId,
-                                referencedTable: $$GenreAliasesTableReferences._genreIdTable(db),
-                                referencedColumn: $$GenreAliasesTableReferences
-                                    ._genreIdTable(db)
-                                    .id,
-                              )
-                              as T;
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.genreId,
+                        referencedTable: $$GenreAliasesTableReferences._genreIdTable(db),
+                        referencedColumn: $$GenreAliasesTableReferences._genreIdTable(db).id,
+                      ) as T;
                     }
 
                     return state;

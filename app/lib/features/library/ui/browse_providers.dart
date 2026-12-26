@@ -104,12 +104,12 @@ class PagedTrackList extends Notifier<AsyncValue<List<Track>>> {
   }
 
   Future<void> loadMore() async {
-    if (!canLoadMore) return;
+    if (!canLoadMore()) return;
     _loaded += _pageSize;
     await _reload();
   }
 
-  bool get canLoadMore => _canLoadMore && _refreshFuture == null;
+  bool canLoadMore() => _canLoadMore && _refreshFuture == null;
 
   Future<void> _reload() {
     _refreshRequested = true;

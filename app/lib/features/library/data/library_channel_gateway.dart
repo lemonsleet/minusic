@@ -144,10 +144,7 @@ class MethodChannelLibraryGateway implements LibraryPlatformGateway {
       if (decoded.requestId == requestId) controller.add(decoded);
     }, onError: controller.addError);
     try {
-      await _methods.invokeMethod<void>(method, {
-        'requestId': requestId,
-        if (uris != null) 'uris': uris,
-      });
+      await _methods.invokeMethod<void>(method, {'requestId': requestId, 'uris': ?uris});
       await for (final event in controller.stream) {
         yield event;
         if (event.type == ScanEventType.complete) break;

@@ -33,9 +33,7 @@ abstract class LibraryRepository {
 }
 
 class DriftLibraryRepository implements LibraryRepository {
-  DriftLibraryRepository({required AppDatabase database, required LibraryPlatformGateway gateway})
-    : _database = database,
-      _gateway = gateway;
+  DriftLibraryRepository({required this._database, required this._gateway});
 
   final AppDatabase _database;
   final LibraryPlatformGateway _gateway;

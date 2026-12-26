@@ -57,52 +57,50 @@ class _Gateway extends LibraryPlatformGateway {
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
-  testWidgets(
-    'Task 5 collections survive rescan and source reconciliation on Android',
-    (tester) async {
-      final db = AppDatabase.forTest(NativeDatabase.memory());
-      addTearDown(db.close);
-      await db.libraryDao.upsertAudio(_audio());
-      await db.libraryDao.upsertAudio(_audio(externalId: '2', identity: 'track-2', title: '晚风'));
-      final favorites = DriftFavoriteRepository(db);
-      final playlists = DriftPlaylistRepository(db);
-      final history = DriftHistoryRepository(db);
-      final classification = DriftClassificationService(db);
+  testWidgets('Task 5 collections survive rescan and source reconciliation on Android', (
+    tester,
+  ) async {
+    final db = AppDatabase.forTest(NativeDatabase.memory());
+    addTearDown(db.close);
+    await db.libraryDao.upsertAudio(_audio());
+    await db.libraryDao.upsertAudio(_audio(externalId: '2', identity: 'track-2', title: '晚风'));
+    final favorites = DriftFavoriteRepository(db);
+    final playlists = DriftPlaylistRepository(db);
+    final history = DriftHistoryRepository(db);
+    final classification = DriftClassificationService(db);
 
-      await favorites.setFavorite('track-2', true);
-      final playlistId = await playlists.createPlaylist('通勤');
-      await playlists.addTrack(playlistId, 'track-2');
-      await playlists.addTrack(playlistId, 'track-2');
-      await history.recordPlay('track-2', 31000);
-      await classification.saveGenreOverrides('track-1', {'preset:电子'});
+    await favorites.setFavorite('track-2', true);
+    final playlistId = await playlists.createPlaylist('通勤');
+    await playlists.addTrack(playlistId, 'track-2');
+    await playlists.addTrack(playlistId, 'track-2');
+    await history.recordPlay('track-2', 31000);
+    await classification.saveGenreOverrides('track-1', {'preset:电子'});
 
-      await db.libraryDao.upsertAudio(_audio());
-      expect(await classification.effectiveGenreIds('track-1'), {'preset:电子'});
-      expect(await db.libraryDao.rawGenreTags('track-1'), unorderedEquals(['Pop', 'Jazz']));
+    await db.libraryDao.upsertAudio(_audio());
+    expect(await classification.effectiveGenreIds('track-1'), {'preset:电子'});
+    expect(await db.libraryDao.rawGenreTags('track-1'), unorderedEquals(['Pop', 'Jazz']));
 
-      final library = DriftLibraryRepository(
-        database: db,
-        gateway: _Gateway([
-          ScanEvent.batch(items: [_audio()], processedCount: 1),
-          const ScanEvent.complete(processedCount: 1),
-        ]),
-      );
-      final sources = DriftSourcesRepository(database: db, library: library);
-      await sources.reconcile('android-task5-reconcile', 'media-store').last;
+    final library = DriftLibraryRepository(
+      database: db,
+      gateway: _Gateway([
+        ScanEvent.batch(items: [_audio()], processedCount: 1),
+        const ScanEvent.complete(processedCount: 1),
+      ]),
+    );
+    final sources = DriftSourcesRepository(database: db, library: library);
+    await sources.reconcile('android-task5-reconcile', 'media-store').last;
 
-      final remaining = await db.libraryDao.loadTracks(const TrackQuery());
-      expect(remaining.map((track) => track.id), containsAll(<String>['track-1', 'track-2']));
-      expect(remaining.firstWhere((track) => track.id == 'track-2').availability, 'offline');
-      expect(await favorites.watchFavorite('track-2').first, isTrue);
-      expect(await playlists.watchItems(playlistId).first, hasLength(2));
-      expect(await history.watchRecent().first, hasLength(1));
+    final remaining = await db.libraryDao.loadTracks(const TrackQuery());
+    expect(remaining.map((track) => track.id), containsAll(<String>['track-1', 'track-2']));
+    expect(remaining.firstWhere((track) => track.id == 'track-2').availability, 'offline');
+    expect(await favorites.watchFavorite('track-2').first, isTrue);
+    expect(await playlists.watchItems(playlistId).first, hasLength(2));
+    expect(await history.watchRecent().first, hasLength(1));
 
-      final removed = await playlists.removeItem(
-        (await playlists.watchItems(playlistId).first).first.itemId,
-      );
-      await playlists.restoreItem(removed);
-      expect((await playlists.watchItems(playlistId).first).map((item) => item.position), [0, 1]);
-    },
-    timeout: const Timeout(Duration(minutes: 3)),
-  );
+    final removed = await playlists.removeItem(
+      (await playlists.watchItems(playlistId).first).first.itemId,
+    );
+    await playlists.restoreItem(removed);
+    expect((await playlists.watchItems(playlistId).first).map((item) => item.position), [0, 1]);
+  }, timeout: const Timeout(Duration(minutes: 3)));
 }

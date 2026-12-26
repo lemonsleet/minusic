@@ -1,4 +1,6 @@
 import 'dart:async';
+
+// ignore: deprecated_member_use — 待设计重做迁移 material_ui
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:minusic/features/library/data/library_models.dart';
@@ -23,12 +25,14 @@ class _SourcesPageState extends ConsumerState<SourcesPage> {
   ScanProgress? _progress;
   String? _error;
   String? _requestId;
+  SourcesRepository? _sourcesRepository;
 
   @override
   void dispose() {
     final requestId = _requestId;
-    if (requestId != null) {
-      unawaited(ref.read(sourcesRepositoryProvider).cancelReconcile(requestId));
+    final sourcesRepository = _sourcesRepository;
+    if (requestId != null && sourcesRepository != null) {
+      unawaited(sourcesRepository.cancelReconcile(requestId));
     }
     unawaited(_subscription?.cancel());
     super.dispose();
@@ -43,8 +47,9 @@ class _SourcesPageState extends ConsumerState<SourcesPage> {
       _error = null;
     });
     _requestId = id;
-    _subscription = ref
-        .read(sourcesRepositoryProvider)
+    final sourcesRepository = ref.read(sourcesRepositoryProvider);
+    _sourcesRepository = sourcesRepository;
+    _subscription = sourcesRepository
         .reconcile(id, sourceId)
         .listen(
           (progress) {
@@ -120,7 +125,7 @@ class _SourcesPageState extends ConsumerState<SourcesPage> {
             Expanded(
               child: sources.when(
                 loading: () => const Center(child: CircularProgressIndicator()),
-                error: (_, __) => BrowseMessage(
+                error: (_, _) => BrowseMessage(
                   icon: Icons.error_outline,
                   message: l10n.libraryReadFailed,
                   actionLabel: l10n.retry,

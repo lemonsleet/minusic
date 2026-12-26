@@ -24,9 +24,7 @@ abstract interface class SourcesRepository {
 }
 
 class DriftSourcesRepository implements SourcesRepository {
-  DriftSourcesRepository({required AppDatabase database, required LibraryRepository library})
-    : _database = database,
-      _library = library;
+  DriftSourcesRepository({required this._database, required this._library});
 
   static const mediaStoreSourceId = 'media-store';
 

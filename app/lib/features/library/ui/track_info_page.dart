@@ -1,3 +1,4 @@
+// ignore: deprecated_member_use — 待设计重做迁移 material_ui
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -23,7 +24,7 @@ class TrackInfoPage extends ConsumerWidget {
         padding: EdgeInsets.fromLTRB(18, 12, 18, 122 + MediaQuery.viewPaddingOf(context).bottom),
         child: detail.when(
           loading: () => const Center(child: CircularProgressIndicator()),
-          error: (_, __) => BrowseMessage(
+          error: (_, _) => BrowseMessage(
             icon: Icons.error_outline,
             message: l10n.trackInfoUnavailable,
             actionLabel: l10n.retry,
@@ -44,9 +45,8 @@ class TrackInfoPage extends ConsumerWidget {
                           child: Text(
                             l10n.trackInfo,
                             textAlign: TextAlign.center,
-                            style: Theme.of(
-                              context,
-                            ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
+                            style: Theme.of(context).textTheme.titleLarge
+                                ?.copyWith(fontWeight: FontWeight.w800),
                           ),
                         ),
                         const SizedBox(width: 48),
@@ -55,9 +55,8 @@ class TrackInfoPage extends ConsumerWidget {
                     const SizedBox(height: 16),
                     Text(
                       value.title,
-                      style: Theme.of(
-                        context,
-                      ).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700),
+                      style: Theme.of(context).textTheme.headlineSmall
+                          ?.copyWith(fontWeight: FontWeight.w700),
                     ),
                     const SizedBox(height: 16),
                     _InfoRow(

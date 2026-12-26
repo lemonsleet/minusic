@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:drift/native.dart';
+// ignore: deprecated_member_use — 待设计重做迁移 material_ui
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -171,7 +172,7 @@ void main() {
 
       final container = await _pumpRoute(tester, db, gateway, '/mine/settings/restore');
       // Warm cached future providers before restore so we prove invalidation works.
-      final countSub = container.listen(favoriteCountProvider, (_, __) {}, fireImmediately: true);
+      final countSub = container.listen(favoriteCountProvider, (_, _) {}, fireImmediately: true);
       addTearDown(countSub.close);
       await tester.runAsync(() => pumpEventQueue());
       expect(container.read(favoriteCountProvider).value, 0);
@@ -351,7 +352,7 @@ void main() {
       await db.delete(db.favorites).go();
 
       final container = await _pumpRoute(tester, db, gateway, '/mine/settings/restore');
-      final countSub = container.listen(favoriteCountProvider, (_, __) {}, fireImmediately: true);
+      final countSub = container.listen(favoriteCountProvider, (_, _) {}, fireImmediately: true);
       addTearDown(countSub.close);
       await tester.runAsync(() => pumpEventQueue());
       expect(container.read(favoriteCountProvider).value, 0);

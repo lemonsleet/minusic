@@ -149,47 +149,44 @@ void main() {
     expectPayloadRowsEqual(await repository.readCurrentPayload(), before);
   });
 
-  test(
-    'restore keeps duplicate order, overrides and history while leaving playback snapshot untouched',
-    () async {
-      await seedAllCategories();
-      await database
-          .into(database.playbackSnapshots)
-          .insert(
-            PlaybackSnapshotsCompanion.insert(
-              id: const Value(1),
-              currentTrackId: const Value('recording-1'),
-              positionMs: const Value(12345),
-              queueJson: '{"queue":"original"}',
-              mode: const Value('sequence'),
-              queueVersion: const Value(3),
-              updatedAt: 777,
-            ),
-          );
-      final playlist = (await database.select(database.playlists).get()).single.id;
-      await database.playlistDao.addTrack(playlist, 'recording-1');
-      final payload = await repository.readCurrentPayload();
-      expect(BackupCodec.encode(payload), isNot(contains('queueJson')));
-      expect(BackupCodec.encode(payload), isNot(contains('original')));
+  test('restore keeps duplicate order, overrides and history while leaving playback snapshot untouched', () async {
+    await seedAllCategories();
+    await database
+        .into(database.playbackSnapshots)
+        .insert(
+          PlaybackSnapshotsCompanion.insert(
+            id: const Value(1),
+            currentTrackId: const Value('recording-1'),
+            positionMs: const Value(12345),
+            queueJson: '{"queue":"original"}',
+            mode: const Value('sequence'),
+            queueVersion: const Value(3),
+            updatedAt: 777,
+          ),
+        );
+    final playlist = (await database.select(database.playlists).get()).single.id;
+    await database.playlistDao.addTrack(playlist, 'recording-1');
+    final payload = await repository.readCurrentPayload();
+    expect(BackupCodec.encode(payload), isNot(contains('queueJson')));
+    expect(BackupCodec.encode(payload), isNot(contains('original')));
 
-      await database.delete(database.favorites).go();
-      await database.playlistDao.deletePlaylist(playlist);
+    await database.delete(database.favorites).go();
+    await database.playlistDao.deletePlaylist(playlist);
 
-      await service.replaceAll('r1', payload);
+    await service.replaceAll('r1', payload);
 
-      final items = await database.playlistDao.watchItems(playlist).first;
-      expect(
-        items.map((i) => i.itemId).toList(),
-        payload.playlistItems.map((i) => i.itemId).toList(),
-      );
-      expect(items.map((i) => i.position).toList(), [0, 1]);
-      expect(await database.favoriteDao.isFavorite('recording-1'), isTrue);
-      final snapshots = await database.select(database.playbackSnapshots).get();
-      expect(snapshots, hasLength(1));
-      expect(snapshots.single.queueJson, '{"queue":"original"}');
-      expect(snapshots.single.positionMs, 12345);
-    },
-  );
+    final items = await database.playlistDao.watchItems(playlist).first;
+    expect(
+      items.map((i) => i.itemId).toList(),
+      payload.playlistItems.map((i) => i.itemId).toList(),
+    );
+    expect(items.map((i) => i.position).toList(), [0, 1]);
+    expect(await database.favoriteDao.isFavorite('recording-1'), isTrue);
+    final snapshots = await database.select(database.playbackSnapshots).get();
+    expect(snapshots, hasLength(1));
+    expect(snapshots.single.queueJson, '{"queue":"original"}');
+    expect(snapshots.single.positionMs, 12345);
+  });
 
   test('equal-timestamp history retains ids and deterministic recency order', () async {
     await database.libraryDao.upsertAudio(

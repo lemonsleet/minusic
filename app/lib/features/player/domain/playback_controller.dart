@@ -9,15 +9,12 @@ import 'package:minusic/features/player/domain/queue_engine.dart';
 
 class PlaybackController implements PlaybackEngine {
   PlaybackController({
-    required PlaybackTrackResolver trackResolver,
-    required PlaybackAudioGateway audioGateway,
-    required PlaybackSnapshotRepository snapshotRepository,
-    required PlaybackNotificationPermission notificationPermission,
+    required this._trackResolver,
+    required this._audioGateway,
+    required this._snapshotRepository,
+    required this._notificationPermission,
     this.history,
-  }) : _trackResolver = trackResolver,
-       _audioGateway = audioGateway,
-       _snapshotRepository = snapshotRepository,
-       _notificationPermission = notificationPermission {
+  }) {
     _eventSubscription = _audioGateway.events.listen(_onAudioEvent);
   }
 

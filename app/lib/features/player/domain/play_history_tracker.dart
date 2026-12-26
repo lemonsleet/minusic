@@ -20,10 +20,10 @@ class ListenThreshold {
 /// accumulated, so jumping forward never inflates the count.
 class PlayHistoryTracker {
   PlayHistoryTracker({
-    required Future<void> Function(String trackId, int listenedMs) record,
+    required this._record,
     this.threshold = const ListenThreshold(),
     this.maxCountedDeltaMs = 2000,
-  }) : _record = record;
+  });
 
   final Future<void> Function(String trackId, int listenedMs) _record;
   final ListenThreshold threshold;

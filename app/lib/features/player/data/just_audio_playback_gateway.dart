@@ -184,11 +184,7 @@ class AndroidAudioSessionDriver implements AudioSessionDriver {
 }
 
 class JustAudioPlaybackGateway implements PlaybackAudioGateway {
-  JustAudioPlaybackGateway({
-    required PlaybackPlayerFactory factory,
-    required AudioSessionDriver session,
-  }) : _factory = factory,
-       _session = session {
+  JustAudioPlaybackGateway({required this._factory, required this._session}) {
     _sessionSubscription = _session.events.listen(_onSessionEvent);
   }
 

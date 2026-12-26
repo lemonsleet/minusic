@@ -62,60 +62,56 @@ void main() {
   // Same bootstrap as lib/main.dart: background plugin active, one player only.
   setUpAll(initializePlaybackBackground);
 
-  testWidgets(
-    'real audio plays, seeks, pauses and restores paused',
-    (tester) async {
-      final fixture = await createFixture();
-      addTearDown(fixture.database.close);
-      final tracks = await fixture.library.loadTracks(const TrackQuery(limit: 100000));
-      expect(tracks, isNotEmpty);
-      expect(tracks.length, greaterThanOrEqualTo(2), reason: '切歌验收至少需要两首曲目');
-      final controller = await fixture.controller();
-      addTearDown(controller.dispose);
-      debugPrint('TASK3_FIXTURE_READY');
+  testWidgets('real audio plays, seeks, pauses and restores paused', (tester) async {
+    final fixture = await createFixture();
+    addTearDown(fixture.database.close);
+    final tracks = await fixture.library.loadTracks(const TrackQuery(limit: 100000));
+    expect(tracks, isNotEmpty);
+    expect(tracks.length, greaterThanOrEqualTo(2), reason: '切歌验收至少需要两首曲目');
+    final controller = await fixture.controller();
+    addTearDown(controller.dispose);
+    debugPrint('TASK3_FIXTURE_READY');
 
-      debugPrint('TASK3_PLAY_START');
-      final started = await controller.play(
-        'device-play-1',
-        tracks.first.id,
-        const TrackQuery(limit: 100000),
-      );
-      expect(started.status, PlaybackStatus.playing);
-      expect(started.notificationDenied, isFalse, reason: '请先授予通知权限以验收媒体控制');
-      debugPrint('TASK3_PLAYED');
-      await Future<void>.delayed(const Duration(seconds: 2));
-      expect(controller.snapshot.positionMs, greaterThan(0));
+    debugPrint('TASK3_PLAY_START');
+    final started = await controller.play(
+      'device-play-1',
+      tracks.first.id,
+      const TrackQuery(limit: 100000),
+    );
+    expect(started.status, PlaybackStatus.playing);
+    expect(started.notificationDenied, isFalse, reason: '请先授予通知权限以验收媒体控制');
+    debugPrint('TASK3_PLAYED');
+    await Future<void>.delayed(const Duration(seconds: 2));
+    expect(controller.snapshot.positionMs, greaterThan(0));
 
-      // The background plugin allows one player per engine: this second load
-      // is the path the shipped app takes on every track change.
-      debugPrint('TASK3_SWITCH_START');
-      final switched = await controller.play(
-        'device-play-2',
-        tracks[1].id,
-        const TrackQuery(limit: 100000),
-      );
-      expect(switched.currentTrackId, tracks[1].id);
-      expect(switched.status, PlaybackStatus.playing);
-      await Future<void>.delayed(const Duration(seconds: 2));
-      expect(controller.snapshot.positionMs, greaterThan(0));
-      debugPrint('TASK3_SWITCHED');
+    // The background plugin allows one player per engine: this second load
+    // is the path the shipped app takes on every track change.
+    debugPrint('TASK3_SWITCH_START');
+    final switched = await controller.play(
+      'device-play-2',
+      tracks[1].id,
+      const TrackQuery(limit: 100000),
+    );
+    expect(switched.currentTrackId, tracks[1].id);
+    expect(switched.status, PlaybackStatus.playing);
+    await Future<void>.delayed(const Duration(seconds: 2));
+    expect(controller.snapshot.positionMs, greaterThan(0));
+    debugPrint('TASK3_SWITCHED');
 
-      await controller.seek('device-seek-1', 1000);
-      expect(controller.snapshot.positionMs, 1000);
-      await controller.togglePlayPause('device-pause-1');
-      expect(controller.snapshot.status, PlaybackStatus.paused);
-      await Future<void>.delayed(const Duration(milliseconds: 300));
-      await controller.dispose();
+    await controller.seek('device-seek-1', 1000);
+    expect(controller.snapshot.positionMs, 1000);
+    await controller.togglePlayPause('device-pause-1');
+    expect(controller.snapshot.status, PlaybackStatus.paused);
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+    await controller.dispose();
 
-      final restored = await fixture.controller();
-      addTearDown(restored.dispose);
-      debugPrint('TASK3_RESTORED');
-      expect(restored.snapshot.currentTrackId, tracks[1].id);
-      expect(restored.snapshot.status, PlaybackStatus.paused);
-      expect(restored.snapshot.positionMs, greaterThanOrEqualTo(1000));
-    },
-    timeout: const Timeout(Duration(minutes: 10)),
-  );
+    final restored = await fixture.controller();
+    addTearDown(restored.dispose);
+    debugPrint('TASK3_RESTORED');
+    expect(restored.snapshot.currentTrackId, tracks[1].id);
+    expect(restored.snapshot.status, PlaybackStatus.paused);
+    expect(restored.snapshot.positionMs, greaterThanOrEqualTo(1000));
+  }, timeout: const Timeout(Duration(minutes: 10)));
 
   testWidgets('a bad source restores the previous audio', (tester) async {
     final fixture = await createFixture();

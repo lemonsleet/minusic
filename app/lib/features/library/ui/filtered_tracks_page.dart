@@ -1,3 +1,4 @@
+// ignore: deprecated_member_use — 待设计重做迁移 material_ui
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:minusic/features/collections/data/favorite_repository.dart';
@@ -95,9 +96,8 @@ class _FilteredTracksPageState extends ConsumerState<FilteredTracksPage> {
                         _selecting ? l10n.multiSelectTitle(_selected.length) : widget.title,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: Theme.of(
-                          context,
-                        ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
+                        style: Theme.of(context).textTheme.titleLarge
+                            ?.copyWith(fontWeight: FontWeight.w800),
                       ),
                     ),
                     if (_selecting)
@@ -126,7 +126,7 @@ class _FilteredTracksPageState extends ConsumerState<FilteredTracksPage> {
                 child: NotificationListener<ScrollNotification>(
                   onNotification: (notification) {
                     if (notification.metrics.extentAfter < 240 &&
-                        ref.read(pagedTracksProvider(_params).notifier).canLoadMore) {
+                        ref.read(pagedTracksProvider(_params).notifier).canLoadMore()) {
                       ref.read(pagedTracksProvider(_params).notifier).loadMore();
                     }
                     return false;

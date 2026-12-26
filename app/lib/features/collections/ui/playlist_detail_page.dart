@@ -1,3 +1,4 @@
+// ignore: deprecated_member_use — 待设计重做迁移 material_ui
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -94,7 +95,7 @@ class _PlaylistDetailPageState extends ConsumerState<PlaylistDetailPage> {
             Expanded(
               child: itemsAsync.when(
                 loading: () => const Center(child: CircularProgressIndicator()),
-                error: (_, __) => BrowseMessage(
+                error: (_, _) => BrowseMessage(
                   icon: Icons.error_outline,
                   message: l10n.playlistLoadFailed,
                   actionLabel: l10n.retry,
@@ -107,14 +108,13 @@ class _PlaylistDetailPageState extends ConsumerState<PlaylistDetailPage> {
                       )
                     : ReorderableListView.builder(
                         itemCount: value.length,
-                        onReorder: _busy ? (_, __) {} : _reorder,
+                        onReorderItem: _busy ? (_, _) {} : _reorder,
                         itemBuilder: (context, index) {
                           final item = value[index];
                           return TrackTile(
                             key: ValueKey(item.itemId),
-                            data: TrackTileData.fromPlaylistItem(
-                              item,
-                            ).copyWith(trailingText: '${index + 1}'),
+                            data: TrackTileData.fromPlaylistItem(item)
+                                .copyWith(trailingText: '${index + 1}'),
                             onTap: () => launchPlaybackFromTracks(
                               context,
                               tracks: tracks,
@@ -230,7 +230,6 @@ class _PlaylistDetailPageState extends ConsumerState<PlaylistDetailPage> {
     if (visible == null || oldIndex < 0 || oldIndex >= visible.length) return;
     final reordered = List<PlaylistItemView>.of(visible);
     final moved = reordered.removeAt(oldIndex);
-    if (oldIndex < newIndex) newIndex -= 1;
     final beforeId = newIndex < reordered.length ? reordered[newIndex].itemId : null;
     setState(() => _busy = true);
     try {
