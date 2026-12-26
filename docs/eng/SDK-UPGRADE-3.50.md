@@ -1,7 +1,7 @@
 ---
 id: DOC-ENG-SDK-UPGRADE-350
 title: Flutter 3.50.4 / Dart 3.14.4 SDK 升级方案与验证记录
-status: blocked-android-native-gate
+status: completed
 owner: 项目维护者
 version: 1.0.0
 updated: 2026-12-25
@@ -36,6 +36,20 @@ updated: 2026-12-25
 - 已排除：Kotlin 增量缓存损坏（独立 `GRADLE_USER_HOME=E:/deepseek-harness/work-workspace/.tools/gradle-upgrade-home` 后 `audio_session:compileDebugKotlin` 通过）、`--no-daemon`、`-Pkotlin.incremental=false`、`--no-parallel --max-workers=1`、独立家目录。
 - 现场另有并行会话的 Java/Kotlin 守护进程（PID 38788/41464），全程未动；`Detected multiple Kotlin daemon sessions` 表明多会话共享 `~/.gradle` 会互相干扰，因此并行实现者必须为每会话配置独立 `GRADLE_USER_HOME`。
 - 结论：Dart/Flutter 侧升级已验证完成；Android 原生测试/lint/release 构建在本机当前并行条件下未通过，需在无并行会话、干净 `~/.gradle` 的排他窗口重跑确认。未做真机验证。
+
+### 阻塞解除（2026-12-26 排他窗口复验）
+- 并行会话唯一改动 `docs/design/**`（21 文件），与本分支零重叠；清空所有 Java 进程后，复合构建死锁消失。
+- 新发现 Java 版本硬要求：AGP 9.3.1 的 lint 检测器调用 `List.removeLast()`（Java 21 API），本机 Java 17 触发 `NoSuchMethodError`。安装便携版 Microsoft OpenJDK 21.0.13.1 于 `.tools/jdk-21`，构建时设 `JAVA_HOME` 指向它；系统 Java 17 不变。
+- 第三方 lint 误报：`just_audio 0.10.6` 自身 `minSdk=16` 却调用 API 19 与 Media3 opt-in API，产生 137 个与本项目无关的 lint error；在根 `build.gradle.kts` 中仅对仓库外 Pub 缓存子项目禁用 lint 任务，本项目 `:app:lintDebug` 全检保留。
+- 本项目 `local.properties` 在 AGP 9 下触发 `PropertyEscape` 误报（即使按提示写 `C\:\\...` 仍报），在 `app/build.gradle.kts` 中仅禁用这一条并注明理由。
+- `GeneratedPluginRegistrant.java` 是 gitignored 生成文件：`flutter pub get`（debug）会写入 dev 依赖 `integration_test` 导致 release 编译失败；须用 `flutter build apk --release`（带 pub）在 release 模式下重写。
+- KGP 2.4.20 增量缓存在 Pub 缓存插件源码上偶发 `Could not close incremental caches`，已清理 `audio_session` 缓存并在 `android/gradle.properties` 设 `kotlin.incremental=false` 规避。
+
+### 最终全量证据（2026-12-26）
+- `gradlew.bat testDebugUnitTest lintDebug lintRelease`（JDK 21 + 独立 GRADLE_USER_HOME）：exit 0。
+- `flutter build apk --release`：exit 0，`app-release.apk` 65,921,508 bytes，SHA-256 `5A0352139D2747FDD43CBF2119FB101E2FF88B4FD75D31C49D2B0FAE72B26175`；`apksigner verify --print-certs` 证书 SHA-256 `8b819e974ba561d55423bba13ab5d3e599371303427d101c62ec2f90186939ce`，与项目官方 keystore 一致。
+- `dart format` 0 changed、`flutter analyze` No issues found!、`flutter test` **287/287 passed**（复跑两次；其中一次全量并发负载下 `appRouterProvider disposes its router with the container` 偶发失败，单跑与复跑均通过，记为 go_router 18.2.1 并发 flake 风险）。
+- 未测：Android 15 真机安装/播放/断连/权限矩阵（本次升级未做真机验证）。
 
 ## 4. 原验证门禁（按顺序执行）
 1. `pub get` 解算成功，`riverpod_lint` 插件确认实际加载生效。

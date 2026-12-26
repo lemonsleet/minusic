@@ -5,6 +5,16 @@ allprojects {
     }
 }
 
+// Lint only our own app module. Third-party plugins from pub cache (e.g. just_audio 0.10.6)
+// declare their own minSdk/opt-in contracts and produce hundreds of lint errors outside our control.
+subprojects {
+    if (!project.projectDir.toPath().startsWith(rootProject.projectDir.toPath())) {
+        pluginManager.withPlugin("com.android.library") {
+            tasks.matching { it.name.startsWith("lint") }.configureEach { enabled = false }
+        }
+    }
+}
+
 val newBuildDir: Directory =
     rootProject.layout.buildDirectory
         .dir("../../build")

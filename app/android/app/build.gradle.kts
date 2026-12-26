@@ -72,6 +72,11 @@ android {
             }
         }
     }
+    lint {
+        // local.properties is gitignored and holds Windows SDK paths; AGP 9 PropertyEscape
+        // misreports escaped drive letters even when using its suggested C\:\\ form.
+        disable += "PropertyEscape"
+    }
 }
 
 kotlin {
