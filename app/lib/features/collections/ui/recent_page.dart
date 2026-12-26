@@ -3,10 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:minusic/features/collections/data/history_repository.dart';
 import 'package:minusic/l10n/app_localizations.dart';
-import 'package:minusic/shared/feedback/undo_controller.dart';
 import 'package:minusic/shared/playback/queue_launcher.dart';
 import 'package:minusic/shared/widgets/confirm_dialog.dart';
-import 'package:minusic/shared/widgets/inline_feedback.dart';
 import 'package:minusic/shared/widgets/track_tile.dart';
 
 class RecentPage extends ConsumerWidget {
@@ -34,7 +32,6 @@ class RecentPage extends ConsumerWidget {
                       child: Text(l10n.clearHistory),
                     ),
             ),
-            const Padding(padding: EdgeInsets.symmetric(horizontal: 16), child: UndoFeedback()),
             Expanded(
               child: asyncEntries.when(
                 loading: () => const Center(child: CircularProgressIndicator()),
@@ -112,8 +109,5 @@ class RecentPage extends ConsumerWidget {
     );
     if (!confirmed) return;
     await ref.read(historyRepositoryProvider).clearAll();
-    ref
-        .read(undoControllerProvider.notifier)
-        .pushMessage(l10n.historyCleared, tone: UndoTone.success);
   }
 }

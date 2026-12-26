@@ -7,7 +7,6 @@ import 'package:minusic/features/collections/data/favorite_repository.dart';
 import 'package:minusic/features/library/ui/browse_providers.dart';
 import 'package:minusic/features/player/data/playback_providers.dart';
 import 'package:minusic/l10n/app_localizations.dart';
-import 'package:minusic/shared/feedback/undo_controller.dart';
 import 'package:minusic/shared/widgets/genre_picker_sheet.dart';
 import 'package:minusic/shared/widgets/inline_feedback.dart';
 import 'package:minusic/shared/widgets/playlist_picker_sheet.dart';
@@ -65,7 +64,7 @@ class _TrackActionsSheet extends ConsumerStatefulWidget {
 
 class _TrackActionsSheetState extends ConsumerState<_TrackActionsSheet> {
   var _busy = false;
-  var _showFeedback = false;
+  String? _feedbackText;
 
   @override
   Widget build(BuildContext context) {
@@ -119,8 +118,15 @@ class _TrackActionsSheetState extends ConsumerState<_TrackActionsSheet> {
                   ],
                 ),
               ),
-              if (_showFeedback)
-                const Padding(padding: EdgeInsets.fromLTRB(18, 0, 18, 8), child: UndoFeedback()),
+              if (_feedbackText != null)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(18, 0, 18, 8),
+                  child: InlineFeedbackBanner(
+                    text: _feedbackText!,
+                    tone: FeedbackTone.warning,
+                    onDismiss: () => setState(() => _feedbackText = null),
+                  ),
+                ),
               Flexible(
                 child: ListView(
                   shrinkWrap: true,
@@ -202,29 +208,14 @@ class _TrackActionsSheetState extends ConsumerState<_TrackActionsSheet> {
     if (_busy) return;
     final l10n = AppLocalizations.of(context)!;
     final repository = ref.read(favoriteRepositoryProvider);
-    final notifier = ref.read(undoControllerProvider.notifier);
-    setState(() => _busy = true);
+    setState(() {
+      _busy = true;
+      _feedbackText = null;
+    });
     try {
-      final previousAddedAt = isFavorite
-          ? await repository.favoriteAddedAt(widget.data.trackId)
-          : null;
       await repository.setFavorite(widget.data.trackId, !isFavorite);
-      notifier.push(
-        UndoAction(
-          message: isFavorite
-              ? l10n.unfavorited(widget.data.title)
-              : l10n.favorited(widget.data.title),
-          revert: () => repository.setFavorite(
-            widget.data.trackId,
-            isFavorite,
-            addedAt: isFavorite ? previousAddedAt : null,
-          ),
-        ),
-      );
-      if (mounted) setState(() => _showFeedback = true);
     } catch (_) {
-      notifier.pushMessage(l10n.favoriteFailed);
-      if (mounted) setState(() => _showFeedback = true);
+      if (mounted) setState(() => _feedbackText = l10n.favoriteFailed);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -233,28 +224,19 @@ class _TrackActionsSheetState extends ConsumerState<_TrackActionsSheet> {
   Future<void> _enqueue({required bool playNext}) async {
     if (_busy) return;
     final l10n = AppLocalizations.of(context)!;
-    final notifier = ref.read(undoControllerProvider.notifier);
-    setState(() => _busy = true);
+    setState(() {
+      _busy = true;
+      _feedbackText = null;
+    });
     try {
       final engine = await ref.read(playbackEngineProvider.future);
-      final result = playNext
-          ? await engine.queueNext(widget.data.trackId)
-          : await engine.appendQueue(widget.data.trackId);
-      notifier.push(
-        UndoAction(
-          message: playNext ? l10n.queueNextDone : l10n.queueAppendDone,
-          revert: () async {
-            final undone = await engine.undoQueueEdit(result.entryId);
-            if (undone == null) {
-              notifier.pushMessage(l10n.queueUndoUnavailable);
-            }
-          },
-        ),
-      );
-      if (mounted) setState(() => _showFeedback = true);
+      if (playNext) {
+        await engine.queueNext(widget.data.trackId);
+      } else {
+        await engine.appendQueue(widget.data.trackId);
+      }
     } catch (_) {
-      notifier.pushMessage(l10n.queueEditFailed);
-      if (mounted) setState(() => _showFeedback = true);
+      if (mounted) setState(() => _feedbackText = l10n.queueEditFailed);
     } finally {
       if (mounted) setState(() => _busy = false);
     }

@@ -1,25 +1,26 @@
 // ignore: deprecated_member_use — 待设计重做迁移 material_ui
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:minusic/core/theme/app_theme.dart';
-import 'package:minusic/l10n/app_localizations.dart';
-import 'package:minusic/shared/feedback/undo_controller.dart';
 
-/// Inline feedback banner. The app never uses Toast or Snackbar (AGENTS.md 5):
-/// feedback sits next to the control that caused it and is announced politely
-/// to TalkBack through a live region.
+enum FeedbackTone { success, warning }
+
+/// Inline feedback banner for errors and status that need attention. The app
+/// never uses Toast or Snackbar (AGENTS.md 5), and operation results no
+/// longer show an undo banner (2026-12-26 maintainer decision): feedback sits
+/// next to the control that caused it and is announced politely to TalkBack
+/// through a live region.
 class InlineFeedbackBanner extends StatelessWidget {
   const InlineFeedbackBanner({
     super.key,
     required this.text,
-    this.tone = UndoTone.success,
+    this.tone = FeedbackTone.success,
     this.actionLabel,
     this.onAction,
     this.onDismiss,
   });
 
   final String text;
-  final UndoTone tone;
+  final FeedbackTone tone;
   final String? actionLabel;
   final VoidCallback? onAction;
   final VoidCallback? onDismiss;
@@ -27,7 +28,7 @@ class InlineFeedbackBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).extension<AppColors>()!;
-    final warning = tone == UndoTone.warning;
+    final warning = tone == FeedbackTone.warning;
     return Semantics(
       liveRegion: true,
       child: Container(
@@ -58,30 +59,6 @@ class InlineFeedbackBanner extends StatelessWidget {
           ],
         ),
       ),
-    );
-  }
-}
-
-/// Feedback for the whole app surface, driven by [undoControllerProvider].
-class UndoFeedback extends ConsumerWidget {
-  const UndoFeedback({super.key});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final action = ref.watch(undoControllerProvider);
-    if (action == null) return const SizedBox.shrink();
-    // Only the top-most surface shows the banner; a page under an open sheet
-    // must not duplicate the sheet's own inline feedback.
-    final route = ModalRoute.of(context);
-    if (route != null && !route.isCurrent) return const SizedBox.shrink();
-    final l10n = AppLocalizations.of(context)!;
-    final notifier = ref.read(undoControllerProvider.notifier);
-    return InlineFeedbackBanner(
-      text: action.message,
-      tone: action.tone,
-      actionLabel: action.undoable ? (action.viewLabel ?? l10n.undo) : action.viewLabel,
-      onAction: action.undoable && action.viewLabel == null ? () => notifier.undo() : action.onView,
-      onDismiss: notifier.clear,
     );
   }
 }

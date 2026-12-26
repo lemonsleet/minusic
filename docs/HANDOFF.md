@@ -3,6 +3,7 @@
 > 更新时间：2026-12-26。任何 Agent 接续前先读本文件、`docs/STATUS.md`、`docs/INDEX.md` 与 `AGENTS.md`，再按任务读对应权威文档。
 
 ## 1. 当前唯一工作状态
+- **本地分支 `design/circular-home-v2`**（基于 `origin/main` ecb949d）：圆形首页改版 + 移除带撤销内嵌提示条，底部抽屉全部保留；已本地提交、未推送，待维护者真机验证与推送确认。方案见 `docs/superpowers/plans/2026-12-26-circular-home-no-undo-banner.md`。旧 `design/circular-home`（误解为删抽屉、已部分推送远程）作废，勿再往其推送。底栏仍为 v1.10.0 几何，v1.11.0 三态/进度环等未实现。
 - **`main` 已合入全部已完成工作**：`main = f2d3b8d`（由 `feat/task-7-release-candidate` fast-forward 合入并 push `origin/main`），本地仅保留 `main`，远端 `origin/feat/*` 分支未删。
 - **维护者历史反馈体验不满意**，随后逐模块重做视觉设计；2026-12-26 维护者已对 `docs/design` v1.11.0 视觉定稿回复「可以了，同步文档然后提交合并到main」确认设计（Flutter 实现本身仍未按新设计落地）。
 - **下一阶段真正的工作**是把 `docs/design` v1.11.0 已确认的新设计落地到 Flutter 代码（当前 `app/lib` 仍是旧 UI 与旧底部三槽实现），并同步 `AGENTS.md` 与旧手动脚本 `scripts/prototype_behavior_check.js`；`scripts/validate_design.py` 已在本次同步并退出 0。

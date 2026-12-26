@@ -194,11 +194,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get create => '创建';
 
   @override
-  String addedToPlaylist(String name) {
-    return '已加入歌单《$name》';
-  }
-
-  @override
   String get noPlaylists => '还没有歌单，先新建一个';
 
   @override
@@ -208,22 +203,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get trackInfoUnavailable => '歌曲信息暂不可用';
 
   @override
-  String favorited(String title) {
-    return '已收藏《$title》';
-  }
-
-  @override
-  String unfavorited(String title) {
-    return '已取消收藏《$title》';
-  }
-
-  @override
-  String get undo => '撤销';
-
-  @override
-  String get undone => '已撤销上一项操作';
-
-  @override
   String get retry => '重试';
 
   @override
@@ -231,9 +210,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get playbackFailed => '音频暂时无法播放';
-
-  @override
-  String get playbackPreparing => '正在准备播放器，随后播放所选歌曲';
 
   @override
   String get deviceLost => '输出设备已断开，播放已暂停';
@@ -366,9 +342,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get clearHistoryConfirm => '清空最近播放记录？收藏、歌单和原始文件都不会受影响。';
 
   @override
-  String get historyCleared => '已清空最近播放记录';
-
-  @override
   String get playlistsTitle => '歌单';
 
   @override
@@ -401,11 +374,6 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String playlistDeleted(String name) {
-    return '已删除歌单《$name》';
-  }
-
-  @override
   String get playlistNameTaken => '已有同名歌单，请换一个名称。';
 
   @override
@@ -415,9 +383,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get playlistRemove => '移出歌单';
-
-  @override
-  String get playlistRemoved => '已移出歌单';
 
   @override
   String get playlistPlayAll => '播放全部';
@@ -433,12 +398,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get addToQueue => '添加到队列';
-
-  @override
-  String get queueNextDone => '已设为下一首播放';
-
-  @override
-  String get queueAppendDone => '已添加到队列';
 
   @override
   String get editGenres => '编辑分类';
@@ -457,9 +416,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get genresManualNote => '当前分类为你手动设置';
-
-  @override
-  String get genresSaved => '已更新分类';
 
   @override
   String multiSelectTitle(int count) {
@@ -508,9 +464,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String sourcesRemoveConfirm(String name) {
     return '移除《$name》？只移除来源记录，磁盘文件和你的收藏、歌单都会保留。';
   }
-
-  @override
-  String get sourcesRemoved => '已移除来源，相关歌曲保留为不可播放';
 
   @override
   String get sourcesStatusOnline => '在线';
@@ -572,15 +525,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get cancel => '取消';
 
   @override
-  String get undoAvailable => '撤销上一步操作';
-
-  @override
   String collectionCount(int count) {
     return '$count 个';
   }
-
-  @override
-  String get queueUndoUnavailable => '队列已变化，无法撤销这一步';
 
   @override
   String get playlistNameEmpty => '新歌单名不能为空';
@@ -610,11 +557,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get playlistAlreadyContains => '歌单里已有这首歌，可再次添加';
-
-  @override
-  String addedToPlaylistCount(Object count, Object name) {
-    return '已加入《$name》，共 $count 首';
-  }
 
   @override
   String get settingsTitle => '设置';
@@ -744,4 +686,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get manualGenresLabel => '手动分类';
+
+  @override
+  String get searchScopeAll => '全部';
 }

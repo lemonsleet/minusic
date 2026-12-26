@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:minusic/features/backup/ui/backup_providers.dart';
 import 'package:minusic/l10n/app_localizations.dart';
-import 'package:minusic/shared/feedback/undo_controller.dart';
 import 'package:minusic/shared/widgets/inline_feedback.dart';
 
 /// Backup entry: export the five user-data sets or open restore. All results use
@@ -76,7 +75,7 @@ class _BackupPageState extends ConsumerState<BackupPage> {
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: InlineFeedbackBanner(
                 text: _notice!,
-                tone: _warning ? UndoTone.warning : UndoTone.success,
+                tone: _warning ? FeedbackTone.warning : FeedbackTone.success,
                 onDismiss: () => setState(() => _notice = null),
               ),
             ),

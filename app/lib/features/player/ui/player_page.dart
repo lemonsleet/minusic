@@ -15,7 +15,6 @@ const playerModeKey = Key('player-mode');
 const playerFavoriteKey = Key('player-favorite');
 const playerMoreKey = Key('player-more');
 const playerTimeRowKey = Key('player-times');
-const playerFeedbackKey = Key('player-feedback');
 
 class PlayerPage extends ConsumerStatefulWidget {
   const PlayerPage({super.key});
@@ -43,7 +42,7 @@ class _PlayerPageState extends ConsumerState<PlayerPage> {
       96.0,
       math.min(
         280.0,
-        math.min(MediaQuery.sizeOf(context).width - 36, MediaQuery.sizeOf(context).height - 436),
+        math.min(MediaQuery.sizeOf(context).width - 36, MediaQuery.sizeOf(context).height - 476),
       ),
     );
     final progressLabel = l10n.progressLabel(
@@ -63,7 +62,7 @@ class _PlayerPageState extends ConsumerState<PlayerPage> {
                   18,
                   12,
                   18,
-                  138 + MediaQuery.viewPaddingOf(context).bottom,
+                  158 + MediaQuery.viewPaddingOf(context).bottom,
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -116,21 +115,6 @@ class _PlayerPageState extends ConsumerState<PlayerPage> {
                       textAlign: TextAlign.center,
                       style: TextStyle(color: colors.muted, fontSize: 12),
                     ),
-                    if (state.actionFeedback != null)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 10),
-                        child: Semantics(
-                          key: playerFeedbackKey,
-                          liveRegion: true,
-                          child: _InlineFeedback(
-                            text: _feedbackText(l10n, state),
-                            actionLabel: state.canUndo ? l10n.undo : null,
-                            onAction: state.canUndo
-                                ? () => ref.read(playerUiControllerProvider.notifier).undo()
-                                : null,
-                          ),
-                        ),
-                      ),
                     if (state.snapshot.error != null ||
                         state.snapshot.status == PlaybackStatus.deviceLost)
                       Padding(
@@ -246,16 +230,6 @@ class _PlayerPageState extends ConsumerState<PlayerPage> {
     final artist = track?.artistName as String? ?? l10n.unknownArtist;
     final genres = (track?.genres as List<String>?) ?? const <String>[];
     return genres.isEmpty ? artist : '$artist · ${genres.join('、')}';
-  }
-
-  String _feedbackText(AppLocalizations l10n, PlayerUiState state) {
-    final title = state.track?.title ?? '';
-    return switch (state.actionFeedback!) {
-      PlayerActionFeedback.favorited => l10n.favorited(title),
-      PlayerActionFeedback.unfavorited => l10n.unfavorited(title),
-      PlayerActionFeedback.undone => l10n.undone,
-      PlayerActionFeedback.playlistAdded => l10n.addedToPlaylist(state.feedbackPlaylistName ?? ''),
-    };
   }
 
   String _modeLabel(AppLocalizations l10n, PlaybackMode mode) => switch (mode) {

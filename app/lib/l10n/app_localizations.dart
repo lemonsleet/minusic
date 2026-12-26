@@ -398,12 +398,6 @@ abstract class AppLocalizations {
   /// **'创建'**
   String get create;
 
-  /// No description provided for @addedToPlaylist.
-  ///
-  /// In zh, this message translates to:
-  /// **'已加入歌单《{name}》'**
-  String addedToPlaylist(String name);
-
   /// No description provided for @noPlaylists.
   ///
   /// In zh, this message translates to:
@@ -422,30 +416,6 @@ abstract class AppLocalizations {
   /// **'歌曲信息暂不可用'**
   String get trackInfoUnavailable;
 
-  /// No description provided for @favorited.
-  ///
-  /// In zh, this message translates to:
-  /// **'已收藏《{title}》'**
-  String favorited(String title);
-
-  /// No description provided for @unfavorited.
-  ///
-  /// In zh, this message translates to:
-  /// **'已取消收藏《{title}》'**
-  String unfavorited(String title);
-
-  /// No description provided for @undo.
-  ///
-  /// In zh, this message translates to:
-  /// **'撤销'**
-  String get undo;
-
-  /// No description provided for @undone.
-  ///
-  /// In zh, this message translates to:
-  /// **'已撤销上一项操作'**
-  String get undone;
-
   /// No description provided for @retry.
   ///
   /// In zh, this message translates to:
@@ -463,12 +433,6 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'音频暂时无法播放'**
   String get playbackFailed;
-
-  /// No description provided for @playbackPreparing.
-  ///
-  /// In zh, this message translates to:
-  /// **'正在准备播放器，随后播放所选歌曲'**
-  String get playbackPreparing;
 
   /// No description provided for @deviceLost.
   ///
@@ -722,12 +686,6 @@ abstract class AppLocalizations {
   /// **'清空最近播放记录？收藏、歌单和原始文件都不会受影响。'**
   String get clearHistoryConfirm;
 
-  /// No description provided for @historyCleared.
-  ///
-  /// In zh, this message translates to:
-  /// **'已清空最近播放记录'**
-  String get historyCleared;
-
   /// No description provided for @playlistsTitle.
   ///
   /// In zh, this message translates to:
@@ -788,12 +746,6 @@ abstract class AppLocalizations {
   /// **'删除歌单《{name}》？音频文件不会被删除。'**
   String playlistDeleteConfirm(String name);
 
-  /// No description provided for @playlistDeleted.
-  ///
-  /// In zh, this message translates to:
-  /// **'已删除歌单《{name}》'**
-  String playlistDeleted(String name);
-
   /// No description provided for @playlistNameTaken.
   ///
   /// In zh, this message translates to:
@@ -811,12 +763,6 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'移出歌单'**
   String get playlistRemove;
-
-  /// No description provided for @playlistRemoved.
-  ///
-  /// In zh, this message translates to:
-  /// **'已移出歌单'**
-  String get playlistRemoved;
 
   /// No description provided for @playlistPlayAll.
   ///
@@ -847,18 +793,6 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'添加到队列'**
   String get addToQueue;
-
-  /// No description provided for @queueNextDone.
-  ///
-  /// In zh, this message translates to:
-  /// **'已设为下一首播放'**
-  String get queueNextDone;
-
-  /// No description provided for @queueAppendDone.
-  ///
-  /// In zh, this message translates to:
-  /// **'已添加到队列'**
-  String get queueAppendDone;
 
   /// No description provided for @editGenres.
   ///
@@ -895,12 +829,6 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'当前分类为你手动设置'**
   String get genresManualNote;
-
-  /// No description provided for @genresSaved.
-  ///
-  /// In zh, this message translates to:
-  /// **'已更新分类'**
-  String get genresSaved;
 
   /// No description provided for @multiSelectTitle.
   ///
@@ -985,12 +913,6 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'移除《{name}》？只移除来源记录，磁盘文件和你的收藏、歌单都会保留。'**
   String sourcesRemoveConfirm(String name);
-
-  /// No description provided for @sourcesRemoved.
-  ///
-  /// In zh, this message translates to:
-  /// **'已移除来源，相关歌曲保留为不可播放'**
-  String get sourcesRemoved;
 
   /// No description provided for @sourcesStatusOnline.
   ///
@@ -1106,23 +1028,11 @@ abstract class AppLocalizations {
   /// **'取消'**
   String get cancel;
 
-  /// No description provided for @undoAvailable.
-  ///
-  /// In zh, this message translates to:
-  /// **'撤销上一步操作'**
-  String get undoAvailable;
-
   /// No description provided for @collectionCount.
   ///
   /// In zh, this message translates to:
   /// **'{count} 个'**
   String collectionCount(int count);
-
-  /// No description provided for @queueUndoUnavailable.
-  ///
-  /// In zh, this message translates to:
-  /// **'队列已变化，无法撤销这一步'**
-  String get queueUndoUnavailable;
 
   /// No description provided for @playlistNameEmpty.
   ///
@@ -1177,12 +1087,6 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'歌单里已有这首歌，可再次添加'**
   String get playlistAlreadyContains;
-
-  /// No description provided for @addedToPlaylistCount.
-  ///
-  /// In zh, this message translates to:
-  /// **'已加入《{name}》，共 {count} 首'**
-  String addedToPlaylistCount(Object count, Object name);
 
   /// No description provided for @settingsTitle.
   ///
@@ -1429,6 +1333,12 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'手动分类'**
   String get manualGenresLabel;
+
+  /// No description provided for @searchScopeAll.
+  ///
+  /// In zh, this message translates to:
+  /// **'全部'**
+  String get searchScopeAll;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

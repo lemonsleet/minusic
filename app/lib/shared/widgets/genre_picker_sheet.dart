@@ -7,7 +7,6 @@ import 'package:minusic/features/library/data/library_models.dart';
 import 'package:minusic/features/library/data/preset_genres.dart';
 import 'package:minusic/features/library/ui/browse_providers.dart';
 import 'package:minusic/l10n/app_localizations.dart';
-import 'package:minusic/shared/feedback/undo_controller.dart';
 import 'package:minusic/shared/widgets/inline_feedback.dart';
 
 /// Manual classification panel (docs/design/PAGES.md 3).
@@ -15,8 +14,7 @@ import 'package:minusic/shared/widgets/inline_feedback.dart';
 /// Preset categories are multi-select; 「未分类」 is exclusive with everything
 /// else. The raw tag values stay read-only below the list, because a manual
 /// choice never erases what the file actually carried (AGENTS.md 6). Saving
-/// goes through ClassificationService, the only writer for genre overrides,
-/// and undo restores the effective set that was read when the panel opened.
+/// goes through ClassificationService, the only writer for genre overrides.
 Future<void> showGenrePicker(BuildContext context, {required String trackId}) {
   return showModalBottomSheet<void>(
     context: context,
@@ -39,7 +37,7 @@ class _GenrePickerSheet extends ConsumerStatefulWidget {
 class _GenrePickerSheetState extends ConsumerState<_GenrePickerSheet> {
   Set<String>? _draft;
   var _saving = false;
-  var _showFeedback = false;
+  String? _feedbackText;
 
   @override
   Widget build(BuildContext context) {
@@ -87,8 +85,15 @@ class _GenrePickerSheetState extends ConsumerState<_GenrePickerSheet> {
                   ],
                 ),
               ),
-              if (_showFeedback)
-                const Padding(padding: EdgeInsets.fromLTRB(18, 0, 18, 8), child: UndoFeedback()),
+              if (_feedbackText != null)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(18, 0, 18, 8),
+                  child: InlineFeedbackBanner(
+                    text: _feedbackText!,
+                    tone: FeedbackTone.warning,
+                    onDismiss: () => setState(() => _feedbackText = null),
+                  ),
+                ),
               if (loading)
                 const Padding(
                   padding: EdgeInsets.symmetric(vertical: 32),
@@ -185,33 +190,22 @@ class _GenrePickerSheetState extends ConsumerState<_GenrePickerSheet> {
     if (_saving) return;
     final l10n = AppLocalizations.of(context)!;
     final service = ref.read(classificationServiceProvider);
-    final notifier = ref.read(undoControllerProvider.notifier);
     final container = ProviderScope.containerOf(context, listen: false);
     final provider = trackDetailProvider(widget.trackId);
-    final before = detail.manualGenreIds.toSet();
     final selection = _draft ?? _editableSelection(detail);
-    setState(() => _saving = true);
+    setState(() {
+      _saving = true;
+      _feedbackText = null;
+    });
     try {
-      final result = await service.saveGenreOverrides(widget.trackId, selection);
-      if (result.changed) {
-        notifier.push(
-          UndoAction(
-            message: l10n.genresSaved,
-            revert: () async {
-              await service.saveGenreOverrides(widget.trackId, before);
-              container.invalidate(provider);
-            },
-          ),
-        );
-      }
+      await service.saveGenreOverrides(widget.trackId, selection);
       if (mounted) Navigator.of(context).pop();
       container.invalidate(provider);
     } catch (_) {
-      notifier.pushMessage(l10n.genresSaveFailed);
       if (mounted) {
         setState(() {
           _saving = false;
-          _showFeedback = true;
+          _feedbackText = l10n.genresSaveFailed;
         });
       }
     }

@@ -16,7 +16,6 @@ import 'package:minusic/features/library/ui/browse_providers.dart';
 import 'package:minusic/features/library/ui/library_controller.dart';
 import 'package:minusic/features/player/ui/player_providers.dart';
 import 'package:minusic/l10n/app_localizations.dart';
-import 'package:minusic/shared/feedback/undo_controller.dart';
 
 final backupFileGatewayProvider = Provider<BackupFileGateway>(
   (ref) => MethodChannelBackupFileGateway(),
@@ -69,8 +68,6 @@ void invalidateUserDataProviders(ProviderContainer container) {
     ..invalidate(tracksProvider)
     // Rebuild UI track metadata (genres) from the same engine; playback queue is untouched.
     ..invalidate(playerUiControllerProvider);
-  // Restore replaces favourites/playlists/genres: old undo entries are no longer valid (m4).
-  container.read(undoControllerProvider.notifier).clear();
 }
 
 /// Maps typed backup errors to a specific, actionable inline reason (review I4).

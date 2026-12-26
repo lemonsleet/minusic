@@ -54,6 +54,7 @@
 | docs/release/PRIVACY.md | 隐私政策（0.2.0，含合并 Manifest 无 INTERNET 核查） | current |
 | docs/release/LICENSES.md | 第三方许可说明（含 Media3/AndroidX 与 FFmpeg 边界） | current |
 | docs/release/notes/0.2.0.md | minusic 0.2.0+3 发布候选版本说明 | release-candidate |
+| docs/superpowers/plans/2026-12-26-circular-home-no-undo-banner.md | 圆形首页改版与移除撤销提示条实施方案（修正版，design/circular-home-v2；取代误解版 design/circular-home） | implemented-local(待维护者真机验证与推送确认) |
 | docs/eng/ | 计划/规范/测试/发布 | draft |
 | docs/qa/BUGS.md | 缺陷 | 持续 |
 | docs/qa/evidence/README.md | 项目证据元数据与提交前清理规范 | approved |

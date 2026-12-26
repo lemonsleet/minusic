@@ -5,7 +5,6 @@ import 'package:minusic/features/library/data/classification_service.dart';
 import 'package:minusic/features/library/data/library_models.dart';
 import 'package:minusic/features/library/data/preset_genres.dart';
 import 'package:minusic/l10n/app_localizations.dart';
-import 'package:minusic/shared/feedback/undo_controller.dart';
 
 /// Batch manual classification with all / mixed / none states. Only changed
 /// tracks are submitted through ClassificationService.
@@ -162,7 +161,6 @@ class _BatchGenrePickerState extends ConsumerState<_BatchGenrePicker> {
     final l10n = AppLocalizations.of(context)!;
     setState(() => _saving = true);
     final service = ref.read(classificationServiceProvider);
-    final notifier = ref.read(undoControllerProvider.notifier);
     var changed = 0;
     var unchanged = 0;
     var failed = 0;
@@ -182,15 +180,14 @@ class _BatchGenrePickerState extends ConsumerState<_BatchGenrePicker> {
       }
     }
     if (!mounted) return;
-    final message = l10n.batchResult(changed, unchanged, failed);
-    if (changed > 0 || failed == 0) {
-      notifier.pushMessage(message, tone: failed == 0 ? UndoTone.success : UndoTone.warning);
+    if (failed == 0) {
       Navigator.pop(context);
       return;
     }
+    // Failures stay visible in the sheet; success closes silently.
     setState(() {
       _saving = false;
-      _notice = message;
+      _notice = l10n.batchResult(changed, unchanged, failed);
     });
   }
 }

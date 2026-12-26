@@ -7,8 +7,6 @@ import 'package:minusic/features/library/data/library_models.dart';
 import 'package:minusic/features/library/ui/browse_providers.dart';
 import 'package:minusic/features/player/data/playback_providers.dart';
 import 'package:minusic/features/player/domain/playback_engine.dart';
-import 'package:minusic/l10n/app_localizations.dart';
-import 'package:minusic/shared/feedback/undo_controller.dart';
 
 ProviderContainer _container(Object source) {
   if (source is BuildContext) return ProviderScope.containerOf(source);
@@ -16,20 +14,7 @@ ProviderContainer _container(Object source) {
   throw ArgumentError.value(source, 'source', 'Expected BuildContext or ProviderContainer');
 }
 
-void _feedback(ProviderContainer container, String message, {UndoTone tone = UndoTone.warning}) {
-  try {
-    container.read(undoControllerProvider.notifier).pushMessage(message, tone: tone);
-  } on StateError {
-    // The owning ProviderScope was disposed while an async request was in flight.
-  }
-}
-
-Future<PlaybackEngine> _engine(ProviderContainer container) async {
-  final ready = container.read(playbackEngineProvider).value;
-  if (ready == null) {
-    final l10n = await AppLocalizations.delegate.load(const Locale('zh'));
-    _feedback(container, l10n.playbackPreparing, tone: UndoTone.success);
-  }
+Future<PlaybackEngine> _engine(ProviderContainer container) {
   return container.read(playbackEngineProvider.future);
 }
 
@@ -48,13 +33,10 @@ Future<void> launchPlayback(
   final request = 'launch-$reason-${DateTime.now().microsecondsSinceEpoch}';
   try {
     final engine = await _engine(container);
-    final snapshot = await engine.play(request, trackId, params.toQuery(limit: 100000));
-    if (snapshot.error != null) {
-      _feedback(container, snapshot.error!, tone: UndoTone.warning);
-    }
+    await engine.play(request, trackId, params.toQuery(limit: 100000));
   } catch (_) {
-    final l10n = await AppLocalizations.delegate.load(const Locale('zh'));
-    _feedback(container, l10n.playbackFailed);
+    // Playback errors surface through the playback snapshot and player UI;
+    // there is no toast/undo banner channel anymore.
   }
 }
 
@@ -70,26 +52,18 @@ Future<void> launchPlaybackFromTracks(
 }) async {
   final container = _container(source);
   final selected = tracks.where((track) => track.id == trackId).firstOrNull;
-  if (selected?.availability == 'revoked') {
-    final l10n = await AppLocalizations.delegate.load(const Locale('zh'));
-    _feedback(container, l10n.availabilityRevoked);
-    return;
-  }
+  if (selected?.availability == 'revoked') return;
   final request = 'launch-$reason-${DateTime.now().microsecondsSinceEpoch}';
   try {
     final engine = await _engine(container);
-    final snapshot = await engine.playTracks(
+    await engine.playTracks(
       request,
       tracks,
       trackId,
       entryIds: entryIds,
       selectedEntryId: selectedEntryId,
     );
-    if (snapshot.error != null) {
-      _feedback(container, snapshot.error!, tone: UndoTone.warning);
-    }
   } catch (_) {
-    final l10n = await AppLocalizations.delegate.load(const Locale('zh'));
-    _feedback(container, l10n.playbackFailed);
+    // See launchPlayback: errors surface via the playback snapshot.
   }
 }

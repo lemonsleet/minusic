@@ -10,7 +10,6 @@ import 'package:minusic/features/library/ui/browse_providers.dart';
 import 'package:minusic/features/library/ui/library_controller.dart';
 import 'package:minusic/features/library/ui/library_page.dart';
 import 'package:minusic/l10n/app_localizations.dart';
-import 'package:minusic/shared/feedback/undo_controller.dart';
 import 'package:minusic/shared/widgets/confirm_dialog.dart';
 import 'package:minusic/shared/widgets/inline_feedback.dart';
 
@@ -101,7 +100,6 @@ class _SourcesPageState extends ConsumerState<SourcesPage> {
                 onPressed: running ? null : _reconcile,
               ),
             ),
-            const Padding(padding: EdgeInsets.symmetric(horizontal: 16), child: UndoFeedback()),
             if (running || _progress != null)
               ListTile(
                 leading: running
@@ -119,7 +117,7 @@ class _SourcesPageState extends ConsumerState<SourcesPage> {
                 padding: const EdgeInsets.all(16),
                 child: InlineFeedbackBanner(
                   text: '${l10n.scanFailed} $_error',
-                  tone: UndoTone.warning,
+                  tone: FeedbackTone.warning,
                 ),
               ),
             Expanded(
@@ -224,7 +222,6 @@ class _SourceTile extends ConsumerWidget {
             );
             if (!confirmed) return;
             await ref.read(sourcesRepositoryProvider).removeSource(source.id);
-            ref.read(undoControllerProvider.notifier).pushMessage(l10n.sourcesRemoved);
             ref.invalidate(sourcesProvider);
           }
         },

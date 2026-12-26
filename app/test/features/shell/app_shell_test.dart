@@ -392,16 +392,17 @@ void main() {
       ),
     );
 
-    expect(find.text('音乐'), findsOneWidget);
-    expect(find.text('我的'), findsOneWidget);
-    expect(find.byKey(navActiveDotKey), findsOneWidget);
+    // Pure-icon side tabs: no visible text, no active dot, accent capsule.
+    expect(find.text('音乐'), findsNothing);
+    expect(find.text('我的'), findsNothing);
+    expect(find.byKey(navActiveCapsuleKey), findsOneWidget);
     final libraryCenter = tester.getRect(find.byKey(navCenterKey));
     final libraryShell = tester.getRect(find.byKey(navShellKey));
     expect(libraryShell.width, 208);
     expect(libraryShell.height, 62);
     expect(libraryCenter.width, 56);
     expect(libraryCenter.height, 56);
-    expect(libraryCenter.top, libraryShell.top - 8);
+    expect(libraryCenter.top, libraryShell.top - 28);
 
     await goTo(tester, '/mine');
     expect(tester.getRect(find.byKey(navCenterKey)), libraryCenter);
@@ -423,6 +424,8 @@ void main() {
 
     expect(find.text('正在播放'), findsOneWidget);
     expect(tester.getRect(find.byKey(navCenterKey)), before);
+    // Player page hides the capsule base shell, keeps disc + transport.
+    expect(find.byKey(navShellKey), findsNothing);
     expect(find.text('音乐'), findsNothing);
     expect(find.text('我的'), findsNothing);
     expect(engine.commands, isEmpty, reason: 'opening the player must not toggle playback');
@@ -435,6 +438,8 @@ void main() {
     expect(right.height, 48);
     expect(left.center.dy, center.center.dy);
     expect(right.center.dy, center.center.dy);
+    expect(center.left - left.right, 32);
+    expect(right.left - center.right, 32);
   });
 
   testWidgets('player controls and progress use the approved spacing', (tester) async {
@@ -506,11 +511,13 @@ void main() {
     await settle(tester);
 
     expect(playlists.added, [('playlist-1', 'track-1')]);
-    expect(find.text('已加入歌单《通勤》'), findsOneWidget);
+    // No operation/undo banner after adding to a playlist.
+    expect(find.textContaining('已加入歌单'), findsNothing);
+    expect(find.text('撤销'), findsNothing);
     expect(find.byType(SnackBar), findsNothing);
   });
 
-  testWidgets('favorite uses inline feedback and undo restores the previous state', (tester) async {
+  testWidgets('favorite toggles without an undo banner', (tester) async {
     final favorites = FakeFavoriteRepository();
     await pumpShell(
       tester,
@@ -525,13 +532,14 @@ void main() {
     await tester.tap(find.byKey(playerFavoriteKey));
     await settle(tester);
     expect(favorites.values['track-1'], isTrue);
-    expect(find.text('已收藏《测试歌曲》'), findsOneWidget);
+    expect(find.textContaining('已收藏'), findsNothing);
+    expect(find.text('撤销'), findsNothing);
     expect(find.byType(SnackBar), findsNothing);
 
-    await tester.tap(find.text('撤销'));
+    await tester.tap(find.byKey(playerFavoriteKey));
     await settle(tester);
     expect(favorites.values['track-1'], isFalse);
-    expect(find.text('已撤销上一项操作'), findsOneWidget);
+    expect(find.text('撤销'), findsNothing);
   });
 
   testWidgets('detail routes use home, play/pause and an unfocusable empty slot', (tester) async {
@@ -544,7 +552,8 @@ void main() {
     );
     await goTo(tester, '/library/tracks/track-1');
 
-    expect(find.text('首页'), findsOneWidget);
+    expect(find.byIcon(Icons.home), findsOneWidget);
+    expect(find.text('首页'), findsNothing);
     expect(find.text('我的'), findsNothing);
     expect(find.byKey(navRightKey), findsNothing);
     await tester.tap(find.byKey(navCenterKey));
@@ -607,7 +616,7 @@ void main() {
       ),
     );
 
-    await tester.drag(find.byType(ListView).first, const Offset(0, -300));
+    await tester.drag(find.byType(CustomScrollView).first, const Offset(0, -300));
     await settle(tester);
     final state = tester.state<ScrollableState>(find.byType(Scrollable).first);
     expect(state.context.size?.height, greaterThan(0));
@@ -712,7 +721,7 @@ void main() {
     expect(find.byType(PlayerPage), findsNothing);
   });
 
-  testWidgets('favorite feedback survives later position updates', (tester) async {
+  testWidgets('favorite state survives later position updates without a banner', (tester) async {
     final engine = FakePlaybackEngine(
       PlaybackSnapshot(
         currentTrackId: 'track-1',
@@ -727,15 +736,17 @@ void main() {
 
     await tester.tap(find.byKey(playerFavoriteKey));
     await settle(tester);
-    expect(find.text('已收藏《测试歌曲》'), findsOneWidget);
+    expect(find.byIcon(Icons.favorite), findsWidgets);
+    expect(find.textContaining('已收藏'), findsNothing);
+    expect(find.text('撤销'), findsNothing);
 
     engine.emit(engine.snapshot.copyWith(positionMs: 5000));
     await settle(tester);
-    expect(find.text('已收藏《测试歌曲》'), findsOneWidget);
-    expect(find.text('撤销'), findsOneWidget);
+    expect(find.byIcon(Icons.favorite), findsWidgets);
+    expect(find.text('撤销'), findsNothing);
   });
 
-  testWidgets('360x640 at 2.0x survives feedback and a playback error', (tester) async {
+  testWidgets('360x640 at 2.0x survives favorite toggle and a playback error', (tester) async {
     tester.view.physicalSize = const Size(360, 640);
     tester.view.devicePixelRatio = 1;
     tester.platformDispatcher.textScaleFactorTestValue = 2.0;
@@ -758,7 +769,7 @@ void main() {
     await settle(tester);
     await tester.tap(find.byKey(playerFavoriteKey));
     await settle(tester);
-    expect(find.text('已收藏《测试歌曲》'), findsOneWidget);
+    expect(find.textContaining('已收藏'), findsNothing);
     expect(find.text('音频暂时无法播放'), findsOneWidget);
     await tester.ensureVisible(find.byKey(playerTimeRowKey));
     await settle(tester);
@@ -786,7 +797,7 @@ void main() {
     expect(data.hasAction(SemanticsAction.tap), isTrue);
   });
 
-  testWidgets('paused vinyl keeps rotating', (tester) async {
+  testWidgets('paused vinyl freezes its angle', (tester) async {
     await pumpShell(
       tester,
       engine: FakePlaybackEngine(
@@ -798,7 +809,7 @@ void main() {
     final before = tester.widget<Transform>(find.byKey(vinylRotationKey)).transform;
     await tester.pump(const Duration(milliseconds: 500));
     final after = tester.widget<Transform>(find.byKey(vinylRotationKey)).transform;
-    expect(after, isNot(equals(before)));
+    expect(after, equals(before));
   });
 
   testWidgets('slider preview updates the visible and semantic time', (tester) async {

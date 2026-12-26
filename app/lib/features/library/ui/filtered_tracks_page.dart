@@ -7,7 +7,6 @@ import 'package:minusic/features/library/ui/browse_providers.dart';
 import 'package:minusic/features/library/ui/library_page.dart';
 import 'package:minusic/l10n/app_localizations.dart';
 import 'package:minusic/shared/playback/queue_launcher.dart';
-import 'package:minusic/shared/widgets/inline_feedback.dart';
 import 'package:minusic/shared/widgets/batch_genre_sheet.dart';
 import 'package:minusic/shared/widgets/playlist_picker_sheet.dart';
 import 'package:minusic/shared/widgets/sort_sheet.dart';
@@ -121,7 +120,6 @@ class _FilteredTracksPageState extends ConsumerState<FilteredTracksPage> {
                   padding: const EdgeInsets.fromLTRB(18, 0, 18, 8),
                   child: Align(alignment: Alignment.centerLeft, child: Text(widget.description!)),
                 ),
-              const Padding(padding: EdgeInsets.symmetric(horizontal: 16), child: UndoFeedback()),
               Expanded(
                 child: NotificationListener<ScrollNotification>(
                   onNotification: (notification) {

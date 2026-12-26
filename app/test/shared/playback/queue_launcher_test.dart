@@ -8,7 +8,6 @@ import 'package:minusic/features/library/data/library_models.dart';
 import 'package:minusic/features/player/data/playback_providers.dart';
 import 'package:minusic/features/player/domain/playback_engine.dart';
 import 'package:minusic/features/player/domain/playback_models.dart';
-import 'package:minusic/shared/feedback/undo_controller.dart';
 import 'package:minusic/shared/playback/queue_launcher.dart';
 
 Track track(String id, {String availability = 'offline'}) =>
@@ -49,7 +48,6 @@ void main() {
       trackId: 'b',
     );
     await Future<void>.delayed(Duration.zero);
-    expect(container.read(undoControllerProvider)?.message, contains('正在准备播放器'));
     expect(engine.calls, isEmpty);
     ready.complete(engine);
     await future;
@@ -58,7 +56,7 @@ void main() {
     ]);
   });
 
-  test('revoked tracks are blocked consistently before touching the engine', () async {
+  test('revoked tracks are blocked silently before touching the engine', () async {
     final engine = _Engine();
     final container = ProviderContainer(
       overrides: [playbackEngineProvider.overrideWith((ref) async => engine)],
@@ -70,7 +68,6 @@ void main() {
       trackId: 'r',
     );
     expect(engine.calls, isEmpty);
-    expect(container.read(undoControllerProvider)?.message, '授权已撤销');
   });
 
   testWidgets('async playback feedback is safe after the source widget unmounts', (tester) async {

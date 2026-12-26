@@ -12,20 +12,20 @@ import 'package:minusic/features/library/data/preset_genres.dart';
 import 'package:minusic/features/library/data/sources_repository.dart';
 import 'package:minusic/features/library/ui/browse_providers.dart';
 import 'package:minusic/features/library/ui/library_controller.dart';
+import 'package:minusic/features/player/data/playback_providers.dart';
+import 'package:minusic/features/player/domain/playback_models.dart';
 import 'package:minusic/l10n/app_localizations.dart';
-import 'package:minusic/shared/feedback/undo_controller.dart';
 import 'package:minusic/shared/playback/queue_launcher.dart';
 import 'package:minusic/shared/widgets/genre_picker_sheet.dart';
 import 'package:minusic/shared/widgets/inline_feedback.dart';
+import 'package:minusic/shared/widgets/library_search_bar.dart';
 import 'package:minusic/shared/widgets/playlist_picker_sheet.dart';
-import 'package:minusic/shared/widgets/sort_sheet.dart';
 import 'package:minusic/shared/widgets/track_actions_sheet.dart';
 import 'package:minusic/shared/widgets/track_tile.dart';
 
 const librarySearchKey = Key('library-search');
 const libraryArtistsKey = Key('library-artists');
 const libraryGenresKey = Key('library-genres');
-const librarySortKey = Key('library-sort');
 const libraryClearFiltersKey = Key('library-clear-filters');
 const librarySourcesLinkKey = Key('library-sources-link');
 const libraryMultiSelectBarKey = Key('library-multiselect-bar');
@@ -39,13 +39,6 @@ String browseBranchPrefix(BuildContext context) {
   final path = GoRouterState.of(context).uri.path;
   return path.startsWith('/mine') ? '/mine' : '/library';
 }
-
-String browseSortLabel(AppLocalizations l10n, TrackSort sort) => switch (sort) {
-  TrackSort.title => l10n.sortByTitle,
-  TrackSort.artist => l10n.sortByArtist,
-  TrackSort.duration => l10n.sortByDuration,
-  TrackSort.recentlyAdded => l10n.sortByRecentlyAdded,
-};
 
 String browseAvailabilityLabel(AppLocalizations l10n, String availability) =>
     switch (availability) {
@@ -165,7 +158,8 @@ class BrowseSkeletonTile extends StatelessWidget {
 }
 
 /// The library filter lives in a provider so leaving the page (player, search,
-/// a detail page) and coming back restores the same chips and sort (PAGES.md 1).
+/// a detail page) and coming back restores the same filter. Lists always use
+/// the fixed default order; there is no sort entry (v1.10.0).
 class LibraryFilterController extends Notifier<TrackListParams> {
   @override
   TrackListParams build() => const TrackListParams();
@@ -174,24 +168,16 @@ class LibraryFilterController extends Notifier<TrackListParams> {
   /// is exclusive with the presets: the query language ANDs them together.
   void toggleGenre(String genreId) {
     if (genreId == unclassifiedGenreId) {
-      state = TrackListParams(sort: state.sort, unclassifiedOnly: !state.unclassifiedOnly);
+      state = TrackListParams(unclassifiedOnly: !state.unclassifiedOnly);
       return;
     }
     final next = {...state.genreIds};
     if (!next.remove(genreId)) next.add(genreId);
-    state = TrackListParams(genreIds: next.toList(growable: false), sort: state.sort);
-  }
-
-  void setSort(TrackSort sort) {
-    state = TrackListParams(
-      genreIds: state.genreIds,
-      unclassifiedOnly: state.unclassifiedOnly,
-      sort: sort,
-    );
+    state = TrackListParams(genreIds: next.toList(growable: false));
   }
 
   void clearFilters() {
-    state = TrackListParams(sort: state.sort);
+    state = const TrackListParams();
   }
 }
 
@@ -215,9 +201,9 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
   bool _selecting = false;
   bool _loadMorePending = false;
   TrackListParams? _exhaustedFor;
+  String? _noticeText;
   String? _batchFeedback;
   bool _batchWarning = false;
-  String? _noticeText;
 
   @override
   void dispose() {
@@ -234,6 +220,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
     final filter = ref.watch(libraryFilterProvider);
     final tracksAsync = ref.watch(pagedTracksProvider(filter));
     final favoriteIds = ref.watch(favoriteIdsProvider).value ?? const <String>{};
+    final snapshot = ref.watch(playbackSnapshotProvider).value;
     final sourceRevoked =
         ref.watch(sourcesProvider).value?.any((source) => source.status == 'revoked') ?? false;
 
@@ -261,7 +248,6 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
 
     final header = <Widget>[
       _titleRow(context, l10n, prefix),
-      const Padding(padding: EdgeInsets.fromLTRB(16, 0, 16, 4), child: UndoFeedback()),
       SizedBox(
         height: 48,
         child: state.isScanning && progress != null
@@ -335,7 +321,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
           child: InlineFeedbackBanner(
             key: libraryFeedbackKey,
             text: _batchFeedback!,
-            tone: _batchWarning ? UndoTone.warning : UndoTone.success,
+            tone: _batchWarning ? FeedbackTone.warning : FeedbackTone.success,
             onDismiss: () => setState(() => _batchFeedback = null),
           ),
         ),
@@ -345,7 +331,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
           child: InlineFeedbackBanner(
             key: libraryNoticeKey,
             text: _noticeText!,
-            tone: UndoTone.warning,
+            tone: FeedbackTone.warning,
             actionLabel: l10n.trackViewSources,
             onAction: () => context.go('$prefix/sources'),
             onDismiss: () => setState(() => _noticeText = null),
@@ -357,12 +343,11 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
           child: InlineFeedbackBanner(
             key: libraryNoticeKey,
             text: l10n.availabilityRevoked,
-            tone: UndoTone.warning,
+            tone: FeedbackTone.warning,
             actionLabel: l10n.trackViewSources,
             onAction: () => context.go('$prefix/sources'),
           ),
         ),
-      _sortRow(context, l10n, filter),
       if (_selecting) _multiSelectBar(context, l10n, selectedIds),
       if (loading)
         Padding(
@@ -393,23 +378,45 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
           padding: EdgeInsets.only(bottom: 122 + MediaQuery.viewPaddingOf(context).bottom),
           child: NotificationListener<ScrollNotification>(
             onNotification: _onScroll,
-            child: ListView.builder(
+            child: CustomScrollView(
               controller: _scrollController,
-              padding: EdgeInsets.zero,
-              itemCount: header.length + contentCount,
-              itemBuilder: (context, index) {
-                if (index < header.length) return header[index];
-                final itemIndex = index - header.length;
-                if (items != null) {
-                  if (items.isEmpty) {
-                    if (filterActive) return _noFilterResults(l10n);
-                    return _emptyLibrary(l10n);
-                  }
-                  return _trackTile(items[itemIndex], filter, favoriteIds, items);
-                }
-                if (tracksAsync.hasError) return _readError(l10n, filter);
-                return const BrowseSkeletonTile();
-              },
+              slivers: [
+                SliverToBoxAdapter(child: header[0]),
+                SliverPersistentHeader(
+                  pinned: true,
+                  delegate: _StickySearchHeader(
+                    background: colors.background,
+                    line: colors.line,
+                    child: LibrarySearchEntry(
+                      key: librarySearchKey,
+                      onTap: () => context.go('$prefix/search'),
+                    ),
+                  ),
+                ),
+                SliverList.builder(
+                  itemCount: header.length - 1 + contentCount,
+                  itemBuilder: (context, index) {
+                    if (index < header.length - 1) return header[index + 1];
+                    final itemIndex = index - (header.length - 1);
+                    if (items != null) {
+                      if (items.isEmpty) {
+                        if (filterActive) return _noFilterResults(l10n);
+                        return _emptyLibrary(l10n);
+                      }
+                      return _trackTile(
+                        items[itemIndex],
+                        filter,
+                        favoriteIds,
+                        items,
+                        snapshot,
+                        prefix,
+                      );
+                    }
+                    if (tracksAsync.hasError) return _readError(l10n, filter);
+                    return const BrowseSkeletonTile();
+                  },
+                ),
+              ],
             ),
           ),
         ),
@@ -432,12 +439,6 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
             ),
           ),
           BrowseIconButton(
-            key: librarySearchKey,
-            icon: Icons.search,
-            tooltip: l10n.searchTitle,
-            onPressed: () => context.go('$prefix/search'),
-          ),
-          BrowseIconButton(
             key: libraryArtistsKey,
             icon: Icons.person_outline,
             tooltip: l10n.artistsTitle,
@@ -452,27 +453,6 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
         ],
       ),
     );
-  }
-
-  Widget _sortRow(BuildContext context, AppLocalizations l10n, TrackListParams filter) {
-    return Align(
-      alignment: Alignment.centerRight,
-      child: Padding(
-        padding: const EdgeInsets.only(right: 8),
-        child: TextButton.icon(
-          key: librarySortKey,
-          onPressed: () => _pickSort(filter),
-          icon: const Icon(Icons.sort, size: 18),
-          label: Text(browseSortLabel(l10n, filter.sort)),
-        ),
-      ),
-    );
-  }
-
-  Future<void> _pickSort(TrackListParams filter) async {
-    final selected = await showSortSheet(context, current: filter.sort);
-    if (selected == null || !mounted) return;
-    ref.read(libraryFilterProvider.notifier).setSort(selected);
   }
 
   Widget _multiSelectBar(BuildContext context, AppLocalizations l10n, List<String> selectedIds) {
@@ -591,12 +571,18 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
     TrackListParams params,
     Set<String> favoriteIds,
     List<Track> tracks,
+    PlaybackSnapshot? snapshot,
+    String prefix,
   ) {
     final data = TrackTileData.fromTrack(track);
+    final isFavorite = favoriteIds.contains(track.id);
+    final isCurrent = snapshot?.currentTrackId == track.id;
     return TrackTile(
       key: ValueKey('library-track-${track.id}'),
       data: data,
-      isFavorite: favoriteIds.contains(track.id),
+      isFavorite: isFavorite,
+      isCurrent: isCurrent,
+      isPlayingCurrent: isCurrent && snapshot?.status == PlaybackStatus.playing,
       selecting: _selecting,
       selected: _selected.contains(track.id),
       onSelect: () => _toggleSelect(track.id),
@@ -702,6 +688,41 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
       ),
     );
   }
+}
+
+/// Pinned search header (v1.10.0): opaque background so the list scrolls
+/// underneath without showing through, 1dp bottom line once scrolled.
+class _StickySearchHeader extends SliverPersistentHeaderDelegate {
+  const _StickySearchHeader({required this.background, required this.line, required this.child});
+
+  final Color background;
+  final Color line;
+  final Widget child;
+
+  static const _height = 68.0; // 52dp bar + 8dp top/bottom breathing room
+
+  @override
+  double get minExtent => _height;
+
+  @override
+  double get maxExtent => _height;
+
+  @override
+  Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) {
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: background,
+        border: overlapsContent ? Border(bottom: BorderSide(color: line, width: 1)) : null,
+      ),
+      child: Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: child),
+    );
+  }
+
+  @override
+  bool shouldRebuild(covariant _StickySearchHeader oldDelegate) =>
+      background != oldDelegate.background ||
+      line != oldDelegate.line ||
+      child != oldDelegate.child;
 }
 
 /// Result of a batch classification: how many tracks changed and how many were

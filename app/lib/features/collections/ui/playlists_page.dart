@@ -6,7 +6,6 @@ import 'package:minusic/core/theme/app_theme.dart';
 import 'package:minusic/features/collections/data/collections_failure.dart';
 import 'package:minusic/features/collections/data/playlist_repository.dart';
 import 'package:minusic/l10n/app_localizations.dart';
-import 'package:minusic/shared/widgets/inline_feedback.dart';
 
 /// Formats [PlaylistSummary.lastUsedAt] for the `playlistLastUsed` copy.
 String formatPlaylistLastUsed(DateTime when, {DateTime? now}) {
@@ -191,7 +190,6 @@ class PlaylistsPage extends ConsumerWidget {
                     )
                   : null,
             ),
-            const Padding(padding: EdgeInsets.symmetric(horizontal: 18), child: UndoFeedback()),
             Expanded(
               child: playlists.when(
                 loading: () => const Center(child: CircularProgressIndicator()),

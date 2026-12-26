@@ -77,4 +77,36 @@ void main() {
     expect(size.width, greaterThanOrEqualTo(48));
     expect(size.height, greaterThanOrEqualTo(48));
   });
+
+  testWidgets('current track row shows equalizer semantics and keeps the menu', (tester) async {
+    var menuTaps = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: TrackTile(
+            data: const TrackTileData(
+              trackId: 't3',
+              title: '当前歌曲',
+              artistName: '歌手',
+              availability: 'available',
+            ),
+            isCurrent: true,
+            isPlayingCurrent: false,
+            onTap: () {},
+            onMenu: () => menuTaps++,
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(
+      find.byWidgetPredicate((w) => w is Semantics && w.properties.label == '已暂停'),
+      findsOneWidget,
+    );
+    await tester.tap(find.byIcon(Icons.more_horiz));
+    expect(menuTaps, 1);
+  });
 }

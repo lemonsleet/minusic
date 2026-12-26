@@ -5,7 +5,6 @@ import 'package:go_router/go_router.dart';
 import 'package:minusic/features/backup/domain/backup_models.dart';
 import 'package:minusic/features/backup/ui/backup_providers.dart';
 import 'package:minusic/l10n/app_localizations.dart';
-import 'package:minusic/shared/feedback/undo_controller.dart';
 import 'package:minusic/shared/widgets/inline_feedback.dart';
 
 /// P0 settings: only 外观 → 本地备份与恢复 → 关于. No source-scan, 30s filter,
@@ -101,7 +100,9 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                   if (shownResult.pendingSourceNames.isNotEmpty)
                     '${l10n.restorePendingSources}: ${shownResult.pendingSourceNames.join('、')}',
                 ].join('\n'),
-                tone: shownResult.pendingSourceNames.isEmpty ? UndoTone.success : UndoTone.warning,
+                tone: shownResult.pendingSourceNames.isEmpty
+                    ? FeedbackTone.success
+                    : FeedbackTone.warning,
                 onDismiss: () {
                   ref.read(lastRestoreResultProvider.notifier).clear();
                   setState(() {

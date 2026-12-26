@@ -6,7 +6,6 @@ import 'package:minusic/core/theme/app_theme.dart';
 import 'package:minusic/features/library/data/classification_service.dart';
 import 'package:minusic/features/library/data/library_models.dart';
 import 'package:minusic/l10n/app_localizations.dart';
-import 'package:minusic/shared/feedback/undo_controller.dart';
 import 'package:minusic/shared/widgets/batch_genre_sheet.dart';
 
 class FakeClassificationService implements ClassificationService {
@@ -84,12 +83,14 @@ void main() {
     final service = FakeClassificationService(['a', 'b', 'c'])
       ..unchangedOn.add('b')
       ..failOn.add('c');
-    final container = await pumpBatch(tester, service);
+    await pumpBatch(tester, service);
     await tester.tap(find.text('保存'));
     await tester.pumpAndSettle();
 
-    expect(container.read(undoControllerProvider)?.message, '成功 1 项，未变 1 项，失败 1 项');
-    expect(find.byType(BottomSheet), findsNothing);
+    // Partial failure stays in the sheet with the counts; no undo banner.
+    expect(find.text('成功 1 项，未变 1 项，失败 1 项'), findsOneWidget);
+    expect(find.text('撤销'), findsNothing);
+    expect(find.byType(BottomSheet), findsOneWidget);
   });
 
   testWidgets('load failure exposes a working retry instead of spinning forever', (tester) async {

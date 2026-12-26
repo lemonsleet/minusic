@@ -65,7 +65,8 @@ void main() {
     await tester.enterText(find.byType(TextField), '夜');
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 150));
-    expect(find.text('歌曲'), findsOneWidget);
+    // Scope chip + section title both read 歌曲.
+    expect(find.text('歌曲'), findsNWidgets(2));
     expect(find.text('夜航'), findsOneWidget);
 
     await tester.enterText(find.byType(TextField), '不存在的歌曲');
@@ -102,13 +103,13 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 150));
 
-    await tester.fling(find.byType(ListView).first, const Offset(0, -10000), 10000);
+    await tester.fling(find.byType(ListView).last, const Offset(0, -10000), 10000);
     await tester.pumpAndSettle();
     expect(find.text('加载更多'), findsOneWidget);
     await tester.tap(find.text('加载更多'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 150));
-    await tester.fling(find.byType(ListView).first, const Offset(0, -10000), 10000);
+    await tester.fling(find.byType(ListView).last, const Offset(0, -10000), 10000);
     await tester.pumpAndSettle();
     expect(find.text('Song 61'), findsOneWidget);
   });

@@ -191,7 +191,7 @@ void main() {
       expect(_path(router), '/library');
       expect(find.byType(LibraryPage), findsOneWidget);
 
-      await tester.tap(find.text('我的'));
+      await tester.tap(find.byKey(navRightKey));
       await _settle(tester);
       expect(_path(router), '/mine');
       expect(find.byType(MinePage), findsOneWidget);

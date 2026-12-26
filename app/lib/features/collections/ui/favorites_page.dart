@@ -9,7 +9,6 @@ import 'package:minusic/features/library/data/library_models.dart';
 import 'package:minusic/features/library/data/preset_genres.dart';
 import 'package:minusic/features/library/ui/browse_providers.dart';
 import 'package:minusic/l10n/app_localizations.dart';
-import 'package:minusic/shared/feedback/undo_controller.dart';
 import 'package:minusic/shared/playback/queue_launcher.dart';
 import 'package:minusic/shared/widgets/inline_feedback.dart';
 import 'package:minusic/shared/widgets/playlist_picker_sheet.dart';
@@ -29,17 +28,9 @@ void _backToParent(BuildContext context) {
   }
 }
 
-String _availabilityText(AppLocalizations l10n, String availability) => switch (availability) {
-  'offline' => l10n.availabilityOffline,
-  'revoked' => l10n.availabilityRevoked,
-  'removed' => l10n.availabilityRemoved,
-  'pending' => l10n.availabilityPending,
-  _ => l10n.availabilityAvailable,
-};
-
 /// Favourited songs, newest favourite first (favoritesProvider orders by
-/// favorites.added_at DESC). Un-favouriting offers undo; long press starts a
-/// multi-select for 批量加入歌单 / 批量设置分类 (docs/design/PAGES.md 3).
+/// favorites.added_at DESC). Long press starts a multi-select for
+/// 批量加入歌单 / 批量设置分类 (docs/design/PAGES.md 3).
 class FavoritesPage extends ConsumerStatefulWidget {
   const FavoritesPage({super.key});
 
@@ -82,13 +73,7 @@ class _FavoritesPageState extends ConsumerState<FavoritesPage> {
   ];
 
   Future<void> _play(FavoriteEntry entry) async {
-    final l10n = AppLocalizations.of(context)!;
-    if (entry.availability == 'revoked') {
-      ref
-          .read(undoControllerProvider.notifier)
-          .pushMessage(_availabilityText(l10n, entry.availability), tone: UndoTone.warning);
-      return;
-    }
+    if (entry.availability == 'revoked') return;
     final tracks = (ref.read(favoritesProvider).value ?? const <FavoriteEntry>[])
         .map((item) => item.toTrack())
         .toList();
@@ -101,20 +86,9 @@ class _FavoritesPageState extends ConsumerState<FavoritesPage> {
   }
 
   Future<void> _unfavorite(FavoriteEntry entry) async {
-    final l10n = AppLocalizations.of(context)!;
     final repository = ref.read(favoriteRepositoryProvider);
     setState(() => _selected.remove(entry.trackId));
-    final addedAt = entry.addedAt;
     await repository.setFavorite(entry.trackId, false);
-    if (!mounted) return;
-    ref
-        .read(undoControllerProvider.notifier)
-        .push(
-          UndoAction(
-            message: l10n.unfavorited(entry.title),
-            revert: () => repository.setFavorite(entry.trackId, true, addedAt: addedAt),
-          ),
-        );
   }
 
   Future<void> _batchPlaylist(List<FavoriteEntry> entries) async {
@@ -167,7 +141,6 @@ class _FavoritesPageState extends ConsumerState<FavoritesPage> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               _header(context, l10n, entries),
-              const Padding(padding: EdgeInsets.symmetric(horizontal: 18), child: UndoFeedback()),
               Expanded(
                 child: favorites.when(
                   loading: () => const Center(child: CircularProgressIndicator()),
@@ -254,7 +227,7 @@ class _FavoritesPageState extends ConsumerState<FavoritesPage> {
           Padding(
             padding: const EdgeInsets.fromLTRB(18, 0, 18, 8),
             child: InlineFeedbackBanner(
-              tone: UndoTone.warning,
+              tone: FeedbackTone.warning,
               text: '${l10n.trackCount(unavailable)} · ${l10n.availabilityOffline}',
               actionLabel: l10n.trackViewSources,
               onAction: () => context.push('$prefix/sources'),
@@ -461,37 +434,23 @@ class _BatchGenreSheetState extends ConsumerState<_BatchGenreSheet> {
 
   Future<void> _save() async {
     if (_saving || _draft.isEmpty) return;
-    final l10n = AppLocalizations.of(context)!;
     final service = ref.read(classificationServiceProvider);
     setState(() => _saving = true);
     var done = 0;
-    var skipped = 0;
     for (final entry in _draft.entries) {
       final before = _original[entry.key] ?? const <String>{};
       final untouched = before.length == entry.value.length && before.containsAll(entry.value);
-      if (untouched) {
-        skipped += 1;
-        continue;
-      }
+      if (untouched) continue;
       try {
         final result = await service.saveGenreOverrides(entry.key, entry.value);
-        if (result.changed) {
-          done += 1;
-        } else {
-          skipped += 1;
-        }
+        if (result.changed) done += 1;
       } catch (_) {
-        skipped += 1;
+        // Partial failures close silently with the successful changes;
+        // there is no operation banner anymore.
       }
     }
     if (!mounted) return;
-    ref
-        .read(undoControllerProvider.notifier)
-        .pushMessage(
-          l10n.batchPartialResult(done, skipped),
-          tone: done > 0 ? UndoTone.success : UndoTone.warning,
-        );
-    Navigator.of(context).pop(true);
+    Navigator.of(context).pop(done > 0);
   }
 
   @override
