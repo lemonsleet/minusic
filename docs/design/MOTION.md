@@ -3,7 +3,7 @@ id: DOC-DESIGN-MOTION
 title: Android P0 动效契约
 status: review
 owner: 项目维护者
-version: 1.5.0
+version: 1.6.0
 updated: 2026-12-26
 supersedes: null
 tags: [motion, reduced-motion, android]
