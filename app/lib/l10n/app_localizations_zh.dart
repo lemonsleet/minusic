@@ -855,4 +855,66 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get manualGenresLabel => '手动分类';
+
+  @override
+  String get themeModeTitle => '主题模式';
+
+  @override
+  String get themeLight => '浅色';
+
+  @override
+  String get themeDark => '深色';
+
+  @override
+  String get materialTitle => '主题';
+
+  @override
+  String get materialDefault => '默认';
+
+  @override
+  String get materialDefaultNote => '扁平简洁';
+
+  @override
+  String get materialNeumorphic => '拟态';
+
+  @override
+  String get materialNeumorphicNote => '柔和立体';
+
+  @override
+  String get materialGlass => '玻璃';
+
+  @override
+  String get materialGlassNote => '半透明毛玻璃';
+
+  @override
+  String get accentTitle => '配色设置';
+
+  @override
+  String get accentCeladon => '青瓷';
+
+  @override
+  String get accentForest => '森屿';
+
+  @override
+  String get accentAmber => '琥珀';
+
+  @override
+  String get accentCrimson => '绯红';
+
+  @override
+  String get accentViolet => '藤紫';
+
+  @override
+  String get accentWallpaper => '跟随壁纸';
+
+  @override
+  String get accentWallpaperNote => '从当前壁纸提取主色生成主题色';
+
+  @override
+  String accentCurrent(Object name, Object hex) {
+    return '当前配色：$name $hex';
+  }
+
+  @override
+  String get accentWallpaperFallback => '无法读取壁纸主色，已回退青瓷';
 }

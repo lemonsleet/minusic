@@ -83,6 +83,7 @@ void main() {
     expect(find.text('数据与备份'), findsOneWidget);
     expect(find.text('关于与许可'), findsOneWidget);
     expect(find.text('外观'), findsOneWidget);
+    expect(find.text('浅色 · 默认 · 青瓷'), findsOneWidget);
     expect(find.text('多语言'), findsOneWidget);
     expect(find.text('跟随系统'), findsOneWidget);
     expect(find.text('English'), findsOneWidget);

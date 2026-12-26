@@ -856,4 +856,65 @@ class AppLocalizationsZhHant extends AppLocalizations {
   @override
   String get manualGenresLabel => '手動分類';
 
+  @override
+  String get themeModeTitle => '主題模式';
+
+  @override
+  String get themeLight => '淺色';
+
+  @override
+  String get themeDark => '深色';
+
+  @override
+  String get materialTitle => '主題';
+
+  @override
+  String get materialDefault => '預設';
+
+  @override
+  String get materialDefaultNote => '扁平簡潔';
+
+  @override
+  String get materialNeumorphic => '擬態';
+
+  @override
+  String get materialNeumorphicNote => '柔和立體';
+
+  @override
+  String get materialGlass => '玻璃';
+
+  @override
+  String get materialGlassNote => '半透明毛玻璃';
+
+  @override
+  String get accentTitle => '配色設定';
+
+  @override
+  String get accentCeladon => '青瓷';
+
+  @override
+  String get accentForest => '森嶼';
+
+  @override
+  String get accentAmber => '琥珀';
+
+  @override
+  String get accentCrimson => '緋紅';
+
+  @override
+  String get accentViolet => '藤紫';
+
+  @override
+  String get accentWallpaper => '跟隨桌布';
+
+  @override
+  String get accentWallpaperNote => '從目前桌布擷取主色產生主題色';
+
+  @override
+  String accentCurrent(Object name, Object hex) {
+    return '目前配色：$name $hex';
+  }
+
+  @override
+  String get accentWallpaperFallback => '無法讀取桌布主色，已回復青瓷';
 }

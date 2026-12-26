@@ -29,6 +29,15 @@ void main() {
     expect(settings.crossfadeEnabled, isTrue);
     expect(settings.crossfadeSeconds, 5);
 
+    await repository.saveThemeMode(ThemeModeChoice.dark);
+    await repository.saveMaterial(ThemeMaterialChoice.glass);
+    await repository.saveAccent(AccentChoice.wallpaper, wallpaperAccentValue: 0xFF336699);
+    settings = await repository.watch().first;
+    expect(settings.themeMode, ThemeModeChoice.dark);
+    expect(settings.material, ThemeMaterialChoice.glass);
+    expect(settings.accent, AccentChoice.wallpaper);
+    expect(settings.accentColorValue, 0xFF336699);
+
     await repository.saveCrossfade(enabled: false, seconds: 1.3);
     settings = await repository.watch().first;
     expect(settings.crossfadeEnabled, isFalse);

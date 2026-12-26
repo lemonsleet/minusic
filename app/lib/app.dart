@@ -40,7 +40,14 @@ class _MinusicAppState extends ConsumerState<MinusicApp> with WidgetsBindingObse
   @override
   Widget build(BuildContext context) {
     final router = ref.watch(appRouterProvider);
-    final language = ref.watch(appSettingsProvider).value?.language ?? LanguageChoice.system;
+    final settings = ref.watch(appSettingsProvider).value ?? const AppSettings();
+    final language = settings.language;
+    final accent = Color(settings.accentColorValue);
+    final material = switch (settings.material) {
+      ThemeMaterialChoice.standard => AppMaterial.standard,
+      ThemeMaterialChoice.neumorphic => AppMaterial.neumorphic,
+      ThemeMaterialChoice.glass => AppMaterial.glass,
+    };
     return MaterialApp.router(
       // 跟随系统时 locale 为 null，系统语言不受支持时回退 supportedLocales
       // 首项简体中文 (docs/design DESIGN.md 多语言)。
@@ -55,7 +62,13 @@ class _MinusicAppState extends ConsumerState<MinusicApp> with WidgetsBindingObse
       },
       title: 'minusic',
       debugShowCheckedModeBanner: false,
-      theme: AppTheme.light,
+      theme: AppTheme.build(brightness: Brightness.light, accent: accent, material: material),
+      darkTheme: AppTheme.build(brightness: Brightness.dark, accent: accent, material: material),
+      themeMode: switch (settings.themeMode) {
+        ThemeModeChoice.light => ThemeMode.light,
+        ThemeModeChoice.dark => ThemeMode.dark,
+        ThemeModeChoice.system => ThemeMode.system,
+      },
       routerConfig: router,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,

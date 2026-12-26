@@ -21,6 +21,16 @@ class AppColors extends ThemeExtension<AppColors> {
   final Color accent;
   final Color vinyl;
 
+  static const dark = AppColors(
+    background: Color(0xFF12181C),
+    surface: Color(0xFF1C252B),
+    text: Color(0xFFECF2F5),
+    muted: Color(0xFFA5B2BA),
+    line: Color(0xFF2D3A43),
+    accent: Color(0xFF477585),
+    vinyl: Color(0xFF0B0F12),
+  );
+
   static const light = AppColors(
     background: Color(0xFFF4F6F7),
     surface: Color(0xFFFFFFFF),
@@ -67,19 +77,50 @@ class AppColors extends ThemeExtension<AppColors> {
   }
 }
 
+/// Theme material (PAGE-APPEARANCE): default flat, neumorphic soft-extruded,
+/// glass translucent. Expressed through the shared color tokens so every
+/// surface follows without per-page branches.
+enum AppMaterial { standard, neumorphic, glass }
+
 abstract final class AppTheme {
-  static ThemeData get light {
-    const colors = AppColors.light;
+  static ThemeData get light => build(brightness: Brightness.light);
+
+  static ThemeData build({
+    required Brightness brightness,
+    Color accent = const Color(0xFF477585),
+    AppMaterial material = AppMaterial.standard,
+  }) {
+    final dark = brightness == Brightness.dark;
+    var colors = (dark ? AppColors.dark : AppColors.light).copyWith(
+      // Dark surfaces need a lighter accent for text contrast (accent-fg).
+      accent: dark ? Color.lerp(accent, Colors.white, 0.35)! : accent,
+    );
+    colors = switch (material) {
+      AppMaterial.standard => colors,
+      AppMaterial.neumorphic => colors.copyWith(
+        background: dark ? const Color(0xFF161E24) : const Color(0xFFEEF4F6),
+        surface: dark ? const Color(0xFF161E24) : const Color(0xFFEEF4F6),
+        muted: dark ? colors.muted : const Color(0xFF59656D),
+      ),
+      AppMaterial.glass => colors.copyWith(
+        background: Color.alphaBlend(
+          accent.withValues(alpha: dark ? 0.22 : 0.14),
+          colors.background,
+        ),
+        surface: colors.surface.withValues(alpha: 0.86),
+        muted: dark ? colors.muted : const Color(0xFF59656D),
+      ),
+    };
     return ThemeData(
       useMaterial3: true,
-      brightness: Brightness.light,
+      brightness: brightness,
       scaffoldBackgroundColor: colors.background,
       colorScheme: ColorScheme.fromSeed(
-        seedColor: colors.accent,
-        brightness: Brightness.light,
+        seedColor: accent,
+        brightness: brightness,
         surface: colors.surface,
       ),
-      extensions: const [colors],
+      extensions: [colors],
     );
   }
 }

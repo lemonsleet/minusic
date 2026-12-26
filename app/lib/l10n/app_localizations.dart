@@ -1493,6 +1493,45 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'手动分类'**
   String get manualGenresLabel;
+  String get themeModeTitle;
+
+  String get themeLight;
+
+  String get themeDark;
+
+  String get materialTitle;
+
+  String get materialDefault;
+
+  String get materialDefaultNote;
+
+  String get materialNeumorphic;
+
+  String get materialNeumorphicNote;
+
+  String get materialGlass;
+
+  String get materialGlassNote;
+
+  String get accentTitle;
+
+  String get accentCeladon;
+
+  String get accentForest;
+
+  String get accentAmber;
+
+  String get accentCrimson;
+
+  String get accentViolet;
+
+  String get accentWallpaper;
+
+  String get accentWallpaperNote;
+
+  String accentCurrent(Object name, Object hex);
+
+  String get accentWallpaperFallback;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

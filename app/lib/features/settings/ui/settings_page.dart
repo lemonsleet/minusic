@@ -6,15 +6,15 @@ import 'package:minusic/core/theme/app_theme.dart';
 import 'package:minusic/features/backup/domain/backup_models.dart';
 import 'package:minusic/features/backup/ui/backup_providers.dart';
 import 'package:minusic/features/settings/data/app_settings_repository.dart';
+import 'package:minusic/features/settings/ui/appearance_page.dart';
 import 'package:minusic/l10n/app_localizations.dart';
 import 'package:minusic/shared/feedback/undo_controller.dart';
 import 'package:minusic/shared/widgets/inline_feedback.dart';
 
 /// 设置页（docs/design v1.11.0 PAGE-SETTINGS）：分组卡片布局。
 ///
-/// 多语言四选与歌曲淡入淡出均为真实设置，持久化在 settings_entries 并随
-/// 本地备份导出/恢复；外观子页尚无真实实现，仍为说明行。核心顺序保持
-/// 外观 → 本地备份与恢复 → 关于。
+/// 外观、多语言与歌曲淡入淡出均为真实设置，持久化在 settings_entries 并随
+/// 本地备份导出/恢复。核心顺序保持外观 → 本地备份与恢复 → 关于。
 class SettingsPage extends ConsumerStatefulWidget {
   const SettingsPage({super.key});
 
@@ -79,6 +79,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
       }
     }
     final shownResult = isCurrent ? _bannerResult : null;
+    final appSettings = ref.watch(appSettingsProvider).value ?? const AppSettings();
     return SafeArea(
       bottom: false,
       child: ListView(
@@ -130,7 +131,11 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
               _Entry(
                 icon: Icons.tune_outlined,
                 title: l10n.appearanceTitle,
-                note: l10n.appearanceNote,
+                note:
+                    '${themeModeName(l10n, appSettings.themeMode)} · '
+                    '${materialName(l10n, appSettings.material)} · '
+                    '${accentName(l10n, appSettings.accent)}',
+                onTap: () => _push(context, '/settings/appearance'),
               ),
               const _LanguageSelector(),
             ],

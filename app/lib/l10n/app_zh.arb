@@ -18,12 +18,33 @@
   "manualPickDirectory": "选择目录",
   "allSongs": "全部歌曲",
   "scanProgress": "已处理 {processed} 首",
-  "@scanProgress": {"placeholders": {"processed": {"type": "int"}}},
+  "@scanProgress": {
+    "placeholders": {
+      "processed": {
+        "type": "int"
+      }
+    }
+  },
   "scanProgressWithTotal": "已处理 {processed} / {total} 首",
-  "@scanProgressWithTotal": {"placeholders": {"processed": {"type": "int"}, "total": {"type": "int"}}},
+  "@scanProgressWithTotal": {
+    "placeholders": {
+      "processed": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
   "cancelScan": "取消扫描",
   "partialFailureSummary": "{count} 个文件未导入",
-  "@partialFailureSummary": {"placeholders": {"count": {"type": "int"}}},
+  "@partialFailureSummary": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "viewDetails": "查看详情",
   "failureDetailsTitle": "导入失败详情",
   "close": "关闭",
@@ -39,33 +60,102 @@
   "previousTrack": "上一首",
   "nextTrack": "下一首",
   "openPlayerFor": "当前播放，{title}，点按打开正在播放",
-  "@openPlayerFor": {"placeholders": {"title": {"type": "String"}}},
+  "@openPlayerFor": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
   "openPlayerForState": "当前播放，{title}，{state}，点按打开正在播放",
-  "@openPlayerForState": {"placeholders": {"title": {"type": "String"}, "state": {"type": "String"}}},
+  "@openPlayerForState": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "state": {
+        "type": "String"
+      }
+    }
+  },
   "pausedState": "已暂停",
   "openPlayerEmpty": "尚未选择歌曲，点按打开正在播放",
   "playTrack": "播放{title}",
-  "@playTrack": {"placeholders": {"title": {"type": "String"}}},
+  "@playTrack": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
   "pauseTrack": "暂停{title}",
-  "@pauseTrack": {"placeholders": {"title": {"type": "String"}}},
+  "@pauseTrack": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
   "loadingTrack": "正在加载{title}",
-  "@loadingTrack": {"placeholders": {"title": {"type": "String"}}},
+  "@loadingTrack": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
   "unavailableTrack": "{title}暂不可播放",
-  "@unavailableTrack": {"placeholders": {"title": {"type": "String"}}},
+  "@unavailableTrack": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
   "modeSequence": "顺序播放",
   "modeShuffle": "随机播放",
   "modeList": "列表循环",
   "modeOne": "单曲循环",
   "playbackMode": "播放模式：{label}，点击切换",
-  "@playbackMode": {"placeholders": {"label": {"type": "String"}}},
+  "@playbackMode": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
   "favoriteTrack": "收藏{title}",
-  "@favoriteTrack": {"placeholders": {"title": {"type": "String"}}},
+  "@favoriteTrack": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
   "unfavoriteTrack": "取消收藏{title}",
-  "@unfavoriteTrack": {"placeholders": {"title": {"type": "String"}}},
+  "@unfavoriteTrack": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
   "favoriteStateOn": "已收藏{title}，已收藏，点按取消",
-  "@favoriteStateOn": {"placeholders": {"title": {"type": "String"}}},
+  "@favoriteStateOn": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
   "favoriteStateOff": "未收藏{title}，未收藏，点按收藏",
-  "@favoriteStateOff": {"placeholders": {"title": {"type": "String"}}},
+  "@favoriteStateOff": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
   "moreTrackActions": "更多歌曲操作",
   "trackInfo": "歌曲信息",
   "addToPlaylist": "加入歌单",
@@ -73,14 +163,32 @@
   "playlistName": "歌单名称",
   "create": "创建",
   "addedToPlaylist": "已加入歌单《{name}》",
-  "@addedToPlaylist": {"placeholders": {"name": {"type": "String"}}},
+  "@addedToPlaylist": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "noPlaylists": "还没有歌单，先新建一个",
   "playlistLoadFailed": "歌单暂时无法读取",
   "trackInfoUnavailable": "歌曲信息暂不可用",
   "favorited": "已收藏《{title}》",
-  "@favorited": {"placeholders": {"title": {"type": "String"}}},
+  "@favorited": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
   "unfavorited": "已取消收藏《{title}》",
-  "@unfavorited": {"placeholders": {"title": {"type": "String"}}},
+  "@unfavorited": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
   "undo": "撤销",
   "undone": "已撤销上一项操作",
   "retry": "重试",
@@ -91,7 +199,16 @@
   "resume": "继续播放",
   "notificationDenied": "通知权限未开启，后台媒体控制可能不可用",
   "progressLabel": "播放进度，{position}，共{duration}",
-  "@progressLabel": {"placeholders": {"position": {"type": "String"}, "duration": {"type": "String"}}},
+  "@progressLabel": {
+    "placeholders": {
+      "position": {
+        "type": "String"
+      },
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
   "unknownDuration": "--:--",
   "unknownArtist": "未知歌手",
   "unknownGenre": "未分类",
@@ -115,7 +232,13 @@
   "sortByRecentlyAdded": "按最近添加",
   "sortPanelTitle": "排序方式",
   "trackCount": "{count} 首",
-  "@trackCount": {"placeholders": {"count": {"type": "int"}}},
+  "@trackCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "filterChips": "歌手与分类筛选",
   "clearFilters": "清除筛选",
   "noFilterResults": "没有符合当前筛选的歌曲，可以清除筛选。",
@@ -124,28 +247,79 @@
   "minePlaylists": "歌单",
   "mineSubtitle": "把喜欢的留在这里",
   "mineRecentToday": "今日 {count} 首",
-  "@mineRecentToday": {"placeholders": {"count": {"type": "int"}}},
+  "@mineRecentToday": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "mineCategoryCount": "{count} 类",
-  "@mineCategoryCount": {"placeholders": {"count": {"type": "int"}}},
+  "@mineCategoryCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "mineArtistCount": "{count} 位",
-  "@mineArtistCount": {"placeholders": {"count": {"type": "int"}}},
+  "@mineArtistCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "minePlaylistSummary": "{count} 个 · {tracks} 首",
-  "@minePlaylistSummary": {"placeholders": {"count": {"type": "int"}, "tracks": {"type": "int"}}},
+  "@minePlaylistSummary": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "tracks": {
+        "type": "int"
+      }
+    }
+  },
   "mineLatestFavorite": "最近收藏：{title}",
   "mineLatestPlaylist": "最近使用：{name}",
   "mineTagGenreCount": "{count} 种",
-  "@mineTagGenreCount": {"placeholders": {"count": {"type": "int"}}},
+  "@mineTagGenreCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "mineAlbumCount": "{count} 张",
-  "@mineAlbumCount": {"placeholders": {"count": {"type": "int"}}},
+  "@mineAlbumCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "tagGenresTitle": "流派",
   "tagGenresNote": "原始流派标签只读 · 多值标签在各流派分别计数",
   "untaggedGenre": "未标注",
   "untaggedGenreNote": "原始流派标签为空",
   "distinctTrackCount": "{count} 首去重歌曲",
-  "@distinctTrackCount": {"placeholders": {"count": {"type": "int"}}},
+  "@distinctTrackCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "albumsTitle": "专辑",
   "albumsNote": "共 {count} 张专辑 · 按名称排列，未知专辑置后",
-  "@albumsNote": {"placeholders": {"count": {"type": "int"}}},
+  "@albumsNote": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "unknownAlbum": "未知专辑",
   "favoritesTitle": "收藏",
   "favoritesEmpty": "还没有收藏的歌曲。在歌曲菜单里点收藏。",
@@ -167,14 +341,30 @@
   "playlistMoveUp": "上移",
   "playlistMoveDown": "下移",
   "playlistDeleteConfirm": "删除歌单《{name}》？音频文件不会被删除。",
-  "@playlistDeleteConfirm": {"placeholders": {"name": {"type": "String"}}},
+  "@playlistDeleteConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "playlistDeleted": "已删除歌单《{name}》",
-  "@playlistDeleted": {"placeholders": {"name": {"type": "String"}}},
+  "@playlistDeleted": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "playlistNameTaken": "已有同名歌单，请换一个名称。",
   "playlistLastUsed": "最近使用 {time}",
-  "@playlistLastUsed": {"placeholders": {"time": {"type": "String"}}},
-  "playlistMoveUp": "上移",
-  "playlistMoveDown": "下移",
+  "@playlistLastUsed": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
   "playlistRemove": "移出歌单",
   "playlistRemoved": "已移出歌单",
   "playlistPlayAll": "播放全部",
@@ -192,14 +382,29 @@
   "genresManualNote": "当前分类为你手动设置",
   "genresSaved": "已更新分类",
   "multiSelectTitle": "已选择 {count} 首",
-  "@multiSelectTitle": {"placeholders": {"count": {"type": "int"}}},
+  "@multiSelectTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "selectAll": "全选",
   "exitMultiSelect": "退出多选",
   "selectTrack": "选择",
   "batchApplyGenres": "批量设置分类",
   "batchAddToPlaylist": "批量加入歌单",
   "batchPartialResult": "成功 {done} 项，跳过 {skipped} 项",
-  "@batchPartialResult": {"placeholders": {"done": {"type": "int"}, "skipped": {"type": "int"}}},
+  "@batchPartialResult": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "skipped": {
+        "type": "int"
+      }
+    }
+  },
   "sourcesTitle": "音乐来源",
   "sourcesEmpty": "还没有可播放的来源。可以重新扫描或手动添加文件。",
   "sourcesRefresh": "刷新",
@@ -207,7 +412,13 @@
   "sourcesAddDirectory": "添加目录",
   "sourcesRemove": "移除来源",
   "sourcesRemoveConfirm": "移除《{name}》？只移除来源记录，磁盘文件和你的收藏、歌单都会保留。",
-  "@sourcesRemoveConfirm": {"placeholders": {"name": {"type": "String"}}},
+  "@sourcesRemoveConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "sourcesRemoved": "已移除来源，相关歌曲保留为不可播放",
   "sourcesStatusOnline": "在线",
   "sourcesStatusOffline": "已离线",
@@ -215,7 +426,13 @@
   "sourcesStatusRemoved": "已移除",
   "sourcesStatusPartial": "部分文件不可用",
   "sourcesFailures": "{count} 个文件未能导入",
-  "@sourcesFailures": {"placeholders": {"count": {"type": "int"}}},
+  "@sourcesFailures": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "trackSourceLabel": "来源",
   "trackPathLabel": "路径",
   "trackRawGenresLabel": "原始流派",
@@ -231,7 +448,13 @@
   "cancel": "取消",
   "undoAvailable": "撤销上一步操作",
   "collectionCount": "{count} 个",
-  "@collectionCount": {"placeholders": {"count": {"type": "int"}}},
+  "@collectionCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "queueUndoUnavailable": "队列已变化，无法撤销这一步",
   "playlistNameEmpty": "新歌单名不能为空",
   "favoriteFailed": "收藏没有保存，请重试",
@@ -239,7 +462,19 @@
   "genresSaveFailed": "分类没有保存，请重试",
   "batchLoadFailed": "分类信息加载失败，请重试",
   "batchResult": "成功 {changed} 项，未变 {unchanged} 项，失败 {failed} 项",
-  "@batchResult": {"placeholders": {"changed": {"type": "int"}, "unchanged": {"type": "int"}, "failed": {"type": "int"}}},
+  "@batchResult": {
+    "placeholders": {
+      "changed": {
+        "type": "int"
+      },
+      "unchanged": {
+        "type": "int"
+      },
+      "failed": {
+        "type": "int"
+      }
+    }
+  },
   "save": "保存",
   "playlistSearchHint": "搜索歌单",
   "playlistAlreadyContains": "歌单里已有这首歌，可再次添加",
@@ -285,19 +520,60 @@
   "restoreHistoryRange": "最近播放时间范围",
   "restoreCounts": "将替换：收藏、歌单、手动分类、最近播放、设置",
   "restoreBackupCount": "备份 {backup} / 当前 {current}",
-  "@restoreBackupCount": {"placeholders": {"backup": {"type": "int"}, "current": {"type": "int"}}},
+  "@restoreBackupCount": {
+    "placeholders": {
+      "backup": {
+        "type": "int"
+      },
+      "current": {
+        "type": "int"
+      }
+    }
+  },
   "appVersion": "版本 {version}",
-  "@appVersion": {"placeholders": {"version": {"type": "String"}}},
+  "@appVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
   "backupPickerActive": "已有文件选择器打开，请先完成或关闭它",
   "backupTooLarge": "备份文件过大，无法处理",
   "backupIoError": "备份读写失败，请检查存储空间与来源权限",
   "backupInvalid": "备份文件格式无效或版本不受支持",
   "backupSafetyFailed": "当前数据的安全备份失败，未做任何更改",
   "restoreSafetyNote": "原数据已备份到 {uri}",
-  "@restoreSafetyNote": {"placeholders": {"uri": {"type": "String"}}},
+  "@restoreSafetyNote": {
+    "placeholders": {
+      "uri": {
+        "type": "String"
+      }
+    }
+  },
   "restoreConcurrent": "恢复期间当前数据发生变化，已取消替换以保护新数据",
   "backupSafetyCancelled": "已取消安全备份，未修改任何数据",
   "backupPickerStartFailed": "无法打开系统文件选择器，请检查系统文件管理器",
   "currentDataUnchanged": "当前数据未改动",
-  "manualGenresLabel": "手动分类"
+  "manualGenresLabel": "手动分类",
+  "themeModeTitle": "主题模式",
+  "themeLight": "浅色",
+  "themeDark": "深色",
+  "materialTitle": "主题",
+  "materialDefault": "默认",
+  "materialDefaultNote": "扁平简洁",
+  "materialNeumorphic": "拟态",
+  "materialNeumorphicNote": "柔和立体",
+  "materialGlass": "玻璃",
+  "materialGlassNote": "半透明毛玻璃",
+  "accentTitle": "配色设置",
+  "accentCeladon": "青瓷",
+  "accentForest": "森屿",
+  "accentAmber": "琥珀",
+  "accentCrimson": "绯红",
+  "accentViolet": "藤紫",
+  "accentWallpaper": "跟随壁纸",
+  "accentWallpaperNote": "从当前壁纸提取主色生成主题色",
+  "accentCurrent": "当前配色：{name} {hex}",
+  "accentWallpaperFallback": "无法读取壁纸主色，已回退青瓷"
 }

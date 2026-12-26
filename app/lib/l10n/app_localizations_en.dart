@@ -856,4 +856,65 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get manualGenresLabel => 'Manual categories';
 
+  @override
+  String get themeModeTitle => 'Theme mode';
+
+  @override
+  String get themeLight => 'Light';
+
+  @override
+  String get themeDark => 'Dark';
+
+  @override
+  String get materialTitle => 'Theme';
+
+  @override
+  String get materialDefault => 'Default';
+
+  @override
+  String get materialDefaultNote => 'Flat and simple';
+
+  @override
+  String get materialNeumorphic => 'Neumorphic';
+
+  @override
+  String get materialNeumorphicNote => 'Soft and raised';
+
+  @override
+  String get materialGlass => 'Glass';
+
+  @override
+  String get materialGlassNote => 'Translucent frosted glass';
+
+  @override
+  String get accentTitle => 'Accent color';
+
+  @override
+  String get accentCeladon => 'Celadon';
+
+  @override
+  String get accentForest => 'Forest';
+
+  @override
+  String get accentAmber => 'Amber';
+
+  @override
+  String get accentCrimson => 'Crimson';
+
+  @override
+  String get accentViolet => 'Violet';
+
+  @override
+  String get accentWallpaper => 'Follow wallpaper';
+
+  @override
+  String get accentWallpaperNote => 'Generate a theme color from your wallpaper';
+
+  @override
+  String accentCurrent(Object name, Object hex) {
+    return 'Current accent: $name $hex';
+  }
+
+  @override
+  String get accentWallpaperFallback => 'Could not read the wallpaper color; using Celadon';
 }
