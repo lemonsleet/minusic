@@ -1,14 +1,14 @@
 # 状态板
 
-> 更新时间：2026-12-26。当前唯一工作状态：`main` 已合入 M1.1、设计 v1.10.0 文档与 Flutter 3.50.4 升级；维护者已明确反馈体验不满意，下一步按模块督促重做实现。tag 与正式发布仍冻结。
+> 更新时间：2026-12-26。当前唯一工作状态：`main` 合入 M1.1、Flutter 3.50.4 升级以及 v1.11.0 已确认视觉设计文档；Flutter 代码仍为旧 UI，下一步按 v1.11.0 模块方案重做实现。tag 与正式发布仍冻结。
 
 | 项 | 状态 | 下一步 |
 |---|---|---|
-| 主干与分支 | `main` = `f2d3b8d`（由 `feat/task-7-release-candidate` fast-forward 合入并 push `origin/main`）；本地仅保留 `main`，远端 `origin/feat/*` 未删 | 新工作从 `main` 开分支；历史提交全部在 `main` 中，不恢复已删本地分支 |
+| 主干与分支 | `main` 已合入 M1.1、SDK 3.50.4 升级与 v1.11.0 设计分支（提交哈希以 `git rev-parse main` 为准）；本地保留 `main` 与设计分支 `design/mine-2221` | 新工作从 `main` 开分支；历史提交全部在 `main` 中，不恢复已删本地分支 |
 | M0 / 设计深化 / Flutter 技术方案 | 已批准 | 无方案变更先走维护者确认 |
 | Flutter M1 Task 1–7 / M1.1 | 已实现并合入 `main`；M1.1 独立复核 `m11-final-review` 结论为 0C/0I/0M、Ready for dogfood: Yes（历史结论，基于旧 SDK 3.35.7） | 维护者真机反馈"设计、体验、动效都很差"，准备按模块重做；旧 3 分钟验收清单不再作为当前依据 |
 | SDK 升级 | Flutter 3.50.4 / Dart 3.14.4 / Gradle 9.5.0 / AGP 9.3.1 / KGP 2.4.20 / compileSdk 37；构建需 JDK 21（`.tools/jdk-21`），详见 `docs/eng/SDK-UPGRADE-3.50.md` | 在 Android 15 真机重跑播放/后台/断连/权限矩阵（升级后尚未做） |
-| 设计文档 | `docs/design` v1.10.0（黑胶唱机拟物化播放页、三次贝塞尔肩弧、无文字 Tab 等），`approved.md` 状态 `review`；Flutter 代码、`scripts/validate_design.py`、`AGENTS.md` 与 `docs/product` 故意未改，后者有 1 项旧几何断言失败 | 维护者确认设计后按模块授权同步实现与脚本 |
+| 设计文档 | `docs/design` v1.11.0（视觉定稿已经维护者确认，`approved.md` status `approved`）；设计文档、`docs/product` 范围与 `scripts/validate_design.py` 已同步并通过校验 | Flutter 代码 `app/lib` 尚未按 v1.11.0 实现；实施须先出模块方案再改代码并做真机验收 |
 | 自动验证（3.50.4） | `format` 0 changed、`analyze` No issues found、Flutter **287/287**、原生 `testDebugUnitTest lintDebug lintRelease` exit 0、release APK 65,921,508 bytes 且证书与官方 keystore 一致；CI `51890863121` success（同提交 `f2d3b8d`） | `main` push 触发的 CI `51894639309` 最后查询时 `in_progress`；`go_router 18.2.1` 全量并发负载下曾出现 1 次偶发 flake，单跑与复跑均通过，已记入升级文档 |
 | 项目级 Skills | 22 个收敛于 `.dsh/skills/`（18 迁入 + 4 精选下载），11 个不适用件归档于 `E:/deepseek-harness/_archive/2026-12-25-flutter-skills-cleanup/` | 按任务阶段加载，不无关调用 |
 | 真机与发布 | 旧 SDK 下 `0.2.0+4` 已装机验证（见 M1.1 报告）；新 SDK 下未做真机验证 | **不打 tag、不建 GitHub Release、不正式分发**，直到维护者当次批准 |

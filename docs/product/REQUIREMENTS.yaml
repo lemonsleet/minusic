@@ -21,6 +21,10 @@ requirements:
     status: approved
     acceptance: 系统媒体控件可控；断连防外放；划掉最近任务续播仅作可选记录项，非发布门禁
   - id: REQ-005
+    title: 底部小唱片与 Tab 栏分态显隐及无 Toast 反馈
+    priority: P0
+    status: approved
+    acceptance: Tab 栏只在首页与我的页显示（音乐/小唱片/我的）；小唱片除设置页外始终显示并带播放进度环，其他非设置页不显示 Tab 栏底座与侧槽；设置页两者均不显示且底部留白收紧；首页/我的点小唱片进播放页，其他页点小唱片播放暂停；全应用使用内嵌反馈不用 Snackbar
     title: 固定三槽底部控制与无 Toast 播放页
     priority: P0
     status: design-pending
@@ -30,6 +34,10 @@ requirements:
     priority: P0
     status: approved
   - id: REQ-007
+    title: 外观主题（明暗/跟随系统、默认/拟态/玻璃、预置配色与跟随壁纸）
+    priority: P0
+    status: approved
+    acceptance: 独立外观页可设浅色/深色/跟随系统、默认/拟态/玻璃材质、5 种预置配色与跟随壁纸；不含实时预览与壁纸预览块；各主题正文与图标对比 ≥4.5:1；切换不丢焦点并纳入备份
     title: 预置多配色（后续）
     priority: P1
     status: deferred
@@ -41,7 +49,7 @@ requirements:
     title: 本地备份与整包替换恢复
     priority: P0
     status: design-pending
-    acceptance: 导出包含收藏/歌单/手动分类/最近播放/设置；恢复前预览差异并自动安全备份，失败保留原数据
+    acceptance: 导出包含收藏/歌单/手动分类/最近播放/设置（设置含外观主题材质配色、淡入淡出与多语言）；恢复前预览差异并自动安全备份，失败保留原数据
   - id: REQ-010
     title: 多值流派多类归属
     priority: P0
@@ -53,6 +61,30 @@ requirements:
     status: design-pending
     acceptance: 保留下一首播放/添加到队列及反馈；不提供队列查看、排序或清空页面
   - id: REQ-012
+    title: 文件夹/歌词/完整队列管理页/M3U/交叉淡化（仍后置）
+    priority: P1
+    status: deferred
+    acceptance: 首发不含文件夹浏览、歌词页、完整队列管理页与 M3U；专辑与流派浏览、深色模式与多配色已按 v1.11.0 纳入 P0
+  - id: REQ-013
+    title: 我的页 2221 布局与分类/流派配对、歌手/专辑配对列表
+    priority: P0
+    status: approved
+    acceptance: 我的按序 2-2-2-1（收藏/最近、分类/流派、歌手/专辑、歌单）；分类与流派同为四宫格横卡；歌手与专辑同为去卡片圆图居中名称
+  - id: REQ-014
+    title: 歌手/专辑沉浸详情（封面取色渐变到底、播放全部按当前模式、批量与页内搜索）
+    priority: P0
+    status: approved
+    acceptance: 头图约44%与状态栏重叠、返回/搜索吸顶、封面取色渐变到手机最底部、名称居中；播放全部按当前模式不改模式；右侧图标批量加入歌单或加入当前播放队列（内嵌反馈）；页内搜索输入为空时下方无任何内容且只搜当前歌手/专辑
+  - id: REQ-015
+    title: 歌曲淡入淡出设置（开关与时长）
+    priority: P0
+    status: approved
+    acceptance: 设置页提供开关与 0.5–5 秒步进 0.5 的时长调节；关闭时禁用时长控件并记住数值；定位为起播淡入/暂停淡出包络并纳入备份
+  - id: REQ-016
+    title: 多语言选择设置
+    priority: P0
+    status: approved
+    acceptance: 支持跟随系统、简体中文、English、繁體中文；跟随系统未支持语言回退简体中文；跨页保留并纳入备份
     title: 专辑/文件夹/歌词/完整队列/M3U/深色模式
     priority: P1
     status: deferred

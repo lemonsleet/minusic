@@ -61,10 +61,11 @@ page_ids = [
     "PAGE-FAVORITES", "PAGE-RECENT", "PAGE-PLAYLISTS", "PAGE-PLAYLIST-DETAIL",
     "PAGE-PLAYER", "PAGE-TRACK-INFO", "PAGE-SETTINGS", "PAGE-SOURCES",
     "PAGE-BACKUP", "PAGE-RESTORE",
+    "PAGE-TAG-GENRES", "PAGE-TAG-GENRE-DETAIL", "PAGE-ALBUMS", "PAGE-ALBUM-DETAIL", "PAGE-APPEARANCE",
 ]
 for page_id in page_ids:
     require(page_id in pages, f"missing P0 page contract: {page_id}")
-for forbidden in ["PAGE-ALBUM", "PAGE-LYRICS", "PAGE-QUEUE", "PAGE-M3U"]:
+for forbidden in ["PAGE-LYRICS", "PAGE-QUEUE", "PAGE-M3U"]:
     require(forbidden not in pages, f"deferred page exposed in PAGES: {forbidden}")
 for required in ["360", "480", "2.0", "整包替换", "多类归属", "下一首播放", "添加到队列"]:
     require(required in pages, f"missing approved page behavior: {required}")
@@ -73,7 +74,8 @@ design = text(DESIGN / "DESIGN.md")
 for required in ["208dp", "72dp", "64dp", "56dp", "8dp"]:
     require(required in design, f"missing compact navigation dimension: {required}")
 require("播放页仅保留中央主按钮" in pages, "player must keep only the persistent central primary button")
-require("首页 / 播放暂停" in pages, "detail pages must expose Home and play/pause slots")
+require("Tab 栏只在首页与我的页显示" in pages, "tab bar visibility contract missing")
+require("小唱片除设置页外始终显示" in pages, "small disc visibility contract missing")
 for required in ["启动即请求", "顺序播放 → 随机播放 → 列表循环 → 单曲循环", "外观 → 本地备份与恢复 → 关于与第三方许可"]:
     require(required in design, f"missing density/startup/settings contract: {required}")
 for forbidden in ["| Snackbar |", "提供“前进 10 秒 / 后退 10 秒”按钮", "循环在关闭/列表循环/单曲循环间切换"]:
@@ -105,12 +107,12 @@ for required in ["fail-safety", "fail-replace", "分类变更预览", "genreCoun
 require("function top(" not in prototype, "global top function can prevent prototype startup")
 for required in [
     "width:208px", "height:62px", "grid-template-columns:72px 64px 72px",
-    "width:56px", "top:-8px", "bottom:12px", 'id="discBtn"',
+    "width:56px", "top:-28px", "bottom:12px", 'id="discBtn"',
     "if(!navEl)buildNav()", 'setAttribute("data-action","play")',
     "discEl.disabled=loading||unavailable", 'value="no-cover"', "if(entering||leaving)",
     'id="navLeft"', 'id="navRight"', "animation:spin 24s linear infinite",
     'data-action="player-more"', 'feedbackBlock("playerFeedback")', "function feedbackBlock(",
-    ".nav-slot.transport-icon", 'data-action="playback-mode"', "permissionState", "MODES",
+    ".nav-slot.transport-icon", 'data-action="playback-mode"', "permissionState", "MODES", "disc-progress-val", "detailSearchInput", "data-fade-switch",
 ]:
     require(required in prototype, f"persistent navigation prototype regression: {required}")
 for forbidden in ["class=\"snackbar\"", "seek-back", "seek-forward", "class=\"controls\"", "class=\"seek-alt\"", "class=\"secondary-actions\"", ".controls{", ".seek-alt{", ".secondary-actions{", "shell.inert=inPlayer"]:

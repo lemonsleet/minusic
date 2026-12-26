@@ -4,8 +4,8 @@
 
 ## 1. 当前唯一工作状态
 - **`main` 已合入全部已完成工作**：`main = f2d3b8d`（由 `feat/task-7-release-candidate` fast-forward 合入并 push `origin/main`），本地仅保留 `main`，远端 `origin/feat/*` 分支未删。
-- **维护者已明确反馈体验不满意**（设计、体验、动效各方面都很差），准备从头按模块督促重做实现；旧 M1.1 的 3 分钟验收清单不再是当前验收依据。
-- **下一阶段真正的工作**是把 `docs/design` v1.10.0 已修改的设计落地到 Flutter 代码，而不是重跑旧 dogfood 清单或继续维护旧 UI。
+- **维护者历史反馈体验不满意**，随后逐模块重做视觉设计；2026-12-26 维护者已对 `docs/design` v1.11.0 视觉定稿回复「可以了，同步文档然后提交合并到main」确认设计（Flutter 实现本身仍未按新设计落地）。
+- **下一阶段真正的工作**是把 `docs/design` v1.11.0 已确认的新设计落地到 Flutter 代码（当前 `app/lib` 仍是旧 UI 与旧底部三槽实现），并同步 `AGENTS.md` 与旧手动脚本 `scripts/prototype_behavior_check.js`；`scripts/validate_design.py` 已在本次同步并退出 0。
 - **tag、GitHub Release、正式分发仍冻结**，等维护者当次批准。
 
 ## 2. 工具链与本地环境事实（避免踩坑）
@@ -24,10 +24,15 @@
 - CI：同提交 `f2d3b8d` 的 [run `51890863121`](https://github.com/lemonsleet/minusic/actions/runs/51890863121) **success**；`main` push 触发的 `51894639309` 最后查询时 `in_progress`，接续者需复核其最终结论。
 - 完整升级命令、退出码、回退与未测项见 `docs/eng/SDK-UPGRADE-3.50.md`；M1.1 报告见 `docs/qa/reports/2026-12-25-m11-ux-firefighting.md`；证据清单见 `docs/qa/evidence/MANIFEST.md`。
 
-## 4. 设计 v1.10.0 与当前实现的差异（下一阶段核心）
-- 设计会话仅改 `docs/design/**`（v1.4.0–v1.10.0，21 个文件，含 `previews/*.jpg` 与 `prototype.html`），要点：搜索框 sticky 吸顶与共享几何、移除排序面板与成功/撤销提示窗、封面律动波纹、两侧 Tab 仅图标无圆点、56dp 唱片半圆外露 + 三次贝塞尔平滑肩弧 G1 相切、播放页拟物化黑胶唱机（金属唱盘/同心纹路/落针唱臂/默认唱片标签）、仅播放时 24s 旋转且暂停冻结角度。
-- `docs/design/approved.md` 状态仍为 `review`，明确记载 Flutter 代码、`scripts/validate_design.py`（第 108 行写死 `top:-8px`，当前报 1 项旧几何断言失败）、`scripts/prototype_behavior_check.js`、`AGENTS.md`、`docs/product` 故意未改，实施前需维护者明确授权同步。
-- 按项目"先方案后编码"规矩：维护者确认设计后，按模块出实施计划并逐一落地，不擅自改已批准文档或范围。
+## 4. 设计 v1.11.0 与当前实现的差异（下一阶段核心）
+- 视觉定稿分支 `design/mine-2221`（自 `main` 切出）经维护者多轮确认后合入 `main`。v1.11.0 要点：
+  - 「我的」2-2-2-1 布局（收藏/最近、分类/流派、歌手/专辑、歌单通栏卡，设置齿轮文档流内 48dp）；
+  - 底栏三态：Tab 栏只在首页与我的显示，小唱片除设置页外始终显示并带播放进度环（播放页也只留小唱片，切歌暂走系统媒体控制）；设置页底部留白 32dp；
+  - 分类与流派同为四宫格封面横卡；歌手与专辑同为去卡片圆图居中名；新增流派与专辑列表及详情路由；
+  - 歌手/专辑沉浸详情（44% 头图压状态栏、吸顶返回/搜索、封面取色渐变到手机最底部、居中名、播放全部按当前模式、批量加歌单或加播放队列、页内独立搜索空词下方零内容）；
+  - 设置页分组加入歌曲淡入淡出（开关 + 0.5–5s）与多语言，外观独立新页（明暗/跟随系统、默认/拟态/玻璃、5 预置色与跟随壁纸，无预览块）；黑胶唱机播放页与三次贝塞尔肩弧保留。
+- 已同步范围：`docs/design/**`（版本 1.11.0、`approved.md` status 改为 `approved`）、`docs/product/PRD.md`、`REQUIREMENTS.yaml`、`ROADMAP.md`（专辑/流派浏览、深色与主题材质配色、淡入淡出、多语言纳入首发 P0 范围；文件夹/歌词/完整队列管理页/M3U 仍后置）、`docs/INDEX.md`、`docs/STATUS.md`、本文件与 `scripts/validate_design.py`（同步了 `top:-28px`、允许 `PAGE-ALBUM` 页面 ID、新底栏字面断言，官方校验退出 0）。
+- **未同步范围**：Flutter 代码 `app/lib` 仍是旧 UI；根 `AGENTS.md` 与手动脚本 `scripts/prototype_behavior_check.js`（仍断言旧详情首页槽位/播放页切歌键）未改，实施前需按新设计重写并跑测试与真机证据。
 
 ## 5. 真机与发布边界
 - 旧 SDK 3.35.7 下 `0.2.0+4` 曾覆盖安装到 Xiaomi 2201122C（Android 15，`ae7b51b1`），未清库；首屏无胶囊、第一首可播、下一首为列表第二首、切回不重扫。该结论不能替代 3.50.4 升级后的真机验证。
