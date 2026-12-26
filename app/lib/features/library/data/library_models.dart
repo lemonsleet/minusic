@@ -115,6 +115,10 @@ class TrackQuery {
     this.genreIds = const [],
     this.unclassifiedOnly = false,
     this.favoritesOnly = false,
+    this.tagGenreId,
+    this.untaggedOnly = false,
+    this.albumName,
+    this.unknownAlbumOnly = false,
     this.sort = TrackSort.title,
   });
 
@@ -128,6 +132,16 @@ class TrackQuery {
   final List<String> genreIds;
   final bool unclassifiedOnly;
   final bool favoritesOnly;
+
+  /// Raw-tag genre filter (PAGE-TAG-GENRE-DETAIL): matches the original tag
+  /// mapping in track_genre_tags, ignoring manual classification overrides.
+  final String? tagGenreId;
+  final bool untaggedOnly;
+
+  /// Album filter (PAGE-ALBUM-DETAIL): exact album name, or the unknown
+  /// bucket for tracks without an album tag.
+  final String? albumName;
+  final bool unknownAlbumOnly;
   final TrackSort sort;
 
   bool sameCriteria(TrackQuery other) =>
@@ -135,6 +149,10 @@ class TrackQuery {
       artistId == other.artistId &&
       unclassifiedOnly == other.unclassifiedOnly &&
       favoritesOnly == other.favoritesOnly &&
+      tagGenreId == other.tagGenreId &&
+      untaggedOnly == other.untaggedOnly &&
+      albumName == other.albumName &&
+      unknownAlbumOnly == other.unknownAlbumOnly &&
       sort == other.sort &&
       _sameSet(genreIds, other.genreIds);
 
@@ -165,6 +183,43 @@ class GenreSummary {
   final String name;
   final int trackCount;
   final bool isPreset;
+}
+
+/// One raw-tag genre (PAGE-TAG-GENRES). [id] is the mapped genre id, or
+/// [untaggedGenreId] for tracks whose raw genre tag is empty.
+const String untaggedGenreId = 'untagged';
+
+class TagGenreSummary {
+  const TagGenreSummary({
+    required this.id,
+    required this.name,
+    required this.trackCount,
+    this.representativeTitles = const [],
+    this.artworkRefs = const [],
+  });
+
+  final String id;
+  final String name;
+  final int trackCount;
+  final List<String> representativeTitles;
+  final List<String> artworkRefs;
+
+  bool get isUntagged => id == untaggedGenreId;
+}
+
+/// One album bucket (PAGE-ALBUMS); [name] is null for the unknown album.
+class AlbumSummary {
+  const AlbumSummary({
+    required this.name,
+    required this.trackCount,
+    this.artistNames = const [],
+    this.artworkRef,
+  });
+
+  final String? name;
+  final int trackCount;
+  final List<String> artistNames;
+  final String? artworkRef;
 }
 
 class SourceSnapshot {

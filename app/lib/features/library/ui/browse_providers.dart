@@ -15,6 +15,10 @@ class TrackListParams {
     this.genreIds = const [],
     this.favoritesOnly = false,
     this.unclassifiedOnly = false,
+    this.tagGenreId,
+    this.untaggedOnly = false,
+    this.albumName,
+    this.unknownAlbumOnly = false,
     this.sort = TrackSort.title,
   });
 
@@ -23,7 +27,24 @@ class TrackListParams {
   final List<String> genreIds;
   final bool favoritesOnly;
   final bool unclassifiedOnly;
+  final String? tagGenreId;
+  final bool untaggedOnly;
+  final String? albumName;
+  final bool unknownAlbumOnly;
   final TrackSort sort;
+
+  TrackListParams copyWith({TrackSort? sort}) => TrackListParams(
+    search: search,
+    artistId: artistId,
+    genreIds: genreIds,
+    favoritesOnly: favoritesOnly,
+    unclassifiedOnly: unclassifiedOnly,
+    tagGenreId: tagGenreId,
+    untaggedOnly: untaggedOnly,
+    albumName: albumName,
+    unknownAlbumOnly: unknownAlbumOnly,
+    sort: sort ?? this.sort,
+  );
 
   TrackQuery toQuery({int limit = 60, TrackCursor? after}) => TrackQuery(
     search: search,
@@ -33,6 +54,10 @@ class TrackListParams {
     genreIds: genreIds,
     favoritesOnly: favoritesOnly,
     unclassifiedOnly: unclassifiedOnly,
+    tagGenreId: tagGenreId,
+    untaggedOnly: untaggedOnly,
+    albumName: albumName,
+    unknownAlbumOnly: unknownAlbumOnly,
     sort: sort,
   );
 
@@ -43,6 +68,10 @@ class TrackListParams {
       other.artistId == artistId &&
       other.favoritesOnly == favoritesOnly &&
       other.unclassifiedOnly == unclassifiedOnly &&
+      other.tagGenreId == tagGenreId &&
+      other.untaggedOnly == untaggedOnly &&
+      other.albumName == albumName &&
+      other.unknownAlbumOnly == unknownAlbumOnly &&
       other.sort == sort &&
       _sameIds(other.genreIds, genreIds);
 
@@ -52,6 +81,10 @@ class TrackListParams {
     artistId,
     favoritesOnly,
     unclassifiedOnly,
+    tagGenreId,
+    untaggedOnly,
+    albumName,
+    unknownAlbumOnly,
     sort,
     Object.hashAllUnordered(genreIds),
   );
@@ -156,6 +189,14 @@ final pagedTracksProvider = NotifierProvider.autoDispose
 
 final artistsProvider = StreamProvider.autoDispose.family<List<ArtistSummary>, String>(
   (ref, search) => ref.watch(browseRepositoryProvider).watchArtists(search: search),
+);
+
+final tagGenresProvider = StreamProvider.autoDispose<List<TagGenreSummary>>(
+  (ref) => ref.watch(browseRepositoryProvider).watchTagGenres(),
+);
+
+final albumsProvider = StreamProvider.autoDispose<List<AlbumSummary>>(
+  (ref) => ref.watch(browseRepositoryProvider).watchAlbums(),
 );
 
 final trackDetailProvider = FutureProvider.autoDispose.family<TrackDetail?, String>(

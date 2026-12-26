@@ -9,6 +9,7 @@ import 'package:minusic/features/collections/ui/mine_page.dart';
 import 'package:minusic/features/collections/ui/playlist_detail_page.dart';
 import 'package:minusic/features/collections/ui/playlists_page.dart';
 import 'package:minusic/features/collections/ui/recent_page.dart';
+import 'package:minusic/features/library/ui/albums_page.dart';
 import 'package:minusic/features/library/ui/artist_detail_page.dart';
 import 'package:minusic/features/library/ui/artists_page.dart';
 import 'package:minusic/features/library/ui/genre_detail_page.dart';
@@ -16,6 +17,7 @@ import 'package:minusic/features/library/ui/genres_page.dart';
 import 'package:minusic/features/library/ui/library_page.dart';
 import 'package:minusic/features/library/ui/search_page.dart';
 import 'package:minusic/features/library/ui/sources_page.dart';
+import 'package:minusic/features/library/ui/tag_genres_page.dart';
 import 'package:minusic/features/library/ui/track_info_page.dart';
 import 'package:minusic/features/onboarding/ui/onboarding_page.dart';
 import 'package:minusic/features/backup/ui/backup_page.dart';
@@ -69,6 +71,16 @@ GoRouter createAppRouter({required Ref ref, required Listenable refreshListenabl
       GoRoute(
         path: 'genres/:genreId',
         builder: (context, state) => GenreDetailPage(genreId: state.pathParameters['genreId']!),
+      ),
+      GoRoute(path: 'tag-genres', builder: (context, state) => const TagGenresPage()),
+      GoRoute(
+        path: 'tag-genres/:tagId',
+        builder: (context, state) => TagGenreDetailPage(tagId: state.pathParameters['tagId']!),
+      ),
+      GoRoute(path: 'albums', builder: (context, state) => const AlbumsPage()),
+      GoRoute(
+        path: 'albums/:albumKey',
+        builder: (context, state) => AlbumDetailPage(albumKey: state.pathParameters['albumKey']!),
       ),
       GoRoute(path: 'search', builder: (context, state) => const SearchPage()),
       GoRoute(

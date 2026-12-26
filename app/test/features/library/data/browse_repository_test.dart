@@ -81,6 +81,54 @@ void main() {
     expect(byId(unclassifiedGenreId).trackCount, 1);
   });
 
+  test('tag genres group raw tags, count multi-tag tracks in each, untagged last', () async {
+    await seedLibrary();
+    await database.libraryDao.upsertAudio(
+      scannedAudio(externalId: '4', identityKey: 't4', title: 'D', artist: '丙', genres: const []),
+    );
+    final tagGenres = await browse.watchTagGenres().first;
+    TagGenreSummary byId(String id) => tagGenres.firstWhere((genre) => genre.id == id);
+    expect(byId('preset:古典').trackCount, 1);
+    expect(byId('preset:爵士').trackCount, 2);
+    expect(byId(tagGenreId('Trip Hop')).name, 'Trip Hop');
+    expect(tagGenres.last.id, untaggedGenreId);
+    expect(tagGenres.last.trackCount, 1);
+
+    // Raw-tag detail ignores manual classification overrides.
+    await classification.saveGenreOverrides('t2', {'preset:电子'});
+    final jazzTracks = await database.libraryDao.loadTracks(
+      const TrackQuery(tagGenreId: 'preset:爵士'),
+    );
+    expect(jazzTracks.map((track) => track.id), containsAll(<String>['t1', 't2']));
+    final untagged = await database.libraryDao.loadTracks(const TrackQuery(untaggedOnly: true));
+    expect(untagged.map((track) => track.id), ['t4']);
+  });
+
+  test('albums group by name with unknown last and filter by album', () async {
+    await database.libraryDao.upsertAudio(
+      scannedAudio(externalId: '1', identityKey: 't1', title: 'A', albumName: '乙专辑'),
+    );
+    await database.libraryDao.upsertAudio(
+      scannedAudio(externalId: '2', identityKey: 't2', title: 'B', albumName: '乙专辑'),
+    );
+    await database.libraryDao.upsertAudio(
+      scannedAudio(externalId: '3', identityKey: 't3', title: 'C', albumName: null),
+    );
+    final albums = await browse.watchAlbums().first;
+    expect(albums.map((album) => album.name), ['乙专辑', null]);
+    expect(albums.first.trackCount, 2);
+    expect(albums.last.trackCount, 1);
+
+    final albumTracks = await database.libraryDao.loadTracks(
+      const TrackQuery(albumName: '乙专辑'),
+    );
+    expect(albumTracks.map((track) => track.id), containsAll(<String>['t1', 't2']));
+    final unknown = await database.libraryDao.loadTracks(
+      const TrackQuery(unknownAlbumOnly: true),
+    );
+    expect(unknown.map((track) => track.id), ['t3']);
+  });
+
   test('filtering by genre returns tracks in any selected category', () async {
     await seedLibrary();
     final tracks = await database.libraryDao.loadTracks(

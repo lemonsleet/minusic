@@ -372,6 +372,44 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String mineTagGenreCount(int count) {
+    return '$count 种';
+  }
+
+  @override
+  String mineAlbumCount(int count) {
+    return '$count 张';
+  }
+
+  @override
+  String get tagGenresTitle => '流派';
+
+  @override
+  String get tagGenresNote => '原始流派标签只读 · 多值标签在各流派分别计数';
+
+  @override
+  String get untaggedGenre => '未标注';
+
+  @override
+  String get untaggedGenreNote => '原始流派标签为空';
+
+  @override
+  String distinctTrackCount(int count) {
+    return '$count 首去重歌曲';
+  }
+
+  @override
+  String get albumsTitle => '专辑';
+
+  @override
+  String albumsNote(int count) {
+    return '共 $count 张专辑 · 按名称排列，未知专辑置后';
+  }
+
+  @override
+  String get unknownAlbum => '未知专辑';
+
+  @override
   String get favoritesTitle => '收藏';
 
   @override

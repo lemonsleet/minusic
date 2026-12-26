@@ -26,7 +26,11 @@ void main() {
     expect(find.text('收藏'), findsOneWidget);
     expect(find.text('最近播放'), findsOneWidget);
     expect(find.text('分类'), findsOneWidget);
+    expect(find.text('流派'), findsOneWidget);
     expect(find.text('歌手'), findsOneWidget);
+    expect(find.text('专辑'), findsOneWidget);
+    expect(find.text('2 种'), findsOneWidget);
+    expect(find.text('1 张'), findsOneWidget);
     expect(find.text('歌单'), findsOneWidget);
     expect(find.text('1 首'), findsOneWidget);
     expect(find.text('今日 1 首'), findsOneWidget);

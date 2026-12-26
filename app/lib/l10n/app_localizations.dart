@@ -682,6 +682,26 @@ abstract class AppLocalizations {
 
   String mineLatestPlaylist(Object name);
 
+  String mineTagGenreCount(int count);
+
+  String mineAlbumCount(int count);
+
+  String get tagGenresTitle;
+
+  String get tagGenresNote;
+
+  String get untaggedGenre;
+
+  String get untaggedGenreNote;
+
+  String distinctTrackCount(int count);
+
+  String get albumsTitle;
+
+  String albumsNote(int count);
+
+  String get unknownAlbum;
+
   /// No description provided for @favoritesTitle.
   ///
   /// In zh, this message translates to:

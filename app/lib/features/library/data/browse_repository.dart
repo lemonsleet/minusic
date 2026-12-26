@@ -6,6 +6,8 @@ import 'package:minusic/features/library/data/library_models.dart';
 /// Read side of browsing: artists, track detail and the counts each page shows.
 abstract interface class BrowseRepository {
   Stream<List<ArtistSummary>> watchArtists({String search});
+  Stream<List<TagGenreSummary>> watchTagGenres();
+  Stream<List<AlbumSummary>> watchAlbums();
   Future<TrackDetail?> findTrackDetail(String trackId);
   Future<List<Track>> loadArtistTracks(String artistId, {int limit});
 }
@@ -18,6 +20,12 @@ class DriftBrowseRepository implements BrowseRepository {
   @override
   Stream<List<ArtistSummary>> watchArtists({String search = ''}) =>
       _database.libraryDao.watchArtists(search: search);
+
+  @override
+  Stream<List<TagGenreSummary>> watchTagGenres() => _database.libraryDao.watchTagGenres();
+
+  @override
+  Stream<List<AlbumSummary>> watchAlbums() => _database.libraryDao.watchAlbums();
 
   @override
   Future<TrackDetail?> findTrackDetail(String trackId) =>

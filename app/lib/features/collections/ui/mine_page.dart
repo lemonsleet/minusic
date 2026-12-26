@@ -10,10 +10,8 @@ import 'package:minusic/features/library/data/classification_service.dart';
 import 'package:minusic/features/library/ui/browse_providers.dart';
 import 'package:minusic/l10n/app_localizations.dart';
 
-/// “我的”页（docs/design v1.11.0 PAGE-MINE）：2-2-1 卡片布局。
-///
-/// 设计图中的「流派 / 专辑」尚无对应页面与路由，按 AGENTS.md 不放空入口，
-/// 待那两个模块落地后补齐为 2-2-2-1；其余入口均为真实数据与真实跳转。
+/// “我的”页（docs/design v1.11.0 PAGE-MINE）：2-2-2-1 卡片布局，
+/// 收藏、最近播放 / 分类、流派 / 歌手、专辑 / 通栏歌单，均为真实数据与跳转。
 class MinePage extends ConsumerWidget {
   const MinePage({super.key});
 
@@ -25,7 +23,9 @@ class MinePage extends ConsumerWidget {
     final recent = ref.watch(recentProvider);
     final playlists = ref.watch(playlistsProvider);
     final genres = ref.watch(browseGenresProvider);
+    final tagGenres = ref.watch(tagGenresProvider);
     final artists = ref.watch(artistsProvider(''));
+    final albums = ref.watch(albumsProvider);
     final prefix = GoRouterState.of(context).uri.path.startsWith('/mine') ? '/mine' : '/library';
 
     final now = DateTime.now();
@@ -40,6 +40,9 @@ class MinePage extends ConsumerWidget {
             .length ??
         0;
     final activeGenres = (genres.value ?? const []).where((genre) => genre.trackCount > 0).toList();
+    final activeTagGenres = (tagGenres.value ?? const [])
+        .where((genre) => !genre.isUntagged)
+        .toList();
     final playlistItems = playlists.value ?? const [];
     final playlistTrackTotal = playlistItems.fold<int>(0, (sum, item) => sum + item.itemCount);
 
@@ -72,6 +75,15 @@ class MinePage extends ConsumerWidget {
         onTap: () => context.push('$prefix/genres'),
       ),
       _MineCard(
+        icon: Icons.label_outline,
+        title: l10n.tagGenresTitle,
+        countLabel: tagGenres.isLoading ? '…' : l10n.mineTagGenreCount(activeTagGenres.length),
+        detail: activeTagGenres.isEmpty
+            ? l10n.untaggedGenreNote
+            : activeTagGenres.take(3).map((genre) => genre.name).join('、'),
+        onTap: () => context.push('$prefix/tag-genres'),
+      ),
+      _MineCard(
         icon: Icons.people_outline,
         title: l10n.artistsTitle,
         countLabel: artists.isLoading ? '…' : l10n.mineArtistCount(artists.value?.length ?? 0),
@@ -79,6 +91,18 @@ class MinePage extends ConsumerWidget {
             ? l10n.emptyLibrary
             : artists.value!.take(3).map((artist) => artist.name).join('、'),
         onTap: () => context.push('$prefix/artists'),
+      ),
+      _MineCard(
+        icon: Icons.album_outlined,
+        title: l10n.albumsTitle,
+        countLabel: albums.isLoading ? '…' : l10n.mineAlbumCount(albums.value?.length ?? 0),
+        detail: (albums.value ?? const []).isEmpty
+            ? l10n.emptyLibrary
+            : albums.value!
+                  .take(2)
+                  .map((album) => album.name ?? l10n.unknownAlbum)
+                  .join('、'),
+        onTap: () => context.push('$prefix/albums'),
       ),
     ];
 
@@ -137,24 +161,17 @@ class MinePage extends ConsumerWidget {
               }
               return Column(
                 children: [
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(child: cards[0]),
-                      const SizedBox(width: 12),
-                      Expanded(child: cards[1]),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(child: cards[2]),
-                      const SizedBox(width: 12),
-                      Expanded(child: cards[3]),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
+                  for (var i = 0; i < cards.length; i += 2) ...[
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(child: cards[i]),
+                        const SizedBox(width: 12),
+                        Expanded(child: cards[i + 1]),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                  ],
                 ],
               );
             },

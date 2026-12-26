@@ -45,14 +45,7 @@ class _FilteredTracksPageState extends ConsumerState<FilteredTracksPage> {
     final value = await showSortSheet(context, current: _params.sort);
     if (value == null || !mounted) return;
     setState(() {
-      _params = TrackListParams(
-        search: _params.search,
-        artistId: _params.artistId,
-        genreIds: _params.genreIds,
-        unclassifiedOnly: _params.unclassifiedOnly,
-        favoritesOnly: _params.favoritesOnly,
-        sort: value,
-      );
+      _params = _params.copyWith(sort: value);
       _selected.clear();
     });
   }
