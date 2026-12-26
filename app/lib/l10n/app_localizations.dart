@@ -5,7 +5,9 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:intl/intl.dart' as intl;
 
+import 'app_localizations_en.dart';
 import 'app_localizations_zh.dart';
+import 'app_localizations_zh_Hant.dart';
 
 // ignore_for_file: type=lint
 
@@ -84,7 +86,11 @@ abstract class AppLocalizations {
       <LocalizationsDelegate<dynamic>>[delegate, ...GlobalMaterialLocalizations.delegates];
 
   /// A list of this localizations delegate's supported locales.
-  static const List<Locale> supportedLocales = <Locale>[Locale('zh')];
+  static const List<Locale> supportedLocales = <Locale>[
+    Locale('zh'),
+    Locale('en'),
+    Locale.fromSubtags(languageCode: 'zh', scriptCode: 'Hant'),
+  ];
 
   /// Application name
   ///
@@ -1230,6 +1236,24 @@ abstract class AppLocalizations {
 
   String get settingsAboutGroup;
 
+  String get settingsPlaybackGroup;
+
+  String get languageTitle;
+
+  String get languageSystem;
+
+  String languageCurrent(Object name);
+
+  String get crossfadeTitle;
+
+  String get crossfadeNote;
+
+  String crossfadeSeconds(Object seconds);
+
+  String get crossfadeDecrease;
+
+  String get crossfadeIncrease;
+
   /// No description provided for @appearanceTitle.
   ///
   /// In zh, this message translates to:
@@ -1480,15 +1504,29 @@ class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> 
   }
 
   @override
-  bool isSupported(Locale locale) => <String>['zh'].contains(locale.languageCode);
+  bool isSupported(Locale locale) => <String>['en', 'zh'].contains(locale.languageCode);
 
   @override
   bool shouldReload(_AppLocalizationsDelegate old) => false;
 }
 
 AppLocalizations lookupAppLocalizations(Locale locale) {
+  // Lookup logic when a language code and script code are specified.
+  switch (locale.languageCode) {
+    case 'zh':
+      {
+        switch (locale.scriptCode) {
+          case 'Hant':
+            return AppLocalizationsZhHant();
+        }
+        break;
+      }
+  }
+
   // Lookup logic when only language code is specified.
   switch (locale.languageCode) {
+    case 'en':
+      return AppLocalizationsEn();
     case 'zh':
       return AppLocalizationsZh();
   }

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:minusic/core/di/providers.dart';
 import 'package:minusic/core/startup/startup_controller.dart';
 import 'package:minusic/core/theme/app_theme.dart';
+import 'package:minusic/features/settings/data/app_settings_repository.dart';
 import 'package:minusic/l10n/app_localizations.dart';
 
 class MinusicApp extends ConsumerStatefulWidget {
@@ -39,7 +40,19 @@ class _MinusicAppState extends ConsumerState<MinusicApp> with WidgetsBindingObse
   @override
   Widget build(BuildContext context) {
     final router = ref.watch(appRouterProvider);
+    final language = ref.watch(appSettingsProvider).value?.language ?? LanguageChoice.system;
     return MaterialApp.router(
+      // 跟随系统时 locale 为 null，系统语言不受支持时回退 supportedLocales
+      // 首项简体中文 (docs/design DESIGN.md 多语言)。
+      locale: switch (language) {
+        LanguageChoice.system => null,
+        LanguageChoice.simplifiedChinese => const Locale('zh'),
+        LanguageChoice.english => const Locale('en'),
+        LanguageChoice.traditionalChinese => const Locale.fromSubtags(
+          languageCode: 'zh',
+          scriptCode: 'Hant',
+        ),
+      },
       title: 'minusic',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,

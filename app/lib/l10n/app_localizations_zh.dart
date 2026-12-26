@@ -700,6 +700,37 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsAboutGroup => '关于与许可';
 
   @override
+  String get settingsPlaybackGroup => '播放体验';
+
+  @override
+  String get languageTitle => '多语言';
+
+  @override
+  String get languageSystem => '跟随系统';
+
+  @override
+  String languageCurrent(Object name) {
+    return '当前：$name';
+  }
+
+  @override
+  String get crossfadeTitle => '歌曲淡入淡出';
+
+  @override
+  String get crossfadeNote => '起播时淡入、暂停时淡出';
+
+  @override
+  String crossfadeSeconds(Object seconds) {
+    return '$seconds 秒';
+  }
+
+  @override
+  String get crossfadeDecrease => '减少淡入淡出时长';
+
+  @override
+  String get crossfadeIncrease => '增加淡入淡出时长';
+
+  @override
   String get appearanceTitle => '外观';
 
   @override

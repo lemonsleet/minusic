@@ -25,6 +25,7 @@ abstract interface class PlaybackPlayer {
   Future<int> setTrack(Track track, int initialPositionMs);
   Future<void> play();
   Future<void> pause();
+  Future<void> setVolume(double volume);
   Future<void> seek(int positionMs);
   Future<void> dispose();
 }
@@ -124,12 +125,16 @@ class JustAudioPlayer implements PlaybackPlayer {
   Future<void> pause() => _player.pause();
 
   @override
+  Future<void> setVolume(double volume) => _player.setVolume(volume.clamp(0, 1));
+
+  @override
   Future<void> seek(int positionMs) => _player.seek(Duration(milliseconds: positionMs));
 
   @override
   Future<void> dispose() async {
     if (_disposed) return;
     _disposed = true;
+    _cancelFade();
     for (final subscription in _subscriptions) {
       await subscription.cancel();
     }
@@ -211,6 +216,72 @@ class JustAudioPlaybackGateway implements PlaybackAudioGateway {
   var _loadSerial = 0;
   var _disposed = false;
 
+  // 歌曲淡入淡出 (PAGE-SETTINGS): start fade-in / pause fade-out volume
+  // envelope, not dual-track crossfade mixing (docs/design DESIGN.md).
+  var _crossfadeEnabled = false;
+  var _crossfadeSeconds = 2.0;
+  var _volume = 1.0;
+  Timer? _fadeTimer;
+  var _fadeSerial = 0;
+
+  void updateCrossfade({required bool enabled, required double seconds}) {
+    _crossfadeEnabled = enabled;
+    _crossfadeSeconds = seconds.clamp(0.5, 5.0);
+    if (!enabled) {
+      _cancelFade();
+      _volume = 1;
+      final player = _player;
+      if (player != null) unawaited(player.setVolume(1));
+    }
+  }
+
+  void _cancelFade() {
+    _fadeSerial++;
+    _fadeTimer?.cancel();
+    _fadeTimer = null;
+  }
+
+  /// Ramps volume from its current value to [target]; [onDone] runs only if
+  /// no newer play/pause/load superseded this ramp.
+  void _fadeTo(PlaybackPlayer player, double target, {void Function()? onDone}) {
+    _cancelFade();
+    final serial = _fadeSerial;
+    final from = _volume;
+    final totalMs = (_crossfadeSeconds * 1000).round();
+    const stepMs = 50;
+    var elapsed = 0;
+    _fadeTimer = Timer.periodic(const Duration(milliseconds: stepMs), (timer) {
+      if (_disposed || serial != _fadeSerial) {
+        timer.cancel();
+        return;
+      }
+      elapsed += stepMs;
+      final progress = (elapsed / totalMs).clamp(0.0, 1.0);
+      _volume = from + (target - from) * progress;
+      unawaited(player.setVolume(_volume));
+      if (progress >= 1) {
+        timer.cancel();
+        if (identical(_fadeTimer, timer)) _fadeTimer = null;
+        onDone?.call();
+      }
+    });
+  }
+
+  Future<void> _playWithFade(PlaybackPlayer player) async {
+    if (!_crossfadeEnabled) {
+      _cancelFade();
+      _volume = 1;
+      await player.setVolume(1);
+      await player.play();
+      return;
+    }
+    _cancelFade();
+    _volume = 0;
+    await player.setVolume(0);
+    await player.play();
+    _fadeTo(player, 1);
+  }
+
   @override
   Stream<PlaybackAudioEvent> get events => _events.stream;
 
@@ -249,7 +320,7 @@ class JustAudioPlaybackGateway implements PlaybackAudioGateway {
       _queueVersion = queueVersion;
       if (playAfterLoad) {
         _playing = true;
-        await player.play();
+        await _playWithFade(player);
       }
       return durationMs;
     } catch (_) {
@@ -260,6 +331,9 @@ class JustAudioPlaybackGateway implements PlaybackAudioGateway {
       if (!_disposed && serial == _loadSerial && previousTrack != null) {
         try {
           await player.setTrack(previousTrack, previousPositionMs);
+          _cancelFade();
+          _volume = 1;
+          await player.setVolume(1);
           if (!_disposed && serial == _loadSerial && wasPlaying) await player.play();
           // The caller already moved its active requestId to this failed
           // request and kept the old queueVersion; tag the restored audio the
@@ -281,7 +355,7 @@ class JustAudioPlaybackGateway implements PlaybackAudioGateway {
     _retag(requestId, queueVersion);
     _playing = true;
     await _session.setActive(true);
-    await player.play();
+    await _playWithFade(player);
   }
 
   @override
@@ -290,7 +364,26 @@ class JustAudioPlaybackGateway implements PlaybackAudioGateway {
     if (player == null) return;
     _retag(requestId, queueVersion);
     _playing = false;
+    if (_crossfadeEnabled && _volume > 0) {
+      // Report paused immediately; audio fades out, then really pauses.
+      // A play/load in between supersedes the ramp via _fadeSerial.
+      _fadeTo(
+        player,
+        0,
+        onDone: () {
+          if (_playing || _disposed) return;
+          unawaited(player.pause());
+          unawaited(_session.setActive(false));
+          _volume = 1;
+          unawaited(player.setVolume(1));
+        },
+      );
+      return;
+    }
+    _cancelFade();
     await player.pause();
+    _volume = 1;
+    await player.setVolume(1);
     await _session.setActive(false);
   }
 

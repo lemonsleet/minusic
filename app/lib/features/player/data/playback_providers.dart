@@ -11,6 +11,7 @@ import 'package:minusic/features/player/domain/playback_audio_gateway.dart';
 import 'package:minusic/features/player/domain/playback_controller.dart';
 import 'package:minusic/features/player/domain/playback_engine.dart';
 import 'package:minusic/features/player/domain/playback_models.dart';
+import 'package:minusic/features/settings/data/app_settings_repository.dart';
 
 final playbackTrackResolverProvider = Provider<PlaybackTrackResolver>(
   (ref) => LibraryPlaybackTrackResolver(ref.watch(libraryRepositoryProvider)),
@@ -19,6 +20,16 @@ final playbackTrackResolverProvider = Provider<PlaybackTrackResolver>(
 final playbackAudioGatewayProvider = FutureProvider<PlaybackAudioGateway>((ref) async {
   final gateway = await JustAudioPlaybackGateway.create();
   ref.onDispose(gateway.dispose);
+  void applySettings(AppSettings? settings) {
+    if (settings == null) return;
+    gateway.updateCrossfade(
+      enabled: settings.crossfadeEnabled,
+      seconds: settings.crossfadeSeconds,
+    );
+  }
+
+  applySettings(ref.read(appSettingsProvider).value);
+  ref.listen(appSettingsProvider, (_, next) => applySettings(next.value));
   return gateway;
 });
 

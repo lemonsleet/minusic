@@ -5,15 +5,16 @@ import 'package:go_router/go_router.dart';
 import 'package:minusic/core/theme/app_theme.dart';
 import 'package:minusic/features/backup/domain/backup_models.dart';
 import 'package:minusic/features/backup/ui/backup_providers.dart';
+import 'package:minusic/features/settings/data/app_settings_repository.dart';
 import 'package:minusic/l10n/app_localizations.dart';
 import 'package:minusic/shared/feedback/undo_controller.dart';
 import 'package:minusic/shared/widgets/inline_feedback.dart';
 
 /// 设置页（docs/design v1.11.0 PAGE-SETTINGS）：分组卡片布局。
 ///
-/// 设计图中的多语言、歌曲淡入淡出与外观子页尚无真实实现，按 AGENTS.md
-/// 不放假控件；本页先落地分组视觉与现有真实入口（外观说明、备份、关于），
-/// 核心顺序保持 外观 → 本地备份与恢复 → 关于。
+/// 多语言四选与歌曲淡入淡出均为真实设置，持久化在 settings_entries 并随
+/// 本地备份导出/恢复；外观子页尚无真实实现，仍为说明行。核心顺序保持
+/// 外观 → 本地备份与恢复 → 关于。
 class SettingsPage extends ConsumerStatefulWidget {
   const SettingsPage({super.key});
 
@@ -131,8 +132,11 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                 title: l10n.appearanceTitle,
                 note: l10n.appearanceNote,
               ),
+              const _LanguageSelector(),
             ],
           ),
+          _GroupLabel(text: l10n.settingsPlaybackGroup),
+          const _SettingsGroup(children: [_CrossfadeControl()]),
           _GroupLabel(text: l10n.settingsDataGroup),
           _SettingsGroup(
             children: [
@@ -281,6 +285,273 @@ class _Entry extends StatelessWidget {
               color: Colors.transparent,
               child: InkWell(onTap: onTap, child: row),
             ),
+    );
+  }
+}
+
+String _languageName(AppLocalizations l10n, LanguageChoice choice) => switch (choice) {
+  LanguageChoice.system => l10n.languageSystem,
+  LanguageChoice.simplifiedChinese => '简体中文',
+  LanguageChoice.english => 'English',
+  LanguageChoice.traditionalChinese => '繁體中文',
+};
+
+/// 多语言四选 2×2 网格（大字体单列），选中带勾选与描边。
+class _LanguageSelector extends ConsumerWidget {
+  const _LanguageSelector();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context)!;
+    final colors = Theme.of(context).extension<AppColors>()!;
+    final settings = ref.watch(appSettingsProvider).value ?? const AppSettings();
+    final locale = Localizations.localeOf(context);
+    final resolved = locale.languageCode == 'en'
+        ? LanguageChoice.english
+        : locale.scriptCode == 'Hant'
+        ? LanguageChoice.traditionalChinese
+        : LanguageChoice.simplifiedChinese;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: colors.accent.withValues(alpha: 0.10),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Icon(Icons.language_outlined, color: colors.accent, size: 24),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      l10n.languageTitle,
+                      style: TextStyle(
+                        color: colors.text,
+                        fontSize: 17,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      l10n.languageCurrent(_languageName(l10n, resolved)),
+                      style: TextStyle(color: colors.muted, fontSize: 13),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final singleColumn =
+                  constraints.maxWidth < 320 || MediaQuery.textScalerOf(context).scale(1) > 1.3;
+              final choices = LanguageChoice.values;
+              Widget cell(LanguageChoice choice) {
+                final selected = settings.language == choice;
+                return Semantics(
+                  button: true,
+                  selected: selected,
+                  label: _languageName(l10n, choice),
+                  child: Material(
+                    color: selected ? colors.accent.withValues(alpha: 0.10) : colors.surface,
+                    borderRadius: BorderRadius.circular(14),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(14),
+                      onTap: () =>
+                          ref.read(appSettingsRepositoryProvider).saveLanguage(choice),
+                      child: Container(
+                        constraints: const BoxConstraints(minHeight: 48),
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(
+                            color: selected ? colors.accent : colors.line,
+                            width: selected ? 1.6 : 1,
+                          ),
+                        ),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                _languageName(l10n, choice),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  color: colors.text,
+                                  fontSize: 15,
+                                  fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                            if (selected) Icon(Icons.check, color: colors.accent, size: 20),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                );
+              }
+
+              if (singleColumn) {
+                return Column(
+                  children: [
+                    for (final choice in choices) ...[cell(choice), const SizedBox(height: 8)],
+                  ],
+                );
+              }
+              return Column(
+                children: [
+                  Row(
+                    children: [
+                      Expanded(child: cell(choices[0])),
+                      const SizedBox(width: 8),
+                      Expanded(child: cell(choices[1])),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Expanded(child: cell(choices[2])),
+                      const SizedBox(width: 8),
+                      Expanded(child: cell(choices[3])),
+                    ],
+                  ),
+                ],
+              );
+            },
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 歌曲淡入淡出开关 + 0.5–5.0 秒滑杆与加减按钮，关闭时整组禁用半透明。
+class _CrossfadeControl extends ConsumerWidget {
+  const _CrossfadeControl();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context)!;
+    final colors = Theme.of(context).extension<AppColors>()!;
+    final settings = ref.watch(appSettingsProvider).value ?? const AppSettings();
+    final enabled = settings.crossfadeEnabled;
+    final seconds = settings.crossfadeSeconds;
+    final secondsLabel = seconds == seconds.roundToDouble()
+        ? seconds.round().toString()
+        : seconds.toStringAsFixed(1);
+
+    void save({bool? nextEnabled, double? nextSeconds}) {
+      ref
+          .read(appSettingsRepositoryProvider)
+          .saveCrossfade(
+            enabled: nextEnabled ?? enabled,
+            seconds: (nextSeconds ?? seconds).clamp(0.5, 5.0),
+          );
+    }
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: colors.accent.withValues(alpha: 0.10),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Icon(Icons.graphic_eq_outlined, color: colors.accent, size: 24),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      l10n.crossfadeTitle,
+                      style: TextStyle(
+                        color: colors.text,
+                        fontSize: 17,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      l10n.crossfadeNote,
+                      style: TextStyle(color: colors.muted, fontSize: 13),
+                    ),
+                  ],
+                ),
+              ),
+              Semantics(
+                label: l10n.crossfadeTitle,
+                child: Switch(
+                  value: enabled,
+                  onChanged: (value) => save(nextEnabled: value),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Opacity(
+            opacity: enabled ? 1 : 0.45,
+            child: Row(
+              children: [
+                IconButton(
+                  tooltip: l10n.crossfadeDecrease,
+                  icon: const Icon(Icons.remove),
+                  onPressed: enabled && seconds > 0.5
+                      ? () => save(nextSeconds: seconds - 0.5)
+                      : null,
+                ),
+                Expanded(
+                  child: Slider(
+                    value: seconds,
+                    min: 0.5,
+                    max: 5,
+                    divisions: 9,
+                    label: l10n.crossfadeSeconds(secondsLabel),
+                    onChanged: enabled ? (value) => save(nextSeconds: value) : null,
+                  ),
+                ),
+                IconButton(
+                  tooltip: l10n.crossfadeIncrease,
+                  icon: const Icon(Icons.add),
+                  onPressed: enabled && seconds < 5
+                      ? () => save(nextSeconds: seconds + 0.5)
+                      : null,
+                ),
+                SizedBox(
+                  width: 56,
+                  child: Text(
+                    l10n.crossfadeSeconds(secondsLabel),
+                    textAlign: TextAlign.end,
+                    style: TextStyle(
+                      color: colors.accent,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

@@ -17,8 +17,11 @@ Future<void> _pump(WidgetTester tester, {double textScale = 1, double width = 39
   tester.view.physicalSize = Size(width, 844);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
+  final db = AppDatabase.forTest(NativeDatabase.memory());
+  addTearDown(db.close);
   await tester.pumpWidget(
     ProviderScope(
+      overrides: [appDatabaseProvider.overrideWithValue(db)],
       child: MaterialApp(
         theme: AppTheme.light,
         localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -80,6 +83,14 @@ void main() {
     expect(find.text('数据与备份'), findsOneWidget);
     expect(find.text('关于与许可'), findsOneWidget);
     expect(find.text('外观'), findsOneWidget);
+    expect(find.text('多语言'), findsOneWidget);
+    expect(find.text('跟随系统'), findsOneWidget);
+    expect(find.text('English'), findsOneWidget);
+    expect(find.text('繁體中文'), findsOneWidget);
+    expect(find.text('播放体验'), findsOneWidget);
+    expect(find.text('歌曲淡入淡出'), findsOneWidget);
+    expect(find.byType(Switch), findsOneWidget);
+    expect(find.byType(Slider), findsOneWidget);
     expect(find.text('本地备份与恢复'), findsOneWidget);
     expect(find.text('关于'), findsOneWidget);
 

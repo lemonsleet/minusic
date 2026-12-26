@@ -1,0 +1,37 @@
+import 'package:drift/native.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:minusic/core/database/app_database.dart';
+import 'package:minusic/features/settings/data/app_settings_repository.dart';
+
+void main() {
+  late AppDatabase database;
+  late DriftAppSettingsRepository repository;
+
+  setUp(() {
+    database = AppDatabase.forTest(NativeDatabase.memory());
+    repository = DriftAppSettingsRepository(database);
+  });
+
+  tearDown(() async => database.close());
+
+  test('defaults follow system with crossfade off', () async {
+    final settings = await repository.watch().first;
+    expect(settings.language, LanguageChoice.system);
+    expect(settings.crossfadeEnabled, isFalse);
+    expect(settings.crossfadeSeconds, 2);
+  });
+
+  test('language and crossfade persist and clamp to 0.5 steps', () async {
+    await repository.saveLanguage(LanguageChoice.english);
+    await repository.saveCrossfade(enabled: true, seconds: 9);
+    var settings = await repository.watch().first;
+    expect(settings.language, LanguageChoice.english);
+    expect(settings.crossfadeEnabled, isTrue);
+    expect(settings.crossfadeSeconds, 5);
+
+    await repository.saveCrossfade(enabled: false, seconds: 1.3);
+    settings = await repository.watch().first;
+    expect(settings.crossfadeEnabled, isFalse);
+    expect(settings.crossfadeSeconds, 1.5);
+  });
+}

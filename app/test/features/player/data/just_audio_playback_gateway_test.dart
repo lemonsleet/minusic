@@ -35,6 +35,7 @@ class FakePlayer implements PlaybackPlayer {
   Completer<void>? loadGate;
   var pauseCalls = 0;
   var playCalls = 0;
+  final volumeCalls = <double>[];
   var disposed = false;
 
   @override
@@ -65,6 +66,11 @@ class FakePlayer implements PlaybackPlayer {
 
   @override
   Future<void> seek(int positionMs) async {}
+
+  @override
+  Future<void> setVolume(double volume) async {
+    volumeCalls.add(volume);
+  }
 
   @override
   Future<void> dispose() async {
@@ -179,6 +185,23 @@ void main() {
     );
 
     expect(factory.players.single.setTrackCalls.map((call) => call.trackId), ['a']);
+  });
+
+  test('crossfade fades in on play and out before pausing', () async {
+    gateway.updateCrossfade(enabled: true, seconds: 0.5);
+    await gateway.load(track: track('a'), requestId: 'r1', queueVersion: 1);
+    await gateway.play('r1', 1);
+    final player = factory.players.single;
+    expect(player.volumeCalls.first, 0);
+    await Future<void>.delayed(const Duration(milliseconds: 650));
+    expect(player.volumeCalls.last, 1);
+
+    await gateway.pause('r1', 1);
+    expect(player.pauseCalls, 0);
+    await Future<void>.delayed(const Duration(milliseconds: 650));
+    expect(player.pauseCalls, 1);
+    expect(player.volumeCalls, contains(0));
+    expect(player.volumeCalls.last, 1);
   });
 
   test('successful loads reuse one player', () async {
