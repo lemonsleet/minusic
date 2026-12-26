@@ -42,7 +42,10 @@
 .nav.mode-player .disc{background:var(--accent)}
 .nav.mode-player .disc-cover{opacity:.2}
 .nav.mode-player .disc-icon{opacity:1}
-.nav.mode-player{display:none}
+.nav.mode-player .nav-shell{display:none}
+.nav.mode-player .nav-slot.transport-icon{margin-top:-24px}
+.nav.mode-player .nav-slot.transport-icon .slot-ico{background:var(--surface);box-shadow:0 3px 10px rgba(25,43,51,.14),inset 0 1px 0 rgba(255,255,255,.9)}
+.nav.mode-player .nav-slot.transport-icon:hover .slot-ico{background:#FFFFFF}
 .phone.reduced .disc-cover img{animation:none!important}
 @keyframes spin{to{transform:rotate(360deg)}}
 @keyframes pagePlayerIn{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
@@ -54,7 +57,7 @@
 .page.returning{animation:pageFadeIn .11s ease-out}
 .cards{display:grid;grid-template-columns:1fr 1fr;gap:12px}.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-card);box-shadow:var(--shadow-card);padding:18px 14px;min-height:140px;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;text-align:left;color:var(--text)}.card:last-child{grid-column:1/-1;min-height:104px}.card strong{font-size:15px}.card span{font-size:11px;color:var(--muted);margin-top:5px;line-height:1.5}.card .icon{margin-bottom:auto;color:var(--accent)}
 /* 黑胶唱机：现代简约拟物化（金属唱盘、细密纹路、固定反光、中心标签、唱臂与转速指示） */
-.turntable-row{display:flex;align-items:center;justify-content:center;gap:8px;margin:12px 0 16px}
+.turntable-stage{display:flex;align-items:center;justify-content:center;margin:12px 0 16px}
 .skip-btn{width:48px;height:48px;border:1px solid var(--line);border-radius:50%;background:var(--surface);color:var(--text);display:grid;place-items:center;flex:none;box-shadow:0 2px 6px rgba(25,43,51,.10),inset 0 1px 0 rgba(255,255,255,.9);transition:background-color .12s ease-out,transform .12s ease-out}
 .skip-btn:hover{background:#FFFFFF}.skip-btn:active{transform:scale(.96)}.skip-btn .icon{width:22px;height:22px}
 .deck{position:relative;flex:0 1 224px;width:224px;min-width:0;aspect-ratio:1;border-radius:20px;background:linear-gradient(145deg,#F2F5F6 0%,#E2E8EB 56%,#D5DEE2 100%);border:1px solid #C4CFD4;box-shadow:inset 0 1px 0 rgba(255,255,255,.95),inset 0 -2px 5px rgba(25,43,51,.10),0 14px 26px rgba(25,43,51,.16),0 3px 8px rgba(25,43,51,.08);overflow:hidden}
@@ -171,23 +174,21 @@ const noCover=viewState==="no-cover"||!cur.artist||cur.cover==null;
 const isPlaying=playing&&!["loading","error","offline","no-cover"].includes(viewState);
 const labelHtml=noCover?'<span class="label-default"><strong>MINUSIC</strong><span>33⅓ RPM · SIDE A</span></span>':`<img class="label-cover" src="${cover(cur.cover)}" alt="">`;
 return sectionTop("正在播放",lastListScreen)+`<div class="now turntable-meta"><h2>${cur.title||"未知歌曲"}</h2><div class="secondary-text">${noCover?"未知歌手":cur.artist} · ${cur.genres.join(" / ")}</div></div>`
-+`<div class="turntable-row">
-<button class="skip-btn" data-action="previous" aria-label="上一首">${icon("skipBack")}</button>
-<div class="deck ${isPlaying?"playing":""} ${noCover?"no-cover":""}" aria-label="黑胶唱机，${isPlaying?"正在播放":"已暂停"}">
++`<div class="turntable-stage">
+<div class="deck ${isPlaying?"playing":""} ${noCover?"no-cover":""}" role="img" aria-label="黑胶唱机，${isPlaying?"正在播放":"已暂停"}">
 <div class="platter"></div>
-<button class="vinyl-btn" data-action="play" aria-label="${isPlaying?"暂停":"播放"}${cur.title}" ${["loading","error","offline"].includes(viewState)?"disabled":""}>
+<div class="vinyl-btn" aria-hidden="true">
 <span class="vinyl-rotor ${isPlaying?"playing":""}"><span class="record-label">${labelHtml}</span></span>
 <span class="vinyl-sheen" aria-hidden="true"></span><span class="spindle" aria-hidden="true"></span>
-</button>
+</div>
 <div class="tonearm" aria-hidden="true"><div class="tonearm-counter"></div><div class="tonearm-tube"><div class="tonearm-head"></div></div><div class="tonearm-base"></div></div>
 <span class="deck-led" aria-hidden="true"></span><span class="deck-speed" aria-hidden="true">33⅓ RPM</span>
 </div>
-<button class="skip-btn" data-action="next" aria-label="下一首">${icon("skipForward")}</button>
 </div>`
 +`<div class="player-tools" aria-label="播放模式与歌曲操作"><div class="player-modes"><button class="icon-btn ${playbackMode!=="sequence"?"selected":""}" data-action="playback-mode" aria-label="播放模式：${MODES.find(m=>m.id===playbackMode).label}，点击切换">${icon(MODES.find(m=>m.id===playbackMode).icon)}</button></div><div class="player-actions"><button class="icon-btn ${fav?"selected":""}" data-action="favorite" aria-label="${fav?"取消收藏":"收藏"}${cur.title}" aria-pressed="${fav}">${icon("heart")}</button><button class="icon-btn" data-action="player-more" aria-label="更多歌曲操作">${icon("more")}</button></div></div>`
 +`<div class="progress"><input type="range" min="0" max="297" value="112" aria-label="播放进度，1分52秒，共4分57秒"><div class="times"><span>1:52</span><span>4:57</span></div></div>${feedbackBlock("playerFeedback")}`}
 case "track-info":{const ct=currentTrack();return `${sectionTop("歌曲信息","player")}<img class="cover" style="width:84px;height:84px" src="${cover(ct.cover)}" alt=""><div class="section-title">${ct.title}</div>${[["歌手",ct.artist],["原始流派",ct.genres.join(" / ")],["手动分类","流行"],["时长",ct.duration],["格式","FLAC · 44.1 kHz"],["来源","MediaStore · 本地共享音频"]].map(x=>`<div class="setting"><span>${x[0]}</span><span class="secondary-text">${x[1]}</span></div>`).join("")}<div class="callout">原始标签只读保留。手动分类可修改多个预置类，重扫不会覆盖。</div><button class="secondary full" data-go="sources">查看来源与重连</button><button class="secondary full" data-action="batch-genre">编辑手动分类</button>`}
-  case "settings":return `${sectionTop("设置","mine")}<div class="setting"><span>外观</span><span class="secondary-text">单一浅色</span></div><button class="option" data-go="backup"><span>本地备份与恢复<br><span class="secondary-text">收藏、歌单、分类、最近和设置</span></span>${icon("forward")}</button><div class="setting"><span>关于与第三方许可</span><span class="secondary-text">设计原型 v1.7</span></div>`;
+  case "settings":return `${sectionTop("设置","mine")}<div class="setting"><span>外观</span><span class="secondary-text">单一浅色</span></div><button class="option" data-go="backup"><span>本地备份与恢复<br><span class="secondary-text">收藏、歌单、分类、最近和设置</span></span>${icon("forward")}</button><div class="setting"><span>关于与第三方许可</span><span class="secondary-text">设计原型 v1.8</span></div>`;
 case "sources":return `${sectionTop("来源与扫描",sourceOrigin)}<div class="callout ${viewState==="offline"?"error":""}">${icon(viewState==="offline"?"wifi":"check")} <strong>${viewState==="offline"?"本地来源已离线":"MediaStore 已连接"}</strong><br><span class="secondary-text">${viewState==="offline"?"收藏与歌单引用保留，可重新连接。":"24 首已索引 · 首批 18 首可播 · 2 项失败"}</span></div><div class="setting"><div>系统媒体库<br><span class="secondary-text">最近扫描：今天 12:30</span></div><button data-action="reconnect">刷新</button></div><div class="setting"><div>手动选择的音乐<br><span class="secondary-text">持久授权需重启后验证</span></div><button data-action="manual">添加</button></div><div class="actions"><button class="primary" data-action="reconnect">重新连接</button><button class="secondary" data-action="scan-errors">失败明细</button></div><div class="callout">重连预览：唯一匹配 20 项 · 冲突 2 项 · 未找到 2 项。只自动关联可靠唯一匹配，取消不修改引用。</div>`;
 case "backup":return `${sectionTop("本地备份","settings")}<div class="empty" style="padding:32px 18px"><div class="empty-icon">${icon("download")}</div><strong>把整理成果保存在本机</strong><p>包含收藏、歌单及顺序、手动分类、最近播放和设置。不包含原始音频和可重建缓存。</p></div><div class="stack"><button class="primary full" data-action="export">导出本地备份</button><button class="secondary full" data-go="restore">恢复备份</button></div>${backupExported?`<div class="setting"><div>最近导出<br><span class="secondary-text">minusic-backup-2026-12-25.json · 刚刚</span></div>${icon("check")}</div>`:""}<div class="callout">恢复采用整包替换。操作前会预览差异，并先为当前数据生成安全备份。</div>`;
 case "restore":{const button=restoreStage===0?"先生成安全备份并继续":restoreStage===1?"开始整包替换":"返回设置";return `${sectionTop("恢复备份","backup")}${restoreStage===2?`<div class="empty"><div class="empty-icon">${icon("check")}</div><strong>恢复完成</strong><p>收藏、歌单、手动分类、最近播放和设置已替换。2 个来源需要重新授权，用户引用仍保留。</p></div>`:`<div class="callout ${viewState==="error"?"error":""}">${icon("upload")} 备份格式 v1 · 今天 12:20<br><span class="secondary-text">无效版本不会改变现有数据。</span></div><div class="metric-grid"><div class="metric"><strong>12 / 9</strong><span class="secondary-text">备份 / 现有收藏</span></div><div class="metric"><strong>3 / 2</strong><span class="secondary-text">备份 / 现有歌单</span></div><div class="metric"><strong>28 / 31</strong><span class="secondary-text">最近播放</span></div><div class="metric"><strong>2</strong><span class="secondary-text">来源待重授权</span></div><div class="metric"><strong>18 / 14</strong><span class="secondary-text">手动分类 / 当前</span></div><div class="metric"><strong>5 / 4</strong><span class="secondary-text">设置 / 当前</span></div></div><p class="secondary-text">备份时间范围：首次使用至今天 12:20；当前数据截止：今天 12:30。</p><div class="callout ${restoreFailure?"error":""}">${restoreFailure==="safety"?"安全备份失败：未开始替换，当前数据未改变。可重试或取消。":restoreFailure==="replace"?"替换失败：已回滚到替换前状态，原数据保留。可重试或取消。":restoreStage===0?"确认后将替换当前收藏、歌单、手动分类、最近播放和设置。":"当前数据安全备份已生成。若替换失败，将回滚到此状态。"}</div>`}${restoreStage<2?`<div class="actions"><button class="secondary" data-action="fail-safety">演示安全备份失败</button><button class="secondary" data-action="fail-replace">演示替换失败</button></div>`:""}${restoreFailure?`<button class="secondary full" data-action="retry-restore">重试，从安全备份重新开始</button>`:""}<button class="primary full" data-action="restore-confirm" ${restoreFailure?"disabled":""}>${button}</button>${restoreStage<2?`<button class="plain full" data-go="backup">取消，不改变现有数据</button>`:""}`}
@@ -197,7 +198,7 @@ let navEl=null,discEl=null,navToken=0;
 function spinDelay(el){if(!el)return null;const m=getComputedStyle(el).transform;if(!m||!m.startsWith("matrix("))return null;const p=m.slice(7,-1).split(",").map(Number);let deg=Math.atan2(p[1],p[0])*180/Math.PI;if(deg<0)deg+=360;return -(deg/360*24)}
 function render(){const delay=current==="player"?spinDelay(page.querySelector(".vinyl-rotor")):null;page.classList.remove("to-player","leaving-player","returning");page.innerHTML=content();if(delay!==null){const r=page.querySelector(".vinyl-rotor");if(r)r.style.animationDelay=delay.toFixed(3)+"s"};if(!navEl)buildNav();updateNav();adjustPlayerSpacing();overlayHost.innerHTML=overlay?sheet(overlay.kind,overlay.id):"";document.querySelectorAll("[data-screen]").forEach(b=>b.classList.toggle("active",b.dataset.screen===current));document.getElementById("stateSelect").value=viewState;phone.classList.toggle("reduced",reduceMotion);document.getElementById("motionBtn").classList.toggle("active",reduceMotion);document.getElementById("motionBtn").setAttribute("aria-pressed",String(reduceMotion));bind();updateSticky();updateChipOverflow()}
 function setScrollInstant(top){const prev=page.style.scrollBehavior;page.style.scrollBehavior="auto";page.scrollTop=top;page.style.scrollBehavior=prev}
-function adjustPlayerSpacing(){page.style.paddingBottom=current==="player"?"28px":""}
+function adjustPlayerSpacing(){page.style.paddingBottom=current==="player"?"120px":""}
 function go(screen,state,opts={}){
   if(current==="library")libScroll=page.scrollTop;
   if(screen!==current&&opts.push!==false){navHist.push({screen:current,scroll:page.scrollTop});if(screen!=="player"&&current!=="player")lastListScreen=screen}
