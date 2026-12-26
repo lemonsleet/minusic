@@ -3,7 +3,7 @@ id: DOC-DESIGN-IMPLEMENTATION
 title: Android P0 设计到 Flutter 开发交接
 status: review
 owner: 项目维护者
-version: 1.8.0
+version: 1.9.0
 updated: 2026-12-26
 supersedes: null
 tags: [design, flutter, handoff, acceptance]
@@ -28,7 +28,7 @@ Tokens 以 [tokens.json](tokens.json) 为准，[tokens.css](tokens.css) 为原�
 ## 2. 不可自行改变的决定
 
 - 精简 P0；专辑、文件夹、歌词、完整队列管理、M3U、深色模式后置且不留空入口。
-- 208dp × 62dp 固定三槽底座（圆角外轮廓 R31），无迷你栏，且 **`/player` 页面仅隐藏胶囊底座外壳（`nav-shell`），保留小唱片与切歌键**；56dp 中央唱片圆心锚定在底座顶边（`top:-28dp`，外露 28dp 即 50% 半圆），底座以 R34dp 圆弧托槽（与唱片留 6dp 间隙）和两侧 R16dp G1 相切圆弧连接；侧 Tab 全部纯图标无文字、无激活小圆点，选中态为 accent 实色胶囊底 + 白图标 + `aria-current`，必须有完整语义标签。唱片只在 `playing` 时 24 秒一圈旋转，暂停原地冻结、减少动态停转。详情页为纯图标首页/播放暂停/空槽；播放页隐藏胶囊底座外壳，上一首/下一首 48dp 纯图标键与小唱片圆心垂直中心对齐（水平对齐，`margin-top:-24px`），与小唱片左右净距 16dp，带独立圆形浅底与阴影；页面中部黑胶唱机仅作状态主视觉，不重复放置切歌键或播放按钮。
+- 208dp × 62dp 固定三槽底座（圆角外轮廓 R31），无迷你栏，且 **`/player` 页面仅隐藏胶囊底座外壳（`nav-shell`），保留小唱片与切歌键**；56dp 中央唱片圆心锚定在底座顶边（`top:-28dp`，外露 28dp 即 50% 半圆），底座以 R34dp 圆弧托槽（与唱片留 6dp 间隙）和两侧 R16dp G1 相切圆弧连接；侧 Tab 全部纯图标无文字、无激活小圆点，选中态为 accent 实色胶囊底 + 白图标 + `aria-current`，必须有完整语义标签。唱片只在 `playing` 时 24 秒一圈旋转，暂停原地冻结、减少动态停转。详情页为纯图标首页/播放暂停/空槽；播放页隐藏胶囊底座外壳，上一首/下一首 48dp 纯图标键与小唱片圆心垂直中心对齐（水平对齐，`margin-top:-24px`），与小唱片左右净距 32dp，纯图标无底色/无阴影；页面中部黑胶唱机仅作状态主视觉，不重复放置切歌键或播放按钮。
 - 启动即请求权限，同意立即扫描全部音频，拒绝才显示首次使用页；设置仅外观→本地备份与恢复→关于。无 30 秒过滤、后台播放和减少动态开关，来源异常从失败摘要或歌曲信息进入。
 - 360–480dp 手机竖屏，覆盖系统大字体与 2.0× 压力测试。
 - 多值流派允许多类归属；手动分类支持多选；分类计数按每类去重歌曲数。
@@ -36,7 +36,7 @@ Tokens 以 [tokens.json](tokens.json) 为准，[tokens.css](tokens.css) 为原�
 - 曲库只保留吸顶全宽搜索框（内容宽，18dp 页边距、<375dp 为 16dp，sticky 不透明底，列表在下方滚动不被遮挡）与默认顺序歌曲列表；原曲库筛选/排序 Chips 移出首屏，排序功能整体移除（所有列表仅固定默认顺序，移除排序面板）。
 - 搜索页与曲库共用同一搜索框几何（进入时位置尺寸不变，吸顶状态进入也保持视口纵坐标），左侧放大镜原位变为返回图标；输入框下方为可左右滑动的范围筛选条（全部/歌曲/歌手/分类/歌单/多选，随头部一起吸顶）。
 - 当前播放行不再显示“当前播放”文字徽标，改为封面 50% vinyl 遮罩 + 4 根律动波纹（暂停与减少动态静止），曲名保留 accent 色并附读屏状态。
-- 边界说明（2026-12-26，适用 v1.4.0 / v1.5.0 / v1.7.0 / v1.8.0）：仅修改 `docs/design` 设计稿与原型，**Flutter 代码（`app/lib`）、`docs/product`、`AGENTS.md` 与 `scripts/` 尚未按 v1.8.0 同步**，需维护者另行明确授权后再实施。特别是 `scripts/validate_design.py` 第 108 行仍硬编码断言旧值 `"top:-8px"`，因此本轮在该脚本未获授权修改前会报 1 项 `persistent navigation prototype regression: top:-8px`（其余检查项均通过）；同步脚本时应把该断言更新为 `"top:-28px"` 并补充“无文字侧 Tab / 仅播放旋转”断言。
+- 边界说明（2026-12-26，适用 v1.4.0 / v1.5.0 / v1.7.0 / v1.8.0 / v1.9.0）：仅修改 `docs/design` 设计稿与原型，**Flutter 代码（`app/lib`）、`docs/product`、`AGENTS.md` 与 `scripts/` 尚未按 v1.9.0 同步**，需维护者另行明确授权后再实施。特别是 `scripts/validate_design.py` 第 108 行仍硬编码断言旧值 `"top:-8px"`，因此本轮在该脚本未获授权修改前会报 1 项 `persistent navigation prototype regression: top:-8px`（其余检查项均通过）；同步脚本时应把该断言更新为 `"top:-28px"` 并补充“无文字侧 Tab / 仅播放旋转”断言。
 - 本地备份包含收藏、歌单、手动分类、最近播放和设置；恢复为整包替换，先差异预览并成功安全备份，失败回滚。
 
 ## 3. 页面与原型完成矩阵
@@ -80,7 +80,7 @@ Tokens 以 [tokens.json](tokens.json) 为准，[tokens.css](tokens.css) 为原�
 - 搜索吸顶：用 `CustomScrollView` + `SliverPersistentHeader(pinned: true)`（或等效吸顶委托），delegate 背景使用不透明 `background`、底部含 1dp `line` 分隔线（仅在滚动偏移 >0 时显示）。不要用 `Stack` 浮层把搜索框压在 `ListView` 上方，否则首行会被盖或顶部留缝透出列表。
 - 搜索框几何共享：曲库入口（只读按钮态）与搜索页真实 `TextField` 复用同一外壳组件（同宽、同高 52dp、同 `radius.search` 16dp、同内边距），左侧 48dp 槽位内 `search` 与 `chevron-left` 图标交叉淡入；进入搜索页时不要先清掉搜索上下文，返回时恢复曲库 `ScrollController` 偏移。
 - 列表默认顺序：删除曲库 `_sortRow`、`showSortSheet` 入口与歌手/详情/搜索排序按钮；浏览查询固定默认 `TrackSort.title`（收藏、歌单、最近用各自固定默认顺序），不再提供 `setSort` 入口。
-- 黑胶唱机 `VinylTurntable`（`/player` 主视觉，非交互控件）：`Stack` 依次绘制金属感机箱（斜向渐变 + 内高光 + 外投影 + 状态 LED + 33⅓ RPM 刻字）、`CustomPainter` 拉丝金属唱盘与频闪刻度、黑胶唱片（同心纹路用 `repeating` 径向渐变或 `CustomPainter` 绘制；固定高光用独立 `IgnorePointer` 层，不随唱片旋转）、中心标签（有歌手与封面时圆形裁切封面，无封面时绘制默认 `MINUSIC / 33⅓ RPM · SIDE A` 陶土色标签）、金属主轴、以及可动唱臂（`AnimatedContainer`/`Transform.rotate` 320ms，播放 28°/暂停 -6°，配重与唱头随管体）。旋转用 `RotationTransition` + 单一 `AnimationController`（24s repeat），暂停调用 `stop()` 而非 `reset()`，重建时以当前角度续接；`Semantics(image: true, label: "黑胶唱机，正在播放/已暂停")` 标注唱机，装饰层 `excludeSemantics: true`；播放/暂停仍由底部小唱片按钮承担并附“暂停/播放 + 曲名”标签。上一首/下一首 48dp 与小唱片居中同排（圆心对齐），距小唱片左右各 16dp。
+- 黑胶唱机 `VinylTurntable`（`/player` 圆形主视觉，非交互控件，**无方形机箱背景**）：240dp 正圆 `Stack` 依次绘制 `CustomPainter` 圆形拉丝金属唱盘与频闪刻度（圆周上含状态 LED 与 33⅓ RPM 刻字）、黑胶唱片（同心纹路用 `repeating` 径向渐变或 `CustomPainter` 绘制；固定高光用独立 `IgnorePointer` 层，不随唱片旋转）、中心标签（有歌手与封面时圆形裁切封面，无封面时绘制默认 `MINUSIC / 33⅓ RPM · SIDE A` 陶土色标签）、金属主轴、以及真实形态可动唱臂（`CustomPainter` 绘制同心转轴、尾端配重、直管 + 唱头前轻微弯曲 + 倾斜唱头与唱针；`Transform.rotate` 320ms，播放 +10° 落针纹路区、暂停 -12° 停靠外缘）。旋转用 `RotationTransition` + 单一 `AnimationController`（24s repeat），暂停调用 `stop()` 而非 `reset()`，重建时以当前角度续接；`Semantics(image: true, label: "黑胶唱机，正在播放/已暂停")` 标注唱机，装饰层 `excludeSemantics: true`；播放/暂停仍由底部小唱片按钮承担并附“暂停/播放 + 曲名”标签。上一首/下一首 48dp 纯图标无底色与小唱片居中同排（圆心对齐），距小唱片左右各 32dp；播放页模式/收藏/更多按钮行下移至靠下区域，进度条紧贴按钮行下方形成连续控制区，底部留白 120dp。
 - 封面律动：44dp 封面 `Stack` 上叠 `IgnorePointer` 的 `Container(color: vinyl.withValues(alpha: 0.5))` 与居中 4 根律动柱（3dp 宽、间距 2dp、最大高 16dp）；`AnimationController` 仅在 `playing && !reducedMotion && 行可见` 时 repeat，暂停/离屏/减少动态时 `stop()` 并保持静态 `scaleY`（0.3 / 0.8 / 0.55 / 1.0）；行 `Semantics` 标注“正在播放 / 当前曲目已暂停”，遮罩设 `excludeSemantics: true`。
 - 原地反馈替代撤销横幅：歌曲菜单中“下一首播放 / 添加到队列 / 收藏”用带 `aria-pressed`（Flutter `Semantics(toggled: ...)` 或 `button: true, checked: ...`）的开关行，点击只 `setState`/更新 Provider 不 `pop` 菜单；批量操作摘要在多选面板内展示，不弹全局横幅。
 - 动效与无障碍：共享同一状态机的正常/reduced-motion 分支，TalkBack 与字体测试进入验收。
@@ -99,10 +99,10 @@ Tokens 以 [tokens.json](tokens.json) 为准，[tokens.css](tokens.css) 为原�
 
 ## 7. 验证与开工门禁
 
-- 文档一致性：项目根目录运行 `python scripts/validate_design.py`，须退出 0。**v1.8.0 当前例外**：因本脚本在 `docs/design` 之外、尚未获授权更新第 108 行写死的 `"top:-8px"`，当前运行会且只会报这 1 项失败；获授权将脚本断言同步为 `"top:-28px"` 后应恢复退出 0，方可开工。
+- 文档一致性：项目根目录运行 `python scripts/validate_design.py`，须退出 0。**v1.9.0 当前例外**：因本脚本在 `docs/design` 之外、尚未获授权更新第 108 行写死的 `"top:-8px"`，当前运行会且只会报这 1 项失败；获授权将脚本断言同步为 `"top:-28px"` 后应恢复退出 0，方可开工。
 - 已有验证记录：[2026-12-23 设计原型验证](../qa/reports/2026-12-23-design-prototype.md)；[2026-12-23 紧凑导航与原位播放控制验证](../qa/reports/2026-12-23-compact-persistent-player-nav.md)；[2026-12-23 上下文底部控制与无 Toast 播放页验证](../qa/reports/2026-12-23-contextual-player-controls.md)；[2026-12-23 播放区、启动与设置精简验证](../qa/reports/2026-12-23-player-density-startup-settings.md)。
 - 开工前：维护者明确批准本设计包；随后按 `docs/eng/PLAN.md` 和测试策略实施。
 - 实现验收：页面矩阵逐项对照，五条流程、异常分支、360/390/480dp、系统大字体、2.0×、TalkBack、reduced-motion 均有证据。
 - 仍需真机验证：扫描、权限、格式、播放、后台、设备断连、覆盖更新和备份恢复。未完成前不得标为已支持。
 - 2026-12-25 v1.4.0 原型验证记录（环境：Windows 10/11，无头 Chrome 通过 CDP 直连，`file://` 打开 `prototype.html`，视口 1264×1200，非 Flutter 真机证据）：搜索框内容宽（354dp，360dp 窄屏页边距 16dp 且无横向页面滚动）、高 52dp、圆角 16dp；吸顶后顶边与滚动口顶边差值 0px、底色不透明、列表行命中测试均被头部遮住且头部下方 `elementFromPoint` 均命中头部；点击吸顶态搜索框进入搜索页搜索框视口纵坐标保持不变；搜索页自动聚焦、输入时不丢焦点、清除按钮随输入显隐、范围条 `scrollWidth > clientWidth` 可横滑且右缘渐隐在滑到底时消失；返回栈恢复搜索词/范围，左侧返回恢复曲库滚动偏移；18 个页面逐一检查无“排序”入口、无“撤销”文案、无横幅/Snackbar；封面律动像素差分播放态两帧间有变化像素、暂停与减少动态下变化像素为 0。`python scripts/validate_design.py` 退出 0。TalkBack、真机字体缩放与 Flutter Widget 测试：**未测**（本轮不改代码）。
-- 2026-12-26 v1.8.0 原型验证记录（同环境无头 Chrome CDP，`file://` 打开原型，视口 1264×1200，非 Flutter 真机证据）：18/18 断言通过、运行期异常 0——非播放页 R34 托槽 6dp 缝隙（r=33.2 零落入、r=34.8 落入）、播放页仅隐藏 `.nav-shell` 胶囊底座而保留小唱片与切歌键、上一首/下一首 48×48dp 圆心与小唱片圆心偏差 0px（360/390/480dp × 1x/2x 均无横向溢出且左右净距 16dp）、大唱盘为纯视觉无重复控制、拟物化部件与有封面/默认唱片切换齐全、大小唱片仅播放时旋转且暂停角度冻结不归零、唱臂落针 28°/抬起 -6°、reduced-motion 停转、v1.4 吸顶搜索回归通过；`node --check` 与 `git diff --check` 退出 0。官方 `python scripts/validate_design.py` 因第 108 行写死 `"top:-8px"` 报 1 项失败；内存中仅将该断言替换为 `"top:-28px"` 后完整脚本退出 0（磁盘脚本未改）。当前模型无图像直读能力，9 张预览图已刷新并通过解码校验，最终视觉审美仍待维护者目视审批。TalkBack 与真机测试：**未测**。
+- 2026-12-26 v1.9.0 原型验证记录（同环境无头 Chrome CDP，`file://` 打开原型，视口 1264×1200，非 Flutter 真机证据）：18/18 断言通过、运行期异常 0（另以唱针 `<circle>` 屏幕中心复核落针/停靠半径）——播放页切歌键为纯透明背景、48×48dp 与小唱片圆心偏差 0px 且净距 32dp（360/390/480dp × 1x/2x 均零横向溢出）、大唱盘为 240dp 正圆且背景/边框/阴影均透明无方形底座、真实弯曲唱臂播放落针距圆心 63.4dp（标签 37.2 / 唱片 103.2）暂停停靠 94.2dp、进度条紧贴上方按钮行（间距 0px）且整体位于主视觉下方 112dp 靠下区域、大小唱片仅播放时旋转且暂停角度冻结、有封面/默认唱片切换、reduced-motion 停转、v1.4 吸顶搜索回归通过；`node --check` 与 `git diff --check` 退出 0。官方 `python scripts/validate_design.py` 因第 108 行写死 `"top:-8px"` 报 1 项失败；内存中仅将该断言替换为 `"top:-28px"` 后完整脚本退出 0（磁盘脚本未改）。当前模型无图像直读能力，9 张预览图已刷新并通过解码校验，最终视觉审美仍待维护者目视审批。TalkBack 与真机测试：**未测**。
