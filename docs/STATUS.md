@@ -1,17 +1,19 @@
 # 状态板
 
-> 更新时间：2026-12-25。当前以 M1.1 真机 dogfood 反馈为最高优先级；Task 7 的合并与发布仍冻结。
+> 更新时间：2026-12-26。当前唯一工作状态：`main` 已合入 M1.1、设计 v1.10.0 文档与 Flutter 3.50.4 升级；维护者已明确反馈体验不满意，下一步按模块督促重做实现。tag 与正式发布仍冻结。
 
 | 项 | 状态 | 下一步 |
 |---|---|---|
+| 主干与分支 | `main` = `f2d3b8d`（由 `feat/task-7-release-candidate` fast-forward 合入并 push `origin/main`）；本地仅保留 `main`，远端 `origin/feat/*` 未删 | 新工作从 `main` 开分支；历史提交全部在 `main` 中，不恢复已删本地分支 |
 | M0 / 设计深化 / Flutter 技术方案 | 已批准 | 无方案变更先走维护者确认 |
-| Flutter M1 Task 1–7 | 实现与发布候选验证已完成；**尚未合并 `main`** | 保留为安全基线，不因 M1.1 单独合并 Task 6/7 |
-| M1.1 体验救火 | 已按批准方案完成 4 项修改：`scanAll` 不再预先全库 offline、resume 不自动全扫、在途重复扫描合并、点歌等待引擎并按当前列表入队、首屏移除流派平铺并降噪 | **等待维护者用 3 分钟 dogfood 清单反馈；有卡点继续小步修复，不顺再合并** |
-| 自动验证 | Flutter **287/287**、原生 XML **33/33**、analyze、lintDebug/lintRelease、release 构建均通过 | 维护者反馈后独立复核与 CI |
-| 真机 dogfood 包 | `0.2.0+4` 已覆盖安装到 Xiaomi 2201122C（Android 15），未清库；已验证首屏无胶囊、第一首可播、下一首为列表第二首、切回不重扫 | 包：`.tools/minusic-m11-0.2.0+4.apk`（SHA-256 `BD612ACA1B2BC28732AF75859A06E4BC3C1B5224287D23C8EA357C300A3968C6`） |
-| GitHub | 分支 `feat/task-7-release-candidate`，M1.1 提交 `77fcdbb` 已推送；CI `51768233604` **success 全绿** | 不合并 `main`、不打 tag、不正式分发，直到维护者确认 |
-| 多 Agent 并行开发 | 协作规范与 M2 波次计划已交付（review，待批准） | 维护者批准范围后按 MULTI-AGENT-WORKFLOW 启动；main 合并仍冻结 |
+| Flutter M1 Task 1–7 / M1.1 | 已实现并合入 `main`；M1.1 独立复核 `m11-final-review` 结论为 0C/0I/0M、Ready for dogfood: Yes（历史结论，基于旧 SDK 3.35.7） | 维护者真机反馈"设计、体验、动效都很差"，准备按模块重做；旧 3 分钟验收清单不再作为当前依据 |
+| SDK 升级 | Flutter 3.50.4 / Dart 3.14.4 / Gradle 9.5.0 / AGP 9.3.1 / KGP 2.4.20 / compileSdk 37；构建需 JDK 21（`.tools/jdk-21`），详见 `docs/eng/SDK-UPGRADE-3.50.md` | 在 Android 15 真机重跑播放/后台/断连/权限矩阵（升级后尚未做） |
+| 设计文档 | `docs/design` v1.10.0（黑胶唱机拟物化播放页、三次贝塞尔肩弧、无文字 Tab 等），`approved.md` 状态 `review`；Flutter 代码、`scripts/validate_design.py`、`AGENTS.md` 与 `docs/product` 故意未改，后者有 1 项旧几何断言失败 | 维护者确认设计后按模块授权同步实现与脚本 |
+| 自动验证（3.50.4） | `format` 0 changed、`analyze` No issues found、Flutter **287/287**、原生 `testDebugUnitTest lintDebug lintRelease` exit 0、release APK 65,921,508 bytes 且证书与官方 keystore 一致；CI `51890863121` success（同提交 `f2d3b8d`） | `main` push 触发的 CI `51894639309` 最后查询时 `in_progress`；`go_router 18.2.1` 全量并发负载下曾出现 1 次偶发 flake，单跑与复跑均通过，已记入升级文档 |
+| 项目级 Skills | 22 个收敛于 `.dsh/skills/`（18 迁入 + 4 精选下载），11 个不适用件归档于 `E:/deepseek-harness/_archive/2026-12-25-flutter-skills-cleanup/` | 按任务阶段加载，不无关调用 |
+| 真机与发布 | 旧 SDK 下 `0.2.0+4` 已装机验证（见 M1.1 报告）；新 SDK 下未做真机验证 | **不打 tag、不建 GitHub Release、不正式分发**，直到维护者当次批准 |
+| 多 Agent 并行开发 | `docs/eng/MULTI-AGENT-WORKFLOW.md` 与波次计划仍 `review` 待批准 | 批准前不按该规范派发实现任务；维护者自开独立会话属其主导并行 |
 
-权威报告：`docs/qa/reports/2026-12-25-m11-ux-firefighting.md`；交接：`docs/HANDOFF.md`；证据：`docs/qa/evidence/MANIFEST.md`。
+权威报告：`docs/qa/reports/2026-12-25-m11-ux-firefighting.md`、`docs/eng/SDK-UPGRADE-3.50.md`；交接：`docs/HANDOFF.md`；证据：`docs/qa/evidence/MANIFEST.md`。
 
-验证边界：本轮未重新跑千级曲库、SAF 全链路、TalkBack、蓝牙断连、API 26–34 实体机；这些保留 Task 7 的边界，不新增通过声明。
+验证边界：升级后未重跑千级曲库、SAF 全链路、TalkBack、蓝牙断连、API 26–34 实体机；不新增这些项的通过声明。49 个文件保留 `package:flutter/material.dart` 并加行级 `ignore: deprecated_member_use`（Flutter 3.50 库级弃用，未迁 `material_ui`）。
