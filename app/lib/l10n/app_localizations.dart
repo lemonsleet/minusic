@@ -668,6 +668,20 @@ abstract class AppLocalizations {
   /// **'歌单'**
   String get minePlaylists;
 
+  String get mineSubtitle;
+
+  String mineRecentToday(int count);
+
+  String mineCategoryCount(int count);
+
+  String mineArtistCount(int count);
+
+  String minePlaylistSummary(int count, int tracks);
+
+  String mineLatestFavorite(Object title);
+
+  String mineLatestPlaylist(Object name);
+
   /// No description provided for @favoritesTitle.
   ///
   /// In zh, this message translates to:
@@ -1189,6 +1203,12 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'设置'**
   String get settingsTitle;
+
+  String get settingsPersonalizationGroup;
+
+  String get settingsDataGroup;
+
+  String get settingsAboutGroup;
 
   /// No description provided for @appearanceTitle.
   ///

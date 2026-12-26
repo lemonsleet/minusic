@@ -76,6 +76,9 @@ Future<GoRouter> _pumpRouter(WidgetTester tester, String initial) async {
 void main() {
   testWidgets('settings lists appearance, backup and about in that order', (tester) async {
     await _pump(tester);
+    expect(find.text('个性化与语言'), findsOneWidget);
+    expect(find.text('数据与备份'), findsOneWidget);
+    expect(find.text('关于与许可'), findsOneWidget);
     expect(find.text('外观'), findsOneWidget);
     expect(find.text('本地备份与恢复'), findsOneWidget);
     expect(find.text('关于'), findsOneWidget);
@@ -105,7 +108,7 @@ void main() {
         expect(tester.getSize(find.byType(BackButton)).width, greaterThanOrEqualTo(48));
         expect(tester.getSize(find.byType(BackButton)).height, greaterThanOrEqualTo(48));
         for (final title in ['本地备份与恢复', '关于']) {
-          final tile = find.ancestor(of: find.text(title), matching: find.byType(ListTile)).first;
+          final tile = find.ancestor(of: find.text(title), matching: find.byType(InkWell)).first;
           expect(tester.getSize(tile).height, greaterThanOrEqualTo(48));
           final outerSemantics = find.byWidgetPredicate(
             (w) => w is Semantics && w.properties.label == title,

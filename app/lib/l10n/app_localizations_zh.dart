@@ -339,6 +339,39 @@ class AppLocalizationsZh extends AppLocalizations {
   String get minePlaylists => '歌单';
 
   @override
+  String get mineSubtitle => '把喜欢的留在这里';
+
+  @override
+  String mineRecentToday(int count) {
+    return '今日 $count 首';
+  }
+
+  @override
+  String mineCategoryCount(int count) {
+    return '$count 类';
+  }
+
+  @override
+  String mineArtistCount(int count) {
+    return '$count 位';
+  }
+
+  @override
+  String minePlaylistSummary(int count, int tracks) {
+    return '$count 个 · $tracks 首';
+  }
+
+  @override
+  String mineLatestFavorite(Object title) {
+    return '最近收藏：$title';
+  }
+
+  @override
+  String mineLatestPlaylist(Object name) {
+    return '最近使用：$name';
+  }
+
+  @override
   String get favoritesTitle => '收藏';
 
   @override
@@ -618,6 +651,15 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get settingsTitle => '设置';
+
+  @override
+  String get settingsPersonalizationGroup => '个性化与语言';
+
+  @override
+  String get settingsDataGroup => '数据与备份';
+
+  @override
+  String get settingsAboutGroup => '关于与许可';
 
   @override
   String get appearanceTitle => '外观';

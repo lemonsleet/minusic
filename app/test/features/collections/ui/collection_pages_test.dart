@@ -22,11 +22,15 @@ void main() {
     await db.playlistDao.createPlaylist('通勤');
     await pumpTask5Page(tester, database: db, path: '/mine', page: const MinePage());
 
+    expect(find.text('把喜欢的留在这里'), findsOneWidget);
     expect(find.text('收藏'), findsOneWidget);
     expect(find.text('最近播放'), findsOneWidget);
+    expect(find.text('分类'), findsOneWidget);
+    expect(find.text('歌手'), findsOneWidget);
     expect(find.text('歌单'), findsOneWidget);
-    expect(find.text('1 首'), findsNWidgets(2));
-    expect(find.text('1 个'), findsOneWidget);
+    expect(find.text('1 首'), findsOneWidget);
+    expect(find.text('今日 1 首'), findsOneWidget);
+    expect(find.text('1 个 · 0 首'), findsOneWidget);
   });
 
   testWidgets('favorite removal keeps an offline row undoable', (tester) async {
