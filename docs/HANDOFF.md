@@ -5,7 +5,7 @@
 ## 1. 当前唯一工作状态
 - **`main` 已合入全部已完成工作**：`main = f2d3b8d`（由 `feat/task-7-release-candidate` fast-forward 合入并 push `origin/main`），本地仅保留 `main`，远端 `origin/feat/*` 分支未删。
 - **维护者历史反馈体验不满意**，随后逐模块重做视觉设计；2026-12-26 维护者已对 `docs/design` v1.11.0 视觉定稿回复「可以了，同步文档然后提交合并到main」确认设计（Flutter 实现本身仍未按新设计落地）。
-- **下一阶段真正的工作**是把 `docs/design` v1.11.0 已确认的新设计落地到 Flutter 代码（当前 `app/lib` 仍是旧 UI 与旧底部三槽实现），并同步 `AGENTS.md` 与旧手动脚本 `scripts/prototype_behavior_check.js`；`scripts/validate_design.py` 已在本次同步并退出 0。
+- **v1.11.0 落地进度**：分支 `design/mine-settings-v111`（自 `main` 切出）已完成「我的 + 设置」一组：我的页 2-2-2-1、流派/专辑列表与详情、设置分组、多语言、淡入淡出、外观页（详见 `docs/STATUS.md` 与 `CHANGELOG.md` Unreleased）。其余页面仍是旧 UI 与旧底部三槽；`AGENTS.md` 与 `scripts/prototype_behavior_check.js` 仍未同步新设计。
 - **tag、GitHub Release、正式分发仍冻结**，等维护者当次批准。
 
 ## 2. 工具链与本地环境事实（避免踩坑）
@@ -32,7 +32,7 @@
   - 歌手/专辑沉浸详情（44% 头图压状态栏、吸顶返回/搜索、封面取色渐变到手机最底部、居中名、播放全部按当前模式、批量加歌单或加播放队列、页内独立搜索空词下方零内容）；
   - 设置页分组加入歌曲淡入淡出（开关 + 0.5–5s）与多语言，外观独立新页（明暗/跟随系统、默认/拟态/玻璃、5 预置色与跟随壁纸，无预览块）；黑胶唱机播放页与三次贝塞尔肩弧保留。
 - 已同步范围：`docs/design/**`（版本 1.11.0、`approved.md` status 改为 `approved`）、`docs/product/PRD.md`、`REQUIREMENTS.yaml`、`ROADMAP.md`（专辑/流派浏览、深色与主题材质配色、淡入淡出、多语言纳入首发 P0 范围；文件夹/歌词/完整队列管理页/M3U 仍后置）、`docs/INDEX.md`、`docs/STATUS.md`、本文件与 `scripts/validate_design.py`（同步了 `top:-28px`、允许 `PAGE-ALBUM` 页面 ID、新底栏字面断言，官方校验退出 0）。
-- **未同步范围**：Flutter 代码 `app/lib` 仍是旧 UI；根 `AGENTS.md` 与手动脚本 `scripts/prototype_behavior_check.js`（仍断言旧详情首页槽位/播放页切歌键）未改，实施前需按新设计重写并跑测试与真机证据。
+- **未同步范围**：除「我的 + 设置」一组外，Flutter 代码其余页面仍是旧 UI；根 `AGENTS.md` 与手动脚本 `scripts/prototype_behavior_check.js`（仍断言旧详情首页槽位/播放页切歌键）未改，实施前需按新设计重写并跑测试与真机证据。`design/mine-settings-v111` 实施环境无 Flutter SDK，未本地跑 format/analyze/test，新增测试已随代码提交，结论以 CI 为准。
 
 ## 5. 真机与发布边界
 - 旧 SDK 3.35.7 下 `0.2.0+4` 曾覆盖安装到 Xiaomi 2201122C（Android 15，`ae7b51b1`），未清库；首屏无胶囊、第一首可播、下一首为列表第二首、切回不重扫。该结论不能替代 3.50.4 升级后的真机验证。

@@ -2,6 +2,7 @@
 格式 Keep-a-Changelog；版本 SemVer。
 ## [Unreleased]
 ### Added
+- v1.11.0「我的 + 设置」落地（分支 `design/mine-settings-v111`，未合入 `main`）：我的页 2-2-2-1 卡片布局（真实计数与入口）；流派页按原始标签聚合（未标注置后，详情不受手动分类覆盖影响）；专辑页按名称聚合（未知专辑置后，圆形封面网格）；设置分组卡片且设置页隐藏底栏；多语言跟随系统/简体中文/English/繁體中文（各 273 条文案）；歌曲淡入淡出为起播淡入/暂停淡出音量包络（0.5–5.0 秒）；外观页含浅色/深色/跟随系统、默认/拟态/玻璃材质、5 预设配色与跟随壁纸（Android `WallpaperColors`，失败回退青瓷）。上述设置存 `settings_entries`，随本地备份导出/恢复。实施环境无 Flutter SDK，未本地跑 format/analyze/test，待 CI 与真机验收。
 - 合并与工具链：M1 Task 1–7、M1.1、设计 v1.10.0 文档与 Flutter 3.50.4 / Dart 3.14.4 升级（Gradle 9.5.0 / AGP 9.3.1 / JDK 21、compileSdk 37）已全部合入 `main`；本地仅保留 `main`，远端历史分支未删。tag 与正式发布仍冻结。
 - 项目级 Skills 治理：22 个 Flutter/Dart skill 收敛至 `.dsh/skills/`（18 个自全局迁入、4 个联网精选下载：flutter-improving-accessibility、flutter-animating-apps、flutter-performance、run-migration）；11 个不适用/冲突 skill 移出全局并归档（含需 Dart 3.13+ 的 dart-use-primary-constructors）；附 README 使用约定与 LICENSES 许可归属。
 - M1.1 体验救火：非破坏扫描与缺失文件完成后对账、resume 不再自动全库重扫、在途扫描请求合并、点歌等待播放引擎并严格按当前列表顺序入队；首屏移除流派胶囊平铺，扫描/来源提示降噪。已构建 `0.2.0+4` 真机 dogfood 包，287 Flutter 测试与 33 原生单测通过。
