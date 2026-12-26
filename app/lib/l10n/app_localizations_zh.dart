@@ -176,9 +176,6 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get moreTrackActions => '更多歌曲操作';
-
-  @override
   String get trackInfo => '歌曲信息';
 
   @override
@@ -301,21 +298,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get searchGroupGenres => '分类';
 
   @override
-  String get sortByTitle => '按标题';
-
-  @override
-  String get sortByArtist => '按歌手';
-
-  @override
-  String get sortByDuration => '按时长';
-
-  @override
-  String get sortByRecentlyAdded => '按最近添加';
-
-  @override
-  String get sortPanelTitle => '排序方式';
-
-  @override
   String trackCount(int count) {
     return '$count 首';
   }
@@ -342,7 +324,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get favoritesTitle => '收藏';
 
   @override
-  String get favoritesEmpty => '还没有收藏的歌曲。在歌曲菜单里点收藏。';
+  String get favoritesEmpty => '还没有收藏的歌曲。在歌曲行点心形收藏。';
 
   @override
   String get recentTitle => '最近播放';
@@ -471,9 +453,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get exitMultiSelect => '退出多选';
-
-  @override
-  String get selectTrack => '选择';
 
   @override
   String get batchApplyGenres => '批量设置分类';
@@ -744,4 +723,19 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get manualGenresLabel => '手动分类';
+
+  @override
+  String get searchScopeAll => '全部';
+
+  @override
+  String get expandTrackActions => '展开歌曲操作';
+
+  @override
+  String get collapseTrackActions => '收起歌曲操作';
+
+  @override
+  String get moreSourceActions => '更多来源操作';
+
+  @override
+  String get morePlaylistActions => '更多歌单操作';
 }

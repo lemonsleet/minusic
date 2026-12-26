@@ -43,7 +43,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
     expect(find.text('已取消收藏《夜航》'), findsOneWidget);
-    expect(find.text('还没有收藏的歌曲。在歌曲菜单里点收藏。'), findsOneWidget);
+    expect(find.text('还没有收藏的歌曲。在歌曲行点心形收藏。'), findsOneWidget);
 
     await tester.tap(find.text('撤销'));
     await tester.pump();
@@ -52,16 +52,15 @@ void main() {
     expect(await db.favoriteDao.isFavorite('recording-1'), isTrue);
   });
 
-  testWidgets('favorites menu selects without long press and Back exits selection', (tester) async {
+  testWidgets('favorites long press selects and Back exits selection', (tester) async {
     final db = task5TestDatabase();
     addTearDown(db.close);
     await db.libraryDao.upsertAudio(scannedAudio());
     await db.favoriteDao.setFavorite('recording-1', true);
     await pumpTask5Page(tester, database: db, path: '/mine/favorites', page: const FavoritesPage());
 
-    await tester.tap(find.byTooltip('更多歌曲操作'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('选择'));
+    expect(find.byIcon(Icons.more_horiz), findsNothing);
+    await tester.longPress(find.text('夜航'));
     await tester.pumpAndSettle();
     expect(find.text('已选择 1 首'), findsOneWidget);
     await tester.binding.handlePopRoute();
@@ -115,8 +114,9 @@ void main() {
     expect(find.text('播放全部'), findsOneWidget);
     expect(await db.playlistDao.watchItems(id).first.then((items) => items.length), 2);
 
-    await tester.tap(find.byTooltip('更多歌曲操作').first);
+    await tester.tap(find.byTooltip('展开歌曲操作').first);
     await tester.pumpAndSettle();
+    expect(find.byType(BottomSheet), findsNothing);
     await tester.tap(find.text('移出歌单'));
     await tester.pumpAndSettle();
     expect(await db.playlistDao.watchItems(id).first.then((items) => items.length), 1);
@@ -137,7 +137,7 @@ void main() {
     expect(find.text('新建歌单'), findsOneWidget);
   });
 
-  testWidgets('playlist item menu moves by id without dragging', (tester) async {
+  testWidgets('playlist item inline actions move by id without dragging', (tester) async {
     final db = task5TestDatabase();
     addTearDown(db.close);
     await db.libraryDao.upsertAudio(scannedAudio());
@@ -154,11 +154,12 @@ void main() {
       page: PlaylistDetailPage(playlistId: id),
     );
 
-    await tester.tap(find.byTooltip('更多歌曲操作').first);
+    await tester.tap(find.byTooltip('展开歌曲操作').first);
     await tester.pumpAndSettle();
     expect(find.text('上移'), findsOneWidget);
     expect(find.text('下移'), findsOneWidget);
-    expect(find.text('关闭'), findsOneWidget);
+    expect(find.text('歌曲信息'), findsOneWidget);
+    expect(find.byType(BottomSheet), findsNothing);
     await tester.tap(find.text('下移'));
     await tester.pumpAndSettle();
 

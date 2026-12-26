@@ -11,7 +11,7 @@ const navShellKey = Key('nav-shell');
 const navLeftKey = Key('nav-left');
 const navCenterKey = Key('nav-center');
 const navRightKey = Key('nav-right');
-const navActiveDotKey = Key('nav-active-dot');
+const navActiveCapsuleKey = Key('nav-active-capsule');
 const vinylRotationKey = Key('vinyl-rotation');
 const plusTenKey = Key('plus-ten');
 const minusTenKey = Key('minus-ten');
@@ -60,7 +60,6 @@ class FloatingNavBar extends StatelessWidget {
     final colors = Theme.of(context).extension<AppColors>()!;
     final inPlayer = mode == NavMode.player;
     final root = mode == NavMode.root;
-    final largeText = MediaQuery.textScalerOf(context).scale(12) > 18;
     final leftLabel = inPlayer
         ? l10n.previousTrack
         : root
@@ -87,46 +86,43 @@ class FloatingNavBar extends StatelessWidget {
           child: Stack(
             clipBehavior: Clip.none,
             children: [
-              Positioned.fill(
-                child: DecoratedBox(
-                  key: navShellKey,
-                  decoration: BoxDecoration(
-                    color: colors.surface.withValues(alpha: 0.97),
-                    borderRadius: BorderRadius.circular(31),
-                    border: Border.all(color: const Color(0xCCCED6D9)),
-                    boxShadow: const [
-                      BoxShadow(color: Color(0x33192B33), blurRadius: 34, offset: Offset(0, 12)),
-                    ],
+              // v1.10.0 base: 208x62 with an R34 cradle notch and cubic
+              // bezier shoulders; hidden entirely on the player page.
+              if (!inPlayer)
+                Positioned.fill(
+                  child: CustomPaint(
+                    key: navShellKey,
+                    painter: _NavBasePainter(
+                      fill: colors.surface.withValues(alpha: 0.97),
+                      stroke: const Color(0xCCCED6D9),
+                    ),
                   ),
                 ),
-              ),
               Positioned(
-                left: inPlayer ? 12 : 0,
-                top: inPlayer ? -4 : (largeText ? 2 : 6),
+                left: inPlayer ? -4 : 0,
+                top: inPlayer ? -24 : 7,
                 width: inPlayer ? 48 : 72,
-                height: inPlayer ? 48 : (largeText ? 58 : 50),
+                height: 48,
                 child: _NavSlotButton(
                   key: navLeftKey,
                   label: leftLabel,
                   icon: inPlayer ? Icons.skip_previous : (root ? Icons.music_note : Icons.home),
-                  text: inPlayer ? null : (root ? l10n.navMusic : l10n.navHome),
                   active: root && libraryActive,
                   transport: inPlayer,
                   onTap: inPlayer ? onPrevious : (root ? onLibrary : onHome),
                 ),
               ),
               Positioned(
-                right: inPlayer ? 12 : 0,
-                top: inPlayer ? -4 : (largeText ? 2 : 6),
+                right: inPlayer ? -4 : 0,
+                top: inPlayer ? -24 : 7,
                 width: inPlayer ? 48 : 72,
-                height: inPlayer ? 48 : (largeText ? 58 : 50),
+                height: 48,
                 child: rightLabel == null
                     ? const ExcludeSemantics(child: ExcludeFocus(child: SizedBox.shrink()))
                     : _NavSlotButton(
                         key: navRightKey,
                         label: rightLabel,
                         icon: inPlayer ? Icons.skip_next : Icons.person_outline,
-                        text: inPlayer ? null : l10n.navMine,
                         active: root && mineActive,
                         transport: inPlayer,
                         onTap: inPlayer ? onNext : onMine,
@@ -134,7 +130,7 @@ class FloatingNavBar extends StatelessWidget {
               ),
               Positioned(
                 left: 76,
-                top: -8,
+                top: -28,
                 width: 56,
                 height: 56,
                 child: FocusableActionDetector(
@@ -188,20 +184,22 @@ class FloatingNavBar extends StatelessWidget {
   }
 }
 
+/// Pure-icon side slot (v1.10.0): no visible text, no active dot. The
+/// selected root tab gets a 44x34 accent capsule with a white 24dp icon;
+/// the name lives in semantics only. Transport slots (player page) are
+/// bare 48dp icons with no background or shadow.
 class _NavSlotButton extends StatelessWidget {
   const _NavSlotButton({
     super.key,
     required this.label,
     required this.icon,
     required this.onTap,
-    this.text,
     this.active = false,
     this.transport = false,
   });
 
   final String label;
   final IconData icon;
-  final String? text;
   final VoidCallback? onTap;
   final bool active;
   final bool transport;
@@ -209,7 +207,11 @@ class _NavSlotButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).extension<AppColors>()!;
-    final color = active ? colors.text : colors.muted;
+    final color = transport
+        ? colors.text
+        : active
+        ? colors.surface
+        : colors.muted;
     return Semantics(
       button: true,
       selected: active,
@@ -219,47 +221,77 @@ class _NavSlotButton extends StatelessWidget {
         color: Colors.transparent,
         child: InkWell(
           onTap: onTap,
-          customBorder: const CircleBorder(),
-          child: SizedBox(
-            width: transport ? 48 : 72,
-            height: transport ? 48 : null,
-            child: Stack(
-              alignment: Alignment.center,
-              children: [
-                Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(icon, size: transport ? 24 : 20, color: color),
-                    if (text != null) ...[
-                      const SizedBox(height: 2),
-                      Text(
-                        text!,
-                        style: TextStyle(
-                          color: color,
-                          fontSize: 12,
-                          fontWeight: active ? FontWeight.w700 : FontWeight.w400,
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-                if (active)
-                  Positioned(
-                    bottom: 1,
-                    child: Container(
-                      key: navActiveDotKey,
-                      width: 4,
-                      height: 4,
-                      decoration: BoxDecoration(color: colors.accent, shape: BoxShape.circle),
-                    ),
-                  ),
-              ],
+          customBorder: const StadiumBorder(),
+          child: Center(
+            child: Container(
+              key: active && !transport ? navActiveCapsuleKey : null,
+              width: transport ? 48 : 44,
+              height: transport ? 48 : 34,
+              decoration: BoxDecoration(
+                color: active && !transport ? colors.accent : Colors.transparent,
+                borderRadius: BorderRadius.circular(17),
+              ),
+              child: Icon(icon, size: 24, color: color),
             ),
           ),
         ),
       ),
     );
   }
+}
+
+/// The 208x62 base outline from IMPLEMENTATION-HANDOFF section 5: top edge,
+/// cubic-bezier shoulders (G1 tangent to the top edge and to the notch),
+/// R34 cradle arc leaving a 6dp gap around the 56dp disc, R31 outer corners.
+class _NavBasePainter extends CustomPainter {
+  const _NavBasePainter({required this.fill, required this.stroke});
+
+  final Color fill;
+  final Color stroke;
+
+  static Path basePath(Size size) {
+    // Authored at 208x62; scale defensively if laid out differently.
+    final sx = size.width / 208;
+    final sy = size.height / 62;
+    Offset at(double x, double y) => Offset(x * sx, y * sy);
+    return Path()
+      ..moveTo(at(42, 0).dx, 0)
+      ..cubicTo(
+        at(66, 0).dx,
+        0,
+        at(72.10, 12.43).dx,
+        at(72.10, 12.43).dy,
+        at(73.98, 15.96).dx,
+        at(73.98, 15.96).dy,
+      )
+      ..arcToPoint(at(134.02, 15.96), radius: Radius.elliptical(34 * sx, 34 * sy), clockwise: false)
+      ..cubicTo(at(135.90, 12.43).dx, at(135.90, 12.43).dy, at(142, 0).dx, 0, at(166, 0).dx, 0)
+      ..lineTo(at(177, 0).dx, 0)
+      ..arcToPoint(at(208, 31), radius: Radius.elliptical(31 * sx, 31 * sy))
+      ..arcToPoint(at(177, 62), radius: Radius.elliptical(31 * sx, 31 * sy))
+      ..lineTo(at(31, 62).dx, at(31, 62).dy)
+      ..arcToPoint(at(0, 31), radius: Radius.elliptical(31 * sx, 31 * sy))
+      ..arcToPoint(at(31, 0), radius: Radius.elliptical(31 * sx, 31 * sy))
+      ..close();
+  }
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final path = basePath(size);
+    canvas.drawShadow(path, const Color(0x33192B33), 12, false);
+    canvas.drawPath(path, Paint()..color = fill);
+    canvas.drawPath(
+      path,
+      Paint()
+        ..color = stroke
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _NavBasePainter oldDelegate) =>
+      fill != oldDelegate.fill || stroke != oldDelegate.stroke;
 }
 
 class _VinylButton extends StatefulWidget {
@@ -330,7 +362,8 @@ class _VinylButtonState extends State<_VinylButton>
 
   void _sync() {
     final reduced = MediaQuery.disableAnimationsOf(context);
-    final shouldSpin = widget.hasTrack && !reduced && _controller.duration != null;
+    // Only while actually playing; pause freezes the angle (stop, no reset).
+    final shouldSpin = widget.isPlaying && !reduced && _controller.duration != null;
     if (shouldSpin) {
       if (!_controller.isAnimating) _controller.repeat();
     } else {

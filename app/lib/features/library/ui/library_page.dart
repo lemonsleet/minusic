@@ -6,26 +6,27 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:minusic/core/theme/app_theme.dart';
 import 'package:minusic/features/collections/data/favorite_repository.dart';
-import 'package:minusic/features/library/data/classification_service.dart';
 import 'package:minusic/features/library/data/library_models.dart';
 import 'package:minusic/features/library/data/preset_genres.dart';
 import 'package:minusic/features/library/data/sources_repository.dart';
 import 'package:minusic/features/library/ui/browse_providers.dart';
 import 'package:minusic/features/library/ui/library_controller.dart';
+import 'package:minusic/features/player/data/playback_providers.dart';
+import 'package:minusic/features/player/domain/playback_models.dart';
 import 'package:minusic/l10n/app_localizations.dart';
 import 'package:minusic/shared/feedback/undo_controller.dart';
 import 'package:minusic/shared/playback/queue_launcher.dart';
-import 'package:minusic/shared/widgets/genre_picker_sheet.dart';
+import 'package:minusic/shared/widgets/batch_genre_panel.dart';
+import 'package:minusic/shared/widgets/genre_picker_panel.dart';
 import 'package:minusic/shared/widgets/inline_feedback.dart';
-import 'package:minusic/shared/widgets/playlist_picker_sheet.dart';
-import 'package:minusic/shared/widgets/sort_sheet.dart';
-import 'package:minusic/shared/widgets/track_actions_sheet.dart';
+import 'package:minusic/shared/widgets/library_search_bar.dart';
+import 'package:minusic/shared/widgets/playlist_picker_panel.dart';
+import 'package:minusic/shared/widgets/track_inline_actions.dart';
 import 'package:minusic/shared/widgets/track_tile.dart';
 
 const librarySearchKey = Key('library-search');
 const libraryArtistsKey = Key('library-artists');
 const libraryGenresKey = Key('library-genres');
-const librarySortKey = Key('library-sort');
 const libraryClearFiltersKey = Key('library-clear-filters');
 const librarySourcesLinkKey = Key('library-sources-link');
 const libraryMultiSelectBarKey = Key('library-multiselect-bar');
@@ -39,13 +40,6 @@ String browseBranchPrefix(BuildContext context) {
   final path = GoRouterState.of(context).uri.path;
   return path.startsWith('/mine') ? '/mine' : '/library';
 }
-
-String browseSortLabel(AppLocalizations l10n, TrackSort sort) => switch (sort) {
-  TrackSort.title => l10n.sortByTitle,
-  TrackSort.artist => l10n.sortByArtist,
-  TrackSort.duration => l10n.sortByDuration,
-  TrackSort.recentlyAdded => l10n.sortByRecentlyAdded,
-};
 
 String browseAvailabilityLabel(AppLocalizations l10n, String availability) =>
     switch (availability) {
@@ -165,7 +159,8 @@ class BrowseSkeletonTile extends StatelessWidget {
 }
 
 /// The library filter lives in a provider so leaving the page (player, search,
-/// a detail page) and coming back restores the same chips and sort (PAGES.md 1).
+/// a detail page) and coming back restores the same filter. Lists always use
+/// the fixed default order; there is no sort entry (v1.10.0).
 class LibraryFilterController extends Notifier<TrackListParams> {
   @override
   TrackListParams build() => const TrackListParams();
@@ -174,24 +169,16 @@ class LibraryFilterController extends Notifier<TrackListParams> {
   /// is exclusive with the presets: the query language ANDs them together.
   void toggleGenre(String genreId) {
     if (genreId == unclassifiedGenreId) {
-      state = TrackListParams(sort: state.sort, unclassifiedOnly: !state.unclassifiedOnly);
+      state = TrackListParams(unclassifiedOnly: !state.unclassifiedOnly);
       return;
     }
     final next = {...state.genreIds};
     if (!next.remove(genreId)) next.add(genreId);
-    state = TrackListParams(genreIds: next.toList(growable: false), sort: state.sort);
-  }
-
-  void setSort(TrackSort sort) {
-    state = TrackListParams(
-      genreIds: state.genreIds,
-      unclassifiedOnly: state.unclassifiedOnly,
-      sort: sort,
-    );
+    state = TrackListParams(genreIds: next.toList(growable: false));
   }
 
   void clearFilters() {
-    state = TrackListParams(sort: state.sort);
+    state = const TrackListParams();
   }
 }
 
@@ -201,6 +188,8 @@ final libraryFilterProvider = NotifierProvider<LibraryFilterController, TrackLis
 
 bool _filterIsActive(TrackListParams params) =>
     params.genreIds.isNotEmpty || params.unclassifiedOnly;
+
+enum _BatchPanel { none, playlist, genres, singleGenre }
 
 class LibraryPage extends ConsumerStatefulWidget {
   const LibraryPage({super.key});
@@ -215,9 +204,8 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
   bool _selecting = false;
   bool _loadMorePending = false;
   TrackListParams? _exhaustedFor;
-  String? _batchFeedback;
-  bool _batchWarning = false;
   String? _noticeText;
+  _BatchPanel _batchPanel = _BatchPanel.none;
 
   @override
   void dispose() {
@@ -234,6 +222,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
     final filter = ref.watch(libraryFilterProvider);
     final tracksAsync = ref.watch(pagedTracksProvider(filter));
     final favoriteIds = ref.watch(favoriteIdsProvider).value ?? const <String>{};
+    final snapshot = ref.watch(playbackSnapshotProvider).value;
     final sourceRevoked =
         ref.watch(sourcesProvider).value?.any((source) => source.status == 'revoked') ?? false;
 
@@ -329,16 +318,6 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
             child: Text(l10n.retry),
           ),
         ),
-      if (_batchFeedback != null)
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
-          child: InlineFeedbackBanner(
-            key: libraryFeedbackKey,
-            text: _batchFeedback!,
-            tone: _batchWarning ? UndoTone.warning : UndoTone.success,
-            onDismiss: () => setState(() => _batchFeedback = null),
-          ),
-        ),
       if (_noticeText != null)
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
@@ -362,7 +341,6 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
             onAction: () => context.go('$prefix/sources'),
           ),
         ),
-      _sortRow(context, l10n, filter),
       if (_selecting) _multiSelectBar(context, l10n, selectedIds),
       if (loading)
         Padding(
@@ -393,23 +371,45 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
           padding: EdgeInsets.only(bottom: 122 + MediaQuery.viewPaddingOf(context).bottom),
           child: NotificationListener<ScrollNotification>(
             onNotification: _onScroll,
-            child: ListView.builder(
+            child: CustomScrollView(
               controller: _scrollController,
-              padding: EdgeInsets.zero,
-              itemCount: header.length + contentCount,
-              itemBuilder: (context, index) {
-                if (index < header.length) return header[index];
-                final itemIndex = index - header.length;
-                if (items != null) {
-                  if (items.isEmpty) {
-                    if (filterActive) return _noFilterResults(l10n);
-                    return _emptyLibrary(l10n);
-                  }
-                  return _trackTile(items[itemIndex], filter, favoriteIds, items);
-                }
-                if (tracksAsync.hasError) return _readError(l10n, filter);
-                return const BrowseSkeletonTile();
-              },
+              slivers: [
+                SliverToBoxAdapter(child: header[0]),
+                SliverPersistentHeader(
+                  pinned: true,
+                  delegate: _StickySearchHeader(
+                    background: colors.background,
+                    line: colors.line,
+                    child: LibrarySearchEntry(
+                      key: librarySearchKey,
+                      onTap: () => context.go('$prefix/search'),
+                    ),
+                  ),
+                ),
+                SliverList.builder(
+                  itemCount: header.length - 1 + contentCount,
+                  itemBuilder: (context, index) {
+                    if (index < header.length - 1) return header[index + 1];
+                    final itemIndex = index - (header.length - 1);
+                    if (items != null) {
+                      if (items.isEmpty) {
+                        if (filterActive) return _noFilterResults(l10n);
+                        return _emptyLibrary(l10n);
+                      }
+                      return _trackTile(
+                        items[itemIndex],
+                        filter,
+                        favoriteIds,
+                        items,
+                        snapshot,
+                        prefix,
+                      );
+                    }
+                    if (tracksAsync.hasError) return _readError(l10n, filter);
+                    return const BrowseSkeletonTile();
+                  },
+                ),
+              ],
             ),
           ),
         ),
@@ -432,12 +432,6 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
             ),
           ),
           BrowseIconButton(
-            key: librarySearchKey,
-            icon: Icons.search,
-            tooltip: l10n.searchTitle,
-            onPressed: () => context.go('$prefix/search'),
-          ),
-          BrowseIconButton(
             key: libraryArtistsKey,
             icon: Icons.person_outline,
             tooltip: l10n.artistsTitle,
@@ -452,27 +446,6 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
         ],
       ),
     );
-  }
-
-  Widget _sortRow(BuildContext context, AppLocalizations l10n, TrackListParams filter) {
-    return Align(
-      alignment: Alignment.centerRight,
-      child: Padding(
-        padding: const EdgeInsets.only(right: 8),
-        child: TextButton.icon(
-          key: librarySortKey,
-          onPressed: () => _pickSort(filter),
-          icon: const Icon(Icons.sort, size: 18),
-          label: Text(browseSortLabel(l10n, filter.sort)),
-        ),
-      ),
-    );
-  }
-
-  Future<void> _pickSort(TrackListParams filter) async {
-    final selected = await showSortSheet(context, current: filter.sort);
-    if (selected == null || !mounted) return;
-    ref.read(libraryFilterProvider.notifier).setSort(selected);
   }
 
   Widget _multiSelectBar(BuildContext context, AppLocalizations l10n, List<String> selectedIds) {
@@ -523,39 +496,53 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
               FilledButton.tonal(
                 onPressed: selectedIds.isEmpty
                     ? null
-                    : () => showPlaylistPicker(context, trackIds: selectedIds),
+                    : () => setState(
+                        () => _batchPanel = _batchPanel == _BatchPanel.playlist
+                            ? _BatchPanel.none
+                            : _BatchPanel.playlist,
+                      ),
                 child: Text(l10n.batchAddToPlaylist),
               ),
               FilledButton.tonal(
-                onPressed: selectedIds.isEmpty ? null : () => _batchApplyGenres(selectedIds),
+                onPressed: selectedIds.isEmpty
+                    ? null
+                    : () => setState(
+                        () => _batchPanel = _batchPanel == _BatchPanel.genres
+                            ? _BatchPanel.none
+                            : _BatchPanel.genres,
+                      ),
                 child: Text(l10n.batchApplyGenres),
               ),
               if (selectedIds.length == 1)
                 TextButton(
-                  onPressed: () => showGenrePicker(context, trackId: selectedIds.single),
+                  onPressed: () => setState(
+                    () => _batchPanel = _batchPanel == _BatchPanel.singleGenre
+                        ? _BatchPanel.none
+                        : _BatchPanel.singleGenre,
+                  ),
                   child: Text(l10n.editGenres),
                 ),
             ],
           ),
+          if (_batchPanel == _BatchPanel.playlist && selectedIds.isNotEmpty)
+            PlaylistPickerPanel(trackIds: selectedIds, onDone: _exitSelecting),
+          if (_batchPanel == _BatchPanel.genres && selectedIds.isNotEmpty)
+            BatchGenrePanel(trackIds: selectedIds, onDone: _exitSelecting),
+          if (_batchPanel == _BatchPanel.singleGenre && selectedIds.length == 1)
+            GenrePickerPanel(
+              trackId: selectedIds.single,
+              onSaved: () => setState(() => _batchPanel = _BatchPanel.none),
+            ),
         ],
       ),
     );
-  }
-
-  Future<void> _batchApplyGenres(List<String> trackIds) async {
-    final outcome = await showBatchGenreSheet(context, trackIds: trackIds);
-    if (!mounted || outcome == null) return;
-    setState(() {
-      _batchFeedback = AppLocalizations.of(context)!
-          .batchPartialResult(outcome.done, outcome.skipped);
-      _batchWarning = outcome.skipped > 0;
-    });
   }
 
   void _exitSelecting() {
     setState(() {
       _selecting = false;
       _selected.clear();
+      _batchPanel = _BatchPanel.none;
     });
   }
 
@@ -591,24 +578,32 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
     TrackListParams params,
     Set<String> favoriteIds,
     List<Track> tracks,
+    PlaybackSnapshot? snapshot,
+    String prefix,
   ) {
     final data = TrackTileData.fromTrack(track);
+    final isFavorite = favoriteIds.contains(track.id);
+    final isCurrent = snapshot?.currentTrackId == track.id;
     return TrackTile(
       key: ValueKey('library-track-${track.id}'),
       data: data,
-      isFavorite: favoriteIds.contains(track.id),
+      isFavorite: isFavorite,
+      isCurrent: isCurrent,
+      isPlayingCurrent: isCurrent && snapshot?.status == PlaybackStatus.playing,
       selecting: _selecting,
       selected: _selected.contains(track.id),
       onSelect: () => _toggleSelect(track.id),
       onTap: () => _onTrackTap(track, params, tracks),
-      onMenu: _selecting
+      onToggleFavorite: _selecting
           ? null
-          : () => showTrackActionsSheet(
+          : () => toggleTrackFavoriteInline(
               context,
-              data: data,
-              params: params,
-              onSelect: () => _toggleSelect(track.id),
+              ref,
+              trackId: track.id,
+              title: track.title,
+              isFavorite: isFavorite,
             ),
+      onOpenInfo: _selecting ? null : () => context.push('$prefix/tracks/${track.id}'),
     );
   }
 
@@ -704,249 +699,37 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
   }
 }
 
-/// Result of a batch classification: how many tracks changed and how many were
-/// left alone (already matching, or failed to save).
-class BatchGenreOutcome {
-  const BatchGenreOutcome({required this.done, required this.skipped});
+/// Pinned search header (v1.10.0): opaque background so the list scrolls
+/// underneath without showing through, 1dp bottom line once scrolled.
+class _StickySearchHeader extends SliverPersistentHeaderDelegate {
+  const _StickySearchHeader({required this.background, required this.line, required this.child});
 
-  final int done;
-  final int skipped;
-}
+  final Color background;
+  final Color line;
+  final Widget child;
 
-/// Batch manual classification. Tracks whose effective categories already
-/// match the chosen set are skipped without a write (ClassificationService is
-/// the single writer).
-Future<BatchGenreOutcome?> showBatchGenreSheet(
-  BuildContext context, {
-  required List<String> trackIds,
-}) {
-  return showModalBottomSheet<BatchGenreOutcome>(
-    context: context,
-    useRootNavigator: true,
-    isScrollControlled: true,
-    showDragHandle: true,
-    builder: (_) => _BatchGenreSheet(trackIds: trackIds),
-  );
-}
-
-class _BatchGenreSheet extends ConsumerStatefulWidget {
-  const _BatchGenreSheet({required this.trackIds});
-
-  final List<String> trackIds;
+  static const _height = 68.0; // 52dp bar + 8dp top/bottom breathing room
 
   @override
-  ConsumerState<_BatchGenreSheet> createState() => _BatchGenreSheetState();
-}
-
-class _BatchGenreSheetState extends ConsumerState<_BatchGenreSheet> {
-  late final Future<List<Set<String>>> _current;
-  Map<String, bool?>? _choice;
-  bool _saving = false;
+  double get minExtent => _height;
 
   @override
-  void initState() {
-    super.initState();
-    _current = _load();
-  }
-
-  Future<List<Set<String>>> _load() async {
-    final service = ref.read(classificationServiceProvider);
-    final result = <Set<String>>[];
-    for (final trackId in widget.trackIds) {
-      result.add(await service.effectiveGenreIds(trackId));
-    }
-    return result;
-  }
-
-  Map<String, bool?> _choices(List<Set<String>> current) {
-    final existing = _choice;
-    if (existing != null) return existing;
-    final map = <String, bool?>{};
-    for (final preset in presetGenres) {
-      final count = current.where((ids) => ids.contains(preset.id)).length;
-      map[preset.id] = count == 0 ? false : (count == current.length ? true : null);
-    }
-    final unclassified = current.where((ids) => ids.contains(unclassifiedGenreId)).length;
-    map[unclassifiedGenreId] = unclassified == 0
-        ? false
-        : (unclassified == current.length ? true : null);
-    _choice = map;
-    return map;
-  }
-
-  void _toggle(String genreId) {
-    setState(() {
-      final map = _choice!;
-      final next = map[genreId] != true;
-      if (genreId == unclassifiedGenreId) {
-        map[unclassifiedGenreId] = next;
-        if (next) {
-          for (final preset in presetGenres) {
-            map[preset.id] = false;
-          }
-        }
-        return;
-      }
-      map[genreId] = next;
-      if (next) map[unclassifiedGenreId] = false;
-    });
-  }
-
-  Future<void> _save(List<Set<String>> current) async {
-    if (_saving) return;
-    setState(() => _saving = true);
-    final service = ref.read(classificationServiceProvider);
-    final presetIds = presetGenres.map((preset) => preset.id).toSet();
-    final choice = _choice ?? const <String, bool?>{};
-    final unclassified = choice[unclassifiedGenreId];
-    var done = 0;
-    var skipped = 0;
-    for (var i = 0; i < widget.trackIds.length; i++) {
-      final base = current[i];
-      final desired = <String>{};
-      if (unclassified == true) {
-        desired.add(unclassifiedGenreId);
-      } else {
-        for (final preset in presetGenres) {
-          final value = choice[preset.id];
-          if (value == true || (value == null && base.contains(preset.id))) {
-            desired.add(preset.id);
-          }
-        }
-        for (final id in base) {
-          if (!presetIds.contains(id) && id != unclassifiedGenreId) desired.add(id);
-        }
-        if (unclassified == null && base.contains(unclassifiedGenreId)) {
-          desired.add(unclassifiedGenreId);
-        }
-      }
-      if (desired.length == base.length && desired.containsAll(base)) {
-        skipped += 1;
-        continue;
-      }
-      try {
-        final result = await service.saveGenreOverrides(widget.trackIds[i], desired);
-        if (result.changed) {
-          done += 1;
-        } else {
-          skipped += 1;
-        }
-      } catch (_) {
-        skipped += 1;
-      }
-    }
-    if (!mounted) return;
-    Navigator.of(context).pop(BatchGenreOutcome(done: done, skipped: skipped));
-  }
+  double get maxExtent => _height;
 
   @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    final colors = Theme.of(context).extension<AppColors>()!;
-    return SafeArea(
-      child: Padding(
-        padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-        child: FutureBuilder<List<Set<String>>>(
-          future: _current,
-          builder: (context, snapshot) {
-            if (snapshot.hasError) {
-              return Padding(
-                padding: const EdgeInsets.all(24),
-                child: Text(l10n.libraryReadFailed, textAlign: TextAlign.center),
-              );
-            }
-            final current = snapshot.data;
-            if (current == null) {
-              return const Padding(
-                padding: EdgeInsets.all(32),
-                child: Center(child: CircularProgressIndicator()),
-              );
-            }
-            final choice = _choices(current);
-            return Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(18, 0, 8, 0),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          l10n.batchApplyGenres,
-                          style: Theme.of(context).textTheme.titleLarge
-                              ?.copyWith(fontWeight: FontWeight.w800),
-                        ),
-                      ),
-                      IconButton(
-                        onPressed: () => Navigator.of(context).pop(),
-                        icon: const Icon(Icons.close),
-                        tooltip: l10n.close,
-                        style: IconButton.styleFrom(minimumSize: const Size(48, 48)),
-                      ),
-                    ],
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(18, 0, 18, 4),
-                  child: Align(
-                    alignment: Alignment.centerLeft,
-                    child: Text(
-                      l10n.multiSelectTitle(widget.trackIds.length),
-                      style: TextStyle(color: colors.muted, fontSize: 12),
-                    ),
-                  ),
-                ),
-                Flexible(
-                  child: ListView(
-                    shrinkWrap: true,
-                    children: [
-                      for (final preset in presetGenres)
-                        CheckboxListTile(
-                          key: ValueKey('batch-genre-${preset.id}'),
-                          tristate: true,
-                          value: choice[preset.id],
-                          title: Text(preset.name),
-                          onChanged: (_) => _toggle(preset.id),
-                        ),
-                      CheckboxListTile(
-                        key: const ValueKey('batch-genre-unclassified'),
-                        tristate: true,
-                        value: choice[unclassifiedGenreId],
-                        title: Text(l10n.unknownGenre),
-                        onChanged: (_) => _toggle(unclassifiedGenreId),
-                      ),
-                    ],
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(18, 4, 18, 0),
-                  child: Text(
-                    l10n.genresUnclassifiedNote,
-                    style: TextStyle(color: colors.muted, fontSize: 12),
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.end,
-                    children: [
-                      TextButton(
-                        onPressed: _saving ? null : () => Navigator.of(context).pop(),
-                        child: Text(l10n.cancel),
-                      ),
-                      const SizedBox(width: 8),
-                      FilledButton(
-                        onPressed: _saving ? null : () => _save(current),
-                        child: Text(l10n.confirm),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            );
-          },
-        ),
+  Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) {
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: background,
+        border: overlapsContent ? Border(bottom: BorderSide(color: line, width: 1)) : null,
       ),
+      child: Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: child),
     );
   }
+
+  @override
+  bool shouldRebuild(covariant _StickySearchHeader oldDelegate) =>
+      background != oldDelegate.background ||
+      line != oldDelegate.line ||
+      child != oldDelegate.child;
 }

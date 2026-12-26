@@ -1,12 +1,18 @@
 // ignore: deprecated_member_use — 待设计重做迁移 material_ui
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:minusic/features/collections/data/favorite_repository.dart';
 import 'package:minusic/features/collections/data/history_repository.dart';
+import 'package:minusic/features/library/ui/library_page.dart';
+import 'package:minusic/features/player/data/playback_providers.dart';
+import 'package:minusic/features/player/domain/playback_models.dart';
 import 'package:minusic/l10n/app_localizations.dart';
 import 'package:minusic/shared/feedback/undo_controller.dart';
 import 'package:minusic/shared/playback/queue_launcher.dart';
 import 'package:minusic/shared/widgets/confirm_dialog.dart';
 import 'package:minusic/shared/widgets/inline_feedback.dart';
+import 'package:minusic/shared/widgets/track_inline_actions.dart';
 import 'package:minusic/shared/widgets/track_tile.dart';
 
 class RecentPage extends ConsumerWidget {
@@ -18,6 +24,9 @@ class RecentPage extends ConsumerWidget {
     final entries = asyncEntries.value ?? const <HistoryEntry>[];
     final limit = ref.watch(recentListLimitProvider);
     final tracks = entries.map((entry) => entry.toTrack()).toList();
+    final favoriteIds = ref.watch(favoriteIdsProvider).value ?? const <String>{};
+    final snapshot = ref.watch(playbackSnapshotProvider).value;
+    final prefix = browseBranchPrefix(context);
     return SafeArea(
       bottom: false,
       child: Padding(
@@ -63,12 +72,25 @@ class RecentPage extends ConsumerWidget {
                               TrackTile(
                                 data: TrackTileData.fromHistory(entry)
                                     .copyWith(trailingText: _time(entry.playedAt)),
+                                isFavorite: favoriteIds.contains(entry.trackId),
+                                isCurrent: snapshot?.currentTrackId == entry.trackId,
+                                isPlayingCurrent:
+                                    snapshot?.currentTrackId == entry.trackId &&
+                                    snapshot?.status == PlaybackStatus.playing,
                                 onTap: () => launchPlaybackFromTracks(
                                   context,
                                   tracks: tracks,
                                   trackId: entry.trackId,
                                   reason: 'recent',
                                 ),
+                                onToggleFavorite: () => toggleTrackFavoriteInline(
+                                  context,
+                                  ref,
+                                  trackId: entry.trackId,
+                                  title: entry.title,
+                                  isFavorite: favoriteIds.contains(entry.trackId),
+                                ),
+                                onOpenInfo: () => context.push('$prefix/tracks/${entry.trackId}'),
                               ),
                           ],
                           if (items.length >= limit)

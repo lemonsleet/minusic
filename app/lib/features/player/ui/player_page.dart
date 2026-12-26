@@ -6,14 +6,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:minusic/core/theme/app_theme.dart';
-import 'package:minusic/features/collections/data/playlist_repository.dart';
 import 'package:minusic/features/player/domain/playback_models.dart';
 import 'package:minusic/features/player/ui/player_providers.dart';
 import 'package:minusic/l10n/app_localizations.dart';
+import 'package:minusic/shared/widgets/inline_feedback.dart';
+import 'package:minusic/shared/widgets/playlist_picker_panel.dart';
 
 const playerModeKey = Key('player-mode');
 const playerFavoriteKey = Key('player-favorite');
-const playerMoreKey = Key('player-more');
+const playerAddToPlaylistKey = Key('player-add-to-playlist');
+const playerTrackInfoKey = Key('player-track-info');
 const playerTimeRowKey = Key('player-times');
 const playerFeedbackKey = Key('player-feedback');
 
@@ -26,6 +28,7 @@ class PlayerPage extends ConsumerStatefulWidget {
 
 class _PlayerPageState extends ConsumerState<PlayerPage> {
   double? _dragPosition;
+  var _showPlaylistPanel = false;
 
   @override
   Widget build(BuildContext context) {
@@ -43,7 +46,7 @@ class _PlayerPageState extends ConsumerState<PlayerPage> {
       96.0,
       math.min(
         280.0,
-        math.min(MediaQuery.sizeOf(context).width - 36, MediaQuery.sizeOf(context).height - 436),
+        math.min(MediaQuery.sizeOf(context).width - 36, MediaQuery.sizeOf(context).height - 476),
       ),
     );
     final progressLabel = l10n.progressLabel(
@@ -63,7 +66,7 @@ class _PlayerPageState extends ConsumerState<PlayerPage> {
                   18,
                   12,
                   18,
-                  138 + MediaQuery.viewPaddingOf(context).bottom,
+                  158 + MediaQuery.viewPaddingOf(context).bottom,
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -158,6 +161,7 @@ class _PlayerPageState extends ConsumerState<PlayerPage> {
                           style: TextStyle(color: colors.muted, fontSize: 12),
                         ),
                       ),
+                    const Padding(padding: EdgeInsets.only(top: 10), child: UndoFeedback()),
                     const SizedBox(height: 28),
                     const Spacer(),
                     Row(
@@ -183,17 +187,37 @@ class _PlayerPageState extends ConsumerState<PlayerPage> {
                                   ref.read(playerUiControllerProvider.notifier).toggleFavorite(),
                             ),
                             _PlayerIconButton(
-                              key: playerMoreKey,
-                              icon: Icons.more_horiz,
-                              label: l10n.moreTrackActions,
+                              key: playerAddToPlaylistKey,
+                              icon: Icons.playlist_add,
+                              label: l10n.addToPlaylist,
+                              selected: _showPlaylistPanel,
                               onTap: track == null
                                   ? null
-                                  : () => _showMore(context, l10n, track.id),
+                                  : () => setState(() => _showPlaylistPanel = !_showPlaylistPanel),
+                            ),
+                            _PlayerIconButton(
+                              key: playerTrackInfoKey,
+                              icon: Icons.info_outline,
+                              label: l10n.trackInfo,
+                              onTap: track == null
+                                  ? null
+                                  : () {
+                                      final current = GoRouterState.of(context).uri.path;
+                                      final prefix = current.startsWith('/mine')
+                                          ? '/mine'
+                                          : '/library';
+                                      context.push('$prefix/tracks/${track.id}');
+                                    },
                             ),
                           ],
                         ),
                       ],
                     ),
+                    if (_showPlaylistPanel && track != null)
+                      PlaylistPickerPanel(
+                        trackIds: [track.id],
+                        onDone: () => setState(() => _showPlaylistPanel = false),
+                      ),
                     const SizedBox(height: 8),
                     Semantics(
                       label: progressLabel,
@@ -271,68 +295,6 @@ class _PlayerPageState extends ConsumerState<PlayerPage> {
     PlaybackMode.list => Icons.repeat,
     PlaybackMode.one => Icons.repeat_one,
   };
-
-  void _showMore(BuildContext context, AppLocalizations l10n, String trackId) {
-    showModalBottomSheet<void>(
-      context: context,
-      useRootNavigator: true,
-      showDragHandle: true,
-      builder: (sheetContext) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Padding(
-              padding: const EdgeInsets.only(left: 16, right: 4),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      l10n.moreTrackActions,
-                      style: Theme.of(context).textTheme.titleLarge
-                          ?.copyWith(fontWeight: FontWeight.w800),
-                    ),
-                  ),
-                  IconButton(
-                    onPressed: () => Navigator.of(sheetContext).pop(),
-                    icon: const Icon(Icons.close),
-                    tooltip: l10n.close,
-                  ),
-                ],
-              ),
-            ),
-            ListTile(
-              leading: const Icon(Icons.playlist_add),
-              title: Text(l10n.addToPlaylist),
-              onTap: () {
-                Navigator.of(sheetContext).pop();
-                _showPlaylistPicker(context);
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.info_outline),
-              title: Text(l10n.trackInfo),
-              onTap: () {
-                Navigator.of(sheetContext).pop();
-                final current = GoRouterState.of(context).uri.path;
-                final prefix = current.startsWith('/mine') ? '/mine' : '/library';
-                context.push('$prefix/tracks/$trackId');
-              },
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  void _showPlaylistPicker(BuildContext context) {
-    showModalBottomSheet<void>(
-      context: context,
-      useRootNavigator: true,
-      isScrollControlled: true,
-      showDragHandle: true,
-      builder: (sheetContext) => const _PlaylistPicker(),
-    );
-  }
 }
 
 String _formatTime(int? milliseconds) {
@@ -444,9 +406,10 @@ class _PlayerCoverState extends ConsumerState<_PlayerCover>
   }
 
   void _sync() {
-    final hasTrack = ref.read(playerUiControllerProvider).track != null;
+    final state = ref.read(playerUiControllerProvider);
+    final playing = state.track != null && state.snapshot.status == PlaybackStatus.playing;
     final reduced = MediaQuery.disableAnimationsOf(context);
-    if (hasTrack && !reduced) {
+    if (playing && !reduced) {
       if (!_controller.isAnimating) _controller.repeat();
     } else {
       _controller.stop();
@@ -483,122 +446,5 @@ class _PlayerCoverState extends ConsumerState<_PlayerCover>
         ),
       ),
     );
-  }
-}
-
-class _PlaylistPicker extends ConsumerStatefulWidget {
-  const _PlaylistPicker();
-
-  @override
-  ConsumerState<_PlaylistPicker> createState() => _PlaylistPickerState();
-}
-
-class _PlaylistPickerState extends ConsumerState<_PlaylistPicker> {
-  final _name = TextEditingController();
-  var _submitting = false;
-
-  @override
-  void dispose() {
-    _name.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    final playlists = ref.watch(playlistsProvider);
-    return Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-      child: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(18, 0, 18, 18),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      l10n.addToPlaylist,
-                      style: Theme.of(context).textTheme.titleLarge
-                          ?.copyWith(fontWeight: FontWeight.w800),
-                    ),
-                  ),
-                  IconButton(
-                    onPressed: () => Navigator.of(context).pop(),
-                    icon: const Icon(Icons.close),
-                    tooltip: l10n.close,
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              playlists.when(
-                loading: () => const LinearProgressIndicator(),
-                error: (error, stackTrace) => Row(
-                  children: [
-                    Expanded(child: Text(l10n.playlistLoadFailed)),
-                    TextButton(
-                      onPressed: () => ref.invalidate(playlistsProvider),
-                      child: Text(l10n.retry),
-                    ),
-                  ],
-                ),
-                data: (items) => items.isEmpty
-                    ? Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 12),
-                        child: Text(l10n.noPlaylists),
-                      )
-                    : ConstrainedBox(
-                        constraints: const BoxConstraints(maxHeight: 260),
-                        child: ListView.builder(
-                          shrinkWrap: true,
-                          itemCount: items.length,
-                          itemBuilder: (context, index) {
-                            final playlist = items[index];
-                            return ListTile(
-                              title: Text(playlist.name),
-                              trailing: Text('${playlist.itemCount}'),
-                              onTap: () => _addTo(playlist),
-                            );
-                          },
-                        ),
-                      ),
-              ),
-              const SizedBox(height: 8),
-              TextField(
-                controller: _name,
-                textInputAction: TextInputAction.done,
-                decoration: InputDecoration(
-                  labelText: l10n.playlistName,
-                  border: const OutlineInputBorder(),
-                ),
-                onSubmitted: (_) => _createAndAdd(),
-              ),
-              const SizedBox(height: 8),
-              FilledButton(onPressed: _submitting ? null : _createAndAdd, child: Text(l10n.create)),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Future<void> _addTo(PlaylistSummary playlist) async {
-    await ref.read(playerUiControllerProvider.notifier).addToPlaylist(playlist.id, playlist.name);
-    if (mounted) Navigator.of(context).pop();
-  }
-
-  Future<void> _createAndAdd() async {
-    final name = _name.text.trim();
-    if (name.isEmpty || _submitting) return;
-    setState(() => _submitting = true);
-    try {
-      final id = await ref.read(playlistRepositoryProvider).createPlaylist(name);
-      await ref.read(playerUiControllerProvider.notifier).addToPlaylist(id, name);
-      if (mounted) Navigator.of(context).pop();
-    } finally {
-      if (mounted) setState(() => _submitting = false);
-    }
   }
 }

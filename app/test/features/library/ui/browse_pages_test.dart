@@ -65,7 +65,8 @@ void main() {
     await tester.enterText(find.byType(TextField), '夜');
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 150));
-    expect(find.text('歌曲'), findsOneWidget);
+    // Scope chip + section title both read 歌曲.
+    expect(find.text('歌曲'), findsNWidgets(2));
     expect(find.text('夜航'), findsOneWidget);
 
     await tester.enterText(find.byType(TextField), '不存在的歌曲');
@@ -102,13 +103,13 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 150));
 
-    await tester.fling(find.byType(ListView).first, const Offset(0, -10000), 10000);
+    await tester.fling(find.byType(ListView).last, const Offset(0, -10000), 10000);
     await tester.pumpAndSettle();
     expect(find.text('加载更多'), findsOneWidget);
     await tester.tap(find.text('加载更多'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 150));
-    await tester.fling(find.byType(ListView).first, const Offset(0, -10000), 10000);
+    await tester.fling(find.byType(ListView).last, const Offset(0, -10000), 10000);
     await tester.pumpAndSettle();
     expect(find.text('Song 61'), findsOneWidget);
   });
@@ -127,19 +128,34 @@ void main() {
     expect(find.text('夜航'), findsOneWidget);
     expect(find.text('Pop、独立'), findsOneWidget);
     expect(find.textContaining('audio/mpeg'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('查看来源与重连'),
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tester.pumpAndSettle();
     expect(find.text('查看来源与重连'), findsOneWidget);
     expect(find.text('编辑分类'), findsOneWidget);
+    // Song actions live on this page now; no menu popup anywhere.
+    expect(find.text('下一首播放'), findsOneWidget);
+    expect(find.text('添加到队列'), findsOneWidget);
+    expect(find.text('加入歌单'), findsOneWidget);
+    expect(find.byType(BottomSheet), findsNothing);
   });
 
-  testWidgets('library menu enters selection and Android Back exits it first', (tester) async {
+  testWidgets('library long press enters selection and Android Back exits it first', (
+    tester,
+  ) async {
     final db = task5TestDatabase();
     addTearDown(db.close);
     await db.libraryDao.upsertAudio(scannedAudio());
     await pumpTask5Page(tester, database: db, path: '/library', page: const LibraryPage());
 
-    await tester.tap(find.byTooltip('更多歌曲操作'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('选择'));
+    // v1.10.0 home: sticky search entry, no sort row, no song menu.
+    expect(find.text('搜索歌曲、歌手或分类'), findsOneWidget);
+    expect(find.byIcon(Icons.sort), findsNothing);
+    expect(find.byIcon(Icons.more_horiz), findsNothing);
+    await tester.longPress(find.text('夜航'));
     await tester.pumpAndSettle();
     expect(find.text('已选择 1 首'), findsOneWidget);
 

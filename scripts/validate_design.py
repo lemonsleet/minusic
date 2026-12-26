@@ -107,7 +107,11 @@ for required in ["fail-safety", "fail-replace", "分类变更预览", "genreCoun
 require("function top(" not in prototype, "global top function can prevent prototype startup")
 for required in [
     "width:208px", "height:62px", "grid-template-columns:72px 64px 72px",
-    "width:56px", "top:-28px", "bottom:12px", 'id="discBtn"',
+    "width:56px", "top:-28px", "bottom:12px",
+    # v1.10.0: bezier shoulders, 44x34 accent capsule (icon-only side tabs),
+    # disc rotation only while playing.
+    "C 66 0 72.10 12.43 73.98 15.96", "slot-ico{width:44px;height:34px",
+    "animation-play-state:paused", "animation-play-state:running", 'id="discBtn"',
     "if(!navEl)buildNav()", 'setAttribute("data-action","play")',
     "discEl.disabled=loading||unavailable", 'value="no-cover"', "if(entering||leaving)",
     'id="navLeft"', 'id="navRight"', "animation:spin 24s linear infinite",

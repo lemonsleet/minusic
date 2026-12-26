@@ -2,16 +2,18 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:minusic/features/collections/data/favorite_repository.dart';
 import 'package:minusic/features/collections/data/playlist_repository.dart';
 import 'package:minusic/features/collections/ui/playlists_page.dart';
-import 'package:minusic/features/library/ui/browse_providers.dart';
 import 'package:minusic/features/library/ui/library_page.dart';
+import 'package:minusic/features/player/data/playback_providers.dart';
+import 'package:minusic/features/player/domain/playback_models.dart';
 import 'package:minusic/l10n/app_localizations.dart';
 import 'package:minusic/shared/feedback/undo_controller.dart';
 import 'package:minusic/shared/playback/queue_launcher.dart';
 import 'package:minusic/shared/widgets/confirm_dialog.dart';
 import 'package:minusic/shared/widgets/inline_feedback.dart';
-import 'package:minusic/shared/widgets/track_actions_sheet.dart';
+import 'package:minusic/shared/widgets/track_inline_actions.dart';
 import 'package:minusic/shared/widgets/track_tile.dart';
 
 final playlistItemsProvider = StreamProvider.family<List<PlaylistItemView>, String>(
@@ -28,6 +30,7 @@ class PlaylistDetailPage extends ConsumerStatefulWidget {
 class _PlaylistDetailPageState extends ConsumerState<PlaylistDetailPage> {
   var _busy = false;
   String? _notice;
+  String? _expandedItemId;
 
   @override
   Widget build(BuildContext context) {
@@ -37,6 +40,9 @@ class _PlaylistDetailPageState extends ConsumerState<PlaylistDetailPage> {
     final summary = summaries.where((item) => item.id == widget.playlistId).firstOrNull;
     final items = itemsAsync.value ?? const <PlaylistItemView>[];
     final tracks = items.map((item) => item.toTrack()).toList();
+    final favoriteIds = ref.watch(favoriteIdsProvider).value ?? const <String>{};
+    final snapshot = ref.watch(playbackSnapshotProvider).value;
+    final prefix = browseBranchPrefix(context);
     return SafeArea(
       bottom: false,
       child: Padding(
@@ -53,6 +59,7 @@ class _PlaylistDetailPageState extends ConsumerState<PlaylistDetailPage> {
               trailing: summary == null
                   ? null
                   : PopupMenuButton<String>(
+                      tooltip: l10n.morePlaylistActions,
                       onSelected: (value) =>
                           value == 'rename' ? _rename(summary) : _delete(summary),
                       itemBuilder: (context) => [
@@ -111,19 +118,92 @@ class _PlaylistDetailPageState extends ConsumerState<PlaylistDetailPage> {
                         onReorderItem: _busy ? (_, _) {} : _reorder,
                         itemBuilder: (context, index) {
                           final item = value[index];
-                          return TrackTile(
+                          final expanded = _expandedItemId == item.itemId;
+                          final isFavorite = favoriteIds.contains(item.trackId);
+                          return Column(
                             key: ValueKey(item.itemId),
-                            data: TrackTileData.fromPlaylistItem(item)
-                                .copyWith(trailingText: '${index + 1}'),
-                            onTap: () => launchPlaybackFromTracks(
-                              context,
-                              tracks: tracks,
-                              trackId: item.trackId,
-                              entryIds: items.map((entry) => entry.itemId).toList(),
-                              selectedEntryId: item.itemId,
-                              reason: 'playlist',
-                            ),
-                            onMenu: () => _showItemMenu(item),
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: TrackTile(
+                                      data: TrackTileData.fromPlaylistItem(item)
+                                          .copyWith(trailingText: '${index + 1}'),
+                                      isFavorite: isFavorite,
+                                      isCurrent: snapshot?.currentTrackId == item.trackId,
+                                      isPlayingCurrent:
+                                          snapshot?.currentTrackId == item.trackId &&
+                                          snapshot?.status == PlaybackStatus.playing,
+                                      onTap: () => launchPlaybackFromTracks(
+                                        context,
+                                        tracks: tracks,
+                                        trackId: item.trackId,
+                                        entryIds: items.map((entry) => entry.itemId).toList(),
+                                        selectedEntryId: item.itemId,
+                                        reason: 'playlist',
+                                      ),
+                                      onToggleFavorite: () => toggleTrackFavoriteInline(
+                                        context,
+                                        ref,
+                                        trackId: item.trackId,
+                                        title: item.title,
+                                        isFavorite: isFavorite,
+                                      ),
+                                    ),
+                                  ),
+                                  Semantics(
+                                    expanded: expanded,
+                                    child: IconButton(
+                                      key: ValueKey('playlist-item-actions-${item.itemId}'),
+                                      onPressed: () => setState(
+                                        () => _expandedItemId = expanded ? null : item.itemId,
+                                      ),
+                                      icon: Icon(expanded ? Icons.expand_less : Icons.expand_more),
+                                      tooltip: expanded
+                                          ? l10n.collapseTrackActions
+                                          : l10n.expandTrackActions,
+                                      style: IconButton.styleFrom(minimumSize: const Size(48, 48)),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              if (expanded)
+                                Padding(
+                                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                                  child: Wrap(
+                                    spacing: 8,
+                                    runSpacing: 4,
+                                    children: [
+                                      OutlinedButton.icon(
+                                        onPressed: index > 0 && !_busy
+                                            ? () => _moveByButton(item, -1)
+                                            : null,
+                                        icon: const Icon(Icons.arrow_upward, size: 18),
+                                        label: Text(l10n.playlistMoveUp),
+                                      ),
+                                      OutlinedButton.icon(
+                                        onPressed: index < value.length - 1 && !_busy
+                                            ? () => _moveByButton(item, 1)
+                                            : null,
+                                        icon: const Icon(Icons.arrow_downward, size: 18),
+                                        label: Text(l10n.playlistMoveDown),
+                                      ),
+                                      OutlinedButton.icon(
+                                        onPressed: () =>
+                                            context.push('$prefix/tracks/${item.trackId}'),
+                                        icon: const Icon(Icons.info_outline, size: 18),
+                                        label: Text(l10n.trackInfo),
+                                      ),
+                                      OutlinedButton.icon(
+                                        onPressed: _busy ? null : () => _remove(item),
+                                        icon: const Icon(Icons.playlist_remove, size: 18),
+                                        label: Text(l10n.playlistRemove),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                            ],
                           );
                         },
                       ),
@@ -133,65 +213,6 @@ class _PlaylistDetailPageState extends ConsumerState<PlaylistDetailPage> {
         ),
       ),
     );
-  }
-
-  Future<void> _showItemMenu(PlaylistItemView item) async {
-    final l10n = AppLocalizations.of(context)!;
-    final items =
-        ref.read(playlistItemsProvider(widget.playlistId)).value ?? const <PlaylistItemView>[];
-    final index = items.indexWhere((entry) => entry.itemId == item.itemId);
-    final action = await showModalBottomSheet<String>(
-      context: context,
-      useRootNavigator: true,
-      showDragHandle: true,
-      builder: (context) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              leading: const Icon(Icons.arrow_upward),
-              title: Text(l10n.playlistMoveUp),
-              enabled: index > 0,
-              onTap: index > 0 ? () => Navigator.pop(context, 'up') : null,
-            ),
-            ListTile(
-              leading: const Icon(Icons.arrow_downward),
-              title: Text(l10n.playlistMoveDown),
-              enabled: index >= 0 && index < items.length - 1,
-              onTap: index >= 0 && index < items.length - 1
-                  ? () => Navigator.pop(context, 'down')
-                  : null,
-            ),
-            ListTile(
-              leading: const Icon(Icons.more_horiz),
-              title: Text(l10n.moreTrackActions),
-              onTap: () => Navigator.pop(context, 'track'),
-            ),
-            ListTile(
-              leading: const Icon(Icons.playlist_remove),
-              title: Text(l10n.playlistRemove),
-              onTap: () => Navigator.pop(context, 'remove'),
-            ),
-            ListTile(
-              leading: const Icon(Icons.close),
-              title: Text(l10n.close),
-              onTap: () => Navigator.pop(context),
-            ),
-          ],
-        ),
-      ),
-    );
-    if (!mounted) return;
-    if (action == 'track') {
-      await showTrackActionsSheet(
-        context,
-        data: TrackTileData.fromPlaylistItem(item),
-        params: const TrackListParams(),
-      );
-    }
-    if (action == 'remove') await _remove(item);
-    if (action == 'up') await _moveByButton(item, -1);
-    if (action == 'down') await _moveByButton(item, 1);
   }
 
   Future<void> _moveByButton(PlaylistItemView item, int direction) async {
@@ -216,6 +237,7 @@ class _PlaylistDetailPageState extends ConsumerState<PlaylistDetailPage> {
 
   Future<void> _remove(PlaylistItemView item) async {
     final l10n = AppLocalizations.of(context)!;
+    if (_expandedItemId == item.itemId) setState(() => _expandedItemId = null);
     final repository = ref.read(playlistRepositoryProvider);
     final removed = await repository.removeItem(item.itemId);
     ref

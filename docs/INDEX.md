@@ -35,6 +35,7 @@
 | docs/superpowers/plans/2026-12-25-flutter-task7-release-candidate.md | Task 7 全量验收与发布候选实施计划 | completed(发布与合并冻结，体验救火优先) |
 | docs/superpowers/plans/2026-12-25-m11-ux-firefighting.md | M1.1 体验救火冲刺方案（扫描状态机、点歌队列与首屏收敛） | completed-dogfood-pending |
 | docs/superpowers/plans/2026-12-25-multi-agent-parallel-waves.md | M2 首批候选多 Agent 并行波次计划（歌词/专辑封面/外观语言） | review(待批准范围) |
+| docs/superpowers/plans/2026-12-26-circular-home-no-track-popup.md | 圆形首页改版与移除歌曲操作弹窗实施方案（design/circular-home） | implemented-local(待维护者真机验证与提交确认) |
 | docs/superpowers/plans/2026-12-24-flutter-task5-browse-collections.md | Task 5 浏览、收藏、最近、歌单、分类与来源恢复实现契约 | completed |
 | docs/superpowers/plans/2026-12-24-flutter-task6-settings-backup.md | Task 6 精简设置、本地备份、恢复预览、安全备份与事务回滚 | completed |
 | docs/arch/ARCHITECTURE.md | feature-first 技术架构 | approved |

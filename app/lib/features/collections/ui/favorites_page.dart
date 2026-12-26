@@ -4,17 +4,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:minusic/core/theme/app_theme.dart';
 import 'package:minusic/features/collections/data/favorite_repository.dart';
-import 'package:minusic/features/library/data/classification_service.dart';
-import 'package:minusic/features/library/data/library_models.dart';
-import 'package:minusic/features/library/data/preset_genres.dart';
-import 'package:minusic/features/library/ui/browse_providers.dart';
+import 'package:minusic/features/player/data/playback_providers.dart';
+import 'package:minusic/features/player/domain/playback_models.dart';
 import 'package:minusic/l10n/app_localizations.dart';
 import 'package:minusic/shared/feedback/undo_controller.dart';
 import 'package:minusic/shared/playback/queue_launcher.dart';
+import 'package:minusic/shared/widgets/batch_genre_panel.dart';
 import 'package:minusic/shared/widgets/inline_feedback.dart';
-import 'package:minusic/shared/widgets/playlist_picker_sheet.dart';
-import 'package:minusic/shared/widgets/track_actions_sheet.dart';
+import 'package:minusic/shared/widgets/playlist_picker_panel.dart';
 import 'package:minusic/shared/widgets/track_tile.dart';
+
+enum _BatchPanel { none, playlist, genres }
 
 String _branchPrefix(BuildContext context) {
   final path = GoRouterState.of(context).uri.path;
@@ -48,13 +48,8 @@ class FavoritesPage extends ConsumerStatefulWidget {
 }
 
 class _FavoritesPageState extends ConsumerState<FavoritesPage> {
-  static const TrackListParams _params = TrackListParams(
-    favoritesOnly: true,
-    sort: TrackSort.recentlyAdded,
-  );
-
   final Set<String> _selected = <String>{};
-  var _busy = false;
+  var _batchPanel = _BatchPanel.none;
 
   bool get _selecting => _selected.isNotEmpty;
 
@@ -65,6 +60,7 @@ class _FavoritesPageState extends ConsumerState<FavoritesPage> {
       } else {
         _selected.add(trackId);
       }
+      if (_selected.isEmpty) _batchPanel = _BatchPanel.none;
     });
   }
 
@@ -117,33 +113,10 @@ class _FavoritesPageState extends ConsumerState<FavoritesPage> {
         );
   }
 
-  Future<void> _batchPlaylist(List<FavoriteEntry> entries) async {
-    final ids = _selectedIds(entries);
-    if (ids.isEmpty || _busy) return;
-    setState(() => _busy = true);
-    await showPlaylistPicker(context, trackIds: ids);
-    if (!mounted) return;
+  void _exitSelecting() {
     setState(() {
-      _busy = false;
       _selected.clear();
-    });
-  }
-
-  Future<void> _batchGenres(List<FavoriteEntry> entries) async {
-    final ids = _selectedIds(entries);
-    if (ids.isEmpty || _busy) return;
-    setState(() => _busy = true);
-    final changed = await showModalBottomSheet<bool>(
-      context: context,
-      useRootNavigator: true,
-      showDragHandle: true,
-      isScrollControlled: true,
-      builder: (sheetContext) => _BatchGenreSheet(trackIds: ids),
-    );
-    if (!mounted) return;
-    setState(() {
-      _busy = false;
-      if (changed == true) _selected.clear();
+      _batchPanel = _BatchPanel.none;
     });
   }
 
@@ -157,7 +130,7 @@ class _FavoritesPageState extends ConsumerState<FavoritesPage> {
     return PopScope(
       canPop: !_selecting,
       onPopInvokedWithResult: (didPop, result) {
-        if (!didPop && _selecting) setState(_selected.clear);
+        if (!didPop && _selecting) _exitSelecting();
       },
       child: SafeArea(
         bottom: false,
@@ -194,7 +167,7 @@ class _FavoritesPageState extends ConsumerState<FavoritesPage> {
         child: Row(
           children: [
             IconButton(
-              onPressed: () => setState(_selected.clear),
+              onPressed: _exitSelecting,
               icon: const Icon(Icons.close),
               tooltip: l10n.exitMultiSelect,
             ),
@@ -246,8 +219,8 @@ class _FavoritesPageState extends ConsumerState<FavoritesPage> {
     int unavailable,
     String prefix,
   ) {
-    final colors = Theme.of(context).extension<AppColors>()!;
     final limit = ref.watch(favoriteListLimitProvider);
+    final snapshot = ref.watch(playbackSnapshotProvider).value;
     return Column(
       children: [
         if (unavailable > 0)
@@ -276,32 +249,22 @@ class _FavoritesPageState extends ConsumerState<FavoritesPage> {
               }
               final entry = items[index];
               final data = TrackTileData.fromFavorite(entry);
-              return Row(
-                children: [
-                  Expanded(
-                    child: TrackTile(
-                      key: ValueKey('favorite-${entry.trackId}'),
-                      data: data,
-                      selecting: _selecting,
-                      selected: _selected.contains(entry.trackId),
-                      onSelect: () => _toggleSelection(entry.trackId),
-                      onTap: () => _play(entry),
-                      onMenu: () => showTrackActionsSheet(
-                        context,
-                        data: data,
-                        params: _params,
-                        onSelect: () => _toggleSelection(entry.trackId),
-                      ),
-                    ),
-                  ),
-                  if (!_selecting)
-                    IconButton(
-                      onPressed: () => _unfavorite(entry),
-                      icon: const Icon(Icons.favorite),
-                      color: colors.accent,
-                      tooltip: l10n.unfavoriteTrack(entry.title),
-                    ),
-                ],
+              return TrackTile(
+                key: ValueKey('favorite-${entry.trackId}'),
+                data: data,
+                isFavorite: true,
+                isCurrent: snapshot?.currentTrackId == entry.trackId,
+                isPlayingCurrent:
+                    snapshot?.currentTrackId == entry.trackId &&
+                    snapshot?.status == PlaybackStatus.playing,
+                selecting: _selecting,
+                selected: _selected.contains(entry.trackId),
+                onSelect: () => _toggleSelection(entry.trackId),
+                onTap: () => _play(entry),
+                onToggleFavorite: _selecting ? null : () => _unfavorite(entry),
+                onOpenInfo: _selecting
+                    ? null
+                    : () => context.push('$prefix/tracks/${entry.trackId}'),
               );
             },
           ),
@@ -311,23 +274,50 @@ class _FavoritesPageState extends ConsumerState<FavoritesPage> {
   }
 
   Widget _batchBar(BuildContext context, AppLocalizations l10n, List<FavoriteEntry> entries) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(18, 4, 18, 10),
-      child: Wrap(
-        spacing: 8,
-        runSpacing: 4,
-        children: [
-          FilledButton.icon(
-            onPressed: _busy ? null : () => _batchPlaylist(entries),
-            icon: const Icon(Icons.playlist_add),
-            label: Text(l10n.batchAddToPlaylist),
+    final ids = _selectedIds(entries);
+    return ConstrainedBox(
+      constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.55),
+      child: SingleChildScrollView(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(18, 4, 18, 10),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Wrap(
+                spacing: 8,
+                runSpacing: 4,
+                children: [
+                  FilledButton.icon(
+                    onPressed: ids.isEmpty
+                        ? null
+                        : () => setState(
+                            () => _batchPanel = _batchPanel == _BatchPanel.playlist
+                                ? _BatchPanel.none
+                                : _BatchPanel.playlist,
+                          ),
+                    icon: const Icon(Icons.playlist_add),
+                    label: Text(l10n.batchAddToPlaylist),
+                  ),
+                  OutlinedButton.icon(
+                    onPressed: ids.isEmpty
+                        ? null
+                        : () => setState(
+                            () => _batchPanel = _batchPanel == _BatchPanel.genres
+                                ? _BatchPanel.none
+                                : _BatchPanel.genres,
+                          ),
+                    icon: const Icon(Icons.category_outlined),
+                    label: Text(l10n.batchApplyGenres),
+                  ),
+                ],
+              ),
+              if (_batchPanel == _BatchPanel.playlist && ids.isNotEmpty)
+                PlaylistPickerPanel(trackIds: ids, onDone: _exitSelecting),
+              if (_batchPanel == _BatchPanel.genres && ids.isNotEmpty)
+                BatchGenrePanel(trackIds: ids, onDone: _exitSelecting),
+            ],
           ),
-          OutlinedButton.icon(
-            onPressed: _busy ? null : () => _batchGenres(entries),
-            icon: const Icon(Icons.category_outlined),
-            label: Text(l10n.batchApplyGenres),
-          ),
-        ],
+        ),
       ),
     );
   }
@@ -372,204 +362,6 @@ class _LoadErrorView extends StatelessWidget {
           const SizedBox(height: 8),
           TextButton(onPressed: onRetry, child: Text(l10n.retry)),
         ],
-      ),
-    );
-  }
-}
-
-/// Multi-select genre editor.
-///
-/// Every preset shows a tri-state (all / some / none of the selected songs),
-/// tapping applies the category to all selected songs or clears it from all of
-/// them, and only genuinely changed tracks are submitted through
-/// ClassificationService, which owns genre_overrides (AGENTS.md 4.3).
-class _BatchGenreSheet extends ConsumerStatefulWidget {
-  const _BatchGenreSheet({required this.trackIds});
-
-  final List<String> trackIds;
-
-  @override
-  ConsumerState<_BatchGenreSheet> createState() => _BatchGenreSheetState();
-}
-
-class _BatchGenreSheetState extends ConsumerState<_BatchGenreSheet> {
-  Map<String, Set<String>> _original = const <String, Set<String>>{};
-  Map<String, Set<String>> _draft = const <String, Set<String>>{};
-  var _loading = true;
-  var _saving = false;
-
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _load());
-  }
-
-  Future<void> _load() async {
-    final service = ref.read(classificationServiceProvider);
-    final loaded = <String, Set<String>>{};
-    try {
-      for (final trackId in widget.trackIds) {
-        loaded[trackId] = await service.effectiveGenreIds(trackId);
-      }
-    } catch (_) {
-      if (!mounted) return;
-      setState(() {
-        _loading = false;
-        _original = const <String, Set<String>>{};
-        _draft = const <String, Set<String>>{};
-      });
-      return;
-    }
-    if (!mounted) return;
-    setState(() {
-      _loading = false;
-      _original = loaded;
-      _draft = {for (final entry in loaded.entries) entry.key: Set<String>.of(entry.value)};
-    });
-  }
-
-  int _matching(String genreId) => _draft.values.where((genres) => genres.contains(genreId)).length;
-
-  bool? _stateFor(String genreId) {
-    if (_draft.isEmpty) return false;
-    final count = _matching(genreId);
-    if (count == 0) return false;
-    if (count == _draft.length) return true;
-    return null;
-  }
-
-  void _toggle(String genreId) {
-    final select = _stateFor(genreId) != true;
-    setState(() {
-      for (final genres in _draft.values) {
-        if (genreId == unclassifiedGenreId) {
-          genres
-            ..clear()
-            ..add(unclassifiedGenreId);
-          if (!select) genres.remove(unclassifiedGenreId);
-        } else {
-          genres.remove(unclassifiedGenreId);
-          if (select) {
-            genres.add(genreId);
-          } else {
-            genres.remove(genreId);
-          }
-        }
-      }
-    });
-  }
-
-  Future<void> _save() async {
-    if (_saving || _draft.isEmpty) return;
-    final l10n = AppLocalizations.of(context)!;
-    final service = ref.read(classificationServiceProvider);
-    setState(() => _saving = true);
-    var done = 0;
-    var skipped = 0;
-    for (final entry in _draft.entries) {
-      final before = _original[entry.key] ?? const <String>{};
-      final untouched = before.length == entry.value.length && before.containsAll(entry.value);
-      if (untouched) {
-        skipped += 1;
-        continue;
-      }
-      try {
-        final result = await service.saveGenreOverrides(entry.key, entry.value);
-        if (result.changed) {
-          done += 1;
-        } else {
-          skipped += 1;
-        }
-      } catch (_) {
-        skipped += 1;
-      }
-    }
-    if (!mounted) return;
-    ref
-        .read(undoControllerProvider.notifier)
-        .pushMessage(
-          l10n.batchPartialResult(done, skipped),
-          tone: done > 0 ? UndoTone.success : UndoTone.warning,
-        );
-    Navigator.of(context).pop(true);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    final colors = Theme.of(context).extension<AppColors>()!;
-    final genres = ref.watch(browseGenresProvider);
-    return Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-      child: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(18, 0, 18, 18),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      l10n.batchApplyGenres,
-                      style: Theme.of(context).textTheme.titleLarge
-                          ?.copyWith(fontWeight: FontWeight.w800),
-                    ),
-                  ),
-                  IconButton(
-                    onPressed: () => Navigator.of(context).pop(),
-                    icon: const Icon(Icons.close),
-                    tooltip: l10n.close,
-                  ),
-                ],
-              ),
-              Text(
-                l10n.multiSelectTitle(widget.trackIds.length),
-                style: TextStyle(color: colors.muted, fontSize: 12),
-              ),
-              const SizedBox(height: 8),
-              if (_loading)
-                const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 16),
-                  child: LinearProgressIndicator(),
-                )
-              else
-                ConstrainedBox(
-                  constraints: const BoxConstraints(maxHeight: 320),
-                  child: genres.when(
-                    loading: () => const LinearProgressIndicator(),
-                    error: (error, stackTrace) =>
-                        Text(l10n.libraryReadFailed, style: TextStyle(color: colors.accent)),
-                    data: (items) => ListView.builder(
-                      shrinkWrap: true,
-                      itemCount: items.length,
-                      itemBuilder: (context, index) {
-                        final genre = items[index];
-                        return CheckboxListTile(
-                          key: ValueKey('batch-genre-${genre.id}'),
-                          value: _stateFor(genre.id),
-                          tristate: true,
-                          controlAffinity: ListTileControlAffinity.leading,
-                          onChanged: _draft.isEmpty ? null : (_) => _toggle(genre.id),
-                          title: Text(genre.name),
-                          subtitle: Text(
-                            '${_matching(genre.id)}/${widget.trackIds.length}',
-                            style: TextStyle(color: colors.muted, fontSize: 12),
-                          ),
-                        );
-                      },
-                    ),
-                  ),
-                ),
-              const SizedBox(height: 8),
-              FilledButton(
-                onPressed: _saving || _draft.isEmpty ? null : _save,
-                child: Text(l10n.confirm),
-              ),
-            ],
-          ),
-        ),
       ),
     );
   }

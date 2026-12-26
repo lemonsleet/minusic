@@ -392,16 +392,17 @@ void main() {
       ),
     );
 
-    expect(find.text('音乐'), findsOneWidget);
-    expect(find.text('我的'), findsOneWidget);
-    expect(find.byKey(navActiveDotKey), findsOneWidget);
+    // Pure-icon side tabs: no visible text, no active dot, accent capsule.
+    expect(find.text('音乐'), findsNothing);
+    expect(find.text('我的'), findsNothing);
+    expect(find.byKey(navActiveCapsuleKey), findsOneWidget);
     final libraryCenter = tester.getRect(find.byKey(navCenterKey));
     final libraryShell = tester.getRect(find.byKey(navShellKey));
     expect(libraryShell.width, 208);
     expect(libraryShell.height, 62);
     expect(libraryCenter.width, 56);
     expect(libraryCenter.height, 56);
-    expect(libraryCenter.top, libraryShell.top - 8);
+    expect(libraryCenter.top, libraryShell.top - 28);
 
     await goTo(tester, '/mine');
     expect(tester.getRect(find.byKey(navCenterKey)), libraryCenter);
@@ -423,6 +424,8 @@ void main() {
 
     expect(find.text('正在播放'), findsOneWidget);
     expect(tester.getRect(find.byKey(navCenterKey)), before);
+    // Player page hides the capsule base shell, keeps disc + transport.
+    expect(find.byKey(navShellKey), findsNothing);
     expect(find.text('音乐'), findsNothing);
     expect(find.text('我的'), findsNothing);
     expect(engine.commands, isEmpty, reason: 'opening the player must not toggle playback');
@@ -435,6 +438,8 @@ void main() {
     expect(right.height, 48);
     expect(left.center.dy, center.center.dy);
     expect(right.center.dy, center.center.dy);
+    expect(center.left - left.right, 32);
+    expect(right.left - center.right, 32);
   });
 
   testWidgets('player controls and progress use the approved spacing', (tester) async {
@@ -480,7 +485,7 @@ void main() {
     expect(tester.getSemantics(find.byKey(playerModeKey)).label, contains('顺序播放'));
   });
 
-  testWidgets('more menu adds a playlist and exposes track information', (tester) async {
+  testWidgets('inline player actions add a playlist and expose track information', (tester) async {
     final playlists = FakePlaylistRepository();
     await pumpShell(
       tester,
@@ -492,16 +497,19 @@ void main() {
     );
     await goTo(tester, '/library/player');
 
-    await tester.tap(find.byKey(playerMoreKey));
-    await settle(tester);
-    expect(find.text('加入歌单'), findsOneWidget);
-    expect(find.text('歌曲信息'), findsOneWidget);
-    expect(find.byIcon(Icons.close), findsOneWidget);
+    expect(find.byKey(playerAddToPlaylistKey), findsOneWidget);
+    expect(find.byKey(playerTrackInfoKey), findsOneWidget);
+    expect(find.byType(BottomSheet), findsNothing);
 
-    await tester.tap(find.text('加入歌单'));
+    await tester.tap(find.byKey(playerAddToPlaylistKey));
     await settle(tester);
+    expect(find.byType(BottomSheet), findsNothing);
     expect(find.text('还没有歌单，先新建一个'), findsOneWidget);
-    await tester.enterText(find.byType(TextField), '通勤');
+    await tester.ensureVisible(find.byType(TextField).last);
+    await settle(tester);
+    await tester.enterText(find.byType(TextField).last, '通勤');
+    await tester.ensureVisible(find.text('创建'));
+    await settle(tester);
     await tester.tap(find.text('创建'));
     await settle(tester);
 
@@ -544,7 +552,8 @@ void main() {
     );
     await goTo(tester, '/library/tracks/track-1');
 
-    expect(find.text('首页'), findsOneWidget);
+    expect(find.byIcon(Icons.home), findsOneWidget);
+    expect(find.text('首页'), findsNothing);
     expect(find.text('我的'), findsNothing);
     expect(find.byKey(navRightKey), findsNothing);
     await tester.tap(find.byKey(navCenterKey));
@@ -607,7 +616,7 @@ void main() {
       ),
     );
 
-    await tester.drag(find.byType(ListView).first, const Offset(0, -300));
+    await tester.drag(find.byType(CustomScrollView).first, const Offset(0, -300));
     await settle(tester);
     final state = tester.state<ScrollableState>(find.byType(Scrollable).first);
     expect(state.context.size?.height, greaterThan(0));
@@ -786,7 +795,7 @@ void main() {
     expect(data.hasAction(SemanticsAction.tap), isTrue);
   });
 
-  testWidgets('paused vinyl keeps rotating', (tester) async {
+  testWidgets('paused vinyl freezes its angle', (tester) async {
     await pumpShell(
       tester,
       engine: FakePlaybackEngine(
@@ -798,7 +807,7 @@ void main() {
     final before = tester.widget<Transform>(find.byKey(vinylRotationKey)).transform;
     await tester.pump(const Duration(milliseconds: 500));
     final after = tester.widget<Transform>(find.byKey(vinylRotationKey)).transform;
-    expect(after, isNot(equals(before)));
+    expect(after, equals(before));
   });
 
   testWidgets('slider preview updates the visible and semantic time', (tester) async {

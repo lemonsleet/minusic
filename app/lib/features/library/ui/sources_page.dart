@@ -204,7 +204,7 @@ class _SourceTile extends ConsumerWidget {
       title: Text(source.displayName),
       subtitle: Text('$status · ${l10n.trackCount(source.trackCount)}'),
       trailing: PopupMenuButton<String>(
-        tooltip: l10n.moreTrackActions,
+        tooltip: l10n.moreSourceActions,
         onSelected: (value) async {
           if (value == 'refresh') {
             onChanged(source.id);

@@ -3,20 +3,38 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:minusic/core/theme/app_theme.dart';
+import 'package:minusic/features/collections/data/favorite_repository.dart';
 import 'package:minusic/features/library/data/library_models.dart';
 import 'package:minusic/features/library/ui/browse_providers.dart';
 import 'package:minusic/features/library/ui/library_page.dart';
 import 'package:minusic/l10n/app_localizations.dart';
-import 'package:minusic/shared/widgets/genre_picker_sheet.dart';
+import 'package:minusic/shared/widgets/genre_picker_panel.dart';
+import 'package:minusic/shared/widgets/inline_feedback.dart';
+import 'package:minusic/shared/widgets/playlist_picker_panel.dart';
+import 'package:minusic/shared/widgets/track_inline_actions.dart';
 
-class TrackInfoPage extends ConsumerWidget {
+enum _InlinePanel { none, playlist, genres }
+
+/// Track info plus every page-inline song action (2026-12-26): favorite,
+/// play next, add to queue, add to playlist and edit genres all live here
+/// now that the song menu popup is gone. Playlist/genre pickers expand in
+/// the page instead of opening a bottom sheet.
+class TrackInfoPage extends ConsumerStatefulWidget {
   const TrackInfoPage({super.key, required this.trackId});
   final String trackId;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<TrackInfoPage> createState() => _TrackInfoPageState();
+}
+
+class _TrackInfoPageState extends ConsumerState<TrackInfoPage> {
+  var _panel = _InlinePanel.none;
+
+  @override
+  Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final detail = ref.watch(trackDetailProvider(trackId));
+    final detail = ref.watch(trackDetailProvider(widget.trackId));
+    final isFavorite = ref.watch(favoriteIdsProvider).value?.contains(widget.trackId) ?? false;
     final prefix = browseBranchPrefix(context);
     return SafeArea(
       bottom: false,
@@ -28,7 +46,7 @@ class TrackInfoPage extends ConsumerWidget {
             icon: Icons.error_outline,
             message: l10n.trackInfoUnavailable,
             actionLabel: l10n.retry,
-            onAction: () => ref.invalidate(trackDetailProvider(trackId)),
+            onAction: () => ref.invalidate(trackDetailProvider(widget.trackId)),
           ),
           data: (value) => value == null
               ? BrowseMessage(icon: Icons.music_off, message: l10n.trackInfoUnavailable)
@@ -40,6 +58,7 @@ class TrackInfoPage extends ConsumerWidget {
                           onPressed: () => context.pop(),
                           icon: const Icon(Icons.chevron_left),
                           tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+                          style: IconButton.styleFrom(minimumSize: const Size(48, 48)),
                         ),
                         Expanded(
                           child: Text(
@@ -52,6 +71,7 @@ class TrackInfoPage extends ConsumerWidget {
                         const SizedBox(width: 48),
                       ],
                     ),
+                    const UndoFeedback(),
                     const SizedBox(height: 16),
                     Text(
                       value.title,
@@ -87,26 +107,100 @@ class TrackInfoPage extends ConsumerWidget {
                       value: '${value.sourceName} · ${value.sourceStatus}',
                     ),
                     _InfoRow(label: l10n.trackPathLabel, value: value.relativePath),
-                    const SizedBox(height: 12),
-                    OutlinedButton.icon(
-                      onPressed: () async {
-                        await showGenrePicker(context, trackId: trackId);
-                        ref.invalidate(trackDetailProvider(trackId));
-                      },
-                      icon: const Icon(Icons.category_outlined),
-                      label: Text(l10n.editGenres),
-                    ),
-                    const SizedBox(height: 8),
-                    OutlinedButton.icon(
-                      onPressed: () => context.push('$prefix/sources'),
-                      icon: const Icon(Icons.link),
-                      label: Text(l10n.trackViewSources),
-                    ),
+                    const SizedBox(height: 16),
+                    ..._actions(context, l10n, value, isFavorite, prefix),
                   ],
                 ),
         ),
       ),
     );
+  }
+
+  List<Widget> _actions(
+    BuildContext context,
+    AppLocalizations l10n,
+    TrackDetail value,
+    bool isFavorite,
+    String prefix,
+  ) {
+    final playable = value.availability != 'revoked';
+    final reason = playable ? null : browseAvailabilityLabel(l10n, value.availability);
+    final colors = Theme.of(context).extension<AppColors>()!;
+    return [
+      OutlinedButton.icon(
+        onPressed: () => toggleTrackFavoriteInline(
+          context,
+          ref,
+          trackId: widget.trackId,
+          title: value.title,
+          isFavorite: isFavorite,
+        ),
+        icon: Icon(
+          isFavorite ? Icons.favorite : Icons.favorite_border,
+          color: isFavorite ? colors.accent : null,
+        ),
+        label: Text(
+          isFavorite ? l10n.unfavoriteTrack(value.title) : l10n.favoriteTrack(value.title),
+        ),
+      ),
+      const SizedBox(height: 8),
+      OutlinedButton.icon(
+        onPressed: playable
+            ? () => enqueueTrackInline(context, ref, trackId: widget.trackId, playNext: true)
+            : null,
+        icon: const Icon(Icons.queue_play_next),
+        label: Text(l10n.playNextTrack),
+      ),
+      const SizedBox(height: 8),
+      OutlinedButton.icon(
+        onPressed: playable
+            ? () => enqueueTrackInline(context, ref, trackId: widget.trackId, playNext: false)
+            : null,
+        icon: const Icon(Icons.playlist_add),
+        label: Text(l10n.addToQueue),
+      ),
+      if (reason != null)
+        Padding(
+          padding: const EdgeInsets.only(top: 4),
+          child: Text(reason, style: TextStyle(color: colors.accent, fontSize: 12)),
+        ),
+      const SizedBox(height: 8),
+      OutlinedButton.icon(
+        onPressed: () => setState(
+          () =>
+              _panel = _panel == _InlinePanel.playlist ? _InlinePanel.none : _InlinePanel.playlist,
+        ),
+        icon: const Icon(Icons.playlist_add_check),
+        label: Text(l10n.addToPlaylist),
+      ),
+      if (_panel == _InlinePanel.playlist)
+        PlaylistPickerPanel(
+          trackIds: [widget.trackId],
+          onDone: () => setState(() => _panel = _InlinePanel.none),
+        ),
+      const SizedBox(height: 8),
+      OutlinedButton.icon(
+        onPressed: () => setState(
+          () => _panel = _panel == _InlinePanel.genres ? _InlinePanel.none : _InlinePanel.genres,
+        ),
+        icon: const Icon(Icons.category_outlined),
+        label: Text(l10n.editGenres),
+      ),
+      if (_panel == _InlinePanel.genres)
+        GenrePickerPanel(
+          trackId: widget.trackId,
+          onSaved: () {
+            ref.invalidate(trackDetailProvider(widget.trackId));
+            setState(() => _panel = _InlinePanel.none);
+          },
+        ),
+      const SizedBox(height: 8),
+      OutlinedButton.icon(
+        onPressed: () => context.push('$prefix/sources'),
+        icon: const Icon(Icons.link),
+        label: Text(l10n.trackViewSources),
+      ),
+    ];
   }
 
   static String _duration(int? ms) {

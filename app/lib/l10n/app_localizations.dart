@@ -362,12 +362,6 @@ abstract class AppLocalizations {
   /// **'未收藏{title}，未收藏，点按收藏'**
   String favoriteStateOff(String title);
 
-  /// No description provided for @moreTrackActions.
-  ///
-  /// In zh, this message translates to:
-  /// **'更多歌曲操作'**
-  String get moreTrackActions;
-
   /// No description provided for @trackInfo.
   ///
   /// In zh, this message translates to:
@@ -596,36 +590,6 @@ abstract class AppLocalizations {
   /// **'分类'**
   String get searchGroupGenres;
 
-  /// No description provided for @sortByTitle.
-  ///
-  /// In zh, this message translates to:
-  /// **'按标题'**
-  String get sortByTitle;
-
-  /// No description provided for @sortByArtist.
-  ///
-  /// In zh, this message translates to:
-  /// **'按歌手'**
-  String get sortByArtist;
-
-  /// No description provided for @sortByDuration.
-  ///
-  /// In zh, this message translates to:
-  /// **'按时长'**
-  String get sortByDuration;
-
-  /// No description provided for @sortByRecentlyAdded.
-  ///
-  /// In zh, this message translates to:
-  /// **'按最近添加'**
-  String get sortByRecentlyAdded;
-
-  /// No description provided for @sortPanelTitle.
-  ///
-  /// In zh, this message translates to:
-  /// **'排序方式'**
-  String get sortPanelTitle;
-
   /// No description provided for @trackCount.
   ///
   /// In zh, this message translates to:
@@ -677,7 +641,7 @@ abstract class AppLocalizations {
   /// No description provided for @favoritesEmpty.
   ///
   /// In zh, this message translates to:
-  /// **'还没有收藏的歌曲。在歌曲菜单里点收藏。'**
+  /// **'还没有收藏的歌曲。在歌曲行点心形收藏。'**
   String get favoritesEmpty;
 
   /// No description provided for @recentTitle.
@@ -919,12 +883,6 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'退出多选'**
   String get exitMultiSelect;
-
-  /// No description provided for @selectTrack.
-  ///
-  /// In zh, this message translates to:
-  /// **'选择'**
-  String get selectTrack;
 
   /// No description provided for @batchApplyGenres.
   ///
@@ -1429,6 +1387,36 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'手动分类'**
   String get manualGenresLabel;
+
+  /// No description provided for @searchScopeAll.
+  ///
+  /// In zh, this message translates to:
+  /// **'全部'**
+  String get searchScopeAll;
+
+  /// No description provided for @expandTrackActions.
+  ///
+  /// In zh, this message translates to:
+  /// **'展开歌曲操作'**
+  String get expandTrackActions;
+
+  /// No description provided for @collapseTrackActions.
+  ///
+  /// In zh, this message translates to:
+  /// **'收起歌曲操作'**
+  String get collapseTrackActions;
+
+  /// No description provided for @moreSourceActions.
+  ///
+  /// In zh, this message translates to:
+  /// **'更多来源操作'**
+  String get moreSourceActions;
+
+  /// No description provided for @morePlaylistActions.
+  ///
+  /// In zh, this message translates to:
+  /// **'更多歌单操作'**
+  String get morePlaylistActions;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
