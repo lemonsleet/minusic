@@ -16,14 +16,14 @@
 | docs/product/M0-VALIDATION.md | M0 验证 | 部分执行 |
 | docs/product/FUTURE-PAGES.md | 后续页面与能力候选 | proposed(不影响P0) |
 | docs/adr/ | 决策记录 | accepted |
-| docs/design/DESIGN.md | 设计系统/组件/适配 | review(完整设计包待审批) |
-| docs/design/PAGES.md | P0 页面/路由/状态矩阵 | review |
-| docs/design/FLOWS.md | 五条主流程与异常分支 | review |
-| docs/design/UX.md | Android 跨页交互契约 | review |
+| docs/design/DESIGN.md | 设计系统/组件/适配 | approved(视觉设计 v1.11.0 已确认；Flutter 实现待做) |
+| docs/design/PAGES.md | P0 页面/路由/状态矩阵 | approved(视觉设计 v1.11.0 已确认；Flutter 实现待做) |
+| docs/design/FLOWS.md | 五条主流程与异常分支 | approved(视觉设计 v1.11.0 已确认；Flutter 实现待做) |
+| docs/design/UX.md | Android 跨页交互契约 | approved(视觉设计 v1.11.0 已确认；Flutter 实现待做) |
 | docs/design/UX-desktop-baseline.md | 桌面基线 | archived |
-| docs/design/IMPLEMENTATION-HANDOFF.md | 设计→开发唯一入口 | review(开工待审批) |
-| docs/design/MOTION.md | 动效、打断与减少动态契约 | review |
-| docs/design/A11Y.md | 无障碍与适配验收 | review |
+| docs/design/IMPLEMENTATION-HANDOFF.md | 设计→开发唯一入口 | approved(视觉设计 v1.11.0 已确认；Flutter 实现待做) |
+| docs/design/MOTION.md | 动效、打断与减少动态契约 | approved(视觉设计 v1.11.0 已确认；Flutter 实现待做) |
+| docs/design/A11Y.md | 无障碍与适配验收 | approved(视觉设计 v1.11.0 已确认；Flutter 实现待做) |
 | docs/superpowers/specs/2026-12-23-compact-persistent-player-nav-design.md | 紧凑导航与原位播放控制设计 | approved |
 | docs/superpowers/plans/2026-12-23-compact-persistent-player-nav.md | 紧凑导航历史施工计划 | superseded |
 | docs/superpowers/specs/2026-12-23-contextual-player-controls-design.md | 上下文底部控制与无 Toast 播放页设计 | approved |
@@ -43,10 +43,10 @@
 | docs/arch/SECURITY.md | 权限、隐私与安全边界 | approved |
 | docs/arch/SLO.yaml | 性能预算候选值 | draft |
 | docs/arch/schema.sql | Drift DATA v2 关系示意（非执行脚本） | review |
-| docs/design/approved.md | 视觉方向与审批状态 | review |
-| docs/design/tokens.json | 设计令牌权威源 | review |
-| docs/design/tokens.css | 原型令牌镜像 | review |
-| docs/design/prototype.html | 当前可交互设计原型 | review |
+| docs/design/approved.md | 视觉方向与审批状态 | approved(视觉设计 v1.11.0 已确认；Flutter 实现待做) |
+| docs/design/tokens.json | 设计令牌权威源 | approved(视觉设计 v1.11.0 已确认；Flutter 实现待做) |
+| docs/design/tokens.css | 原型令牌镜像 | approved(视觉设计 v1.11.0 已确认；Flutter 实现待做) |
+| docs/design/prototype.html | 当前可交互设计原型 | approved(视觉设计 v1.11.0 已确认；Flutter 实现待做) |
 | docs/eng/CONVENTIONS.md | 工程约定 | approved |
 | docs/eng/RELEASE.md | 发布要求（含回滚约束修正） | approved |
 | docs/eng/SDK-UPGRADE-3.50.md | Flutter 3.50.4 / Dart 3.14.4 SDK 与依赖链升级方案及验证记录 | in-progress |
