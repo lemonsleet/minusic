@@ -16,17 +16,19 @@
 | docs/product/M0-VALIDATION.md | M0 验证 | 部分执行 |
 | docs/product/FUTURE-PAGES.md | 后续页面与能力候选 | proposed(不影响P0) |
 | docs/adr/ | 决策记录 | accepted |
-| docs/design/DESIGN.md | 设计系统/组件/适配 | approved(视觉设计 v1.11.0 已确认；Flutter 实现待做) |
-| docs/design/PAGES.md | P0 页面/路由/状态矩阵 | approved(视觉设计 v1.11.0 已确认；Flutter 实现待做) |
-| docs/design/FLOWS.md | 五条主流程与异常分支 | approved(视觉设计 v1.11.0 已确认；Flutter 实现待做) |
-| docs/design/UX.md | Android 跨页交互契约 | approved(视觉设计 v1.11.0 已确认；Flutter 实现待做) |
+| docs/design/DESIGN.md | 设计系统/组件/适配 | approved(v1.11.0 视觉基线 + v1.12.0 弹窗契约已确认；Flutter 实现待做) |
+| docs/design/PAGES.md | P0 页面/路由/状态矩阵 | approved(v1.11.0 视觉基线 + v1.12.0 弹窗契约已确认；Flutter 实现待做) |
+| docs/design/FLOWS.md | 五条主流程与异常分支 | approved(v1.11.0 视觉基线 + v1.12.0 弹窗契约已确认；Flutter 实现待做) |
+| docs/design/UX.md | Android 跨页交互契约 | approved(v1.11.0 视觉基线 + v1.12.0 弹窗契约已确认；Flutter 实现待做) |
 | docs/design/UX-desktop-baseline.md | 桌面基线 | archived |
-| docs/design/IMPLEMENTATION-HANDOFF.md | 设计→开发唯一入口 | approved(视觉设计 v1.11.0 已确认；Flutter 实现待做) |
-| docs/design/MOTION.md | 动效、打断与减少动态契约 | approved(视觉设计 v1.11.0 已确认；Flutter 实现待做) |
-| docs/design/A11Y.md | 无障碍与适配验收 | approved(视觉设计 v1.11.0 已确认；Flutter 实现待做) |
+| docs/design/IMPLEMENTATION-HANDOFF.md | 设计→开发唯一入口 | approved(v1.11.0 视觉基线 + v1.12.0 弹窗契约已确认；Flutter 实现待做) |
+| docs/design/MOTION.md | 动效、打断与减少动态契约 | approved(v1.11.0 视觉基线 + v1.12.0 弹窗契约已确认；Flutter 实现待做) |
+| docs/design/A11Y.md | 无障碍与适配验收 | approved(v1.11.0 视觉基线 + v1.12.0 弹窗契约已确认；Flutter 实现待做) |
 | docs/superpowers/specs/2026-12-23-compact-persistent-player-nav-design.md | 紧凑导航与原位播放控制设计 | approved |
 | docs/superpowers/plans/2026-12-23-compact-persistent-player-nav.md | 紧凑导航历史施工计划 | superseded |
-| docs/superpowers/specs/2026-12-23-contextual-player-controls-design.md | 上下文底部控制与无 Toast 播放页设计 | approved |
+| docs/superpowers/specs/2026-12-23-contextual-player-controls-design.md | 上下文底部控制与无 Toast 播放页设计（其零 Toast 条款已被 v1.12.0 取代） | approved(部分 superseded) |
+| docs/superpowers/specs/2026-12-27-toast-dialog-system-design.md | Toast 与 Dialog 弹窗系统设计（顶部重要/底部消息、明暗 token、不占布局） | approved |
+| docs/superpowers/plans/2026-12-27-toast-dialog-overlay-implementation.md | Toast 与 Dialog Flutter 实施计划（Task 0–7 TDD、迁移清单、门禁与真机） | review(待维护者批准执行) |
 | docs/superpowers/plans/2026-12-23-contextual-player-controls.md | 上下文底部控制历史施工计划 | superseded |
 | docs/superpowers/specs/2026-12-23-player-density-startup-settings-design.md | 播放区下沉、启动与设置精简设计 | approved |
 | docs/superpowers/plans/2026-12-23-player-density-startup-settings.md | 播放区、启动与设置施工计划 | superseded |
@@ -43,10 +45,10 @@
 | docs/arch/SECURITY.md | 权限、隐私与安全边界 | approved |
 | docs/arch/SLO.yaml | 性能预算候选值 | draft |
 | docs/arch/schema.sql | Drift DATA v2 关系示意（非执行脚本） | review |
-| docs/design/approved.md | 视觉方向与审批状态 | approved(视觉设计 v1.11.0 已确认；Flutter 实现待做) |
-| docs/design/tokens.json | 设计令牌权威源 | approved(视觉设计 v1.11.0 已确认；Flutter 实现待做) |
-| docs/design/tokens.css | 原型令牌镜像 | approved(视觉设计 v1.11.0 已确认；Flutter 实现待做) |
-| docs/design/prototype.html | 当前可交互设计原型 | approved(视觉设计 v1.11.0 已确认；Flutter 实现待做) |
+| docs/design/approved.md | 视觉方向与审批状态 | approved(v1.11.0 视觉基线 + v1.12.0 弹窗契约已确认；Flutter 实现待做) |
+| docs/design/tokens.json | 设计令牌权威源 | approved(v1.11.0 视觉基线 + v1.12.0 弹窗契约已确认；Flutter 实现待做) |
+| docs/design/tokens.css | 原型令牌镜像 | approved(v1.11.0 视觉基线 + v1.12.0 弹窗契约已确认；Flutter 实现待做) |
+| docs/design/prototype.html | 当前可交互设计原型 | approved(v1.11.0 视觉基线 + v1.12.0 弹窗契约已确认；Flutter 实现待做) |
 | docs/eng/CONVENTIONS.md | 工程约定 | approved |
 | docs/eng/RELEASE.md | 发布要求（含回滚约束修正） | approved |
 | docs/eng/SDK-UPGRADE-3.50.md | Flutter 3.50.4 / Dart 3.14.4 SDK 与依赖链升级方案及验证记录 | in-progress |
@@ -67,7 +69,8 @@
 | docs/qa/reports/2026-12-24-flutter-task5-independent-review.md | Task 5 独立代码/设计复核、13 组 Important 修复与 205 项验证 | current |
 | docs/qa/reports/2026-12-24-flutter-task6-settings-backup.md | Task 6 精简设置与本地备份恢复、两轮独立复核修复与 255 项自动验证 | current |
 | docs/release/ | 发布/隐私/许可 | draft |
-| scripts/validate_design.py | 设计 Tokens/页面/流程/原型/链接检查 | active |
+| scripts/validate_design.py | 设计 Tokens/页面/流程/原型/弹窗契约/链接检查 | active |
+| docs/qa/reports/2026-12-27-toast-dialog-design.md | v1.12.0 弹窗系统设计原型与契约验证报告 | current |
 | .dsh/skills/README.md | 项目级 Skills 清单、使用约定与来源（22 个，Flutter 3.35.7/Dart 3.9.2 口径） | current |
 规则：新文档登记本索引；superseded 保留并链接替代者。
 注：docs/archive/08-… 为被本 INDEX 取代的旧索引；HANDOFF.md(原00) 为历史交接，当前以 INDEX/STATUS 为准。

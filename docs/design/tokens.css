@@ -20,6 +20,10 @@
   --radius-search: 16px;
   --radius-nav: 31px;
   --radius-cover: 9px;
+  --radius-dialog: 24px;
+  --radius-toast: 24px;
+  --radius-alert: 20px;
+  --overlay-scrim: rgba(23, 32, 39, .32);
   --shadow-nav: 0 12px 34px rgba(25, 43, 51, .20);
   --shadow-card: 0 5px 16px rgba(30, 50, 60, .07);
   --font-body: system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;

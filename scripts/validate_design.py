@@ -111,10 +111,24 @@ for required in [
     "if(!navEl)buildNav()", 'setAttribute("data-action","play")',
     "discEl.disabled=loading||unavailable", 'value="no-cover"', "if(entering||leaving)",
     'id="navLeft"', 'id="navRight"', "animation:spin 24s linear infinite",
-    'data-action="player-more"', 'feedbackBlock("playerFeedback")', "function feedbackBlock(",
+    'data-action="player-more"', "function feedbackBlock(",
     ".nav-slot.transport-icon", 'data-action="playback-mode"', "permissionState", "MODES", "disc-progress-val", "detailSearchInput", "data-fade-switch",
 ]:
     require(required in prototype, f"persistent navigation prototype regression: {required}")
+
+# v1.12.0 overlay toast/dialog contract (approved 2026-12-27)
+for retired_copy in ["全应用不使用 Toast 或 Snackbar", "全应用使用内嵌反馈不用 Snackbar"]:
+    require(retired_copy not in design and retired_copy not in pages, f"retired zero-toast rule remains in design docs: {retired_copy}")
+for ov_doc_required in ["124dp", "320dp", "24dp", "顶部", "底部消息 Toast", "不自动消失"]:
+    require(ov_doc_required in design, f"missing v1.12.0 overlay rule in DESIGN: {ov_doc_required}")
+for ov_required in [
+    "id=\"toastLayer\"", "function pushImportantAlert(", "function pushMessageToast(", "function dialogHtml(",
+    "function toastBottomPx()", "top:32px", "bottom:${toastBottomPx()}px", "--toast-msg-bg:#FFFFFF", "--toast-msg-bg:#24323B",
+    "--dlg-surface:#1C252B", "data-overlay-demo=\"dlg-confirm-delete\"", "data-overlay-demo=\"dlg-new-playlist\"",
+    "data-overlay-demo=\"dlg-restore-summary\"", "closeOverlaySafe", "width:320px", "border-radius:24px",
+]:
+    require(ov_required in prototype, f"missing v1.12.0 overlay prototype contract: {ov_required}")
+require((ROOT / "docs/superpowers/specs/2026-12-27-toast-dialog-system-design.md").is_file(), "missing v1.12.0 overlay spec doc")
 for forbidden in ["class=\"snackbar\"", "seek-back", "seek-forward", "class=\"controls\"", "class=\"seek-alt\"", "class=\"secondary-actions\"", ".controls{", ".seek-alt{", ".secondary-actions{", "shell.inert=inPlayer"]:
     require(forbidden not in prototype, f"retired prototype structure remains: {forbidden}")
 require('data-action="shuffle"' not in prototype and 'data-action="repeat"' not in prototype, "separate shuffle/repeat controls remain")

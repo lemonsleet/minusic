@@ -1,8 +1,9 @@
 # 项目跨会话交接
 
-> 更新时间：2026-12-26。任何 Agent 接续前先读本文件、`docs/STATUS.md`、`docs/INDEX.md` 与 `AGENTS.md`，再按任务读对应权威文档。
+> 更新时间：2026-12-27。任何 Agent 接续前先读本文件、`docs/STATUS.md`、`docs/INDEX.md` 与 `AGENTS.md`，再按任务读对应权威文档。
 
 ## 1. 当前唯一工作状态
+- **弹窗系统 v1.12.0 设计与 Flutter 实施计划（已合入 `main`）**：设计已批准并合入 `main`（原 `design/toast-dialog-system` 分支与 `lmp-toast-dialog` worktree 已合并后清理删除）。后续编码由维护者指定的人直接从最新 `main` 拉实现分支执行。维护者已确认弹窗设计（原话「可以了，就这样定下来」）：① **重要 Toast 顶部悬浮**（状态栏下 8dp、左红条 20dp 卡、亮白暗 `#24323B`、不自动消失、×/横滑/恢复收起、不拦截系统返回）；② **消息 Toast 底部悬浮**（小唱片上方 124dp / 设置页 32dp / 键盘上 8dp、24dp 胶囊、亮白 `#FFFFFF` 暗 `#24323B`、3s/带查看 4.5s 自动消失、默认无撤销）；③ 双槽位可同时存在，全部 Overlay 浮层**不占文档流**，废止旧「全应用零 Toast」与文档流内嵌错误横幅；④ Dialog 明暗两套三模板 + 阻断式错误框（≤320dp、R24、48dp 等宽双按钮、默认焦点取消、busy 锁关闭、框内报错不外溢）。自包含规格：`docs/superpowers/specs/2026-12-27-toast-dialog-system-design.md`；Flutter 实施计划已编写待批准（未写代码）：`docs/superpowers/plans/2026-12-27-toast-dialog-overlay-implementation.md`（`review`），验证报告：`docs/qa/reports/2026-12-27-toast-dialog-design.md`。Flutter `app/lib`、根 `AGENTS.md` 与 `scripts/prototype_behavior_check.js` 未改，待模块实施授权；不合并 main。
 - **`main` 已合入全部已完成工作**：`main = f2d3b8d`（由 `feat/task-7-release-candidate` fast-forward 合入并 push `origin/main`），本地仅保留 `main`，远端 `origin/feat/*` 分支未删。
 - **维护者历史反馈体验不满意**，随后逐模块重做视觉设计；2026-12-26 维护者已对 `docs/design` v1.11.0 视觉定稿回复「可以了，同步文档然后提交合并到main」确认设计（Flutter 实现本身仍未按新设计落地）。
 - **下一阶段真正的工作**是把 `docs/design` v1.11.0 已确认的新设计落地到 Flutter 代码（当前 `app/lib` 仍是旧 UI 与旧底部三槽实现），并同步 `AGENTS.md` 与旧手动脚本 `scripts/prototype_behavior_check.js`；`scripts/validate_design.py` 已在本次同步并退出 0。

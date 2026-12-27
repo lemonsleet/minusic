@@ -3,8 +3,8 @@ id: DOC-DESIGN-FLOWS
 title: Android P0 主流程与异常分支
 status: approved
 owner: 项目维护者
-version: 1.11.0
-updated: 2026-12-26
+version: 1.12.0
+updated: 2026-12-27
 supersedes: null
 tags: [flows, acceptance, android, p0]
 ---
@@ -79,5 +79,5 @@ tags: [flows, acceptance, android, p0]
 
 - 每条流程可从原型入口按步骤进入；成功与上述关键失败分支均可查看。
 - 不出现文件夹浏览、歌词、完整队列管理页或 M3U 入口；专辑与流派浏览、外观主题切换（明暗/材质/配色/跟随壁纸）以及歌曲淡入淡出与多语言设置已纳入本轮确认范围。设置与外观变更随本地备份导出与恢复。
-- 全应用不出现排序入口、Toast/Snackbar 或“成功 + 撤销”提示横幅；播放中歌曲在封面半透明遮罩内显示律动波纹。
+- 全应用不出现排序入口、系统 Snackbar 或「成功 + 撤销」提示横幅；轻操作原地反馈不弹 Toast，非阻断结果走底部消息 Toast，需处理错误走顶部悬浮重要提示卡（均不占文档流）；播放中歌曲在封面半透明遮罩内显示律动波纹。
 - 演示数据仅用于设计，不冒充真实扫描、播放、文件写入或备份结果。

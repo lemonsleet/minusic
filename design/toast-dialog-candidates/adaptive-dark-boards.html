@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: system-ui, "Microsoft YaHei UI", "Microsoft YaHei", sans-serif; -webkit-font-smoothing: antialiased; background: #E9EFF1; color: #172027; }
+.board { padding: 36px 48px 40px; width: max-content; }
+.board.dark-board { background: #E6ECEE; }
+.board-head { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 24px; }
+.eyebrow { display: inline-block; font-size: 12px; font-weight: 700; letter-spacing: .08em; color: #477585; background: #E8F0F2; padding: 5px 10px; border-radius: 6px; margin-bottom: 10px; }
+h1 { font-size: 30px; font-weight: 800; }
+.sub { font-size: 14px; color: #66727A; margin-top: 8px; }
+.swatches { display: flex; gap: 10px; }
+.sw { background: #fff; border: 1px solid #E4E9EC; border-radius: 12px; padding: 8px 12px; font-size: 11px; color: #66727A; display: flex; align-items: center; gap: 7px; }
+.sw.dk { background: #1C252B; border-color: #2D3A43; color: #A5B2BA; }
+.dot { width: 14px; height: 14px; border-radius: 50%; border: 1px solid rgba(0,0,0,.12); }
+.row { display: flex; gap: 42px; align-items: flex-start; }
+.case { width: 410px; }
+.case-title { display: flex; align-items: center; gap: 9px; margin-bottom: 12px; padding-left: 8px; }
+.tag { font-size: 12px; font-weight: 800; background: #172027; color: #fff; border-radius: 6px; padding: 3px 8px; }
+.tag.lt { background: #477585; }
+.tag.dk { background: #24323B; color: #8CCBDC; }
+.case-title h2 { font-size: 16.5px; font-weight: 700; }
+.case-title span.note { font-size: 12px; color: #66727A; margin-left: auto; }
+.phone { width: 410px; padding: 9px; background: #1A2126; border-radius: 52px; box-shadow: 0 22px 48px rgba(20,34,40,.18); }
+.screen { width: 392px; height: 844px; border-radius: 43px; overflow: hidden; position: relative; }
+.screen.lt { background: #F4F6F7; }
+.screen.dk { background: #12181C; color: #ECF2F5; }
+.status { position: absolute; top: 0; left: 0; right: 0; height: 44px; padding: 14px 26px 0; display: flex; justify-content: space-between; align-items: flex-start; font-size: 13px; font-weight: 700; z-index: 20; }
+.status.lt { color: #172027; } .status.dk { color: #ECF2F5; }
+.caption { margin-top: 16px; background: #fff; border: 1px solid #E4E9EC; border-radius: 16px; padding: 14px 16px; font-size: 12.5px; line-height: 1.65; color: #66727A; }
+.caption b { color: #172027; } .caption .k { color: #477585; font-weight: 700; }
+.home-head { padding: 50px 18px 10px; position: relative; z-index: 5; }
+.lt .home-head { background: #F4F6F7; } .dk .home-head { background: #12181C; }
+.page-h { font-size: 24px; font-weight: 800; margin-bottom: 12px; display: flex; align-items: baseline; justify-content: space-between; }
+.page-h small { font-size: 12px; font-weight: 500; }
+.lt .page-h small { color: #66727A; } .dk .page-h small { color: #A5B2BA; }
+.search { height: 50px; border-radius: 16px; display: flex; align-items: center; padding: 0 15px; gap: 10px; font-size: 14px; }
+.lt .search { background: #FFFFFF; border: 1px solid #E4E9EC; color: #66727A; }
+.dk .search { background: #1C252B; border: 1px solid #2D3A43; color: #A5B2BA; }
+.list { padding: 4px 12px 0; }
+.track { display: flex; align-items: center; gap: 11px; min-height: 62px; padding: 8px 6px; border-radius: 12px; }
+.lt .track.on { background: rgba(255,255,255,.8); } .dk .track.on { background: #1C252B; }
+.art { width: 44px; height: 44px; border-radius: 9px; flex: none; position: relative; overflow: hidden; }
+.art svg { display: block; width: 100%; height: 100%; }
+.now-ov { position: absolute; inset: 0; background: rgba(16,20,24,.5); display: flex; align-items: flex-end; justify-content: center; gap: 2px; padding-bottom: 11px; }
+.now-ov i { width: 3px; background: #7CC3D6; border-radius: 2px; display: block; }
+.tinfo { flex: 1; min-width: 0; }
+.tt { font-size: 15px; font-weight: 600; line-height: 1.4; }
+.lt .tt { color: #172027; } .lt .track.on .tt { color: #477585; }
+.dk .tt { color: #ECF2F5; } .dk .track.on .tt { color: #8CCBDC; }
+.tm { font-size: 12px; margin-top: 2px; } .lt .tm { color: #66727A; } .dk .tm { color: #A5B2BA; }
+.tmore { width: 40px; height: 48px; display: grid; place-items: center; }
+.navwrap { position: absolute; left: 50%; transform: translateX(-50%); bottom: 12px; width: 208px; height: 62px; z-index: 6; }
+.lt .navwrap { filter: drop-shadow(0 12px 24px rgba(25,43,51,.18)); }
+.dk .navwrap { filter: drop-shadow(0 12px 24px rgba(0,0,0,.5)); }
+.nav-base { width: 208px; height: 62px; display: block; }
+.nav-tabs { position: absolute; inset: 0; display: flex; justify-content: space-between; align-items: center; padding: 0 22px; }
+.tab-pill { width: 44px; height: 34px; border-radius: 17px; display: grid; place-items: center; }
+.tab-pill.sel { background: #477585; color: #fff; }
+.lt .tab-pill.un { color: #66727A; } .dk .tab-pill.un { color: #A5B2BA; }
+.minirec { position: absolute; left: 50%; top: -28px; transform: translateX(-50%); width: 56px; height: 56px; z-index: 7; }
+.minirec .disc, .float-rec .disc { position: absolute; left: 0; top: 0; width: 56px; height: 56px; border-radius: 50%; background: radial-gradient(circle at 38% 32%, #2b343b 0%, #14191d 52%, #0d1114 100%); display: grid; place-items: center; box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); }
+.disc::before { content: ""; position: absolute; width: 40px; height: 40px; border-radius: 50%; border: 1px solid rgba(255,255,255,.07); }
+.disc::after { content: ""; position: absolute; width: 18px; height: 18px; border-radius: 50%; background: #477585; }
+.disc > svg { position: relative; z-index: 2; }
+.ring { position: absolute; left: -5px; top: -5px; width: 66px; height: 66px; transform: rotate(-90deg); }
+.float-rec { position: absolute; left: 50%; bottom: 40px; transform: translateX(-50%); width: 66px; height: 66px; z-index: 6; filter: drop-shadow(0 6px 14px rgba(16,20,24,.35)); }
+.float-rec .disc { left: 5px; top: 5px; }
+.toast { position: absolute; left: 50%; transform: translateX(-50%); border-radius: 24px; padding: 11px 18px; min-height: 48px; display: flex; align-items: center; justify-content: center; gap: 10px; z-index: 30; white-space: nowrap; }
+.toast.lt { background: #FFFFFF; color: #172027; border: 1px solid #E4E9EC; box-shadow: 0 10px 28px rgba(23,32,39,.18), 0 2px 6px rgba(23,32,39,.06); }
+.toast.dk { background: #24323B; color: #ECF2F5; border: 1px solid #3A4C58; box-shadow: 0 12px 28px rgba(0,0,0,.48); }
+.toast .msg { font-size: 14px; line-height: 20px; font-weight: 600; }
+.toast .act { font-size: 14px; font-weight: 700; padding-left: 12px; border-left: 1px solid; line-height: 20px; }
+.toast.lt .act { color: #477585; border-left-color: #E4E9EC; }
+.toast.dk .act { color: #8CCBDC; border-left-color: #3A4C58; }
+.alert-slot { margin: 6px 18px 8px; background: #fff; border: 1px solid #EFD2CD; border-left: 4px solid #B4483C; border-radius: 14px; padding: 11px 12px 4px 14px; position: relative; z-index: 6; }
+.alert-top { display: flex; gap: 9px; align-items: flex-start; }
+.alert-title { font-size: 14px; font-weight: 700; color: #172027; }
+.alert-body { font-size: 12px; color: #66727A; margin-top: 3px; }
+.alert-foot { display: flex; justify-content: flex-end; font-size: 13px; font-weight: 700; color: #477585; padding: 2px 6px 2px 0; }
+.hero { height: 371px; position: relative; } .hero svg { width: 100%; height: 100%; display: block; }
+.hero-fade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(16,32,38,.24) 0%, rgba(27,64,71,0) 34%, #24555D 100%); }
+.hero-title { position: absolute; left: 22px; bottom: 20px; color: #fff; font-size: 30px; font-weight: 800; }
+.topbtn { position: absolute; top: 52px; width: 40px; height: 40px; border-radius: 50%; background: rgba(255,255,255,.88); color: #172027; display: grid; place-items: center; z-index: 10; }
+.immerse { background: linear-gradient(180deg, #24555D 0%, #1B444C 28%, #102C33 62%, #0B1E24 100%); position: absolute; inset: 0; }
+.playall-row { display: flex; align-items: center; justify-content: space-between; padding: 14px 20px 10px; }
+.playall { height: 46px; padding: 0 22px; border-radius: 23px; background: #5C8E9F; color: #fff; display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 700; }
+.batchbtn { width: 46px; height: 46px; border-radius: 50%; background: rgba(255,255,255,.14); color: #fff; display: grid; place-items: center; }
+.track.td { background: transparent !important; } .track.td .tt { color: #FFFFFF !important; } .track.td .tm { color: rgba(255,255,255,.74) !important; } .track.td .hh { color: #9BD4E6 !important; }
+.pl-head { padding: 52px 20px 14px; display: flex; align-items: center; gap: 14px; }
+.pl-cover { width: 60px; height: 60px; border-radius: 12px; overflow: hidden; flex: none; }
+.scrim { position: absolute; inset: 0; background: rgba(0,0,0,.55); z-index: 40; display: flex; align-items: center; justify-content: center; padding: 24px; }
+.dialog { width: 320px; background: #1C252B; border: 1px solid #2D3A43; border-radius: 24px; padding: 24px; box-shadow: 0 24px 56px rgba(0,0,0,.55); }
+.dlg-title { font-size: 18px; font-weight: 700; line-height: 26px; color: #ECF2F5; }
+.dlg-body { font-size: 14px; line-height: 22px; color: #A5B2BA; margin-top: 10px; }
+.dlg-body b { color: #ECF2F5; font-weight: 600; }
+.dlg-actions { display: flex; gap: 12px; margin-top: 24px; }
+.btn { flex: 1; height: 48px; border-radius: 14px; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 700; }
+.btn-cancel { background: #24323B; color: #ECF2F5; border: 1px solid #33444F; }
+.btn-cancel.focused { box-shadow: 0 0 0 2px #1C252B, 0 0 0 4px #8CCBDC; }
+.btn-danger { background: #B4483C; color: #fff; }
+.btn-accent { background: #477585; color: #fff; }
+.btn-disabled { background: #232F37; color: #697A85; border: 1px solid #2D3A43; }
+.field-label { font-size: 12px; font-weight: 600; color: #A5B2BA; margin: 16px 0 8px; }
+.input { height: 48px; border-radius: 14px; border: 1.5px solid #F3B7B0; display: flex; align-items: center; padding: 0 14px; font-size: 15px; color: #ECF2F5; background: #141C21; }
+.err-row { display: flex; align-items: center; gap: 5px; margin-top: 8px; font-size: 12px; color: #F3B7B0; font-weight: 500; }
+.sumbox { background: #1A2329; border: 1px solid #2D3A43; border-radius: 14px; padding: 10px 14px; margin-top: 16px; }
+.sumrow { display: flex; justify-content: space-between; font-size: 13px; padding: 5px 0; color: #A5B2BA; }
+.sumrow b { color: #ECF2F5; font-weight: 600; }
+.sumrow .up { color: #8CCBDC; font-weight: 700; }
+.safe-note { display: flex; gap: 8px; align-items: flex-start; margin-top: 14px; font-size: 12px; line-height: 18px; color: #8CCBDC; font-weight: 600; }
+.kbd { position: absolute; left: 0; right: 0; bottom: 0; height: 302px; background: #0D1317; z-index: 45; padding: 8px 6px 20px; border-top: 1px solid #24323B; }
+.cand { height: 34px; display: flex; align-items: center; gap: 24px; padding: 0 12px; font-size: 14px; color: #A5B2BA; background: #182127; border-radius: 6px; margin-bottom: 8px; }
+.cand span:first-child { color: #ECF2F5; font-weight: 700; border-bottom: 2px solid #8CCBDC; padding-bottom: 2px; }
+.krow { display: flex; justify-content: center; gap: 6px; margin-bottom: 8px; }
+.key { height: 44px; min-width: 31px; background: #24323B; border-radius: 6px; display: grid; place-items: center; font-size: 16px; color: #ECF2F5; }
+.key.wide { min-width: 48px; background: #1A2329; color: #A5B2BA; font-size: 13px; }
+.key.space { flex: 1; max-width: 190px; }
+.key.ret { min-width: 74px; background: #477585; color: #fff; font-size: 14px; }
+.token-strip { margin-top: 24px; width: 1314px; background: #fff; border: 1px solid #E4E9EC; border-radius: 20px; padding: 20px 26px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; }
+.tk-b { overflow-wrap: break-word; }
+.tk-h { font-size: 14px; font-weight: 800; margin-bottom: 6px; }
+.tk-b { font-size: 12px; line-height: 1.65; color: #66727A; }
+</style>
+</head>
+<body>
+<script>
+const ICONS = {
+  search: `<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/>`,
+  music: `<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>`,
+  user: `<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/>`,
+  more: `<circle cx="5" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.4" fill="currentColor" stroke="none"/>`,
+  back: `<path d="M15 18l-6-6 6-6"/>`,
+  heartFill: `<path fill="currentColor" stroke="none" d="M12 20.5s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.9c0 5.4-7.5 10-7.5 10z"/>`,
+  alert: `<circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5"/><circle cx="12" cy="16.5" r="1.1" fill="currentColor" stroke="none"/>`,
+  close: `<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>`,
+  play: `<path fill="currentColor" stroke="none" d="M8 5.5v13l10.5-6.5z"/>`,
+  layers: `<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M8 10h8M8 14h5"/>`,
+  shield: `<path d="M12 3l7 3v5.5c0 4.8-3 8.3-7 9.8-4-1.5-7-5-7-9.8V6z"/><path d="M9 12l2 2 4-4"/>`
+};
+function icon(n, s, c, sw) { s = s || 22; c = c || "currentColor"; sw = sw || 1.8; return `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" style="flex:none">${ICONS[n]}</svg>`; }
+function checkBadge(bg, chk) { return `<svg width="21" height="21" viewBox="0 0 24 24" style="flex:none"><circle cx="12" cy="12" r="10" fill="${bg}"/><path d="M8 12.4l2.7 2.7L16.5 9" stroke="${chk}" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`; }
+function statusBar(mode) {
+  const col = mode === "dk" ? "#ECF2F5" : "#172027";
+  return `<div class="status ${mode}"><span>9:41</span><span style="display:flex;gap:6px;align-items:center"><svg width="17" height="11" viewBox="0 0 17 11"><rect x="0" y="7" width="3" height="4" rx="1" fill="${col}"/><rect x="4.5" y="5" width="3" height="6" rx="1" fill="${col}"/><rect x="9" y="2.5" width="3" height="8.5" rx="1" fill="${col}"/><rect x="13.5" y="0" width="3" height="11" rx="1" fill="${col}"/></svg><svg width="23" height="11" viewBox="0 0 25 12"><rect x="0.5" y="0.5" width="21" height="11" rx="3" fill="none" stroke="${col}" opacity=".5"/><rect x="2" y="2" width="15" height="8" rx="1.5" fill="${col}"/><rect x="22.5" y="4" width="1.5" height="4" rx=".7" fill="${col}" opacity=".5"/></svg></span></div>`;
+}
+function ringSvg(dk) { const tr = dk ? "rgba(140,203,220,.2)" : "rgba(71,117,133,.16)"; const pr = dk ? "#8CCBDC" : "#477585"; return `<svg class="ring" viewBox="0 0 66 66"><circle cx="33" cy="33" r="30.5" fill="none" stroke="${tr}" stroke-width="2.6"/><circle cx="33" cy="33" r="30.5" fill="none" stroke="${pr}" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="191.64" stroke-dashoffset="119"/></svg>`; }
+function navBase(dk) {
+  return `<div class="navwrap"><svg class="nav-base" viewBox="0 0 208 62"><path d="M0 14 Q0 0 14 0 L42 0 C66 0 72.10 12.43 73.98 15.96 A34 34 0 0 0 134.02 15.96 C135.90 12.43 142 0 166 0 L194 0 Q208 0 208 14 L208 62 L0 62 Z" fill="${dk ? "#1C252B" : "#FFFFFF"}"/></svg><div class="nav-tabs"><div class="tab-pill sel">${icon("music", 21)}</div><div style="width:56px"></div><div class="tab-pill un">${icon("user", 21)}</div></div><div class="minirec">${ringSvg(dk)}<div class="disc">${icon("play", 15, "#fff")}</div></div></div>`;
+}
+function floatRec(dk) { return `<div class="float-rec">${ringSvg(dk)}<div class="disc">${icon("play", 15, "#fff")}</div></div>`; }
+let coverSeq = 0;
+function coverArt(i) {
+  coverSeq++;
+  const arts = [
+    `<defs><linearGradient id="g1_U" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F6B88A"/><stop offset="1" stop-color="#C94E45"/></linearGradient></defs><rect width="200" height="200" fill="url(#g1_U)"/><circle cx="100" cy="116" r="54" fill="#FFE7C2"/><path d="M0 132 Q60 108 120 132 T200 124 V200 H0Z" fill="#5A2E35"/>`,
+    `<defs><linearGradient id="g2_U" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1D4E5F"/><stop offset="1" stop-color="#8CC5C9"/></linearGradient></defs><rect width="200" height="200" fill="url(#g2_U)"/><circle cx="138" cy="64" r="28" fill="#F5E8C8"/><path d="M0 145 Q50 125 100 145 T200 142 V200 H0Z" fill="#143844" opacity=".75"/>`,
+    `<defs><linearGradient id="g3_U" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2B2550"/><stop offset="1" stop-color="#8E6BB8"/></linearGradient></defs><rect width="200" height="200" fill="url(#g3_U)"/><circle cx="100" cy="100" r="62" fill="#E5C7F0" opacity=".85"/>`,
+    `<rect width="200" height="200" fill="#EAE3D2"/><circle cx="74" cy="86" r="46" fill="#2F5D50"/><circle cx="128" cy="120" r="40" fill="#D99B38" opacity=".9"/>`,
+    `<rect width="200" height="200" fill="#24282B"/><circle cx="100" cy="100" r="68" fill="#E9D8A6"/><circle cx="122" cy="92" r="58" fill="#24282B"/>`
+  ];
+  const svg = arts[i % arts.length].replace(/_U/g, "_" + coverSeq);
+  return `<svg viewBox="0 0 200 200">${svg}</svg>`;
+}
+const TRACKS = [["七里香", "周杰伦 · 七里香", 0], ["晴天", "周杰伦 · 叶惠美", 1], ["富士山下", "陈奕迅 · 认了吧", 2], ["海阔天空", "Beyond · 乐与怒", 3], ["夜空中最亮的星", "逃跑计划 · 世界", 4], ["平凡之路", "朴树 · 猎户星座", 0], ["红豆", "王菲 · 唱游", 1]];
+function trackRows(count, startIdx, clsExtra) {
+  let s = ""; startIdx = startIdx || 0;
+  for (let i = 0; i < count; i++) {
+    const t = TRACKS[(i + startIdx) % TRACKS.length];
+    const cls = "track" + (i === 0 && startIdx === 0 ? " on" : "") + (clsExtra ? " " + clsExtra : "");
+    const ov = (i === 0 && startIdx === 0) ? `<div class="now-ov"><i style="height:7px"></i><i style="height:15px"></i><i style="height:10px"></i><i style="height:14px"></i></div>` : "";
+    const heart = (i === 1 || i === 3) ? `<span style="margin-right:6px;color:#8CCBDC;display:flex" class="hh">${icon("heartFill", 17)}</span>` : "";
+    s += `<div class="${cls}" style="${clsExtra ? "background:transparent" : ""}"><div class="art">${coverArt(t[2])}${ov}</div><div class="tinfo"><div class="tt">${t[0]}</div><div class="tm">${t[1]}</div></div>${heart}<div class="tmore" style="color:${clsExtra ? "rgba(255,255,255,.6)" : ""}">${icon("more", 20)}</div></div>`;
+  }
+  return s;
+}
+function homeScreen(mode, toastHtml, alertHtml) {
+  return `<div class="screen ${mode}">${statusBar(mode)}<div class="home-head"><div class="page-h">音乐库<small>1,284 首</small></div><div class="search">${icon("search", 20)}<span>搜索歌名、歌手、分类</span></div></div>${alertHtml || ""}<div class="list">${trackRows(7, 0)}</div>${toastHtml || ""}${navBase(mode === "dk")}</div>`;
+}
+function artistScreen(toastHtml) {
+  return `<div class="screen lt">${statusBar("dk")}<div class="immerse"><div class="hero"><svg viewBox="0 0 400 371" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="hg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6FA9AE"/><stop offset=".55" stop-color="#3D7D85"/><stop offset="1" stop-color="#24555D"/></linearGradient></defs><rect width="400" height="371" fill="url(#hg)"/><circle cx="270" cy="130" r="78" fill="#F3D9A4" opacity=".9"/><path d="M0 265 Q90 195 185 252 T400 225 V371 H0Z" fill="#1B4852"/><path d="M0 300 Q120 255 230 295 T400 282 V371 H0Z" fill="#13363E"/></svg><div class="hero-fade"></div><div class="hero-title">七里香 · 周杰伦</div></div><div class="topbtn" style="left:20px">${icon("back", 22)}</div><div class="topbtn" style="right:20px">${icon("search", 20)}</div><div class="playall-row"><div class="playall">${icon("play", 15, "#fff")}<span>播放全部</span></div><div class="batchbtn">${icon("layers", 20)}</div></div><div class="list">${trackRows(6, 0, "td")}</div></div>${toastHtml || ""}${floatRec(false)}</div>`;
+}
+function darkPlaylist(dlgOverlay) {
+  return `<div class="screen dk">${statusBar("dk")}<div class="pl-head"><div style="color:#ECF2F5">${icon("back", 24)}</div><div class="pl-cover">${coverArt(0)}</div><div><div style="font-size:20px;font-weight:800;color:#ECF2F5">通勤与夜晚</div><div style="font-size:12px;color:#A5B2BA;margin-top:4px">24 首歌曲 · 创建于 2026.11</div></div></div><div style="padding:0 20px 12px;display:flex;gap:14px;align-items:center"><div style="height:42px;padding:0 18px;border-radius:21px;background:#477585;color:#fff;display:flex;align-items:center;gap:7px;font-size:13px;font-weight:700">${icon("play", 14, "#fff")}播放全部</div><div style="font-size:13px;color:#A5B2BA">24 首本地音频</div></div><div class="list">${trackRows(7, 1)}</div>${floatRec(true)}<div class="scrim">${dlgOverlay}</div></div>`;
+}
+const boards = {
+  "1": { w: 1460, h: 1250, html: function() {
+    const ltToast = `<div class="toast lt" style="bottom:124px;">${checkBadge("#477585", "#FFFFFF")}<span class="msg">已加入「通勤与夜晚」</span><span class="act">查看</span></div>`;
+    const ltToast2 = `<div class="toast lt" style="bottom:124px;">${checkBadge("#477585", "#FFFFFF")}<span class="msg">18 首已加入播放队列</span><span class="act">查看</span></div>`;
+    const dkToast = `<div class="toast dk" style="bottom:124px;">${checkBadge("#8CCBDC", "#12181C")}<span class="msg">12 首歌曲已加入歌单</span></div>`;
+    const alertBox = `<div class="alert-slot"><div class="alert-top"><span style="color:#B4483C;margin-top:1px">${icon("alert", 20)}</span><div style="flex:1"><div class="alert-title">12 首歌曲暂时无法读取</div><div class="alert-body">外部存储已断开，收藏与歌单引用已保留。</div></div><div style="color:#66727A">${icon("close", 18)}</div></div><div class="alert-foot">查看明细 ›</div></div>`;
+    return `<div class="board"><div class="board-head"><div><div class="eyebrow">MINUSIC · Toast 同主题自适应方案（按你的提议绘制）</div><h1>亮色主题用白 Toast，暗色主题用暗色 Toast</h1><div class="sub">颜色只跟随主题模式，不随单页背景切换 · 圆角 24dp 胶囊形与方角内嵌条拉开形态差异</div></div><div class="swatches"><div class="sw"><span class="dot" style="background:#FFFFFF"></span>亮 Toast #FFFFFF</div><div class="sw dk"><span class="dot" style="background:#24323B"></span>暗 Toast #24323B</div><div class="sw dk"><span class="dot" style="background:#8CCBDC"></span>暗强调字 #8CCBDC</div></div></div>` +
+      `<div class="row">` +
+        `<div class="case"><div class="case-title"><span class="tag lt">L1</span><h2>亮色主题 · 白 Toast</h2><span class="note">带「查看」4.5s</span></div><div class="phone">${homeScreen("lt", ltToast, alertBox)}</div><div class="caption"><b>同屏对比：</b>上方错误槽是白底方卡无浮影，底部是白胶囊带浮影——白 Toast 也能和浅色反馈区分开。<b>防混淆处理：</b>白 Toast 做成 <b>24dp 全圆胶囊 + 浮起阴影</b>（字 #172027 对比 16.51:1，accent 图标 5.06:1）；上方常驻内嵌条仍是 14dp 方卡 + 左侧红条 + 无浮影，两者同屏也不会认错。</div></div>` +
+        `<div class="case"><div class="case-title"><span class="tag lt">L2</span><h2>亮色主题下的深详情页</h2><span class="note">按规则仍用白</span></div><div class="phone">${artistScreen(ltToast2)}</div><div class="caption"><b>一致性优先：</b>ThemeMode=浅色时，即使用户进了封面渐变深的歌手详情页，Toast 也保持白色（加深一档柔和投影保证轮廓）。你直观感受下这块白胶囊在深底上是清爽还是偏跳。</div></div>` +
+        `<div class="case"><div class="case-title"><span class="tag dk">D</span><h2>暗色主题 · 暗色 Toast</h2><span class="note">抬升一级深灰面</span></div><div class="phone">${homeScreen("dk", dkToast, "")}</div><div class="caption"><b>关键细节：</b>暗色底页面本身是 #12181C，Toast 不能也用纯黑（会陷进背景），所以抬升一级到 <span class="k">#24323B</span> + 浅边 #3A4C58 + 深投影；白字对比 <b>11.66:1</b>，浅青瓷图标对比 <b>7.33:1</b>。</div></div>` +
+      `</div>` +
+      `<div class="token-strip">` +
+        `<div><div class="tk-h">亮色 Toast token</div><div class="tk-b">底 <b>surface #FFFFFF</b> · 字 text #172027 · 图标 accent #477585 · 描边 line #E4E9EC · 阴影 0 10 28 / 18%</div></div>` +
+        `<div><div class="tk-h">暗色 Toast token</div><div class="tk-b">底 <b>#24323B</b> · 字 #ECF2F5 · 图标 #8CCBDC · 描边 #3A4C58</div></div>` +
+        `<div><div class="tk-h">寿命与交互（不变）</div><div class="tk-b">纯确认 3s · 带查看 4.5s · 同屏最多 1 条 · 默认无撤销 · 小唱片上方 124dp</div></div>` +
+        `<div><div class="tk-h">唯一的可选例外</div><div class="tk-b">若你觉得 L2 深底上的白 Toast 太亮，可定规则“封面渐变沉浸详情页内临时用暗 Toast”，其余页仍按主题色。</div></div>` +
+      `</div></div>`;
+  }},
+  "2": { w: 1460, h: 1250, html: function() {
+    const d1 = `<div class="dialog"><div class="dlg-title">删除歌单「通勤与夜晚」？</div><div class="dlg-body">歌单里的 <b>24 首歌曲</b>仍会保留在音乐库中，<b>不会删除手机里的音频文件</b>。</div><div class="dlg-actions"><div class="btn btn-cancel focused">取消</div><div class="btn btn-danger">删除歌单</div></div></div>`;
+    const d2 = `<div class="dialog"><div class="dlg-title">新建歌单</div><div class="field-label">歌单名称</div><div class="input"><span style="flex:1">通勤与夜晚</span><span style="color:#A5B2BA;font-size:12px">5/30</span></div><div class="err-row">${icon("alert", 14, "#F3B7B0")}<span>已存在同名歌单，请更换名称</span></div><div class="dlg-actions" style="margin-top:20px"><div class="btn btn-cancel">取消</div><div class="btn btn-disabled">创建</div></div></div>`;
+    const d3 = `<div class="dialog"><div class="dlg-title">用备份覆盖当前数据？</div><div class="dlg-body">备份时间：今天 08:30 · 36.4 MB</div><div class="sumbox"><div class="sumrow"><span>歌单</span><b>12 → <span class="up">15</span> 个</b></div><div class="sumrow"><span>收藏</span><b>48 → <span class="up">52</span> 首</b></div><div class="sumrow"><span>最近播放与设置</span><b>一并替换</b></div></div><div class="safe-note">${icon("shield", 18, "#8CCBDC")}<span>覆盖前自动导出当前数据安全备份，备份失败则不开始替换。</span></div><div class="dlg-actions"><div class="btn btn-cancel">再想想</div><div class="btn btn-accent">备份并恢复</div></div></div>`;
+    const rows = [["Q","W","E","R","T","Y","U","I","O","P"],["A","S","D","F","G","H","J","K","L"],["⇧","Z","X","C","V","B","N","M","⌫"]];
+    const kbd = `<div class="kbd"><div class="cand"><span>通勤</span><span>同庆</span><span>桐</span><span>瞳孔</span></div>` + rows.map(r => `<div class="krow">${r.map(k => `<div class="key ${String(k).length > 1 ? "wide" : ""}">${k}</div>`).join("")}</div>`).join("") + `<div class="krow"><div class="key wide">123</div><div class="key space">空格</div><div class="key ret">完成</div></div></div>`;
+    return `<div class="board dark-board"><div class="board-head"><div><div class="eyebrow">MINUSIC · 暗色主题 Dialog（沿用你已确认的亮色几何结构）</div><h1>暗色 Dialog：只换语义 token，布局与亮色 100% 一致</h1><div class="sub">全部色值取自项目 DESIGN.md 已批准的暗色基准（--bg #12181C / --surface #1C252B / --line #2D3A43 / --accentFg #8CCBDC）</div></div><div class="swatches"><div class="sw dk"><span class="dot" style="background:#1C252B"></span>surface #1C252B</div><div class="sw dk"><span class="dot" style="background:#2D3A43"></span>line #2D3A43</div><div class="sw dk"><span class="dot" style="background:#F3B7B0"></span>错误字 #F3B7B0</div></div></div>` +
+      `<div class="row">` +
+        `<div class="case"><div class="case-title"><span class="tag dk">D1</span><h2>暗色 · 破坏性确认</h2><span class="note">遮罩加深至 .55</span></div><div class="phone">${darkPlaylist(d1)}</div><div class="caption"><b>遮罩与层级：</b>暗色页面本身深，遮罩从亮色 rgba(23,32,39,.32) 提到 <b>rgba(0,0,0,.55)</b>，框体加 1px #2D3A43 边。<br><b>按钮：</b>取消用抬升面 #24323B（字对比 11.66:1），焦点环换提亮青瓷 <span class="k">#8CCBDC</span>；危险钮仍 #B4483C 白字（5.34:1）。</div></div>` +
+        `<div class="case"><div class="case-title"><span class="tag dk">D2</span><h2>暗色 · 输入框 + 暗色键盘</h2><span class="note">错误文字 9.05:1</span></div><div class="phone"><div class="screen dk">${statusBar("dk")}<div class="list" style="padding-top:56px">${trackRows(7, 0)}</div><div style="position:absolute;inset:0;background:rgba(0,0,0,.55);z-index:35"></div><div style="position:absolute;left:0;right:0;top:246px;z-index:46;display:flex;justify-content:center">${d2}</div>${kbd}</div></div><div class="caption"><b>输入与报错：</b>输入框用比卡片略深的 <span class="k">#141C21</span> 内凹面（文字对比 15.26:1）；错误文字与描边用暗色高对比浅红 <span class="k">#F3B7B0</span>（9.05:1），不用暗红小字。<br>键盘同步走暗色键帽 #24323B。</div></div>` +
+        `<div class="case"><div class="case-title"><span class="tag dk">D3</span><h2>暗色 · 摘要安全确认</h2><span class="note">次级字 7.17:1</span></div><div class="phone">${darkPlaylist(d3)}</div><div class="caption"><b>摘要层级：</b>摘要盒用 seg-bg #1A2329 + #2D3A43 描边，增量数字用 <span class="k">#8CCBDC</span>（对比 8.67:1）。<br>次级正文 #A5B2BA 在卡片上对比 <b>7.17:1</b>，达到 AAA 级可读性。</div></div>` +
+      `</div>` +
+      `<div class="token-strip">` +
+        `<div><div class="tk-h">框体与遮罩</div><div class="tk-b">底 surface #1C252B · 描边 line #2D3A43 · 圆角 24dp · 内边距 24dp · 遮罩 rgba(0,0,0,.55)</div></div>` +
+        `<div><div class="tk-h">文字与图标</div><div class="tk-b">标题/主字 #ECF2F5 · 正文/次字 #A5B2BA · 强调/焦点环 accentFg #8CCBDC</div></div>` +
+        `<div><div class="tk-h">按钮双态</div><div class="tk-b">取消 #24323B · 普通主钮 #477585 白字 · 危险主钮 #B4483C 白字（不靠颜色，文案写后果）</div></div>` +
+        `<div><div class="tk-h">玻璃/拟态材质提醒</div><div class="tk-b">暗色拟态面为 #1E282F（已有 token）；玻璃材质下 Dialog 建议实色底保证文字对比。</div></div>` +
+      `</div></div>`;
+  }}
+};
+const key = new URLSearchParams(location.search).get("board") || "1";
+const b = boards[key];
+document.body.innerHTML = b.html();
+document.body.style.width = b.w + "px";
+document.body.style.height = b.h + "px";
+</script>
+</body>
+</html>

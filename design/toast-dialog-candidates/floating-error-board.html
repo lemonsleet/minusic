@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: system-ui, "Microsoft YaHei UI", "Microsoft YaHei", sans-serif; -webkit-font-smoothing: antialiased; background: #E9EFF1; color: #172027; }
+.board { padding: 36px 48px 40px; width: 1410px; }
+.board-head { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 24px; }
+.eyebrow { display: inline-block; font-size: 12px; font-weight: 700; letter-spacing: .08em; color: #B4483C; background: #FBECEA; padding: 5px 10px; border-radius: 6px; margin-bottom: 10px; }
+h1 { font-size: 30px; font-weight: 800; }
+.sub { font-size: 14px; color: #66727A; margin-top: 8px; }
+.row { display: flex; gap: 42px; align-items: flex-start; }
+.case { width: 410px; }
+.case-title { display: flex; align-items: center; gap: 9px; margin-bottom: 12px; padding-left: 8px; }
+.tag { font-size: 12px; font-weight: 800; background: #B4483C; color: #fff; border-radius: 6px; padding: 3px 8px; }
+.tag.dk { background: #24323B; color: #F3B7B0; }
+.case-title h2 { font-size: 16.5px; font-weight: 700; }
+.case-title span.note { font-size: 12px; color: #477585; font-weight: 700; margin-left: auto; }
+.phone { width: 410px; padding: 9px; background: #1A2126; border-radius: 52px; box-shadow: 0 22px 48px rgba(20,34,40,.18); }
+.screen { width: 392px; height: 844px; border-radius: 43px; overflow: hidden; position: relative; }
+.screen.lt { background: #F4F6F7; } .screen.dk { background: #12181C; color: #ECF2F5; }
+.status { position: absolute; top: 0; left: 0; right: 0; height: 44px; padding: 14px 26px 0; display: flex; justify-content: space-between; align-items: flex-start; font-size: 13px; font-weight: 700; z-index: 20; }
+.status.lt { color: #172027; } .status.dk { color: #ECF2F5; }
+.caption { margin-top: 16px; background: #fff; border: 1px solid #E4E9EC; border-radius: 16px; padding: 14px 16px; font-size: 12.5px; line-height: 1.65; color: #66727A; min-height: 158px; }
+.caption b { color: #172027; } .caption .k { color: #B4483C; font-weight: 700; }
+.home-head { padding: 50px 18px 10px; position: relative; z-index: 5; }
+.lt .home-head { background: #F4F6F7; } .dk .home-head { background: #12181C; }
+.page-h { font-size: 24px; font-weight: 800; margin-bottom: 12px; display: flex; align-items: baseline; justify-content: space-between; }
+.page-h small { font-size: 12px; font-weight: 500; color: #66727A; }
+.dk .page-h small { color: #A5B2BA; }
+.search { height: 50px; border-radius: 16px; display: flex; align-items: center; padding: 0 15px; gap: 10px; font-size: 14px; }
+.lt .search { background: #FFFFFF; border: 1px solid #E4E9EC; color: #66727A; }
+.dk .search { background: #1C252B; border: 1px solid #2D3A43; color: #A5B2BA; }
+.list { padding: 4px 12px 0; }
+.track { display: flex; align-items: center; gap: 11px; min-height: 62px; padding: 8px 6px; border-radius: 12px; }
+.lt .track.on { background: rgba(255,255,255,.8); } .dk .track.on { background: #1C252B; }
+.art { width: 44px; height: 44px; border-radius: 9px; flex: none; position: relative; overflow: hidden; }
+.art svg { display: block; width: 100%; height: 100%; }
+.now-ov { position: absolute; inset: 0; background: rgba(16,20,24,.5); display: flex; align-items: flex-end; justify-content: center; gap: 2px; padding-bottom: 11px; }
+.now-ov i { width: 3px; background: #7CC3D6; border-radius: 2px; display: block; }
+.tinfo { flex: 1; min-width: 0; }
+.tt { font-size: 15px; font-weight: 600; line-height: 1.4; }
+.lt .tt { color: #172027; } .lt .track.on .tt { color: #477585; }
+.dk .tt { color: #ECF2F5; } .dk .track.on .tt { color: #8CCBDC; }
+.tm { font-size: 12px; margin-top: 2px; } .lt .tm { color: #66727A; } .dk .tm { color: #A5B2BA; }
+.tmore { width: 40px; height: 48px; display: grid; place-items: center; color: #8A969D; }
+.navwrap { position: absolute; left: 50%; transform: translateX(-50%); bottom: 12px; width: 208px; height: 62px; z-index: 6; }
+.lt .navwrap { filter: drop-shadow(0 12px 24px rgba(25,43,51,.18)); } .dk .navwrap { filter: drop-shadow(0 12px 24px rgba(0,0,0,.5)); }
+.nav-base { width: 208px; height: 62px; display: block; }
+.nav-tabs { position: absolute; inset: 0; display: flex; justify-content: space-between; align-items: center; padding: 0 22px; }
+.tab-pill { width: 44px; height: 34px; border-radius: 17px; display: grid; place-items: center; }
+.tab-pill.sel { background: #477585; color: #fff; } .lt .tab-pill.un { color: #66727A; } .dk .tab-pill.un { color: #A5B2BA; }
+.minirec { position: absolute; left: 50%; top: -28px; transform: translateX(-50%); width: 56px; height: 56px; z-index: 7; }
+.minirec .disc, .float-rec .disc { position: absolute; left: 0; top: 0; width: 56px; height: 56px; border-radius: 50%; background: radial-gradient(circle at 38% 32%, #2b343b 0%, #14191d 52%, #0d1114 100%); display: grid; place-items: center; box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); }
+.disc::after { content: ""; position: absolute; width: 18px; height: 18px; border-radius: 50%; background: #477585; }
+.disc > svg { position: relative; z-index: 2; }
+.ring { position: absolute; left: -5px; top: -5px; width: 66px; height: 66px; transform: rotate(-90deg); }
+.float-rec { position: absolute; left: 50%; bottom: 40px; transform: translateX(-50%); width: 66px; height: 66px; z-index: 6; }
+.float-rec .disc { left: 5px; top: 5px; }
+.ecard { position: absolute; left: 16px; right: 16px; bottom: 124px; border-radius: 20px; padding: 12px 14px 12px 18px; z-index: 30; overflow: hidden; }
+.ecard.lt { background: #FFFFFF; border: 1px solid #EFD6D2; box-shadow: inset 4px 0 0 #B4483C, 0 14px 32px rgba(23,32,39,.16); }
+.ecard.dk { background: #24323B; border: 1px solid #3A4C58; box-shadow: inset 4px 0 0 #D97568, 0 14px 32px rgba(0,0,0,.5); }
+.ec-top { display: flex; align-items: center; gap: 8px; }
+.ec-title { font-size: 14px; font-weight: 700; flex: 1; }
+.ecard.lt .ec-title { color: #172027; } .ecard.dk .ec-title { color: #ECF2F5; }
+.ec-x { width: 32px; height: 32px; margin: -6px -4px -6px 0; display: grid; place-items: center; border-radius: 50%; }
+.lt .ec-x { color: #66727A; } .dk .ec-x { color: #A5B2BA; }
+.ec-bottom { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-left: 28px; margin-top: 5px; }
+.ec-msg { font-size: 12px; line-height: 18px; flex: 1; }
+.ecard.lt .ec-msg { color: #66727A; } .ecard.dk .ec-msg { color: #A5B2BA; }
+.ec-btn { flex: none; height: 34px; padding: 0 14px; border-radius: 17px; display: flex; align-items: center; font-size: 13px; font-weight: 700; }
+.ecard.lt .ec-btn { background: #EDF3F5; color: #477585; } .ecard.dk .ec-btn { background: #2F4350; color: #8CCBDC; }
+.scrim { position: absolute; inset: 0; background: rgba(0,0,0,.55); z-index: 40; display: flex; align-items: center; justify-content: center; padding: 24px; }
+.dialog { width: 320px; background: #1C252B; border: 1px solid #2D3A43; border-radius: 24px; padding: 24px; box-shadow: 0 24px 56px rgba(0,0,0,.55); }
+.dlg-title { font-size: 18px; font-weight: 700; line-height: 26px; color: #ECF2F5; }
+.dlg-body { font-size: 14px; line-height: 22px; color: #A5B2BA; margin-top: 10px; }
+.dlg-body b { color: #ECF2F5; font-weight: 600; }
+.errbox { margin-top: 14px; background: #2B1E20; border: 1px solid #5A3535; border-radius: 12px; padding: 10px 12px; font-size: 12px; line-height: 18px; color: #F3B7B0; }
+.dlg-actions { display: flex; gap: 12px; margin-top: 24px; }
+.btn { flex: 1; height: 48px; border-radius: 14px; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 700; }
+.btn-cancel { background: #24323B; color: #ECF2F5; border: 1px solid #33444F; }
+.btn-accent { background: #477585; color: #fff; }
+.pl-head { padding: 52px 20px 14px; display: flex; align-items: center; gap: 14px; }
+.pl-cover { width: 60px; height: 60px; border-radius: 12px; overflow: hidden; flex: none; }
+.token-strip { margin-top: 24px; width: 1314px; background: #fff; border: 1px solid #E4E9EC; border-radius: 20px; padding: 20px 26px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; }
+.tk-h { font-size: 14px; font-weight: 800; margin-bottom: 6px; }
+.tk-b { font-size: 12px; line-height: 1.65; color: #66727A; overflow-wrap: break-word; }
+</style>
+</head>
+<body>
+<script>
+const ICONS = {
+  search: `<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/>`,
+  music: `<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>`,
+  user: `<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/>`,
+  more: `<circle cx="5" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.4" fill="currentColor" stroke="none"/>`,
+  back: `<path d="M15 18l-6-6 6-6"/>`,
+  heartFill: `<path fill="currentColor" stroke="none" d="M12 20.5s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.9c0 5.4-7.5 10-7.5 10z"/>`,
+  alert: `<circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5"/><circle cx="12" cy="16.5" r="1.1" fill="currentColor" stroke="none"/>`,
+  close: `<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>`,
+  play: `<path fill="currentColor" stroke="none" d="M8 5.5v13l10.5-6.5z"/>`
+};
+function icon(n, s, c, sw) { s = s || 22; c = c || "currentColor"; sw = sw || 1.8; return `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" style="flex:none">${ICONS[n]}</svg>`; }
+function statusBar(mode) {
+  const col = mode === "dk" ? "#ECF2F5" : "#172027";
+  return `<div class="status ${mode}"><span>9:41</span><span style="display:flex;gap:6px;align-items:center"><svg width="17" height="11" viewBox="0 0 17 11"><rect x="0" y="7" width="3" height="4" rx="1" fill="${col}"/><rect x="4.5" y="5" width="3" height="6" rx="1" fill="${col}"/><rect x="9" y="2.5" width="3" height="8.5" rx="1" fill="${col}"/><rect x="13.5" y="0" width="3" height="11" rx="1" fill="${col}"/></svg><svg width="23" height="11" viewBox="0 0 25 12"><rect x="0.5" y="0.5" width="21" height="11" rx="3" fill="none" stroke="${col}" opacity=".5"/><rect x="2" y="2" width="15" height="8" rx="1.5" fill="${col}"/><rect x="22.5" y="4" width="1.5" height="4" rx=".7" fill="${col}" opacity=".5"/></svg></span></div>`;
+}
+function ringSvg(dk) { const tr = dk ? "rgba(140,203,220,.2)" : "rgba(71,117,133,.16)"; const pr = dk ? "#8CCBDC" : "#477585"; return `<svg class="ring" viewBox="0 0 66 66"><circle cx="33" cy="33" r="30.5" fill="none" stroke="${tr}" stroke-width="2.6"/><circle cx="33" cy="33" r="30.5" fill="none" stroke="${pr}" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="191.64" stroke-dashoffset="119"/></svg>`; }
+function navBase(dk) {
+  return `<div class="navwrap"><svg class="nav-base" viewBox="0 0 208 62"><path d="M0 14 Q0 0 14 0 L42 0 C66 0 72.10 12.43 73.98 15.96 A34 34 0 0 0 134.02 15.96 C135.90 12.43 142 0 166 0 L194 0 Q208 0 208 14 L208 62 L0 62 Z" fill="${dk ? "#1C252B" : "#FFFFFF"}"/></svg><div class="nav-tabs"><div class="tab-pill sel">${icon("music", 21)}</div><div style="width:56px"></div><div class="tab-pill un">${icon("user", 21)}</div></div><div class="minirec">${ringSvg(dk)}<div class="disc">${icon("play", 15, "#fff")}</div></div></div>`;
+}
+function coverArt(i) {
+  const arts = [
+    `<defs><linearGradient id="ga" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F6B88A"/><stop offset="1" stop-color="#C94E45"/></linearGradient></defs><rect width="200" height="200" fill="url(#ga)"/><circle cx="100" cy="116" r="54" fill="#FFE7C2"/><path d="M0 132 Q60 108 120 132 T200 124 V200 H0Z" fill="#5A2E35"/>`,
+    `<rect width="200" height="200" fill="#1D4E5F"/><circle cx="138" cy="64" r="34" fill="#F5E8C8"/><rect y="140" width="200" height="60" fill="#8CC5C9"/>`,
+    `<rect width="200" height="200" fill="#2B2550"/><circle cx="100" cy="100" r="62" fill="#E5C7F0"/>`,
+    `<rect width="200" height="200" fill="#EAE3D2"/><circle cx="74" cy="86" r="46" fill="#2F5D50"/><circle cx="128" cy="120" r="40" fill="#D99B38"/>`,
+    `<rect width="200" height="200" fill="#0E2233"/><circle cx="100" cy="100" r="56" fill="#3D6E8C"/>`
+  ]; return `<svg viewBox="0 0 200 200">${arts[i % arts.length]}</svg>`;
+}
+const TRACKS = [["七里香", "周杰伦 · 七里香", 0], ["晴天", "周杰伦 · 叶惠美", 1], ["富士山下", "陈奕迅 · 认了吧", 2], ["海阔天空", "Beyond · 乐与怒", 3], ["夜空中最亮的星", "逃跑计划 · 世界", 4], ["平凡之路", "朴树 · 猎户星座", 0], ["红豆", "王菲 · 唱游", 1]];
+function trackRows(count, startIdx) {
+  let s = ""; startIdx = startIdx || 0;
+  for (let i = 0; i < count; i++) {
+    const t = TRACKS[(i + startIdx) % TRACKS.length];
+    const cls = "track" + (i === 0 && startIdx === 0 ? " on" : "");
+    const ov = (i === 0 && startIdx === 0) ? `<div class="now-ov"><i style="height:7px"></i><i style="height:15px"></i><i style="height:10px"></i><i style="height:14px"></i></div>` : "";
+    const heart = (i === 1 || i === 3) ? `<span style="margin-right:6px;color:#8CCBDC;display:flex">${icon("heartFill", 17)}</span>` : "";
+    s += `<div class="${cls}"><div class="art">${coverArt(t[2])}${ov}</div><div class="tinfo"><div class="tt">${t[0]}</div><div class="tm">${t[1]}</div></div>${heart}<div class="tmore">${icon("more", 20)}</div></div>`;
+  }
+  return s;
+}
+function ecHtml(mode, title, msg, btn) {
+  const icCol = mode === "lt" ? "#B4483C" : "#F3B7B0";
+  return `<div class="ecard ${mode}" role="alert"><div class="ec-top"><span style="color:${icCol};display:flex">${icon("alert", 20)}</span><span class="ec-title">${title}</span><span class="ec-x">${icon("close", 18)}</span></div><div class="ec-bottom"><span class="ec-msg">${msg}</span><span class="ec-btn">${btn}</span></div></div>`;
+}
+const e1 = ecHtml("lt", "12 首歌曲暂时无法读取", "外部存储已断开，收藏与歌单引用已保留", "查看");
+const e2 = ecHtml("dk", "当前歌曲解码失败，已暂停播放", "文件可能损坏或编码不受支持，未自动外放", "重试");
+const dErr = `<div class="dialog"><div class="dlg-title">恢复未完成，已回滚</div><div class="dlg-body">写入新数据时校验失败，已自动还原为操作前的 <b>12 个歌单、48 首收藏</b>，你的数据未丢失。</div><div class="errbox">当前数据的安全备份已保留，可在备份记录中重试或导出诊断。</div><div class="dlg-actions"><div class="btn btn-cancel">查看详情</div><div class="btn btn-accent">知道了</div></div></div>`;
+const plBg = `<div class="pl-head"><div style="color:#ECF2F5">${icon("back", 24)}</div><div class="pl-cover">${coverArt(0)}</div><div><div style="font-size:20px;font-weight:800;color:#ECF2F5">数据恢复</div><div style="font-size:12px;color:#A5B2BA;margin-top:4px">本地备份与恢复</div></div></div><div class="list">${trackRows(6, 0)}</div>`;
+const out = `<div class="board"><div class="board-head"><div><div class="eyebrow">MINUSIC · 错误反馈修正版（不占布局空间）</div><h1>错误不再塞进列表里：轻错误用悬浮卡，重错误用 Dialog</h1><div class="sub">两种都是 Overlay 浮层 · 文档流高度 0 变化，歌曲列表一行都不会被往下推（CLS = 0）</div></div></div>` +
+  `<div class="row">` +
+    `<div class="case"><div class="case-title"><span class="tag">E1</span><h2>亮色 · 悬浮错误卡</h2><span class="note">不占位 · 不自动消失</span></div><div class="phone"><div class="screen lt">${statusBar("lt")}<div class="home-head"><div class="page-h">音乐库<small>1,284 首</small></div><div class="search">${icon("search", 20)}<span>搜索歌名、歌手、分类</span></div></div><div class="list">${trackRows(7, 0)}</div>${e1}${navBase(false)}</div></div>` +
+      `<div class="caption"><b>零占位：</b>整张卡挂在 root Overlay 层（底边距屏底 124dp，仍避开小唱片），歌曲列表保持原来的坐标，不再往下掉。<br><b>关闭方式：</b>点右侧「×」（实际热区 48×48dp）、整卡横滑、或点「查看/重试」后错误消失时自动收起。左侧红条 + 20dp 圆角与普通白 Toast 胶囊区分。</div></div>` +
+    `<div class="case"><div class="case-title"><span class="tag dk">E2</span><h2>暗色 · 悬浮错误卡</h2><span class="note">不占位 · 可重试</span></div><div class="phone"><div class="screen dk">${statusBar("dk")}<div class="home-head"><div class="page-h">音乐库<small>1,284 首</small></div><div class="search">${icon("search", 20)}<span>搜索歌名、歌手、分类</span></div></div><div class="list">${trackRows(7, 0)}</div>${e2}${navBase(true)}</div></div>` +
+      `<div class="caption"><b>暗色配色：</b>底 #24323B（与暗 Toast 同色面）+ 左红条与错误图标 #F3B7B0（对比高），动作按钮用深青徽章底 #2F4350 + 浅字 #8CCBDC。<br><b>为什么不自动消失：</b>播放解码失败、来源断开属于需要你处理的问题，不能 3 秒就没了；但它悬在底部只临时盖最下面 1 行多列表，关掉即恢复无遮挡。</div></div>` +
+    `<div class="case"><div class="case-title"><span class="tag dk">E3</span><h2>阻断式失败 · 错误 Dialog</h2><span class="note">模态浮层 · 不占位</span></div><div class="phone"><div class="screen dk">${statusBar("dk")}${plBg}<div class="scrim">${dErr}</div></div></div>` +
+      `<div class="caption"><b>什么时候才弹 Dialog：</b>只有“不拦住你继续操作，就会造成更大误解或数据风险”的失败才弹——比如恢复覆盖失败已回滚、安全备份生成失败中止恢复。<br>它本身带遮罩浮在屏幕中间，<b>同样不占页面布局</b>。</div></div>` +
+  `</div>` +
+  `<div class="token-strip">` +
+    `<div><div class="tk-h">互斥与优先级（重要）</div><div class="tk-b">悬浮错误卡与普通 Toast <b>共用同一个底部浮层槽位</b>。错误卡在场时，普通成功 Toast 不叠着弹（直接让位）；错误卡始终优先显示。</div></div>` +
+    `<div><div class="tk-h">同类聚合不刷屏</div><div class="tk-b">批量扫描/批量入队部分失败时，<b>合并成 1 张错误卡</b>（如「12 首无法读取」点「查看」看明细），绝不按文件连弹十几张。</div></div>` +
+    `<div><div class="tk-h">要付的代价（如实说明）</div><div class="tk-b">不占文档流＝悬浮盖在列表上，因此卡片停留期间会盖住最底部 1–2 行歌曲。高度压在约 76dp、位置贴小唱片上方，把遮挡降到最低。</div></div>` +
+    `<div><div class="tk-h">原来的内嵌错误槽</div><div class="tk-b">列表顶部的内嵌占位错误横幅全部取消；只有页面级状态本身（如空库引导、首次权限拒绝页）保留页面内容。</div></div>` +
+  `</div></div>`;
+document.body.innerHTML = out;
+</script>
+</body>
+</html>

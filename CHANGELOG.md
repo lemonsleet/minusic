@@ -2,6 +2,7 @@
 格式 Keep-a-Changelog；版本 SemVer。
 ## [Unreleased]
 ### Added
+- 弹窗系统设计 v1.12.0（仅设计包与原型，Flutter 未编码）：确认重要 Toast 顶部悬浮与消息 Toast 底部悬浮双通道（亮白暗深、零文档流占位），Dialog 明暗四套模板与焦点/键盘/异步失败契约；同步 `DESIGN.md`、`PAGES.md`、`MOTION.md`、`A11Y.md`、PRD/REQUIREMENTS 与 `validate_design.py`。原 2026-12-23 零 Toast 条款在设计层废止。
 - 合并与工具链：M1 Task 1–7、M1.1、设计 v1.10.0 文档与 Flutter 3.50.4 / Dart 3.14.4 升级（Gradle 9.5.0 / AGP 9.3.1 / JDK 21、compileSdk 37）已全部合入 `main`；本地仅保留 `main`，远端历史分支未删。tag 与正式发布仍冻结。
 - 项目级 Skills 治理：22 个 Flutter/Dart skill 收敛至 `.dsh/skills/`（18 个自全局迁入、4 个联网精选下载：flutter-improving-accessibility、flutter-animating-apps、flutter-performance、run-migration）；11 个不适用/冲突 skill 移出全局并归档（含需 Dart 3.13+ 的 dart-use-primary-constructors）；附 README 使用约定与 LICENSES 许可归属。
 - M1.1 体验救火：非破坏扫描与缺失文件完成后对账、resume 不再自动全库重扫、在途扫描请求合并、点歌等待播放引擎并严格按当前列表顺序入队；首屏移除流派胶囊平铺，扫描/来源提示降噪。已构建 `0.2.0+4` 真机 dogfood 包，287 Flutter 测试与 33 原生单测通过。

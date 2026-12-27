@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: system-ui, "Microsoft YaHei UI", "Microsoft YaHei", sans-serif; -webkit-font-smoothing: antialiased; background: #E9EFF1; color: #172027; }
+.board { padding: 36px 48px 40px; width: 1410px; }
+.board-head { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 24px; }
+.eyebrow { display: inline-block; font-size: 12px; font-weight: 700; letter-spacing: .08em; color: #477585; background: #E8F0F2; padding: 5px 10px; border-radius: 6px; margin-bottom: 10px; }
+h1 { font-size: 30px; font-weight: 800; }
+.sub { font-size: 14px; color: #66727A; margin-top: 8px; }
+.row { display: flex; gap: 42px; align-items: flex-start; }
+.case { width: 410px; }
+.case-title { display: flex; align-items: center; gap: 9px; margin-bottom: 12px; padding-left: 8px; }
+.tag { font-size: 12px; font-weight: 800; background: #477585; color: #fff; border-radius: 6px; padding: 3px 8px; }
+.tag.warn { background: #B4483C; }
+.case-title h2 { font-size: 16.5px; font-weight: 700; }
+.case-title span.note { font-size: 12px; color: #66727A; margin-left: auto; }
+.phone { width: 410px; padding: 9px; background: #1A2126; border-radius: 52px; box-shadow: 0 22px 48px rgba(20,34,40,.18); }
+.screen { width: 392px; height: 844px; border-radius: 43px; overflow: hidden; position: relative; }
+.screen.lt { background: #F4F6F7; } .screen.dk { background: #12181C; color: #ECF2F5; }
+.status { position: absolute; top: 0; left: 0; right: 0; height: 40px; padding: 12px 26px 0; display: flex; justify-content: space-between; align-items: flex-start; font-size: 13px; font-weight: 700; z-index: 20; }
+.status.lt { color: #172027; } .status.dk { color: #ECF2F5; }
+.caption { margin-top: 16px; background: #fff; border: 1px solid #E4E9EC; border-radius: 16px; padding: 14px 16px; font-size: 12.5px; line-height: 1.65; color: #66727A; min-height: 176px; }
+.caption b { color: #172027; } .caption .k { color: #477585; font-weight: 700; }
+.home-head { padding: 44px 18px 10px; position: relative; z-index: 5; }
+.lt .home-head { background: #F4F6F7; } .dk .home-head { background: #12181C; }
+.page-h { font-size: 23px; font-weight: 800; margin-bottom: 10px; display: flex; align-items: baseline; justify-content: space-between; }
+.page-h small { font-size: 12px; font-weight: 500; color: #66727A; } .dk .page-h small { color: #A5B2BA; }
+.search { height: 48px; border-radius: 16px; display: flex; align-items: center; padding: 0 15px; gap: 10px; font-size: 14px; }
+.lt .search { background: #FFFFFF; border: 1px solid #E4E9EC; color: #66727A; }
+.dk .search { background: #1C252B; border: 1px solid #2D3A43; color: #A5B2BA; }
+.list { padding: 4px 12px 0; }
+.track { display: flex; align-items: center; gap: 11px; min-height: 62px; padding: 8px 6px; border-radius: 12px; }
+.lt .track.on { background: rgba(255,255,255,.85); } .dk .track.on { background: #1C252B; }
+.art { width: 44px; height: 44px; border-radius: 9px; flex: none; position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+.now-ov { position: absolute; inset: 0; background: rgba(16,20,24,.5); display: flex; align-items: flex-end; justify-content: center; gap: 2px; padding-bottom: 11px; }
+.now-ov i { width: 3px; background: #7CC3D6; border-radius: 2px; display: block; }
+.tinfo { flex: 1; min-width: 0; }
+.tt { font-size: 15px; font-weight: 600; line-height: 1.4; }
+.lt .tt { color: #172027; } .lt .track.on .tt { color: #477585; }
+.dk .tt { color: #ECF2F5; } .dk .track.on .tt { color: #8CCBDC; }
+.tm { font-size: 12px; margin-top: 2px; } .lt .tm { color: #66727A; } .dk .tm { color: #A5B2BA; }
+.tmore { width: 40px; height: 48px; display: grid; place-items: center; color: #8A969D; }
+.navwrap { position: absolute; left: 50%; transform: translateX(-50%); bottom: 12px; width: 208px; height: 62px; z-index: 6; }
+.lt .navwrap { filter: drop-shadow(0 12px 24px rgba(25,43,51,.18)); } .dk .navwrap { filter: drop-shadow(0 12px 24px rgba(0,0,0,.5)); }
+.nav-base { width: 208px; height: 62px; display: block; }
+.nav-tabs { position: absolute; inset: 0; display: flex; justify-content: space-between; align-items: center; padding: 0 22px; }
+.tab-pill { width: 44px; height: 34px; border-radius: 17px; display: grid; place-items: center; }
+.tab-pill.sel { background: #477585; color: #fff; } .lt .tab-pill.un { color: #66727A; } .dk .tab-pill.un { color: #A5B2BA; }
+.minirec { position: absolute; left: 50%; top: -28px; transform: translateX(-50%); width: 56px; height: 56px; z-index: 7; }
+.minirec .disc { position: absolute; left: 0; top: 0; width: 56px; height: 56px; border-radius: 50%; background: radial-gradient(circle at 38% 32%, #2b343b 0%, #14191d 52%, #0d1114 100%); display: grid; place-items: center; }
+.disc::after { content: ""; position: absolute; width: 18px; height: 18px; border-radius: 50%; background: #477585; }
+.disc > svg { position: relative; z-index: 2; }
+.ring { position: absolute; left: -5px; top: -5px; width: 66px; height: 66px; transform: rotate(-90deg); }
+.toast { position: absolute; left: 50%; transform: translateX(-50%); border-radius: 24px; padding: 11px 18px; min-height: 48px; display: flex; align-items: center; justify-content: center; gap: 10px; z-index: 30; white-space: nowrap; }
+.toast.lt { background: #FFFFFF; color: #172027; border: 1px solid #E4E9EC; box-shadow: 0 10px 28px rgba(23,32,39,.18), 0 2px 6px rgba(23,32,39,.06); }
+.toast.dk { background: #24323B; color: #ECF2F5; border: 1px solid #3A4C58; box-shadow: 0 12px 28px rgba(0,0,0,.48); }
+.toast .msg { font-size: 14px; line-height: 20px; font-weight: 600; }
+.toast .act { font-size: 14px; font-weight: 700; padding-left: 12px; border-left: 1px solid; line-height: 20px; }
+.toast.lt .act { color: #477585; border-left-color: #E4E9EC; } .toast.dk .act { color: #8CCBDC; border-left-color: #3A4C58; }
+.itop { position: absolute; left: 16px; right: 16px; top: 44px; border-radius: 20px; padding: 12px 14px 12px 18px; z-index: 32; }
+.itop.lt { background: #FFFFFF; border: 1px solid #EFD6D2; box-shadow: inset 4px 0 0 #B4483C, 0 12px 30px rgba(23,32,39,.18); }
+.itop.dk { background: #24323B; border: 1px solid #3A4C58; box-shadow: inset 4px 0 0 #D97568, 0 14px 30px rgba(0,0,0,.5); }
+.it-top { display: flex; align-items: center; gap: 8px; }
+.it-title { font-size: 14px; font-weight: 700; flex: 1; } .itop.lt .it-title { color: #172027; } .itop.dk .it-title { color: #ECF2F5; }
+.it-x { width: 32px; height: 32px; margin: -6px -4px -6px 0; display: grid; place-items: center; }
+.itop.lt .it-x { color: #66727A; } .itop.dk .it-x { color: #A5B2BA; }
+.it-bottom { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-left: 28px; margin-top: 5px; }
+.it-msg { font-size: 12px; line-height: 18px; flex: 1; } .itop.lt .it-msg { color: #66727A; } .itop.dk .it-msg { color: #A5B2BA; }
+.it-btn { flex: none; height: 34px; padding: 0 14px; border-radius: 17px; display: flex; align-items: center; font-size: 13px; font-weight: 700; }
+.itop.lt .it-btn { background: #EDF3F5; color: #477585; } .itop.dk .it-btn { background: #2F4350; color: #8CCBDC; }
+.kbd { position: absolute; left: 0; right: 0; bottom: 0; height: 296px; background: #CFD5DA; z-index: 20; padding: 8px 6px 18px; }
+.cand { height: 32px; display: flex; align-items: center; gap: 22px; padding: 0 12px; font-size: 13px; color: #333; background: #E6EAED; border-radius: 6px; margin-bottom: 8px; }
+.krow { display: flex; justify-content: center; gap: 6px; margin-bottom: 7px; }
+.key { height: 42px; min-width: 31px; background: #fff; border-radius: 6px; display: grid; place-items: center; font-size: 15px; color: #172027; }
+.key.space { flex: 1; max-width: 190px; } .key.wide { min-width: 46px; background: #E2E7EA; font-size: 12px; } .key.ret { min-width: 72px; background: #477585; color: #fff; font-size: 13px; }
+.token-strip { margin-top: 24px; width: 1314px; background: #fff; border: 1px solid #E4E9EC; border-radius: 20px; padding: 20px 26px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; }
+.tk-h { font-size: 14px; font-weight: 800; margin-bottom: 6px; }
+.tk-b { font-size: 12px; line-height: 1.65; color: #66727A; overflow-wrap: break-word; }
+</style>
+</head>
+<body>
+<script>
+const ICONS = {
+  search: `<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/>`,
+  music: `<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>`,
+  user: `<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/>`,
+  more: `<circle cx="5" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.4" fill="currentColor" stroke="none"/>`,
+  alert: `<circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5"/><circle cx="12" cy="16.5" r="1.1" fill="currentColor" stroke="none"/>`,
+  close: `<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>`,
+  play: `<path fill="currentColor" stroke="none" d="M8 5.5v13l10.5-6.5z"/>`
+};
+function icon(n, s, c, sw) { s = s || 22; c = c || "currentColor"; sw = sw || 1.8; return `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" style="flex:none">${ICONS[n]}</svg>`; }
+function checkBadge(bg, chk) { return `<svg width="20" height="20" viewBox="0 0 24 24" style="flex:none"><circle cx="12" cy="12" r="10" fill="${bg}"/><path d="M8 12.4l2.7 2.7L16.5 9" stroke="${chk}" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`; }
+function statusBar(mode) {
+  const col = mode === "dk" ? "#ECF2F5" : "#172027";
+  return `<div class="status ${mode}"><span>9:41</span><span style="display:flex;gap:6px;align-items:center"><svg width="17" height="11" viewBox="0 0 17 11"><rect x="0" y="7" width="3" height="4" rx="1" fill="${col}"/><rect x="4.5" y="5" width="3" height="6" rx="1" fill="${col}"/><rect x="9" y="2.5" width="3" height="8.5" rx="1" fill="${col}"/><rect x="13.5" y="0" width="3" height="11" rx="1" fill="${col}"/></svg><svg width="23" height="11" viewBox="0 0 25 12"><rect x="0.5" y="0.5" width="21" height="11" rx="3" fill="none" stroke="${col}" opacity=".5"/><rect x="2" y="2" width="15" height="8" rx="1.5" fill="${col}"/></svg></span></div>`;
+}
+function ringSvg(dk) { const tr = dk ? "rgba(140,203,220,.2)" : "rgba(71,117,133,.16)"; const pr = dk ? "#8CCBDC" : "#477585"; return `<svg class="ring" viewBox="0 0 66 66"><circle cx="33" cy="33" r="30.5" fill="none" stroke="${tr}" stroke-width="2.6"/><circle cx="33" cy="33" r="30.5" fill="none" stroke="${pr}" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="191.64" stroke-dashoffset="119"/></svg>`; }
+function navBase(dk) {
+  return `<div class="navwrap"><svg class="nav-base" viewBox="0 0 208 62"><path d="M0 14 Q0 0 14 0 L42 0 C66 0 72.10 12.43 73.98 15.96 A34 34 0 0 0 134.02 15.96 C135.90 12.43 142 0 166 0 L194 0 Q208 0 208 14 L208 62 L0 62 Z" fill="${dk ? "#1C252B" : "#FFFFFF"}"/></svg><div class="nav-tabs"><div class="tab-pill sel">${icon("music", 21)}</div><div style="width:56px"></div><div class="tab-pill un">${icon("user", 21)}</div></div><div class="minirec">${ringSvg(dk)}<div class="disc">${icon("play", 15, "#fff")}</div></div></div>`;
+}
+const COVERS = ["linear-gradient(135deg,#F6B88A,#C94E45)", "linear-gradient(180deg,#1D4E5F,#8CC5C9)", "linear-gradient(135deg,#2B2550,#8E6BB8)", "linear-gradient(135deg,#2F5D50,#D99B38)", "linear-gradient(180deg,#0E2233,#3D6E8C)"];
+const TRACKS = [["七里香", "周杰伦 · 七里香"], ["晴天", "周杰伦 · 叶惠美"], ["富士山下", "陈奕迅 · 认了吧"], ["海阔天空", "Beyond · 乐与怒"], ["夜空中最亮的星", "逃跑计划 · 世界"], ["平凡之路", "朴树 · 猎户星座"], ["红豆", "王菲 · 唱游"]];
+function trackRows(count, startIdx) {
+  let s = ""; startIdx = startIdx || 0;
+  for (let i = 0; i < count; i++) {
+    const t = TRACKS[(i + startIdx) % TRACKS.length];
+    const cls = "track" + (i === 0 && startIdx === 0 ? " on" : "");
+    const ov = (i === 0 && startIdx === 0) ? `<div class="now-ov"><i style="height:7px"></i><i style="height:15px"></i><i style="height:10px"></i><i style="height:14px"></i></div>` : "";
+    s += `<div class="${cls}"><div class="art" style="background:${COVERS[i % COVERS.length]}"><span style="width:16px;height:16px;border-radius:50%;background:rgba(255,255,255,.8)"></span>${ov}</div><div class="tinfo"><div class="tt">${t[0]}</div><div class="tm">${t[1]}</div></div><div class="tmore">${icon("more", 20)}</div></div>`;
+  }
+  return s;
+}
+function msgToast(mode, msg, act, styleExtra) {
+  return `<div class="toast ${mode}" style="${styleExtra || "bottom:124px;"}">${checkBadge(mode === "lt" ? "#477585" : "#8CCBDC", mode === "lt" ? "#FFFFFF" : "#12181C")}<span class="msg">${msg}</span>${act ? `<span class="act">${act}</span>` : ""}</div>`;
+}
+function importantTop(mode, title, msg, btn) {
+  const icCol = mode === "lt" ? "#B4483C" : "#F3B7B0";
+  return `<div class="itop ${mode}" role="alert"><div class="it-top"><span style="color:${icCol};display:flex">${icon("alert", 20)}</span><span class="it-title">${title}</span><span class="it-x">${icon("close", 18)}</span></div><div class="it-bottom"><span class="it-msg">${msg}</span><span class="it-btn">${btn}</span></div></div>`;
+}
+function homePage(mode, headExtra, listCount) {
+  return `<div class="home-head"><div class="page-h">音乐库<small>1,284 首</small></div><div class="search">${icon("search", 20)}<span>${headExtra || "搜索歌名、歌手、分类"}</span></div></div><div class="list">${trackRows(listCount || 8, 0)}</div>`;
+}
+const kbRows = [["Q","W","E","R","T","Y","U","I","O","P"],["A","S","D","F","G","H","J","K","L"],["⇧","Z","X","C","V","B","N","M","⌫"]];
+const kbd = `<div class="kbd"><div class="cand"><span>七里香</span><span>七里</span><span>齐力</span></div>` + kbRows.map(r => `<div class="krow">${r.map(k => `<div class="key ${String(k).length > 1 ? "wide" : ""}">${k}</div>`).join("")}</div>`).join("") + `<div class="krow"><div class="key wide">123</div><div class="key space">空格</div><div class="key ret">搜索</div></div></div>`;
+const p1 = `<div class="screen lt">${statusBar("lt")}${homePage("lt")}${importantTop("lt", "12 首歌曲暂时无法读取", "外部存储已断开，收藏与歌单已保留", "查看")}${msgToast("lt", "已加入「通勤与夜晚」", "查看")}${navBase(false)}</div>`;
+const p2 = `<div class="screen dk">${statusBar("dk")}${homePage("dk")}${importantTop("dk", "当前歌曲解码失败，已暂停", "文件编码不受支持，点击可重试或切下一首", "重试")}${msgToast("dk", "12 首歌曲已加入歌单")}${navBase(true)}</div>`;
+const p3 = `<div class="screen lt">${statusBar("lt")}${homePage("lt", "七里香", 6)}${msgToast("lt", "歌单封面已更新", "", "bottom:304px; z-index:25;")}${kbd}</div>`;
+document.body.innerHTML = `<div class="board"><div class="board-head"><div><div class="eyebrow">MINUSIC · 弹窗系统双通道位置方案</div><h1>重要 Toast 顶部悬浮，消息 Toast 底部悬浮</h1><div class="sub">一上一下各占独立浮层槽位，互不挤占、互不覆盖 · 全部挂在 Overlay 上，页面列表零位移</div></div></div>` +
+  `<div class="row">` +
+    `<div class="case"><div class="case-title"><span class="tag warn">重要</span><h2>亮色 · 顶部重要 + 底部消息</h2><span class="note">一上一下可同时存在</span></div><div class="phone">${p1}</div><div class="caption"><b>顶部重要提示（红左条卡片）：</b>固定贴在状态栏下方（安全区顶 + 8dp），手动「×」/ 横滑关闭，错误未解决前不自动消失；它作为浮层盖在顶部标题区上，关掉即露出，<b>列表不往下推</b>。<br><b>底部消息 Toast（白胶囊）：</b>照旧在小唱片上方 124dp，3s 自动消失。两条同时在屏也不重叠。</div></div>` +
+    `<div class="case"><div class="case-title"><span class="tag">消息</span><h2>暗色 · 顶部重要 + 底部消息</h2><span class="note">暗色双通道</span></div><div class="phone">${p2}</div><div class="caption"><b>暗色表现：</b>顶部重要卡与底部暗 Toast 都用抬升面 <span class="k">#24323B</span>；顶部靠<b>左红条 + 错误图标</b>区分严重级别，底部靠<b>圆润胶囊 + 勾选图标</b>表达轻消息。<br>两个通道各自独立替换：顶部新重要提示覆盖旧重要提示，底部新消息覆盖旧消息，互不抢占。</div></div>` +
+    `<div class="case"><div class="case-title"><span class="tag">避让</span><h2>键盘弹出时 · 底部消息自动上移</h2><span class="note">键盘上 8dp</span></div><div class="phone">${p3}</div><div class="caption"><b>键盘避让规则：</b>底部消息 Toast 检测到键盘弹出时，平滑上移到<b>键盘顶上方 8dp</b>（图中位置），不会藏在键盘后面；键盘收起后回落到小唱片上方 124dp。<br>顶部重要提示不受键盘影响，始终停在顶部，也<b>不会挡住正在输入的键盘焦点</b>。</div></div>` +
+  `</div>` +
+  `<div class="token-strip">` +
+    `<div><div class="tk-h">顶部重要 Toast（Top Alert）</div><div class="tk-b">场景：读取/播放失败、来源断开、权限或存储异常。<br>位置：状态栏下方 8dp，左右各留 16dp。<br>寿命：不自动消失；手动关/横滑/重试成功收起。</div></div>` +
+    `<div><div class="tk-h">底部消息 Toast（Message）</div><div class="tk-b">场景：批量加入歌单/队列完成、备份导出完成等。<br>位置：小唱片上方（距屏底 124dp）；设置页无小唱片时距底 32dp；键盘开时键盘上 8dp。<br>寿命：3s（带查看 4.5s）。</div></div>` +
+    `<div><div class="tk-h">防重复报错（重要规则）</div><div class="tk-b">在 <b>Dialog 内部</b>发生的输入重名、校验失败、框内提交失败，错误直接写在 Dialog 里面（如 D2 输入框下方），<b>不再额外弹顶部重要 Toast</b>，避免一件事报两遍。</div></div>` +
+    `<div><div class="tk-h">遮挡与回退</div><div class="tk-b">顶部重要卡停留时会临时盖住顶部标题/吸顶搜索框的一部分（因为它不占布局）。若你在意搜索框被盖住，也可以压成单行窄胶囊卡（约 48dp 高）减少遮挡。</div></div>` +
+  `</div></div>`;
+</script>
+</body>
+</html>
