@@ -165,11 +165,11 @@ tags: [design, toast, dialog, overlay, feedback, accessibility, android]
 | `shared/widgets/confirm_dialog.dart`、`playlists_page.dart`、`library_page.dart` 的原生 `AlertDialog` | 各自为政的原生样式 | 统一替换为 `AppDialog.confirm` / `AppDialog.input` / `AppDialog.summary`（保持 `showConfirmDialog` 的 `Future<bool>` 签名或适配器，降低调用点改动面） |
 | 批量加入队列/歌单后的 `detailBatchMsg` / 页面内嵌成功反馈条 | 文档流插横幅、推挤列表 | 改为关闭面板/退出多选后调用 `messageToastProvider`（底部消息 Toast） |
 | 播放页解码失败 / 来源离线内嵌错误槽 | 文档流常驻错误块 | 改走顶部重要提示卡（播放失败带「重试」动作，恢复或手动关闭即收起） |
-| `AGENTS.md` §1.1/§4.2/§5、`docs/arch/ARCHITECTURE.md` 反馈行、`scripts/prototype_behavior_check.js` | 写着「无 Toast、内嵌反馈」旧断言 | Flutter 实施授权时同步更新；本轮保持不动以避免跨层越权 |
+| `docs/arch/ARCHITECTURE.md` 反馈行、`scripts/prototype_behavior_check.js` | 写着「无 Toast、内嵌反馈」旧断言 | Flutter 实施授权时同步更新；本轮保持不动以避免跨层越权（根 `AGENTS.md` 已收敛为指挥规则与指针，不再承载旧反馈条款） |
 
 ## 11. Flutter 模块结构与接口契约（后续编码输入，不在本轮写代码）
 
-- **不新增第三方依赖**：自绘 `OverlayEntry` + `AnimationController` + `Timer` + `IgnorePointer`（非交互区穿透触控）即可，不引入 `overlay_support` / `bot_toast` 等包（符合 `AGENTS.md` §3.3）。不使用 `ScaffoldMessenger` 默认 SnackBar（避免被 Scaffold 约束、底部位置和路由生命周期牵制）。
+- **不新增第三方依赖**：自绘 `OverlayEntry` + `AnimationController` + `Timer` + `IgnorePointer`（非交互区穿透触控）即可，不引入 `overlay_support` / `bot_toast` 等包（符合根 `AGENTS.md` 的依赖准入与禁裸用默认视觉约定）。不使用 `ScaffoldMessenger` 默认 SnackBar（避免被 Scaffold 约束、底部位置和路由生命周期牵制）。
 - 建议目录（`feature-first` 约束下的共享 UI 归属 `shared/overlay/`）：
   - `app/lib/shared/overlay/overlay_models.dart`：`TopAlertData`（id、标题、说明、动作类型 `retry/view`、动作回调/目标 route、聚合 key）与 `MessageToastData`（id、文案、可选动作 label、时长、目标回调）。
   - `app/lib/shared/overlay/overlay_providers.dart`：两个顶层 `NotifierProvider` —— `importantAlertProvider`（state 为 `TopAlertData?`，方法 `show/replace/clear/succeedRetry`）和 `messageToastProvider`（state 为 `MessageToastData?`，管理单实例 Timer、剩余时间、暂停/恢复、新换旧；`ref.onDispose` 必须取消 Timer）。

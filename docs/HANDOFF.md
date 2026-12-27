@@ -3,6 +3,8 @@
 > 更新时间：2026-12-27。任何 Agent 接续前先读本文件、`docs/STATUS.md`、`docs/INDEX.md` 与 `AGENTS.md`，再按任务读对应权威文档。
 
 ## 1. 当前唯一工作状态
+- **新增已推送待验收分支**：`design/sheet-song-edit-player`（自 `main` 切出，歌曲编辑/歌词导入、BottomSheet 面板内下拉、歌曲详情与黑胶播放页重做），代码与证据已推送并通过 CI（run 52089362265）和 Android 15 真机实测；自包含交接见 `docs/qa/reports/2026-12-27-sheet-song-edit-player.md` 与方案 `docs/superpowers/plans/2026-12-27-sheet-song-edit-player-redesign.md`。`main` 合并与 tag 仍需维护者当次批准。
+
 - **主干 `main` 已合入最新两组工作**：① v1.11.0「我的 + 设置」组 Flutter 实现（原 `design/mine-settings-v111` 分支，含外观/明暗/材质/配色、流派/专辑页、多语言、淡入淡出）；② v1.12.0 弹窗系统设计定稿与 Flutter 实施计划（原 `design/toast-dialog-system` 分支）。本地与远端目前仅保留 `main` 分支，其余分支均已按维护者 2026-12-27 指令清理。
 - **v1.11.0 Flutter 落地范围与未闭合边界**：「我的」2-2-2-1 卡、流派原始标签聚合与详情、专辑沉浸详情（44% 头图/封面取色/批量/页内搜索）、设置 4 组卡片与多语言/淡入淡出/外观材质壁纸色已写入 `app/lib`（详见 `docs/STATUS.md`）。未闭合：根 `/library`、`/mine` 的 Tab 栏纯图标胶囊/R34 底座与 `/player` 底栏小唱片化三态仍沿用旧 `FloatingNavBar` 分支；`/genres`、`/artists` 列表与歌手沉浸详情未改。
 - **弹窗系统 v1.12.0（设计已批准合入 `main`，Flutter `app/lib` 尚未落地）**：重要 Toast 顶部悬浮（状态栏下 8dp、左红条卡、亮白暗 `#24323B`、不自动消失、×/横滑/恢复收起、不拦截系统返回）+ 消息 Toast 底部悬浮（小唱片上方 124dp、设置页 32dp、键盘上 8dp，24dp 胶囊、3s/带查看 4.5s 自动消失、默认无撤销），全部走 Overlay 浮层不占文档流，废止文档流内嵌错误横幅；Dialog 明暗四套模板（≤320dp、R24、48dp 双按钮、默认焦点取消、busy 锁关闭、框内报错不外溢）。规格：`docs/superpowers/specs/2026-12-27-toast-dialog-system-design.md`；实施计划（`review`，开工前先确认 §2 D1–D4）：`docs/superpowers/plans/2026-12-27-toast-dialog-overlay-implementation.md`。注意实施前先把计划基线从「切新分支」微调为基于当前 `main`，并把新设置/外观页反馈一并纳入迁移。
@@ -23,7 +25,7 @@
 ## 4. v1.11.0 当前实现进度与同步状态
 - 本分支已完成：我的页 2-2-2-1（7 卡骨架/叠放封面/规格字级）、原始标签流派页与详情（`raw_tag_value` 原文聚合）、专辑列表与 REQ-014 沉浸详情、设置 4 组卡片与关于原地展开、282 条三语文案（官方 `gen-l10n` 生成、孤儿 `app_localizations_zh_Hant.dart` 已删）、淡入淡出包络（起播/暂停/防外放/并发序号保护）、外观页材质与壁纸（Repository 取色 + 对比度归一 + 青瓷回退）。
 - 底栏三态进度：精确 `/settings` 无底栏（留白 32dp）；除根 `/library`、`/mine` 与 `/player` 外的非设置页均已切换为 `mode-fab`（仅 56dp 小唱片 + 进度环、仅播放旋转、无底槽与侧槽）；根 Tab 栏样式与 `/player` 底栏暂留共享旧壳（与首页/播放页模块协调）。
-- **文档已同步范围**：根 `AGENTS.md`（消除 §1.2 禁止暗色/多语言/专辑页提前实现等过时禁令）、`REQUIREMENTS.yaml`（修复 REQ-005/007/016 重复键并用纯 stdlib 脚本 + PyYAML 双验）、`CHANGES.md`、`FUTURE-PAGES.md`、`ARCHITECTURE.md`、`INDEX.md`、`approved.md`、`IMPLEMENTATION-HANDOFF.md`、`STATUS.md`、本文件、`CHANGELOG.md` 与 `scripts/validate_design.py`（新增 YAML 重复键与关键 P0 项校验）。
+- **文档已同步范围**：根 `AGENTS.md`（已收敛为常驻指挥规则、授权红线与文档指针，原 §1.2 禁止暗色/多语言/专辑页提前实现等过时禁令随旧范围缓存一并移除，P0 范围以 `PRD.md` 为准）、`REQUIREMENTS.yaml`（修复 REQ-005/007/016 重复键并用纯 stdlib 脚本 + PyYAML 双验）、`CHANGES.md`、`FUTURE-PAGES.md`、`ARCHITECTURE.md`、`INDEX.md`、`approved.md`、`IMPLEMENTATION-HANDOFF.md`、`STATUS.md`、本文件、`CHANGELOG.md` 与 `scripts/validate_design.py`（新增 YAML 重复键与关键 P0 项校验）。
 - **仍未同步/未实现**：首页圆形改版、播放页新版视觉、`/genres` 与 `/artists` 列表样式与歌手沉浸详情、根 Tab 栏 R34 底座纯图标化与 `/player` 底栏；旧手动脚本 `scripts/prototype_behavior_check.js` 未改（含旧断言、未接 CI）。
 
 ## 5. 真机与发布边界

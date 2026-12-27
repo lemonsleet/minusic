@@ -88,7 +88,7 @@ tags: [plan, flutter, toast, dialog, overlay, implementation]
 
 **修改（test 与文档/脚本）：**
 - `app/test/shared/playback/queue_launcher_test.dart`、`app/test/shared/widgets/batch_genre_sheet_test.dart`、`app/test/features/shell/app_shell_test.dart`、`app/test/features/collections/ui/collection_pages_test.dart`、`app/test/features/library/ui/browse_pages_test.dart`（执行时以 `git grep` 实际旧断言引用为准补齐）。
-- 根 `AGENTS.md`（§1.1、§4.2、§5 旧零 Toast/内嵌反馈文字改 v1.12 契约）、`docs/INDEX.md`、`docs/STATUS.md`、`docs/HANDOFF.md`、`docs/product/CHANGES.md`、`CHANGELOG.md`、`docs/eng/TEST-PLAN.md`、`docs/design/DESIGN.md`（补「普通确认弹窗统一以取消按钮或系统返回关闭」实施备注一行）。
+- 根 `AGENTS.md` 已收敛为指挥规则与指针，不再承载旧零 Toast/内嵌反馈文字（v1.12 契约以 `docs/design/DESIGN.md`、`MOTION.md` 与 `docs/product/CHANGES.md` 为准）；`docs/INDEX.md`、`docs/STATUS.md`、`docs/HANDOFF.md`、`docs/product/CHANGES.md`、`CHANGELOG.md`、`docs/eng/TEST-PLAN.md`、`docs/design/DESIGN.md`（补「普通确认弹窗统一以取消按钮或系统返回关闭」实施备注一行）。
 - 新增实施验证报告 `docs/qa/reports/2026-12-27-toast-dialog-flutter.md`。旧 `scripts/prototype_behavior_check.js` **不删**，在 `docs/INDEX.md` 标 `superseded` 归档保留。
 
 **禁改区：** `app/pubspec.yaml` 与 `pubspec.lock` 版本声明、`app/lib/core/database/**`（含 `.g.dart`）、`app/android/**`（`local.properties` 仅本地存在不入库）、Kotlin 原生桥、`app/lib/features/player/data/**`、`app/lib/features/player/ui/player_providers.dart`（完全不改）。
@@ -504,7 +504,7 @@ Expected: **全量 `Fw test` 退出码 0**（不允许带着失败测试进 Task
 重跑 `Fw test` → 全量通过 exit 0（记录实际总通过数）。
 
 - [ ] **Step 2: Sync AGENTS.md, authoritative docs and prototype check script**
-- 根 `AGENTS.md`：§1.1、§4.2、§5 的旧「全应用不使用 Toast/Snackbar、内嵌反馈」条款更新为已批准的 v1.12 双通道 Toast（顶部重要、底部消息、无撤销、不占文档流）与 Dialog 契约。
+- 根 `AGENTS.md` 已收敛为指挥规则与指针，不再承载具体反馈条款；v1.12 双通道 Toast（顶部重要、底部消息、无撤销、不占文档流）与 Dialog 契约以 `docs/design/DESIGN.md`、`MOTION.md`、`docs/superpowers/specs/2026-12-27-toast-dialog-system-design.md` 与 `docs/product/CHANGES.md` 为准。
 - `docs/eng/TEST-PLAN.md`：反馈行验收从旧「内嵌/撤销」更新为双通道浮层与 Dialog 焦点/锁 busy；`docs/product/CHANGES.md` 追加实施落地行（注明同步 `AGENTS.md` 与 `app/lib` 迁移）。
 - `docs/INDEX.md`：把本计划状态改为 `approved` 或 `completed`（按实际完成状态）、登记新 QA 报告与新 `scripts/overlay_behavior_check.mjs`，把 `scripts/prototype_behavior_check.js` 标 `superseded`（说明含旧 v1.10 导航与撤销断言且依赖外部 `agent-browser`，仅归档保留，文件不删）。同步 `docs/STATUS.md`、`docs/HANDOFF.md`、`CHANGELOG.md`。
 - `docs/design/DESIGN.md` 弹窗节补一句实施一致性备注：Flutter 模态确认弹窗统一以取消按钮/系统返回关闭（busy 时禁用返回）。
@@ -550,6 +550,6 @@ Expected: **全量 `Fw test` 退出码 0**（不允许带着失败测试进 Task
 
 ## 4. 执行方式建议（待维护者拍板）
 
-- 项目 `docs/eng/MULTI-AGENT-WORKFLOW.md` 仍为 **`review`（未批准）** 状态，按 `AGENTS.md` 不能在批准前据此派发多 Agent 实现任务。
+- 项目 `docs/eng/MULTI-AGENT-WORKFLOW.md` 仍为 **`review`（未批准）** 状态，按 `CONTRIBUTING.md` §3.1 与根 `AGENTS.md` 不能在批准前据此派发多 Agent 实现任务。
 - 且 Task 1 → 2 → 3 → 4 → 5 → 6 之间接口强串行依赖（颜色 → Notifier → 卡片 → 宿主与 Dialog → 面板迁移 → 页面迁移），并行写多组代码只会争改 `l10n` 和 `app/lib` 共享文件。
 - 因此推荐 **Native 串行执行（`executing-plans`）**：由维护者指定的一个会话（本会话继续，或维护者另开的独立会话读取本计划）在 `lmp-overlay-impl` worktree 内逐 Task 执行 TDD，Task 7 第 4 步再派 1 个只读独立复核 subagent 做整支双结论复核。

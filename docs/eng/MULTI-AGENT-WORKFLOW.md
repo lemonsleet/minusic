@@ -61,8 +61,8 @@ tags: [agent, parallel, worktree, ownership, integration, workflow]
 ### 3.3 接口契约
 
 - [API.yaml](../arch/API.yaml) 是模块接口权威。包间接口在 brief 中以 consumes/produces 写死签名；任何变更经控制者同步 API.yaml 后通知受影响包。
-- collections 写队列只经 player 的 QueueService、写分类只经 library 的 ClassificationService（AGENTS.md §4.3），并行不改变单一写入口规则。
-- 业务对象用稳定 ID；新增 Drift 表/列必须有迁移计划与迁移测试（AGENTS.md §4.4）。
+- collections 写队列只经 player 的 QueueService、写分类只经 library 的 ClassificationService（docs/arch/ARCHITECTURE.md §4），并行不改变单一写入口规则。
+- 业务对象用稳定 ID；新增 Drift 表/列必须有迁移计划与迁移测试（docs/arch/ARCHITECTURE.md §5、docs/arch/DATA.md）。
 
 ## 4. 调度循环（控制者执行）
 
@@ -77,7 +77,7 @@ tags: [agent, parallel, worktree, ownership, integration, workflow]
 
 ## 5. 门禁与证据
 
-- **先方案后编码**：每包的设计与范围未获维护者批准不派发（AGENTS.md §3.1）。
+- **先方案后编码**：每包的设计与范围未获维护者批准不派发（CONTRIBUTING.md §3.1 与根 AGENTS.md）。
 - 每包门禁：`dart format`、`flutter analyze`、必要的 `dart run build_runner build`、相关测试全绿；RED→GREEN 顺序与证据要求见 [TEST-PLAN.md](TEST-PLAN.md)。
 - 集成门禁：全量 Flutter 测试 + 原生单测 + lintDebug/lintRelease + release 构建 + CI 全绿；真机矩阵项未测必须标未测。
 - 任何通过声明附实际命令输出与退出码；证据与调试数据分离，提交前清理无验收价值的调试文件（TEST-PLAN.md §7）。
