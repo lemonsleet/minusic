@@ -21,7 +21,7 @@ tags: [plan, flutter, toast, dialog, overlay, implementation]
 
 **Spec:** [docs/superpowers/specs/2026-12-27-toast-dialog-system-design.md](../specs/2026-12-27-toast-dialog-system-design.md)（`DOC-OVERLAY-TOAST-DIALOG-SPEC`，已批准）
 
-**Plan 状态：** `review`（维护者批准本文与「前置决策门」后才开始 Task 0）。
+**Plan 状态：** `review`（文档已完整并合入 `main`；编码由维护者指定的接手人执行。开始 Task 0 编码前先向维护者确认 §2 的 D1–D4 四个前置决策门）。
 
 ---
 
@@ -52,7 +52,7 @@ tags: [plan, flutter, toast, dialog, overlay, implementation]
 
 ## 2. 前置决策门（维护者批准本方案时一并确认的 4 件事）
 
-- **D1 实现分支与 worktree（推荐）**：从当前设计分支 `design/toast-dialog-system`（提交 `441d565`，比 `main` 仅多本轮已确认的 v1.12 设计文档、原型与 `validate_design.py` 提交）切实现分支 **`feat/toast-dialog-overlay`**，新建独立 worktree **`E:/deepseek-harness/work-workspace/lmp-overlay-impl`**。好处是代码分支自带 v1.12 权威 `DESIGN.md` 与已更新好的 `validate_design.py`，将来经批准合入 `main` 时设计与实现同批落地；**不从另一个未验收的 `circular-home-v2` 切**。
+- **D1 实现分支与 worktree（推荐）**：本设计文档与计划已合入 `main`（原设计分支 `design/toast-dialog-system` 已删）。实现时先对齐 `origin/main`（必须包含 `441d565` 弹窗设计提交），从 **`main`** 切实现分支 **`feat/toast-dialog-overlay`**，新建独立 worktree **`E:/deepseek-harness/work-workspace/lmp-overlay-impl`**；**不从另一个未验收的 `circular-home-v2` 切**。
 - **D2 `design/circular-home-v2` 处理（推荐不并入）**：本轮不合并 `circular-home-v2` 到 `main` 或本实现分支。理由：① 它带 v1.10 底栏几何与圆形首页改动，混入会干扰已确认的 v1.11/v1.12 底栏契约；② 它删除 `undo_controller`、改 25 个反馈文件，与本模块 Task 5–7 高度重叠，由本模块一并完成去撤销与迁移最干净。若维护者明确要求先合 `circular-home-v2` 再做本模块，需单独授权合并并先解完冲突再执行 Task 0。
 - **D3 文件删除清单（仅在 Task 7 执行，Git 分支内完全可恢复）**：当 Task 5–6 完成且 `git grep` 确认全库 **0 引用**后，删除以下 3 个 Git 已跟踪文件（执行前打印绝对路径核对，回退命令 `git checkout 441d565 -- <相对路径>`）：
   - `E:/deepseek-harness/work-workspace/lmp-overlay-impl/app/lib/shared/feedback/undo_controller.dart`
@@ -128,7 +128,7 @@ function Fw { param([Parameter(ValueFromRemainingArguments=$true)][string[]]$Res
 - Copy（gitignored 不入库）：`app/android/local.properties`
 
 **Interfaces:**
-- Consumes: 已提交的设计基线 `441d565`（`design/toast-dialog-system`）。
+- Consumes: 已合入 `main` 的设计基线（包含提交 `441d565`，`main` 分支）。
 - Produces: 可运行测试的实现 worktree；后续 Task 相对路径均相对 `lmp-overlay-impl`。
 
 - [ ] **Step 1: 创建 worktree 并准备 SDK 指向**
@@ -136,7 +136,7 @@ function Fw { param([Parameter(ValueFromRemainingArguments=$true)][string[]]$Res
 ```powershell
 $mainRepo = 'E:/deepseek-harness/work-workspace/local-music-player'
 if (Test-Path 'E:/deepseek-harness/work-workspace/lmp-overlay-impl') { throw 'target worktree path already exists' }
-git -C $mainRepo worktree add 'E:/deepseek-harness/work-workspace/lmp-overlay-impl' -b feat/toast-dialog-overlay 441d565
+git -C $mainRepo worktree add 'E:/deepseek-harness/work-workspace/lmp-overlay-impl' -b feat/toast-dialog-overlay main
 Copy-Item 'E:/deepseek-harness/work-workspace/local-music-player/app/android/local.properties' 'E:/deepseek-harness/work-workspace/lmp-overlay-impl/app/android/local.properties'
 Set-Location 'E:/deepseek-harness/work-workspace/lmp-overlay-impl/app'
 Fw pub get
