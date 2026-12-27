@@ -3,8 +3,8 @@ id: DOC-DESIGN-IMPLEMENTATION
 title: Android P0 设计到 Flutter 开发交接
 status: approved
 owner: 项目维护者
-version: 1.11.0
-updated: 2026-12-26
+version: 1.12.0
+updated: 2026-12-27
 supersedes: null
 tags: [design, flutter, handoff, acceptance]
 ---
@@ -32,12 +32,17 @@ Tokens 以 [tokens.json](tokens.json) 为准，[tokens.css](tokens.css) 为原�
 - 启动即请求权限，同意立即扫描全部音频，拒绝才显示首次使用页；设置仅外观→本地备份与恢复→关于。无 30 秒过滤、后台播放和减少动态开关，来源异常从失败摘要或歌曲信息进入。
 - 360–480dp 手机竖屏，覆盖系统大字体与 2.0× 压力测试。
 - 多值流派允许多类归属；手动分类支持多选；分类计数按每类去重歌曲数。
-- 保留下一首播放/添加到队列，在歌曲菜单内原地勾选反馈、再次点按取消；全应用不使用 Toast/Snackbar，也不使用“成功 + 撤销”提示横幅，仅保留需处理的持久内嵌错误槽；不提供队列页面。
+- 保留下一首播放/添加到队列，在歌曲菜单内原地勾选反馈、再次点按取消（不弹 Toast、无撤销横幅）；非阻断结果用底部消息 Toast、需处理错误用顶部悬浮重要提示卡（全部 Overlay 浮层、不占文档流，取消旧文档流内嵌错误槽），不使用系统 Snackbar；不提供队列页面。
 - 曲库只保留吸顶全宽搜索框（内容宽，18dp 页边距、<375dp 为 16dp，sticky 不透明底，列表在下方滚动不被遮挡）与默认顺序歌曲列表；原曲库筛选/排序 Chips 移出首屏，排序功能整体移除（所有列表仅固定默认顺序，移除排序面板）。
 - 搜索页与曲库共用同一搜索框几何（进入时位置尺寸不变，吸顶状态进入也保持视口纵坐标），左侧放大镜原位变为返回图标；输入框下方为可左右滑动的范围筛选条（全部/歌曲/歌手/分类/歌单/多选，随头部一起吸顶）。
 - 当前播放行不再显示“当前播放”文字徽标，改为封面 50% vinyl 遮罩 + 4 根律动波纹（暂停与减少动态静止），曲名保留 accent 色并附读屏状态。
 - 同步与未同步边界（2026-12-26，v1.11.0 合入 `main`）：本轮已同步 `docs/design` 设计文档与原型、产品范围文档（`docs/product/PRD.md`、`REQUIREMENTS.yaml`、`ROADMAP.md`）、索引/状态/交接文档（`docs/INDEX.md`、`STATUS.md`、`HANDOFF.md`）以及设计门禁脚本 `scripts/validate_design.py`（官方直接运行退出 0）。**尚未同步**：Flutter 产品代码 `app/lib`（仍是旧 UI 与旧底部三槽实现）、根 `AGENTS.md`、旧手动脚本 `scripts/prototype_behavior_check.js`（仍含旧详情首页槽位与播放页切歌键断言，未接入 CI）。后续按模块出 Flutter 实施计划并单独编码、跑测试与真机验收；`validate_design.py` 的其余检查（tokens 色板值与对比度、页面与流程 ID、FLOWS 步骤数一致、原型其他字面与禁用结构、链接存在性）原样保留未放宽。
 - 本地备份包含收藏、歌单、手动分类、最近播放和设置；恢复为整包替换，先差异预览并成功安全备份，失败回滚。
+
+### v1.12.0 弹窗系统实现提示（新增，Flutter 未编码）
+
+- 自包含契约与 token 映射见 [Toast 与 Dialog 弹窗系统规格](../superpowers/specs/2026-12-27-toast-dialog-system-design.md)。实现时在 root `MaterialApp.router` 的 `builder` 里挂全局 `AppOverlayHost`（自绘 `Overlay` 或使用 root `OverlayState` 插入 `OverlayEntry`，不依赖 `ScaffoldMessenger`），管理 `importantAlertProvider`（顶部重要）与 `messageToastProvider`（底部消息）两个独立 `Notifier`；Timer 在 notifier dispose 时必须 `cancel`，跨 `await` 后先检查 `ref.mounted` / `context.mounted`。
+- 旧 `shared/widgets/inline_feedback.dart` 中错误横幅与撤销入口不再进入文档流；`shared/widgets/confirm_dialog.dart` 与页面内原生 `AlertDialog` 统一收敛到 `AppDialog` 组件族（三按钮尺寸与主题 token 见规格）。根 `AGENTS.md`、`docs/arch/ARCHITECTURE.md` 与 `app/lib` 的旧零 Toast 说明留待 Flutter 模块实施授权时同步。
 
 ## 3. 页面与原型完成矩阵
 
@@ -83,7 +88,7 @@ Tokens 以 [tokens.json](tokens.json) 为准，[tokens.css](tokens.css) 为原�
 - 小唱片进度环：在小唱片 `Stack` 外层放 `CustomPainter` 圆环（中心半径 30.5dp、进度线宽 2.6dp、圆头，背景轨道色按背景自适应，前景用 `accent`），数据绑定播放器 `positionStream`/`duration`（播放走时、暂停冻结、切歌归零，播放页 `Slider` 拖动时同步更新同一状态源，避免两套进度不同步）。在 `mode-tabbar` 中圆环位于 R34 凹槽与 r28 唱片之间的 6dp 缝隙内，需保证底座 `CustomPaint` 不覆盖圆环（圆环置于底座图层之上、`pointer-events` 穿透给唱片按钮）。
 - 分类/流派与歌手/专辑列表：分类与流派共用一个 `CategoryCoverCard` widget（88dp 高、60dp 2×2 封面拼贴、间距 12dp，计数按分类/流派各自口径）；歌手与专辑共用一个 `CircleBrowseItem` widget（`Container` 背景透明、无边框无阴影，`AspectRatio` 或固定 120dp 圆形 `ClipOval` 图 + `Text(textAlign: TextAlign.center, maxLines: 1, overflow: TextOverflow.ellipsis)`，外框高 156dp），加载用同尺寸骨架组件保证零布局跳动。
 - 歌手/专辑沉浸详情：`Scaffold` 背景叠一层铺满全屏的 `DecoratedBox` 线性渐变（放在 `CustomScrollView` 背后而非 sliver 内，保证滚动时始终延伸到屏幕最底）。头图 `Sliver` 高 `0.44 * MediaQuery.sizeOf(context).height` 并用 `extendBodyBehindAppBar`/负偏移顶到 `y=0`；返回与搜索按钮置顶吸顶且偏移使用 `MediaQuery.viewPadding.top + 8dp`（适配刘海/灵动岛），触控 ≥48dp，`AnnotatedRegion<SystemUiOverlayStyle>` 设置浅色状态栏图标。封面取色：解码缩略图至约 32×32 后做饱和度加权色相直方图，按封面 ID 缓存结果（异步未完成先用兜底色平滑过渡，防进出闪色），归一明度生成 `cHero/cMid/cBottom`；头图底部叠层末端颜色与全屏渐变在头图底位置的色值严格相同。下半部文字全部使用白色/高透明白色（≥4.5:1），不要直接用浅色主题的 `onSurface`。
-- 详情页内搜索与批量：用独立 `TextEditingController` 常驻在搜索态，过滤时只 `setState` 更新下方结果列表节点、不重建输入框；`query.trim().isEmpty` 时结果区渲染 `SizedBox.shrink()`（不渲染头图/按钮/列表/推荐任何子项）。「取消」、搜索态返回与 `PopScope` 系统返回先退出搜索态并恢复焦点。批量选择用页面局部状态（不进全局多选 Provider），未选时两个提交按钮 `onPressed: null`；「加入歌单」弹 `showModalBottomSheet` 选歌单（重复条目按契约保留，关面板保留已选），「加入播放列表」追加当前播放队列（Queue），提交后用页面内嵌 `Material`/`Container` 反馈条而非 `SnackBar`。
+- 详情页内搜索与批量：用独立 `TextEditingController` 常驻在搜索态，过滤时只 `setState` 更新下方结果列表节点、不重建输入框；`query.trim().isEmpty` 时结果区渲染 `SizedBox.shrink()`（不渲染头图/按钮/列表/推荐任何子项）。「取消」、搜索态返回与 `PopScope` 系统返回先退出搜索态并恢复焦点。批量选择用页面局部状态（不进全局多选 Provider），未选时两个提交按钮 `onPressed: null`；「加入歌单」弹 `showModalBottomSheet` 选歌单（重复条目按契约保留，关面板保留已选），「加入播放列表」追加当前播放队列（Queue），提交后用底部消息 Toast（root Overlay 浮层胶囊，不用 `ScaffoldMessenger` 默认 `SnackBar`、不插页面内嵌反馈条）。
 - 外观主题与跟随壁纸：`ThemeData`/`ThemeExtension` 语义 token 驱动，分 `accent`（实色填充，白图标 ≥4.5）、`accentFg`（文字强调色，暗色下提亮）、`accentSoft`（徽章浅底）三套；跟随系统用 `MediaQuery.platformBrightnessOf(context)` 并监听变化。跟随壁纸用 Android `WallpaperColors`（API 27+，不可用时回退默认青瓷），取候选色后强制明度归一到对比度 ≥4.5 再使用。玻璃材质 `BackdropFilter` 只用于非长列表或局部卡片，滚动玻璃列表必须过 60fps 帧时（P95 ≤16.7ms）测试；拟态阴影用 `ThemeExtension` 明暗双套参数。
 - 歌曲淡入淡出：按已确认的「起播淡入、暂停淡出的单路音量包络（ramp）」实现（不做双路解码交叉混音），时长 0.5–5.0s、步进 0.5s，与开关一起持久化到设置表并纳入备份导出/恢复差异计数。
 - 多语言与本地化：基于 `flutter gen-l10n`（项目 CI 已执行该步）建 ARB 文案目录；选项为 `system / zh-Hans / en / zh-Hant`，`system` 解析 `PlatformDispatcher.locale` 后匹配不到支持语言时回退 `zh-Hans`，缺译词条回退 `zh-Hans`；语言偏好持久化并纳入备份设置项。
@@ -94,7 +99,7 @@ Tokens 以 [tokens.json](tokens.json) 为准，[tokens.css](tokens.css) 为原�
 - 列表默认顺序：删除曲库 `_sortRow`、`showSortSheet` 入口与歌手/详情/搜索排序按钮；浏览查询固定默认 `TrackSort.title`（收藏、歌单、最近用各自固定默认顺序），不再提供 `setSort` 入口。
 - 黑胶唱机 `VinylTurntable`（`/player` 圆形主视觉，非交互控件，**无方形机箱背景**）：240dp 正圆 `Stack` 依次绘制 `CustomPainter` 圆形拉丝金属唱盘与频闪刻度（圆周上含状态 LED 与 33⅓ RPM 刻字）、黑胶唱片（同心纹路用 `repeating` 径向渐变或 `CustomPainter` 绘制；固定高光用独立 `IgnorePointer` 层，不随唱片旋转）、中心标签（有歌手与封面时圆形裁切封面，无封面时绘制默认 `MINUSIC / 33⅓ RPM · SIDE A` 陶土色标签）、金属主轴、以及真实形态可动唱臂（`CustomPainter` 绘制同心转轴、尾端配重、直管 + 唱头前轻微弯曲 + 倾斜唱头与唱针；`Transform.rotate` 320ms，播放 +10° 落针纹路区、暂停 -12° 停靠外缘）。旋转用 `RotationTransition` + 单一 `AnimationController`（24s repeat），暂停调用 `stop()` 而非 `reset()`，重建时以当前角度续接；`Semantics(image: true, label: "黑胶唱机，正在播放/已暂停")` 标注唱机，装饰层 `excludeSemantics: true`；播放/暂停仍由底部小唱片按钮承担并附“暂停/播放 + 曲名”标签。上一首/下一首 48dp 纯图标无底色与小唱片居中同排（圆心对齐），距小唱片左右各 32dp；播放页模式/收藏/更多按钮行下移至靠下区域，进度条紧贴按钮行下方形成连续控制区，底部留白 120dp。
 - 封面律动：44dp 封面 `Stack` 上叠 `IgnorePointer` 的 `Container(color: vinyl.withValues(alpha: 0.5))` 与居中 4 根律动柱（3dp 宽、间距 2dp、最大高 16dp）；`AnimationController` 仅在 `playing && !reducedMotion && 行可见` 时 repeat，暂停/离屏/减少动态时 `stop()` 并保持静态 `scaleY`（0.3 / 0.8 / 0.55 / 1.0）；行 `Semantics` 标注“正在播放 / 当前曲目已暂停”，遮罩设 `excludeSemantics: true`。
-- 原地反馈替代撤销横幅：歌曲菜单中“下一首播放 / 添加到队列 / 收藏”用带 `aria-pressed`（Flutter `Semantics(toggled: ...)` 或 `button: true, checked: ...`）的开关行，点击只 `setState`/更新 Provider 不 `pop` 菜单；批量操作摘要在多选面板内展示，不弹全局横幅。
+- 原地反馈替代撤销横幅：歌曲菜单中“下一首播放 / 添加到队列 / 收藏”用带 `aria-pressed`（Flutter `Semantics(toggled: ...)` 或 `button: true, checked: ...`）的开关行，点击只 `setState`/更新 Provider 不 `pop` 菜单；多选面板提交完成后批量成功走底部消息 Toast、部分失败聚合为 1 张顶部重要提示卡，不推挤页面布局。
 - 动效与无障碍：共享同一状态机的正常/reduced-motion 分支，TalkBack 与字体测试进入验收。
 
 ## 6. 当前预览

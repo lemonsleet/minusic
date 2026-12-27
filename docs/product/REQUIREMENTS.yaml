@@ -21,14 +21,14 @@ requirements:
     status: approved
     acceptance: 系统媒体控件可控；断连防外放；划掉最近任务续播仅作可选记录项，非发布门禁
   - id: REQ-005
-    title: 底部小唱片与 Tab 栏分态显隐及无 Toast 反馈
+    title: 底部小唱片与 Tab 栏分态显隐及分层弹窗反馈
     priority: P0
     status: approved
-    acceptance: Tab 栏只在首页与我的页显示（音乐/小唱片/我的）；小唱片除设置页外始终显示并带播放进度环，其他非设置页不显示 Tab 栏底座与侧槽；设置页两者均不显示且底部留白收紧；首页/我的点小唱片进播放页，其他页点小唱片播放暂停；全应用使用内嵌反馈不用 Snackbar
-    title: 固定三槽底部控制与无 Toast 播放页
+    acceptance: Tab 栏只在首页与我的页显示（音乐/小唱片/我的）；小唱片除设置页外始终显示并带播放进度环，其他非设置页不显示 Tab 栏底座与侧槽；设置页两者均不显示且底部留白收紧；首页/我的点小唱片进播放页，其他页点小唱片播放暂停；轻操作原地反馈；普通结果用底部消息 Toast，错误用顶部重要提示卡；不用 Snackbar 且提示不占文档流
+    title: 底部控制与分层弹窗反馈
     priority: P0
     status: design-pending
-    acceptance: 首页/我的为音乐/唱片/我的；详情页为首页/播放暂停；播放页为纯图标上一首/播放暂停/下一首且垂直对齐；单播放模式按钮；控制区下沉约56dp；全应用使用内嵌反馈
+    acceptance: 首页/我的为音乐/唱片/我的；详情页为首页/播放暂停；播放页为纯图标上一首/播放暂停/下一首且垂直对齐；单播放模式按钮；控制区下沉约56dp；播放错误走顶部重要提示卡不占布局
   - id: REQ-006
     title: 收藏/最近/歌单/手动分类
     priority: P0
@@ -74,7 +74,7 @@ requirements:
     title: 歌手/专辑沉浸详情（封面取色渐变到底、播放全部按当前模式、批量与页内搜索）
     priority: P0
     status: approved
-    acceptance: 头图约44%与状态栏重叠、返回/搜索吸顶、封面取色渐变到手机最底部、名称居中；播放全部按当前模式不改模式；右侧图标批量加入歌单或加入当前播放队列（内嵌反馈）；页内搜索输入为空时下方无任何内容且只搜当前歌手/专辑
+    acceptance: 头图约44%与状态栏重叠、返回/搜索吸顶、封面取色渐变到手机最底部、名称居中；播放全部按当前模式不改模式；右侧图标批量加入歌单或加入当前播放队列（完成后走底部消息 Toast，失败聚合顶部重要提示）；页内搜索输入为空时下方无任何内容且只搜当前歌手/专辑
   - id: REQ-015
     title: 歌曲淡入淡出设置（开关与时长）
     priority: P0
@@ -88,3 +88,9 @@ requirements:
     title: 专辑/文件夹/歌词/完整队列/M3U/深色模式
     priority: P1
     status: deferred
+  - id: REQ-017
+    title: 弹窗双通道 Toast 与明暗 Dialog
+    priority: P0
+    status: approved
+    acceptance: 顶部重要提示贴状态栏下8dp左红条不自动消失且可×/横滑关闭；底部消息胶囊亮白暗深3s/4.5s自动消失并避开小唱片与键盘；两者可同时存在且不占文档流；Dialog宽不超320dp圆角24dp双按钮高48dp、默认焦点在取消、支持暗色与框内报错；默认无撤销
+    source: docs/superpowers/specs/2026-12-27-toast-dialog-system-design.md
