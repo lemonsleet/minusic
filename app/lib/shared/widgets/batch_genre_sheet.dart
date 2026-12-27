@@ -6,15 +6,13 @@ import 'package:minusic/features/library/data/library_models.dart';
 import 'package:minusic/features/library/data/preset_genres.dart';
 import 'package:minusic/l10n/app_localizations.dart';
 import 'package:minusic/shared/feedback/undo_controller.dart';
+import 'package:minusic/shared/widgets/app_bottom_sheet.dart';
 
 /// Batch manual classification with all / mixed / none states. Only changed
 /// tracks are submitted through ClassificationService.
 Future<void> showBatchGenrePicker(BuildContext context, {required List<String> trackIds}) {
-  return showModalBottomSheet<void>(
+  return showAppBottomSheet<void>(
     context: context,
-    useRootNavigator: true,
-    isScrollControlled: true,
-    showDragHandle: true,
     builder: (context) => _BatchGenrePicker(trackIds: trackIds),
   );
 }
@@ -100,11 +98,11 @@ class _BatchGenrePickerState extends ConsumerState<_BatchGenrePicker> {
                     shrinkWrap: true,
                     children: [
                       for (final genre in genres)
-                        CheckboxListTile(
+                        appSheetCheckboxTile(
                           tristate: true,
                           value: _valueFor(genre.id),
-                          title: Text(genre.name),
-                          subtitle: Text(l10n.trackCount(genre.trackCount)),
+                          label: genre.name,
+                          subtitle: l10n.trackCount(genre.trackCount),
                           onChanged: _saving ? null : (_) => _toggle(genre.id),
                         ),
                       Padding(
@@ -117,6 +115,7 @@ class _BatchGenrePickerState extends ConsumerState<_BatchGenrePicker> {
               Padding(
                 padding: const EdgeInsets.all(16),
                 child: FilledButton(
+                  style: appFilledButtonStyle(context),
                   onPressed: _loading || _loadError || _saving ? null : _save,
                   child: Text(l10n.save),
                 ),

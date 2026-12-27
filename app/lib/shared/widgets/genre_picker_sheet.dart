@@ -8,6 +8,7 @@ import 'package:minusic/features/library/data/preset_genres.dart';
 import 'package:minusic/features/library/ui/browse_providers.dart';
 import 'package:minusic/l10n/app_localizations.dart';
 import 'package:minusic/shared/feedback/undo_controller.dart';
+import 'package:minusic/shared/widgets/app_bottom_sheet.dart';
 import 'package:minusic/shared/widgets/inline_feedback.dart';
 
 /// Manual classification panel (docs/design/PAGES.md 3).
@@ -18,11 +19,8 @@ import 'package:minusic/shared/widgets/inline_feedback.dart';
 /// goes through ClassificationService, the only writer for genre overrides,
 /// and undo restores the effective set that was read when the panel opened.
 Future<void> showGenrePicker(BuildContext context, {required String trackId}) {
-  return showModalBottomSheet<void>(
+  return showAppBottomSheet<void>(
     context: context,
-    useRootNavigator: true,
-    showDragHandle: true,
-    isScrollControlled: true,
     builder: (sheetContext) => _GenrePickerSheet(trackId: trackId),
   );
 }
@@ -113,6 +111,7 @@ class _GenrePickerSheetState extends ConsumerState<_GenrePickerSheet> {
                 Padding(
                   padding: const EdgeInsets.fromLTRB(18, 6, 18, 12),
                   child: FilledButton(
+                    style: appFilledButtonStyle(context),
                     onPressed: _saving ? null : () => _save(detail),
                     child: Text(l10n.save),
                   ),
@@ -142,13 +141,11 @@ class _GenrePickerSheetState extends ConsumerState<_GenrePickerSheet> {
         ),
         const SizedBox(height: 4),
         for (final genre in genres)
-          CheckboxListTile(
-            contentPadding: EdgeInsets.zero,
-            controlAffinity: ListTileControlAffinity.leading,
+          appSheetCheckboxTile(
             value: draft.contains(genre.id),
             onChanged: _saving ? null : (checked) => _toggle(genre.id, checked ?? false, detail),
-            title: Text(genre.name),
-            subtitle: Text(l10n.trackCount(genre.trackCount)),
+            label: genre.name,
+            subtitle: l10n.trackCount(genre.trackCount),
           ),
         const SizedBox(height: 4),
         Text(l10n.genresUnclassifiedNote, style: TextStyle(color: colors.muted, fontSize: 12)),

@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:minusic/features/player/data/playback_providers.dart';
 import 'package:minusic/features/player/domain/playback_models.dart';
 import 'package:minusic/shared/widgets/floating_nav_bar.dart';
+import 'package:minusic/features/library/ui/library_controller.dart';
 
 class AppShell extends ConsumerStatefulWidget {
   const AppShell({super.key, required this.shell, required this.location});
@@ -29,7 +30,10 @@ class _AppShellState extends ConsumerState<AppShell> {
     final engine = ref.watch(playbackEngineProvider).value;
     final snapshot =
         ref.watch(playbackSnapshotProvider).value ?? engine?.snapshot ?? const PlaybackSnapshot();
-    final track = engine?.currentTrack;
+    final engineTrack = engine?.currentTrack;
+    final track = engineTrack == null
+        ? null
+        : (ref.watch(liveTrackProvider(engineTrack.id)).value ?? engineTrack);
     final location = widget.location;
     final inPlayer = location.endsWith('/player');
     final root = location == '/library' || location == '/mine';

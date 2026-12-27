@@ -38,6 +38,7 @@
 | docs/superpowers/plans/2026-12-25-m11-ux-firefighting.md | M1.1 体验救火冲刺方案（扫描状态机、点歌队列与首屏收敛） | completed-dogfood-pending |
 | docs/superpowers/plans/2026-12-25-multi-agent-parallel-waves.md | M2 首批候选多 Agent 并行波次计划（歌词/专辑封面/外观语言） | review(待批准范围) |
 | docs/superpowers/plans/2026-12-26-mine-settings-v111-repair-plan.md | v1.11.0「我的 + 设置」修复与补齐模块方案（口径决策与边界） | active（维护者指示「开始修吧」后按本方案实施） |
+| docs/superpowers/plans/2026-12-27-sheet-song-edit-player-redesign.md | BottomSheet 面板内下拉、歌曲编辑与歌词导入、歌曲详情与网易云式黑胶播放页改造方案 | active（维护者本轮明确指令确认） |
 | docs/superpowers/plans/2026-12-24-flutter-task5-browse-collections.md | Task 5 浏览、收藏、最近、歌单、分类与来源恢复实现契约 | completed |
 | docs/superpowers/plans/2026-12-24-flutter-task6-settings-backup.md | Task 6 精简设置、本地备份、恢复预览、安全备份与事务回滚 | completed |
 | docs/arch/ARCHITECTURE.md | feature-first 技术架构 | approved |
@@ -59,6 +60,8 @@
 | docs/release/notes/0.2.0.md | minusic 0.2.0+3 发布候选版本说明 | release-candidate |
 | docs/eng/ | 计划/规范/测试/发布 | draft |
 | docs/qa/BUGS.md | 缺陷 | 持续 |
+| docs/qa/reports/2026-12-27-sheet-song-edit-player.md | BottomSheet 下拉、歌曲编辑与歌词导入、详情与黑胶播放页真机与自动验证报告 | current |
+| docs/qa/evidence/2026-12-27-sheet-edit-player/README.md | 上述改动的 8 张真机验收截图、环境/哈希元数据与清理记录 | current |
 | docs/qa/evidence/README.md | 项目证据元数据与提交前清理规范 | approved |
 | docs/qa/evidence/MANIFEST.md | QA 证据登记清单（Task 7 截图与测试来源） | current |
 | docs/qa/reports/2026-12-25-flutter-task7-release-candidate.md | Task 7 全量验收、双版本真机升级/降级、签名门禁与独立复核报告 | current |

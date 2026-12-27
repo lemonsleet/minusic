@@ -1782,6 +1782,162 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'设置保存失败，请重试'**
   String get settingsSaveFailed;
+
+  /// No description provided for @editTrack.
+  ///
+  /// In zh, this message translates to:
+  /// **'编辑歌曲'**
+  String get editTrack;
+
+  /// No description provided for @basicInfoSection.
+  ///
+  /// In zh, this message translates to:
+  /// **'基本信息'**
+  String get basicInfoSection;
+
+  /// No description provided for @trackTitleLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'歌曲名称'**
+  String get trackTitleLabel;
+
+  /// No description provided for @trackTitleRequired.
+  ///
+  /// In zh, this message translates to:
+  /// **'请输入歌曲名称'**
+  String get trackTitleRequired;
+
+  /// No description provided for @trackArtistLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'歌手'**
+  String get trackArtistLabel;
+
+  /// No description provided for @trackAlbumLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'专辑'**
+  String get trackAlbumLabel;
+
+  /// No description provided for @trackEditNote.
+  ///
+  /// In zh, this message translates to:
+  /// **'修改仅保存在本机曲库，重扫后依然保留，不会改写原始音频文件。'**
+  String get trackEditNote;
+
+  /// No description provided for @lyricsSection.
+  ///
+  /// In zh, this message translates to:
+  /// **'歌词'**
+  String get lyricsSection;
+
+  /// No description provided for @lyricsInputLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'歌词文本'**
+  String get lyricsInputLabel;
+
+  /// No description provided for @lyricsInputHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'支持粘贴纯文本或 LRC 时间轴歌词，也可以从本地选择文件。'**
+  String get lyricsInputHint;
+
+  /// No description provided for @pickLyricsFile.
+  ///
+  /// In zh, this message translates to:
+  /// **'选择歌词文件'**
+  String get pickLyricsFile;
+
+  /// No description provided for @clearLyrics.
+  ///
+  /// In zh, this message translates to:
+  /// **'清空'**
+  String get clearLyrics;
+
+  /// No description provided for @lyricsTextStats.
+  ///
+  /// In zh, this message translates to:
+  /// **'{lines} 行 · {chars} 字'**
+  String lyricsTextStats(int lines, int chars);
+
+  /// No description provided for @lrcLyricsLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'LRC 时间轴'**
+  String get lrcLyricsLabel;
+
+  /// No description provided for @plainLyricsLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'纯文本歌词'**
+  String get plainLyricsLabel;
+
+  /// No description provided for @lyricsSourceFile.
+  ///
+  /// In zh, this message translates to:
+  /// **'本地歌词文件'**
+  String get lyricsSourceFile;
+
+  /// No description provided for @lyricsSourcePaste.
+  ///
+  /// In zh, this message translates to:
+  /// **'手动编辑'**
+  String get lyricsSourcePaste;
+
+  /// No description provided for @lyricsEmptyPreview.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂无歌词，添加后可在本页预览。'**
+  String get lyricsEmptyPreview;
+
+  /// No description provided for @addLyrics.
+  ///
+  /// In zh, this message translates to:
+  /// **'添加歌词'**
+  String get addLyrics;
+
+  /// No description provided for @lyricsImportFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'无法读取该歌词文件。请选择不超过 2 MB 的 .lrc 或 .txt 文本文件。'**
+  String get lyricsImportFailed;
+
+  /// No description provided for @musicInfoSection.
+  ///
+  /// In zh, this message translates to:
+  /// **'音乐信息'**
+  String get musicInfoSection;
+
+  /// No description provided for @fileAndSourceSection.
+  ///
+  /// In zh, this message translates to:
+  /// **'文件与来源'**
+  String get fileAndSourceSection;
+
+  /// No description provided for @sheetDragHandleLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'向下拖动或点按关闭面板'**
+  String get sheetDragHandleLabel;
+
+  /// No description provided for @processing.
+  ///
+  /// In zh, this message translates to:
+  /// **'处理中…'**
+  String get processing;
+
+  /// No description provided for @trackEditSaveFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'保存失败，请检查输入后重试'**
+  String get trackEditSaveFailed;
+
+  /// No description provided for @editShort.
+  ///
+  /// In zh, this message translates to:
+  /// **'编辑'**
+  String get editShort;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

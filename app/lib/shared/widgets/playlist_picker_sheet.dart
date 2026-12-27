@@ -6,6 +6,7 @@ import 'package:minusic/features/collections/data/collections_failure.dart';
 import 'package:minusic/features/collections/data/playlist_repository.dart';
 import 'package:minusic/l10n/app_localizations.dart';
 import 'package:minusic/shared/feedback/undo_controller.dart';
+import 'package:minusic/shared/widgets/app_bottom_sheet.dart';
 import 'package:minusic/shared/widgets/inline_feedback.dart';
 
 /// Adds one or more tracks to a playlist (docs/design/PAGES.md 3).
@@ -17,11 +18,8 @@ import 'package:minusic/shared/widgets/inline_feedback.dart';
 /// Completes with true only when tracks were committed to a playlist; dismissing
 /// the sheet returns false so callers can preserve the current selection.
 Future<bool?> showPlaylistPicker(BuildContext context, {required List<String> trackIds}) {
-  return showModalBottomSheet<bool>(
+  return showAppBottomSheet<bool>(
     context: context,
-    useRootNavigator: true,
-    showDragHandle: true,
-    isScrollControlled: true,
     builder: (sheetContext) => _PlaylistPickerSheet(trackIds: trackIds),
   );
 }
@@ -121,15 +119,19 @@ class _PlaylistPickerSheetState extends ConsumerState<_PlaylistPickerSheet> {
                         if (_nameError != null) setState(() => _nameError = null);
                       },
                       onSubmitted: (_) => _createAndAdd(),
-                      decoration: InputDecoration(
+                      decoration: appInputDecoration(
+                        context: context,
                         labelText: l10n.playlistName,
                         errorText: _nameError,
-                        border: const OutlineInputBorder(),
                         isDense: true,
                       ),
                     ),
                     const SizedBox(height: 8),
-                    FilledButton(onPressed: _busy ? null : _createAndAdd, child: Text(l10n.create)),
+                    FilledButton(
+                      style: appFilledButtonStyle(context),
+                      onPressed: _busy ? null : _createAndAdd,
+                      child: Text(l10n.create),
+                    ),
                   ],
                 ),
               ),
@@ -186,27 +188,42 @@ class _PlaylistPickerSheetState extends ConsumerState<_PlaylistPickerSheet> {
   }
 
   Widget _playlistTile(AppLocalizations l10n, AppColors colors, PlaylistSummary playlist) {
-    return ListTile(
-      contentPadding: const EdgeInsets.symmetric(horizontal: 18),
-      leading: const Icon(Icons.queue_music),
-      title: Text(playlist.name, maxLines: 2, overflow: TextOverflow.ellipsis),
-      subtitle: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(l10n.trackCount(playlist.itemCount)),
-          if (_duplicateNoticeFor == playlist.id)
-            Semantics(
+    final duplicate = _duplicateNoticeFor == playlist.id;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        AppSheetActionRow(
+          icon: Icons.queue_music_rounded,
+          label: playlist.name,
+          subtitle: l10n.trackCount(playlist.itemCount),
+          trailing: Container(
+            width: 32,
+            height: 32,
+            decoration: BoxDecoration(color: colors.accentSoft, shape: BoxShape.circle),
+            alignment: Alignment.center,
+            child: ExcludeSemantics(
+              child: Icon(Icons.add_rounded, size: 18, color: colors.accentFg),
+            ),
+          ),
+          enabled: !_busy,
+          onTap: () => _onPlaylistTap(playlist),
+        ),
+        if (duplicate)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(76, 0, 20, 6),
+            child: Semantics(
               liveRegion: true,
-              child: Text(
-                l10n.playlistAlreadyContains,
-                style: TextStyle(color: colors.accent, fontSize: 12),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  l10n.playlistAlreadyContains,
+                  style: TextStyle(color: colors.accentFg, fontSize: 12),
+                ),
               ),
             ),
-        ],
-      ),
-      trailing: const Icon(Icons.add),
-      enabled: !_busy,
-      onTap: () => _onPlaylistTap(playlist),
+          ),
+      ],
     );
   }
 

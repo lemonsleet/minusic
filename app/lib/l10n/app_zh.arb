@@ -601,5 +601,41 @@
         "type": "String"
       }
     }
-  }
+  },
+  "editTrack": "编辑歌曲",
+  "basicInfoSection": "基本信息",
+  "trackTitleLabel": "歌曲名称",
+  "trackTitleRequired": "请输入歌曲名称",
+  "trackArtistLabel": "歌手",
+  "trackAlbumLabel": "专辑",
+  "trackEditNote": "修改仅保存在本机曲库，重扫后依然保留，不会改写原始音频文件。",
+  "lyricsSection": "歌词",
+  "lyricsInputLabel": "歌词文本",
+  "lyricsInputHint": "支持粘贴纯文本或 LRC 时间轴歌词，也可以从本地选择文件。",
+  "pickLyricsFile": "选择歌词文件",
+  "clearLyrics": "清空",
+  "lyricsTextStats": "{lines} 行 · {chars} 字",
+  "lrcLyricsLabel": "LRC 时间轴",
+  "plainLyricsLabel": "纯文本歌词",
+  "lyricsSourceFile": "本地歌词文件",
+  "lyricsSourcePaste": "手动编辑",
+  "lyricsEmptyPreview": "暂无歌词，添加后可在本页预览。",
+  "addLyrics": "添加歌词",
+  "lyricsImportFailed": "无法读取该歌词文件。请选择不超过 2 MB 的 .lrc 或 .txt 文本文件。",
+  "musicInfoSection": "音乐信息",
+  "fileAndSourceSection": "文件与来源",
+  "sheetDragHandleLabel": "向下拖动或点按关闭面板",
+  "@lyricsTextStats": {
+    "placeholders": {
+      "lines": {
+        "type": "int"
+      },
+      "chars": {
+        "type": "int"
+      }
+    }
+  },
+  "processing": "处理中…",
+  "trackEditSaveFailed": "保存失败，请检查输入后重试",
+  "editShort": "编辑"
 }

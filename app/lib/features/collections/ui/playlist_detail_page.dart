@@ -1,7 +1,8 @@
+import 'package:go_router/go_router.dart';
 // ignore: deprecated_member_use — 待设计重做迁移 material_ui
 import 'package:flutter/material.dart';
+import 'package:minusic/core/theme/app_theme.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:minusic/features/collections/data/playlist_repository.dart';
 import 'package:minusic/features/collections/ui/playlists_page.dart';
 import 'package:minusic/features/library/ui/browse_providers.dart';
@@ -13,6 +14,7 @@ import 'package:minusic/shared/widgets/confirm_dialog.dart';
 import 'package:minusic/shared/widgets/inline_feedback.dart';
 import 'package:minusic/shared/widgets/track_actions_sheet.dart';
 import 'package:minusic/shared/widgets/track_tile.dart';
+import 'package:minusic/shared/widgets/app_bottom_sheet.dart';
 
 final playlistItemsProvider = StreamProvider.family<List<PlaylistItemView>, String>(
   (ref, id) => ref.watch(playlistRepositoryProvider).watchItems(id),
@@ -137,47 +139,75 @@ class _PlaylistDetailPageState extends ConsumerState<PlaylistDetailPage> {
 
   Future<void> _showItemMenu(PlaylistItemView item) async {
     final l10n = AppLocalizations.of(context)!;
+    final colors = Theme.of(context).extension<AppColors>()!;
     final items =
         ref.read(playlistItemsProvider(widget.playlistId)).value ?? const <PlaylistItemView>[];
     final index = items.indexWhere((entry) => entry.itemId == item.itemId);
-    final action = await showModalBottomSheet<String>(
+    final action = await showAppBottomSheet<String>(
       context: context,
-      useRootNavigator: true,
-      showDragHandle: true,
-      builder: (context) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              leading: const Icon(Icons.arrow_upward),
-              title: Text(l10n.playlistMoveUp),
-              enabled: index > 0,
-              onTap: index > 0 ? () => Navigator.pop(context, 'up') : null,
-            ),
-            ListTile(
-              leading: const Icon(Icons.arrow_downward),
-              title: Text(l10n.playlistMoveDown),
-              enabled: index >= 0 && index < items.length - 1,
-              onTap: index >= 0 && index < items.length - 1
-                  ? () => Navigator.pop(context, 'down')
-                  : null,
-            ),
-            ListTile(
-              leading: const Icon(Icons.more_horiz),
-              title: Text(l10n.moreTrackActions),
-              onTap: () => Navigator.pop(context, 'track'),
-            ),
-            ListTile(
-              leading: const Icon(Icons.playlist_remove),
-              title: Text(l10n.playlistRemove),
-              onTap: () => Navigator.pop(context, 'remove'),
-            ),
-            ListTile(
-              leading: const Icon(Icons.close),
-              title: Text(l10n.close),
-              onTap: () => Navigator.pop(context),
-            ),
-          ],
+      builder: (sheetContext) => SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 8, 6),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        l10n.moreTrackActions,
+                        style: Theme.of(sheetContext).textTheme.titleLarge
+                            ?.copyWith(color: colors.text, fontWeight: FontWeight.w600),
+                      ),
+                    ),
+                    IconButton(
+                      onPressed: () => Navigator.of(sheetContext).pop(),
+                      icon: const Icon(Icons.close_rounded),
+                      tooltip: l10n.close,
+                      constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+                    ),
+                  ],
+                ),
+              ),
+              AppSheetActionRow(
+                icon: Icons.arrow_upward_rounded,
+                label: l10n.playlistMoveUp,
+                enabled: index > 0,
+                onTap: () => Navigator.pop(sheetContext, 'up'),
+              ),
+              AppSheetActionRow(
+                icon: Icons.arrow_downward_rounded,
+                label: l10n.playlistMoveDown,
+                enabled: index >= 0 && index < items.length - 1,
+                onTap: () => Navigator.pop(sheetContext, 'down'),
+              ),
+              AppSheetActionRow(
+                icon: Icons.more_horiz_rounded,
+                label: l10n.moreTrackActions,
+                onTap: () => Navigator.pop(sheetContext, 'track'),
+              ),
+              AppSheetActionRow(
+                icon: Icons.edit_note_rounded,
+                label: l10n.editTrack,
+                accent: true,
+                onTap: () => Navigator.pop(sheetContext, 'edit'),
+              ),
+              AppSheetActionRow(
+                icon: Icons.playlist_remove_rounded,
+                label: l10n.playlistRemove,
+                onTap: () => Navigator.pop(sheetContext, 'remove'),
+              ),
+              AppSheetActionRow(
+                icon: Icons.close_rounded,
+                label: l10n.close,
+                onTap: () => Navigator.pop(sheetContext),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -188,7 +218,14 @@ class _PlaylistDetailPageState extends ConsumerState<PlaylistDetailPage> {
         data: TrackTileData.fromPlaylistItem(item),
         params: const TrackListParams(),
       );
+      if (!mounted) return;
     }
+    if (action == 'edit') {
+      final current = GoRouterState.of(context).uri.path;
+      final prefix = current.startsWith('/mine') ? '/mine' : '/library';
+      await context.push('$prefix/tracks/${item.trackId}/edit');
+    }
+    if (!mounted) return;
     if (action == 'remove') await _remove(item);
     if (action == 'up') await _moveByButton(item, -1);
     if (action == 'down') await _moveByButton(item, 1);

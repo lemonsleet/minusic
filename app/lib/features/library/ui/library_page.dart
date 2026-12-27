@@ -21,6 +21,7 @@ import 'package:minusic/shared/widgets/playlist_picker_sheet.dart';
 import 'package:minusic/shared/widgets/sort_sheet.dart';
 import 'package:minusic/shared/widgets/track_actions_sheet.dart';
 import 'package:minusic/shared/widgets/track_tile.dart';
+import 'package:minusic/shared/widgets/app_bottom_sheet.dart';
 
 const librarySearchKey = Key('library-search');
 const libraryArtistsKey = Key('library-artists');
@@ -720,11 +721,8 @@ Future<BatchGenreOutcome?> showBatchGenreSheet(
   BuildContext context, {
   required List<String> trackIds,
 }) {
-  return showModalBottomSheet<BatchGenreOutcome>(
+  return showAppBottomSheet<BatchGenreOutcome>(
     context: context,
-    useRootNavigator: true,
-    isScrollControlled: true,
-    showDragHandle: true,
     builder: (_) => _BatchGenreSheet(trackIds: trackIds),
   );
 }
@@ -901,18 +899,18 @@ class _BatchGenreSheetState extends ConsumerState<_BatchGenreSheet> {
                     shrinkWrap: true,
                     children: [
                       for (final preset in presetGenres)
-                        CheckboxListTile(
+                        appSheetCheckboxTile(
                           key: ValueKey('batch-genre-${preset.id}'),
                           tristate: true,
                           value: choice[preset.id],
-                          title: Text(preset.name),
+                          label: preset.name,
                           onChanged: (_) => _toggle(preset.id),
                         ),
-                      CheckboxListTile(
+                      appSheetCheckboxTile(
                         key: const ValueKey('batch-genre-unclassified'),
                         tristate: true,
                         value: choice[unclassifiedGenreId],
-                        title: Text(l10n.unknownGenre),
+                        label: l10n.unknownGenre,
                         onChanged: (_) => _toggle(unclassifiedGenreId),
                       ),
                     ],
@@ -936,6 +934,7 @@ class _BatchGenreSheetState extends ConsumerState<_BatchGenreSheet> {
                       ),
                       const SizedBox(width: 8),
                       FilledButton(
+                        style: appFilledButtonStyle(context),
                         onPressed: _saving ? null : () => _save(current),
                         child: Text(l10n.confirm),
                       ),

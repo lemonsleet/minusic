@@ -2,6 +2,7 @@
 格式 Keep-a-Changelog；版本 SemVer。
 ## [Unreleased]
 ### Added
+- 分支 `design/sheet-song-edit-player`：全应用 BottomSheet 支持面板内容内下拉关闭并统一左图标右文字定制行；所有歌曲菜单与歌曲详情页新增「编辑歌曲」（Drift v8 持久化标题/歌手/专辑/歌词，重扫保留，支持粘贴歌词与 SAF 导入 `.lrc`/`.txt`）；重做歌曲详情页；播放页升级 305dp 级大黑胶与唱臂、歌名常规字重第一行/歌手第二行、进度区下沉贴近小唱片。通过 335 项 Flutter 测试、25 项原生单测、正式 release 构建及 Android 15 真机验收（详见 `docs/qa/reports/2026-12-27-sheet-song-edit-player.md`）。
 - 弹窗系统设计 v1.12.0（仅设计包与原型，Flutter 未编码）：确认重要 Toast 顶部悬浮与消息 Toast 底部悬浮双通道（亮白暗深、零文档流占位），Dialog 明暗四套模板与焦点/键盘/异步失败契约；同步 `DESIGN.md`、`PAGES.md`、`MOTION.md`、`A11Y.md`、PRD/REQUIREMENTS 与 `validate_design.py`。原 2026-12-23 零 Toast 条款在设计层废止。
 - v1.11.0「我的 + 设置」组实现与审查修复（原 `design/mine-settings-v111` 分支，已合并 `main`）：
   - 我的页 2-2-2-1 卡片布局（真实计数、同尺寸加载骨架与歌单卡叠放封面）。

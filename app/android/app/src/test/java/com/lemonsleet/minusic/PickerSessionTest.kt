@@ -59,4 +59,17 @@ class PickerSessionTest {
         assertNull(session.finish(PickerSession.Kind.BACKUP_CREATE.requestCode, true, listOf("content://stale")))
         assertTrue(session.begin(PickerSession.Kind.BACKUP_OPEN) is PickerSession.Begin.Launch)
     }
+
+    @Test
+    fun `lyrics open picker routes selected uri and cancel distinctly`() {
+        val session = PickerSession()
+        assertTrue(session.begin(PickerSession.Kind.LYRICS_OPEN) is PickerSession.Begin.Launch)
+        val picked = session.finish(PickerSession.Kind.LYRICS_OPEN.requestCode, true, listOf("content://lyrics/1"))
+        assertEquals("content://lyrics/1", (picked as PickerSession.Finish.LyricsOpen).uri)
+        assertNull(session.active)
+
+        session.begin(PickerSession.Kind.LYRICS_OPEN)
+        val cancelled = session.finish(PickerSession.Kind.LYRICS_OPEN.requestCode, false, emptyList())
+        assertEquals(PickerSession.Kind.LYRICS_OPEN, (cancelled as PickerSession.Finish.Cancelled).kind)
+    }
 }

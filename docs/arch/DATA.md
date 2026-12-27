@@ -3,8 +3,8 @@ id: DOC-ARCH-DATA
 title: Drift 数据模型与一致性规则
 status: approved
 owner: 项目维护者
-version: 2.0.0
-updated: 2026-12-23
+version: 2.1.0
+updated: 2026-12-27
 supersedes: 1.x
 tags: [drift, sqlite, migration, backup, android]
 ---
@@ -27,8 +27,8 @@ tags: [drift, sqlite, migration, backup, android]
 | --- | --- | --- |
 | sources | id, type, uri, displayName, grantedAt, lastSeenAt, status | MediaStore 逻辑单例；SAF 持久 URI；离线/撤权不删除 |
 | files | id, sourceId, externalId, uri, relativePath, sizeBytes, mtimeMs, contentHash, identityKey, availability | unique(sourceId, externalId)；每来源独立记录；identityKey 由 mediaStoreId/path+size+mtime/contentHash 按可靠度生成 |
-| tracks | id, identityKey, primaryFileId, title, artistId, albumName, durationMs, mimeType, container, codec, titleSource, artistSource | identityKey 唯一；primaryFileId 指向 files；未知字段可空；展示名由 Repository 补全 |
-| artists | id, name, normalizedName, artworkRef? | 同名不自动合并；未知歌手独立；头像扩展后置 |
+| tracks | id, identityKey, primaryFileId, title, artistId, albumName, durationMs, mimeType, container, codec, titleSource, artistSource, albumSource, lyricsText, lyricsSource, lyricsFileName | identityKey 唯一；primaryFileId 指向 files；手动来源的标题/歌手/专辑重扫保留；歌词不随扫描覆盖 |
+| artists | id, name, normalizedName, artworkRef? | 同名不自动合并；未知歌手独立；手动歌手写入独立 `manual-artist:<规范化小写名>` 命名空间，与扫描 artistId 隔离，避免其他曲目重扫连带改名 |
 | genres | id, name, isPreset, sortOrder | 预置风格与未分类视图 |
 | genre_aliases | alias, genreId | 明确别名、大小写不敏感，不从文件名猜分类 |
 | track_genres | trackId, genreId, origin, rawTagValue | 联合主键(trackId, genreId, origin)；tag/manual 多类归属；rawTag 全保留 |
@@ -53,7 +53,8 @@ tags: [drift, sqlite, migration, backup, android]
 
 ## 4. 事务边界
 
-- **扫描批次：**upsert sources/files/tracks/artists/genres/track_genres 与 scan_jobs；单个坏文件只记错误，不回滚整批。
+- **扫描批次：**upsert sources/files/tracks/artists/genres/track_genres 与 scan_jobs；单个坏文件只记错误，不回滚整批；已存在的 track 显式 update，仅保留 manual 来源的标题/歌手/专辑，不改写 lyrics 列（禁止 REPLACE 重置省略列）。
+- **歌曲编辑：**`TrackEditorRepository.saveTrackEdits` 在单事务中校验非空标题、写入 `manual-artist:*` 歌手行并更新 tracks 的标题/歌手/专辑来源为 manual、写入歌词文本/来源/文件名；空白歌词清空三列。raw tag 标签仍只读保留。
 - **分类：**只提交用户实际改动的 genre_overrides，未触碰分类保持原值；保存后同步计数和详情成员。
 - **歌单：**改名、添加/移除、排序同事务提交；失败恢复数据库原顺序。
 - **播放快照：**异步独立写入，不阻塞音频线程；只接受最新 queueVersion。
@@ -72,10 +73,11 @@ tags: [drift, sqlite, migration, backup, android]
 - 使用 `drift_dev make-migrations` 生成逐步迁移并运行迁移测试；禁止无迁移直接改版本号或手改生成文件。
 - 构建执行 `dart run build_runner build`；生成失败即阻断，不手写 `*.g.dart` 绕过。
 - 覆盖升级至少验证收藏、重复/失联歌单项、手动分类、最近和设置；原文件不得改变。
+- 当前 `schemaVersion = 8`：`from7To8` 通过 `migrator.addColumn` 为 tracks 添加 `album_source`（默认 embedded）及可空的 `lyrics_text`、`lyrics_source`、`lyrics_file_name`；快照 `drift_schema_v8.json` 与 `schema_v8.dart` 已生成，v1–v8 全路径迁移与 v7→v8 数据完整性测试通过。
 
 ## 7. 备份与恢复
 
-- 备份包含 favorites、playlists/items、手动分类、play_history 与 settings 及格式版本；不包含播放队列/播放快照，避免跨曲库恢复产生悬空引用。
+- 备份包含 favorites、playlists/items、手动分类、play_history 与 settings 及格式版本；不包含播放队列/播放快照，避免跨曲库恢复产生悬空引用。**本轮新增的歌曲手动元数据覆盖与歌词文本沿用现有备份契约，暂不进入备份导出包**（卸载重装/恢复备份不会还原这部分歌词与标题编辑），后续若纳入需同步升级备份格式与预览契约。
 - 不包含原音频、数据库缓存、封面缩略图、系统授权或绝对路径可移植性承诺。
 - 恢复前展示备份/现有数量、时间范围、替换数据和待授权来源；当前数据安全备份成功前不得替换。
 - 成功后刷新所有 Repository/Provider；失败保留原数据和损坏备份供诊断，不伪装部分成功。

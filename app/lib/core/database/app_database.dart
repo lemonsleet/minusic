@@ -79,6 +79,10 @@ class Tracks extends Table {
   TextColumn get titleSource => text().withDefault(const Constant('embedded'))();
   TextColumn get artistSource => text().withDefault(const Constant('embedded'))();
   TextColumn get artworkRef => text().nullable()();
+  TextColumn get albumSource => text().withDefault(const Constant('embedded'))();
+  TextColumn get lyricsText => text().nullable()();
+  TextColumn get lyricsSource => text().nullable()();
+  TextColumn get lyricsFileName => text().nullable()();
 
   @override
   Set<Column<Object>> get primaryKey => {id};
@@ -234,7 +238,7 @@ class AppDatabase extends _$AppDatabase {
   }
 
   @override
-  int get schemaVersion => 7;
+  int get schemaVersion => 8;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -278,6 +282,12 @@ class AppDatabase extends _$AppDatabase {
         await migrator.createTable(schema.genreAliases);
         await _createBrowseIndexes();
         await seedBrowseDefaults();
+      },
+      from7To8: (migrator, schema) async {
+        await migrator.addColumn(schema.tracks, schema.tracks.albumSource);
+        await migrator.addColumn(schema.tracks, schema.tracks.lyricsText);
+        await migrator.addColumn(schema.tracks, schema.tracks.lyricsSource);
+        await migrator.addColumn(schema.tracks, schema.tracks.lyricsFileName);
       },
     ),
     beforeOpen: (details) async {

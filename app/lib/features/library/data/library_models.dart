@@ -274,6 +274,9 @@ class TrackDetail {
     this.container,
     this.codec,
     this.artworkRef,
+    this.lyricsText,
+    this.lyricsSource,
+    this.lyricsFileName,
   });
 
   final String trackId;
@@ -297,6 +300,9 @@ class TrackDetail {
   final String? container;
   final String? codec;
   final String? artworkRef;
+  final String? lyricsText;
+  final String? lyricsSource;
+  final String? lyricsFileName;
 }
 
 /// Outcome of a manual classification save.

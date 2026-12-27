@@ -13,8 +13,8 @@ void main() {
     await database.close();
   });
 
-  test('opens schema version 7 and persists a setting', () async {
-    expect(database.schemaVersion, 7);
+  test('opens schema version 8 and persists a setting', () async {
+    expect(database.schemaVersion, 8);
 
     await database.saveSetting('locale', 'zh');
     expect(await database.readSetting('locale'), 'zh');

@@ -1640,6 +1640,43 @@ class $TracksTable extends Tracks with TableInfo<$TracksTable, TrackRow> {
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _albumSourceMeta = const VerificationMeta('albumSource');
+  @override
+  late final GeneratedColumn<String> albumSource = GeneratedColumn<String>(
+    'album_source',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('embedded'),
+  );
+  static const VerificationMeta _lyricsTextMeta = const VerificationMeta('lyricsText');
+  @override
+  late final GeneratedColumn<String> lyricsText = GeneratedColumn<String>(
+    'lyrics_text',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _lyricsSourceMeta = const VerificationMeta('lyricsSource');
+  @override
+  late final GeneratedColumn<String> lyricsSource = GeneratedColumn<String>(
+    'lyrics_source',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _lyricsFileNameMeta = const VerificationMeta('lyricsFileName');
+  @override
+  late final GeneratedColumn<String> lyricsFileName = GeneratedColumn<String>(
+    'lyrics_file_name',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -1655,6 +1692,10 @@ class $TracksTable extends Tracks with TableInfo<$TracksTable, TrackRow> {
     titleSource,
     artistSource,
     artworkRef,
+    albumSource,
+    lyricsText,
+    lyricsSource,
+    lyricsFileName,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -1742,6 +1783,30 @@ class $TracksTable extends Tracks with TableInfo<$TracksTable, TrackRow> {
         artworkRef.isAcceptableOrUnknown(data['artwork_ref']!, _artworkRefMeta),
       );
     }
+    if (data.containsKey('album_source')) {
+      context.handle(
+        _albumSourceMeta,
+        albumSource.isAcceptableOrUnknown(data['album_source']!, _albumSourceMeta),
+      );
+    }
+    if (data.containsKey('lyrics_text')) {
+      context.handle(
+        _lyricsTextMeta,
+        lyricsText.isAcceptableOrUnknown(data['lyrics_text']!, _lyricsTextMeta),
+      );
+    }
+    if (data.containsKey('lyrics_source')) {
+      context.handle(
+        _lyricsSourceMeta,
+        lyricsSource.isAcceptableOrUnknown(data['lyrics_source']!, _lyricsSourceMeta),
+      );
+    }
+    if (data.containsKey('lyrics_file_name')) {
+      context.handle(
+        _lyricsFileNameMeta,
+        lyricsFileName.isAcceptableOrUnknown(data['lyrics_file_name']!, _lyricsFileNameMeta),
+      );
+    }
     return context;
   }
 
@@ -1800,6 +1865,22 @@ class $TracksTable extends Tracks with TableInfo<$TracksTable, TrackRow> {
         DriftSqlType.string,
         data['${effectivePrefix}artwork_ref'],
       ),
+      albumSource: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}album_source'],
+      )!,
+      lyricsText: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}lyrics_text'],
+      ),
+      lyricsSource: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}lyrics_source'],
+      ),
+      lyricsFileName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}lyrics_file_name'],
+      ),
     );
   }
 
@@ -1823,6 +1904,10 @@ class TrackRow extends DataClass implements Insertable<TrackRow> {
   final String titleSource;
   final String artistSource;
   final String? artworkRef;
+  final String albumSource;
+  final String? lyricsText;
+  final String? lyricsSource;
+  final String? lyricsFileName;
   const TrackRow({
     required this.id,
     required this.identityKey,
@@ -1837,6 +1922,10 @@ class TrackRow extends DataClass implements Insertable<TrackRow> {
     required this.titleSource,
     required this.artistSource,
     this.artworkRef,
+    required this.albumSource,
+    this.lyricsText,
+    this.lyricsSource,
+    this.lyricsFileName,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -1868,6 +1957,16 @@ class TrackRow extends DataClass implements Insertable<TrackRow> {
     if (!nullToAbsent || artworkRef != null) {
       map['artwork_ref'] = Variable<String>(artworkRef);
     }
+    map['album_source'] = Variable<String>(albumSource);
+    if (!nullToAbsent || lyricsText != null) {
+      map['lyrics_text'] = Variable<String>(lyricsText);
+    }
+    if (!nullToAbsent || lyricsSource != null) {
+      map['lyrics_source'] = Variable<String>(lyricsSource);
+    }
+    if (!nullToAbsent || lyricsFileName != null) {
+      map['lyrics_file_name'] = Variable<String>(lyricsFileName);
+    }
     return map;
   }
 
@@ -1886,6 +1985,14 @@ class TrackRow extends DataClass implements Insertable<TrackRow> {
       titleSource: Value(titleSource),
       artistSource: Value(artistSource),
       artworkRef: artworkRef == null && nullToAbsent ? const Value.absent() : Value(artworkRef),
+      albumSource: Value(albumSource),
+      lyricsText: lyricsText == null && nullToAbsent ? const Value.absent() : Value(lyricsText),
+      lyricsSource: lyricsSource == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lyricsSource),
+      lyricsFileName: lyricsFileName == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lyricsFileName),
     );
   }
 
@@ -1905,6 +2012,10 @@ class TrackRow extends DataClass implements Insertable<TrackRow> {
       titleSource: serializer.fromJson<String>(json['titleSource']),
       artistSource: serializer.fromJson<String>(json['artistSource']),
       artworkRef: serializer.fromJson<String?>(json['artworkRef']),
+      albumSource: serializer.fromJson<String>(json['albumSource']),
+      lyricsText: serializer.fromJson<String?>(json['lyricsText']),
+      lyricsSource: serializer.fromJson<String?>(json['lyricsSource']),
+      lyricsFileName: serializer.fromJson<String?>(json['lyricsFileName']),
     );
   }
   @override
@@ -1924,6 +2035,10 @@ class TrackRow extends DataClass implements Insertable<TrackRow> {
       'titleSource': serializer.toJson<String>(titleSource),
       'artistSource': serializer.toJson<String>(artistSource),
       'artworkRef': serializer.toJson<String?>(artworkRef),
+      'albumSource': serializer.toJson<String>(albumSource),
+      'lyricsText': serializer.toJson<String?>(lyricsText),
+      'lyricsSource': serializer.toJson<String?>(lyricsSource),
+      'lyricsFileName': serializer.toJson<String?>(lyricsFileName),
     };
   }
 
@@ -1941,6 +2056,10 @@ class TrackRow extends DataClass implements Insertable<TrackRow> {
     String? titleSource,
     String? artistSource,
     Value<String?> artworkRef = const Value.absent(),
+    String? albumSource,
+    Value<String?> lyricsText = const Value.absent(),
+    Value<String?> lyricsSource = const Value.absent(),
+    Value<String?> lyricsFileName = const Value.absent(),
   }) => TrackRow(
     id: id ?? this.id,
     identityKey: identityKey ?? this.identityKey,
@@ -1955,6 +2074,10 @@ class TrackRow extends DataClass implements Insertable<TrackRow> {
     titleSource: titleSource ?? this.titleSource,
     artistSource: artistSource ?? this.artistSource,
     artworkRef: artworkRef.present ? artworkRef.value : this.artworkRef,
+    albumSource: albumSource ?? this.albumSource,
+    lyricsText: lyricsText.present ? lyricsText.value : this.lyricsText,
+    lyricsSource: lyricsSource.present ? lyricsSource.value : this.lyricsSource,
+    lyricsFileName: lyricsFileName.present ? lyricsFileName.value : this.lyricsFileName,
   );
   TrackRow copyWithCompanion(TracksCompanion data) {
     return TrackRow(
@@ -1971,6 +2094,10 @@ class TrackRow extends DataClass implements Insertable<TrackRow> {
       titleSource: data.titleSource.present ? data.titleSource.value : this.titleSource,
       artistSource: data.artistSource.present ? data.artistSource.value : this.artistSource,
       artworkRef: data.artworkRef.present ? data.artworkRef.value : this.artworkRef,
+      albumSource: data.albumSource.present ? data.albumSource.value : this.albumSource,
+      lyricsText: data.lyricsText.present ? data.lyricsText.value : this.lyricsText,
+      lyricsSource: data.lyricsSource.present ? data.lyricsSource.value : this.lyricsSource,
+      lyricsFileName: data.lyricsFileName.present ? data.lyricsFileName.value : this.lyricsFileName,
     );
   }
 
@@ -1989,7 +2116,11 @@ class TrackRow extends DataClass implements Insertable<TrackRow> {
           ..write('codec: $codec, ')
           ..write('titleSource: $titleSource, ')
           ..write('artistSource: $artistSource, ')
-          ..write('artworkRef: $artworkRef')
+          ..write('artworkRef: $artworkRef, ')
+          ..write('albumSource: $albumSource, ')
+          ..write('lyricsText: $lyricsText, ')
+          ..write('lyricsSource: $lyricsSource, ')
+          ..write('lyricsFileName: $lyricsFileName')
           ..write(')'))
         .toString();
   }
@@ -2009,6 +2140,10 @@ class TrackRow extends DataClass implements Insertable<TrackRow> {
     titleSource,
     artistSource,
     artworkRef,
+    albumSource,
+    lyricsText,
+    lyricsSource,
+    lyricsFileName,
   );
   @override
   bool operator ==(Object other) =>
@@ -2026,7 +2161,11 @@ class TrackRow extends DataClass implements Insertable<TrackRow> {
           other.codec == this.codec &&
           other.titleSource == this.titleSource &&
           other.artistSource == this.artistSource &&
-          other.artworkRef == this.artworkRef);
+          other.artworkRef == this.artworkRef &&
+          other.albumSource == this.albumSource &&
+          other.lyricsText == this.lyricsText &&
+          other.lyricsSource == this.lyricsSource &&
+          other.lyricsFileName == this.lyricsFileName);
 }
 
 class TracksCompanion extends UpdateCompanion<TrackRow> {
@@ -2043,6 +2182,10 @@ class TracksCompanion extends UpdateCompanion<TrackRow> {
   final Value<String> titleSource;
   final Value<String> artistSource;
   final Value<String?> artworkRef;
+  final Value<String> albumSource;
+  final Value<String?> lyricsText;
+  final Value<String?> lyricsSource;
+  final Value<String?> lyricsFileName;
   final Value<int> rowid;
   const TracksCompanion({
     this.id = const Value.absent(),
@@ -2058,6 +2201,10 @@ class TracksCompanion extends UpdateCompanion<TrackRow> {
     this.titleSource = const Value.absent(),
     this.artistSource = const Value.absent(),
     this.artworkRef = const Value.absent(),
+    this.albumSource = const Value.absent(),
+    this.lyricsText = const Value.absent(),
+    this.lyricsSource = const Value.absent(),
+    this.lyricsFileName = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   TracksCompanion.insert({
@@ -2074,6 +2221,10 @@ class TracksCompanion extends UpdateCompanion<TrackRow> {
     this.titleSource = const Value.absent(),
     this.artistSource = const Value.absent(),
     this.artworkRef = const Value.absent(),
+    this.albumSource = const Value.absent(),
+    this.lyricsText = const Value.absent(),
+    this.lyricsSource = const Value.absent(),
+    this.lyricsFileName = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        identityKey = Value(identityKey),
@@ -2093,6 +2244,10 @@ class TracksCompanion extends UpdateCompanion<TrackRow> {
     Expression<String>? titleSource,
     Expression<String>? artistSource,
     Expression<String>? artworkRef,
+    Expression<String>? albumSource,
+    Expression<String>? lyricsText,
+    Expression<String>? lyricsSource,
+    Expression<String>? lyricsFileName,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -2109,6 +2264,10 @@ class TracksCompanion extends UpdateCompanion<TrackRow> {
       if (titleSource != null) 'title_source': titleSource,
       if (artistSource != null) 'artist_source': artistSource,
       if (artworkRef != null) 'artwork_ref': artworkRef,
+      if (albumSource != null) 'album_source': albumSource,
+      if (lyricsText != null) 'lyrics_text': lyricsText,
+      if (lyricsSource != null) 'lyrics_source': lyricsSource,
+      if (lyricsFileName != null) 'lyrics_file_name': lyricsFileName,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -2127,6 +2286,10 @@ class TracksCompanion extends UpdateCompanion<TrackRow> {
     Value<String>? titleSource,
     Value<String>? artistSource,
     Value<String?>? artworkRef,
+    Value<String>? albumSource,
+    Value<String?>? lyricsText,
+    Value<String?>? lyricsSource,
+    Value<String?>? lyricsFileName,
     Value<int>? rowid,
   }) {
     return TracksCompanion(
@@ -2143,6 +2306,10 @@ class TracksCompanion extends UpdateCompanion<TrackRow> {
       titleSource: titleSource ?? this.titleSource,
       artistSource: artistSource ?? this.artistSource,
       artworkRef: artworkRef ?? this.artworkRef,
+      albumSource: albumSource ?? this.albumSource,
+      lyricsText: lyricsText ?? this.lyricsText,
+      lyricsSource: lyricsSource ?? this.lyricsSource,
+      lyricsFileName: lyricsFileName ?? this.lyricsFileName,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -2189,6 +2356,18 @@ class TracksCompanion extends UpdateCompanion<TrackRow> {
     if (artworkRef.present) {
       map['artwork_ref'] = Variable<String>(artworkRef.value);
     }
+    if (albumSource.present) {
+      map['album_source'] = Variable<String>(albumSource.value);
+    }
+    if (lyricsText.present) {
+      map['lyrics_text'] = Variable<String>(lyricsText.value);
+    }
+    if (lyricsSource.present) {
+      map['lyrics_source'] = Variable<String>(lyricsSource.value);
+    }
+    if (lyricsFileName.present) {
+      map['lyrics_file_name'] = Variable<String>(lyricsFileName.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -2211,6 +2390,10 @@ class TracksCompanion extends UpdateCompanion<TrackRow> {
           ..write('titleSource: $titleSource, ')
           ..write('artistSource: $artistSource, ')
           ..write('artworkRef: $artworkRef, ')
+          ..write('albumSource: $albumSource, ')
+          ..write('lyricsText: $lyricsText, ')
+          ..write('lyricsSource: $lyricsSource, ')
+          ..write('lyricsFileName: $lyricsFileName, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -6718,6 +6901,10 @@ typedef $$TracksTableCreateCompanionBuilder = TracksCompanion Function({
   Value<String> titleSource,
   Value<String> artistSource,
   Value<String?> artworkRef,
+  Value<String> albumSource,
+  Value<String?> lyricsText,
+  Value<String?> lyricsSource,
+  Value<String?> lyricsFileName,
   Value<int> rowid,
 });
 typedef $$TracksTableUpdateCompanionBuilder = TracksCompanion Function({
@@ -6734,6 +6921,10 @@ typedef $$TracksTableUpdateCompanionBuilder = TracksCompanion Function({
   Value<String> titleSource,
   Value<String> artistSource,
   Value<String?> artworkRef,
+  Value<String> albumSource,
+  Value<String?> lyricsText,
+  Value<String?> lyricsSource,
+  Value<String?> lyricsFileName,
   Value<int> rowid,
 });
 
@@ -6926,6 +7117,18 @@ class $$TracksTableFilterComposer extends Composer<_$AppDatabase, $TracksTable> 
 
   ColumnFilters<String> get artworkRef =>
       $composableBuilder(column: $table.artworkRef, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get albumSource =>
+      $composableBuilder(column: $table.albumSource, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get lyricsText =>
+      $composableBuilder(column: $table.lyricsText, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get lyricsSource =>
+      $composableBuilder(column: $table.lyricsSource, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get lyricsFileName =>
+      $composableBuilder(column: $table.lyricsFileName, builder: (column) => ColumnFilters(column));
 
   $$AudioFilesTableFilterComposer get primaryFileId {
     final $$AudioFilesTableFilterComposer composer = $composerBuilder(
@@ -7143,6 +7346,20 @@ class $$TracksTableOrderingComposer extends Composer<_$AppDatabase, $TracksTable
   ColumnOrderings<String> get artworkRef =>
       $composableBuilder(column: $table.artworkRef, builder: (column) => ColumnOrderings(column));
 
+  ColumnOrderings<String> get albumSource =>
+      $composableBuilder(column: $table.albumSource, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get lyricsText =>
+      $composableBuilder(column: $table.lyricsText, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get lyricsSource =>
+      $composableBuilder(column: $table.lyricsSource, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get lyricsFileName => $composableBuilder(
+    column: $table.lyricsFileName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$AudioFilesTableOrderingComposer get primaryFileId {
     final $$AudioFilesTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -7220,6 +7437,18 @@ class $$TracksTableAnnotationComposer extends Composer<_$AppDatabase, $TracksTab
 
   GeneratedColumn<String> get artworkRef =>
       $composableBuilder(column: $table.artworkRef, builder: (column) => column);
+
+  GeneratedColumn<String> get albumSource =>
+      $composableBuilder(column: $table.albumSource, builder: (column) => column);
+
+  GeneratedColumn<String> get lyricsText =>
+      $composableBuilder(column: $table.lyricsText, builder: (column) => column);
+
+  GeneratedColumn<String> get lyricsSource =>
+      $composableBuilder(column: $table.lyricsSource, builder: (column) => column);
+
+  GeneratedColumn<String> get lyricsFileName =>
+      $composableBuilder(column: $table.lyricsFileName, builder: (column) => column);
 
   $$AudioFilesTableAnnotationComposer get primaryFileId {
     final $$AudioFilesTableAnnotationComposer composer = $composerBuilder(
@@ -7447,6 +7676,10 @@ class $$TracksTableTableManager
                 Value<String> titleSource = const Value.absent(),
                 Value<String> artistSource = const Value.absent(),
                 Value<String?> artworkRef = const Value.absent(),
+                Value<String> albumSource = const Value.absent(),
+                Value<String?> lyricsText = const Value.absent(),
+                Value<String?> lyricsSource = const Value.absent(),
+                Value<String?> lyricsFileName = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => TracksCompanion(
                 id: id,
@@ -7462,6 +7695,10 @@ class $$TracksTableTableManager
                 titleSource: titleSource,
                 artistSource: artistSource,
                 artworkRef: artworkRef,
+                albumSource: albumSource,
+                lyricsText: lyricsText,
+                lyricsSource: lyricsSource,
+                lyricsFileName: lyricsFileName,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -7479,6 +7716,10 @@ class $$TracksTableTableManager
                 Value<String> titleSource = const Value.absent(),
                 Value<String> artistSource = const Value.absent(),
                 Value<String?> artworkRef = const Value.absent(),
+                Value<String> albumSource = const Value.absent(),
+                Value<String?> lyricsText = const Value.absent(),
+                Value<String?> lyricsSource = const Value.absent(),
+                Value<String?> lyricsFileName = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => TracksCompanion.insert(
                 id: id,
@@ -7494,6 +7735,10 @@ class $$TracksTableTableManager
                 titleSource: titleSource,
                 artistSource: artistSource,
                 artworkRef: artworkRef,
+                albumSource: albumSource,
+                lyricsText: lyricsText,
+                lyricsSource: lyricsSource,
+                lyricsFileName: lyricsFileName,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

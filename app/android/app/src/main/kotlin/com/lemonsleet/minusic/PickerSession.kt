@@ -12,6 +12,7 @@ class PickerSession {
         AUDIO_DIRECTORY(4102),
         BACKUP_CREATE(4103),
         BACKUP_OPEN(4104),
+        LYRICS_OPEN(4105),
         ;
 
         companion object {
@@ -29,6 +30,7 @@ class PickerSession {
         data class AudioUris(val kind: Kind, val uris: List<String>) : Finish()
         data class BackupWrite(val uri: String, val contents: String) : Finish()
         data class BackupOpen(val uri: String) : Finish()
+        data class LyricsOpen(val uri: String) : Finish()
     }
 
     var active: Kind? = null
@@ -60,6 +62,7 @@ class PickerSession {
             Kind.AUDIO_FILES, Kind.AUDIO_DIRECTORY -> Finish.AudioUris(kind, uris)
             Kind.BACKUP_CREATE -> Finish.BackupWrite(first, contents.orEmpty())
             Kind.BACKUP_OPEN -> Finish.BackupOpen(first)
+            Kind.LYRICS_OPEN -> Finish.LyricsOpen(first)
         }
     }
 }

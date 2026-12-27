@@ -198,6 +198,12 @@ class AppMaterialStyle extends ThemeExtension<AppMaterialStyle> {
   }
 }
 
+AppColors appColorsOf(BuildContext context) {
+  final theme = Theme.of(context);
+  return theme.extension<AppColors>() ??
+      (theme.brightness == Brightness.dark ? AppColors.dark : AppColors.light);
+}
+
 abstract final class AppTheme {
   static ThemeData get light => build(brightness: Brightness.light);
 

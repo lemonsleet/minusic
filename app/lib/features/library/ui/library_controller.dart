@@ -11,6 +11,10 @@ final libraryPlatformGatewayProvider = Provider<LibraryPlatformGateway>(
   (ref) => MethodChannelLibraryGateway(),
 );
 
+final liveTrackProvider = StreamProvider.autoDispose.family<Track?, String>(
+  (ref, trackId) => ref.watch(libraryRepositoryProvider).watchTrackById(trackId),
+);
+
 final libraryRepositoryProvider = Provider<LibraryRepository>(
   (ref) => DriftLibraryRepository(
     database: ref.watch(appDatabaseProvider),

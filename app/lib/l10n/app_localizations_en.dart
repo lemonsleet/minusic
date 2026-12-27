@@ -963,4 +963,87 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsSaveFailed => 'Could not save setting. Please try again.';
+
+  @override
+  String get editTrack => 'Edit song';
+
+  @override
+  String get basicInfoSection => 'Basic information';
+
+  @override
+  String get trackTitleLabel => 'Song title';
+
+  @override
+  String get trackTitleRequired => 'Enter a song title';
+
+  @override
+  String get trackArtistLabel => 'Artist';
+
+  @override
+  String get trackAlbumLabel => 'Album';
+
+  @override
+  String get trackEditNote =>
+      'Changes are saved only in this app\'s library, survive rescans, and never rewrite the original audio file.';
+
+  @override
+  String get lyricsSection => 'Lyrics';
+
+  @override
+  String get lyricsInputLabel => 'Lyrics text';
+
+  @override
+  String get lyricsInputHint =>
+      'Paste plain text or LRC timestamps, or import a local lyrics file.';
+
+  @override
+  String get pickLyricsFile => 'Choose lyrics file';
+
+  @override
+  String get clearLyrics => 'Clear';
+
+  @override
+  String lyricsTextStats(int lines, int chars) {
+    return '$lines lines · $chars chars';
+  }
+
+  @override
+  String get lrcLyricsLabel => 'LRC timed lyrics';
+
+  @override
+  String get plainLyricsLabel => 'Plain text lyrics';
+
+  @override
+  String get lyricsSourceFile => 'Lyrics file';
+
+  @override
+  String get lyricsSourcePaste => 'Edited manually';
+
+  @override
+  String get lyricsEmptyPreview => 'No lyrics yet. Add lyrics to preview them here.';
+
+  @override
+  String get addLyrics => 'Add lyrics';
+
+  @override
+  String get lyricsImportFailed =>
+      'Could not read that file. Choose a .lrc or .txt text file up to 2 MB.';
+
+  @override
+  String get musicInfoSection => 'Music information';
+
+  @override
+  String get fileAndSourceSection => 'File and source';
+
+  @override
+  String get sheetDragHandleLabel => 'Drag down or tap to close panel';
+
+  @override
+  String get processing => 'Working…';
+
+  @override
+  String get trackEditSaveFailed => 'Could not save changes. Check your input and try again.';
+
+  @override
+  String get editShort => 'Edit';
 }

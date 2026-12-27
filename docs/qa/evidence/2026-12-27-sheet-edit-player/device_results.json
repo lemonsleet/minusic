@@ -1,0 +1,139 @@
+{
+  "feature": "sheet-drag-song-edit-player-detail-redesign",
+  "taskDoc": "docs/superpowers/plans/2026-12-27-sheet-song-edit-player-redesign.md",
+  "generatedAt": "2026-12-27T16:44:09.404787+08:00",
+  "device": {
+    "model": "2201122C",
+    "codename": "zeus",
+    "android": "15",
+    "sdk": 35,
+    "build": "OS3.0.3.0.VLBCNXM",
+    "screen": "1080x2400",
+    "densityDpi": 420,
+    "appVersion": "0.2.0+4"
+  },
+  "assertions": {
+    "menu_has_edit_entry": true,
+    "track_menu_content_drag_dismisses": true,
+    "lyrics_file_picker_imports_lrc_timestamp_text": true,
+    "menu_edit_save_persists_and_updates_library_row": true,
+    "detail_page_shows_saved_title_and_lyrics_preview": true,
+    "detail_page_edit_entry_opens_editor_and_saves_back_to_detail": true,
+    "restored_original_title_and_empty_lyrics_on_detail": true,
+    "device_temp_fixtures_removed": true,
+    "player_fresh_track_audio_started": true,
+    "player_big_platter_larger_than_old_280dp": true,
+    "player_vinyl_or_tonearm_moves_when_playing": true,
+    "player_label_freezes_and_paused_state_restored": true,
+    "player_title_below_disc_artist_second_line": true,
+    "player_progress_above_mini_vinyl": true,
+    "original_track_loaded_paused_after_test": true,
+    "final_apk_overlay_install_and_menu_drag_smoke": true,
+    "lrc_extension_file_picker_direct_import": true,
+    "post_review_arena_overscroll_row_drag_closes": true,
+    "post_review_once_result_lrc_picker_direct_import": true
+  },
+  "screenshots": [
+    "01_song_menu_edit_entry.png",
+    "02_track_edit_page_initial.png",
+    "03_lyrics_file_imported.png",
+    "04_track_detail_redesigned.png",
+    "05_track_detail_restored.png",
+    "06_player_playing.png",
+    "07_player_paused.png",
+    "08_lrc_file_imported.png"
+  ],
+  "originalFields": {
+    "title": "Old City",
+    "artist": "Mili",
+    "album": "Ender Magnolia: Bloom in the Mist OST",
+    "lyrics": ""
+  },
+  "menuDrag": {
+    "start": [
+      540,
+      1279
+    ],
+    "end": [
+      540,
+      2320
+    ],
+    "fromHandle": false
+  },
+  "lyricsBadgeVisualCheck": {
+    "method": "Windows OCR on 03_lyrics_file_imported.png",
+    "verified": [
+      "minusic_qa_lyrics.txt filename badge",
+      "LRC badge",
+      "3 lyric lines",
+      "stats"
+    ]
+  },
+  "playerMetrics": {
+    "platterOuterPx": 803,
+    "platterOuterDp": 305.9,
+    "platterScanRow": [
+      720,
+      138,
+      941
+    ],
+    "seekBarRectPx": [
+      82,
+      1935,
+      208,
+      2061
+    ],
+    "miniVinylRectPx": [
+      466,
+      2143,
+      614,
+      2290
+    ],
+    "timeBottomPx": 2096,
+    "timeToMiniVinylGapPx": 47,
+    "timeToMiniVinylGapDp": 17.9,
+    "playingLabelDiffPixels": 382,
+    "pausedLabelDiffPixels": 0,
+    "tonearmRegionDiffPixels": 31,
+    "audioPlayingObserved": true,
+    "titleBelowDisc": true,
+    "artistBelowTitle": true,
+    "pausedSemanticsVerified": true,
+    "restoredOriginalTrackPaused": true,
+    "note": "Fresh list row playback used because cold-restored MediaSession resume has documented pre-existing no-start issue; original arctsound track restored paused."
+  },
+  "environment": {
+    "flutter": "3.50.4",
+    "dart": "3.14.4",
+    "jdk": "21",
+    "installMethod": "adb install -r (保留应用数据，正式 release 签名)",
+    "apkSha256": "daf61ab0573e4a617689a6da507e660104e9ba84c15d155742b543f08adcca3a",
+    "signerSha256": "8b819e974ba561d55423bba13ab5d3e599371303427d101c62ec2f90186939ce",
+    "finalBuildSmokeAt": "2026-12-27T16:58:03+0800",
+    "apkBytes": 67710432,
+    "postReviewFinalBuildAt": "2026-12-27T17:34:44+0800"
+  },
+  "metadataBandPixels": {
+    "titleBand": [
+      1237,
+      1292
+    ],
+    "artistBand": [
+      1327,
+      1356
+    ],
+    "note": "06_player_playing.png 中央列暗色文字像素带；歌名与歌手两条独立文本行"
+  },
+  "lrcDirectTest": {
+    "fixture": "minusic_qa_lrc_test.lrc",
+    "openedWithResolver": false,
+    "importedIntoEditor": true,
+    "savedToDatabase": false
+  },
+  "postReviewVerification": {
+    "flutterTests": "340/340",
+    "kotlinTests": "28/28 (7 suites, 0 failures)",
+    "newGestureArchitecture": "arena recognizer for non-scroll + native list overscroll handoff + BottomSheet onDragStart/onDragEnd linearization",
+    "lrcDiscardedWithoutSave": true
+  }
+}

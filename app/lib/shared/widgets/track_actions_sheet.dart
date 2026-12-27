@@ -8,6 +8,7 @@ import 'package:minusic/features/library/ui/browse_providers.dart';
 import 'package:minusic/features/player/data/playback_providers.dart';
 import 'package:minusic/l10n/app_localizations.dart';
 import 'package:minusic/shared/feedback/undo_controller.dart';
+import 'package:minusic/shared/widgets/app_bottom_sheet.dart';
 import 'package:minusic/shared/widgets/genre_picker_sheet.dart';
 import 'package:minusic/shared/widgets/inline_feedback.dart';
 import 'package:minusic/shared/widgets/playlist_picker_sheet.dart';
@@ -16,8 +17,8 @@ import 'package:minusic/shared/widgets/track_tile.dart';
 /// The song menu shared by every list that shows a [TrackTile]
 /// (docs/design/PAGES.md 3).
 ///
-/// Order: favorite, play next, add to queue, add to playlist, edit genres,
-/// track info. Playback actions stay disabled with the availability reason on
+/// Order: select (optional), favorite, play next, add to queue, add to playlist,
+/// edit genres, edit song, track info. Playback actions stay disabled with reason on
 /// their own row when the source is not available; organising actions keep
 /// working. Feedback stays inside the sheet, so the menu stays open after a
 /// favorite or queue edit and the last action can be undone from here.
@@ -29,11 +30,8 @@ Future<void> showTrackActionsSheet(
   required TrackListParams params,
   VoidCallback? onSelect,
 }) async {
-  final followUp = await showModalBottomSheet<_TrackAction>(
+  final followUp = await showAppBottomSheet<_TrackAction>(
     context: context,
-    useRootNavigator: true,
-    showDragHandle: true,
-    isScrollControlled: true,
     builder: (sheetContext) => _TrackActionsSheet(data: data, onSelect: onSelect),
   );
   if (followUp == null || !context.mounted) return;
@@ -44,6 +42,10 @@ Future<void> showTrackActionsSheet(
       await showPlaylistPicker(context, trackIds: [data.trackId]);
     case _TrackAction.genres:
       await showGenrePicker(context, trackId: data.trackId);
+    case _TrackAction.edit:
+      final current = GoRouterState.of(context).uri.path;
+      final prefix = current.startsWith('/mine') ? '/mine' : '/library';
+      await context.push('$prefix/tracks/${data.trackId}/edit');
     case _TrackAction.info:
       final current = GoRouterState.of(context).uri.path;
       final prefix = current.startsWith('/mine') ? '/mine' : '/library';
@@ -51,7 +53,7 @@ Future<void> showTrackActionsSheet(
   }
 }
 
-enum _TrackAction { select, playlist, genres, info }
+enum _TrackAction { select, playlist, genres, edit, info }
 
 class _TrackActionsSheet extends ConsumerStatefulWidget {
   const _TrackActionsSheet({required this.data, this.onSelect});
@@ -99,7 +101,7 @@ class _TrackActionsSheetState extends ConsumerState<_TrackActionsSheet> {
                           Text(
                             l10n.moreTrackActions,
                             style: Theme.of(context).textTheme.titleLarge
-                                ?.copyWith(fontWeight: FontWeight.w800),
+                                ?.copyWith(fontWeight: FontWeight.w600),
                           ),
                           const SizedBox(height: 2),
                           Text(
@@ -163,6 +165,12 @@ class _TrackActionsSheetState extends ConsumerState<_TrackActionsSheet> {
                       onTap: () => Navigator.of(context).pop(_TrackAction.genres),
                     ),
                     _tile(
+                      icon: Icons.edit_note_rounded,
+                      label: l10n.editTrack,
+                      accent: true,
+                      onTap: () => Navigator.of(context).pop(_TrackAction.edit),
+                    ),
+                    _tile(
                       icon: Icons.info_outline,
                       label: l10n.trackInfo,
                       onTap: () => Navigator.of(context).pop(_TrackAction.info),
@@ -183,16 +191,15 @@ class _TrackActionsSheetState extends ConsumerState<_TrackActionsSheet> {
     String? reason,
     VoidCallback? onTap,
     Color? iconColor,
+    bool accent = false,
   }) {
-    final colors = Theme.of(context).extension<AppColors>()!;
     final enabled = onTap != null && !_busy;
-    return ListTile(
-      contentPadding: const EdgeInsets.symmetric(horizontal: 18),
-      leading: Icon(icon, color: enabled ? (iconColor ?? colors.text) : colors.muted),
-      title: Text(label),
-      subtitle: reason == null
-          ? null
-          : Text(reason, style: TextStyle(color: colors.accent, fontSize: 12)),
+    return AppSheetActionRow(
+      icon: icon,
+      label: label,
+      subtitle: reason,
+      accent: accent,
+      iconColor: iconColor,
       enabled: enabled,
       onTap: enabled ? onTap : null,
     );

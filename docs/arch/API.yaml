@@ -100,7 +100,8 @@ errors:
 platform_channels:
   local_music/library:
     type: MethodChannel + EventChannel
-    methods: [scanAll, reconcile, importSaf, retryFailures]
+    # pickLyricsFile: SAF ACTION_OPEN_DOCUMENT -> {name, text} | null; errors lyrics_too_large (>2 MiB), lyrics_io_error
+    methods: [scanAll, reconcile, importSaf, retryFailures, pickLyricsFile]
     events: [scanProgress, mediaStoreChanged, sourceAvailabilityChanged]
   system_permissions:
     implementation: permission_handler

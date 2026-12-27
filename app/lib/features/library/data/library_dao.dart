@@ -56,32 +56,62 @@ class LibraryDao {
               availability: const Value('available'),
             ),
           );
-      await _database
-          .into(_database.artists)
-          .insertOnConflictUpdate(
-            ArtistsCompanion.insert(
-              id: metadata.artistId,
-              name: metadata.artistName,
-              normalizedName: metadata.artistName.trim().toLowerCase(),
-            ),
-          );
-      await _database
-          .into(_database.tracks)
-          .insertOnConflictUpdate(
-            TracksCompanion.insert(
-              id: file.identityKey,
-              identityKey: file.identityKey,
-              primaryFileId: fileId,
-              title: metadata.title,
-              artistId: Value(metadata.artistId),
-              albumName: Value(metadata.albumName),
-              durationMs: Value(metadata.durationMs),
-              mimeType: Value(metadata.mimeType),
-              container: Value(metadata.container),
-              codec: Value(metadata.codec),
-              artworkRef: Value(metadata.artworkRef),
-            ),
-          );
+      final existing = await (_database.select(
+        _database.tracks,
+      )..where((row) => row.id.equals(file.identityKey))).getSingleOrNull();
+      if (existing?.artistSource != 'manual') {
+        await _database
+            .into(_database.artists)
+            .insertOnConflictUpdate(
+              ArtistsCompanion.insert(
+                id: metadata.artistId,
+                name: metadata.artistName,
+                normalizedName: metadata.artistName.trim().toLowerCase(),
+              ),
+            );
+      }
+      if (existing == null) {
+        await _database
+            .into(_database.tracks)
+            .insert(
+              TracksCompanion.insert(
+                id: file.identityKey,
+                identityKey: file.identityKey,
+                primaryFileId: fileId,
+                title: metadata.title,
+                artistId: Value(metadata.artistId),
+                albumName: Value(metadata.albumName),
+                durationMs: Value(metadata.durationMs),
+                mimeType: Value(metadata.mimeType),
+                container: Value(metadata.container),
+                codec: Value(metadata.codec),
+                artworkRef: Value(metadata.artworkRef),
+              ),
+            );
+      } else {
+        final manualTitle = existing.titleSource == 'manual';
+        final manualArtist = existing.artistSource == 'manual';
+        final manualAlbum = existing.albumSource == 'manual';
+        await (_database.update(
+          _database.tracks,
+        )..where((row) => row.id.equals(file.identityKey))).write(
+          TracksCompanion(
+            primaryFileId: Value(fileId),
+            title: Value(manualTitle ? existing.title : metadata.title),
+            titleSource: Value(manualTitle ? 'manual' : 'embedded'),
+            artistId: Value(manualArtist ? existing.artistId : metadata.artistId),
+            artistSource: Value(manualArtist ? 'manual' : 'embedded'),
+            albumName: Value(manualAlbum ? existing.albumName : metadata.albumName),
+            albumSource: Value(manualAlbum ? 'manual' : 'embedded'),
+            durationMs: Value(metadata.durationMs),
+            mimeType: Value(metadata.mimeType),
+            container: Value(metadata.container),
+            codec: Value(metadata.codec),
+            artworkRef: Value(metadata.artworkRef),
+            // Lyrics columns are intentionally untouched on rescan.
+          ),
+        );
+      }
 
       await (_database.delete(_database.trackGenres)
             ..where((row) => row.trackId.equals(file.identityKey))
@@ -482,7 +512,7 @@ class LibraryDao {
     }
     final sql = [
       'SELECT a.id, a.name, COUNT(DISTINCT t.id) AS track_count FROM artists a',
-      'LEFT JOIN tracks t ON t.artist_id = a.id',
+      'INNER JOIN tracks t ON t.artist_id = a.id',
       if (where.isNotEmpty) 'WHERE ${where.join(' AND ')}',
       'GROUP BY a.id',
       unknownArtistOrder,
@@ -717,6 +747,7 @@ class LibraryDao {
     final sql = [
       'SELECT t.id, t.title, t.album_name, t.duration_ms, t.artwork_ref,',
       ' t.mime_type, t.container, t.codec, t.title_source,',
+      ' t.lyrics_text, t.lyrics_source, t.lyrics_file_name,',
       ' a.name AS artist_name, f.uri, f.relative_path, f.availability,',
       ' s.id AS source_id, s.display_name, s.type AS source_type,',
       ' s.status AS source_status',
@@ -770,7 +801,42 @@ class LibraryDao {
       container: row.read<String?>('container'),
       codec: row.read<String?>('codec'),
       artworkRef: row.read<String?>('artwork_ref'),
+      lyricsText: row.read<String?>('lyrics_text'),
+      lyricsSource: row.read<String?>('lyrics_source'),
+      lyricsFileName: row.read<String?>('lyrics_file_name'),
     );
+  }
+
+  Stream<Track?> watchTrackById(String trackId) {
+    final sql = [
+      effectiveGenresCte,
+      'SELECT t.id, t.title, t.album_name, t.duration_ms, t.artwork_ref,',
+      ' f.uri, f.availability, a.name AS artist_name,',
+      ' ${sortExpression(TrackSort.title)} AS sort_key',
+      'FROM tracks t',
+      'JOIN audio_files f ON f.id = t.primary_file_id',
+      'LEFT JOIN artists a ON a.id = t.artist_id',
+      'WHERE t.id = ?',
+    ].join(' ');
+    return _database
+        .customSelect(
+          sql,
+          variables: [Variable.withString(trackId)],
+          readsFrom: {
+            _database.tracks,
+            _database.audioFiles,
+            _database.artists,
+            _database.trackGenres,
+            _database.genreOverrides,
+            _database.genres,
+          },
+        )
+        .watch()
+        .asyncMap((rows) async {
+          if (rows.isEmpty) return null;
+          final names = await _genreNamesByTrack([trackId]);
+          return _readTrack(rows.single, names[trackId] ?? const []);
+        });
   }
 
   Stream<List<SourceSnapshot>> watchSources() {

@@ -20,7 +20,11 @@ import 'package:minusic/features/player/data/playback_providers.dart';
 import 'package:minusic/features/player/domain/playback_engine.dart';
 import 'package:minusic/features/player/domain/playback_models.dart';
 import 'package:minusic/features/player/ui/player_page.dart';
+import 'package:minusic/features/player/ui/vinyl_disc.dart';
+import 'package:minusic/features/library/ui/track_edit_page.dart';
 import 'package:minusic/shared/widgets/floating_nav_bar.dart';
+
+import '../library/fixtures.dart';
 
 class FakePermissionRepository implements AudioPermissionRepository {
   @override
@@ -461,10 +465,10 @@ void main() {
 
     expect(find.text('1:52'), findsOneWidget);
     expect(find.text('4:57'), findsOneWidget);
-    expect(
-      tester.getRect(find.byKey(playerTimeRowKey)).bottom + 56,
-      tester.getRect(find.byKey(navCenterKey)).top,
-    );
+    final progressToMiniVinyl =
+        tester.getRect(find.byKey(navCenterKey)).top -
+        tester.getRect(find.byKey(playerTimeRowKey)).bottom;
+    expect(progressToMiniVinyl, inInclusiveRange(8, 32));
     expect(find.byKey(plusTenKey), findsNothing);
     expect(find.byKey(minusTenKey), findsNothing);
   });
@@ -853,5 +857,80 @@ void main() {
     await settle(tester);
     expect(find.text('全部歌曲'), findsOneWidget);
     expect(find.byType(PlayerPage), findsNothing);
+  });
+
+  testWidgets(
+    'player redesign enlarges vinyl, uses regular two-line metadata and docks progress near mini vinyl',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await pumpShell(
+        tester,
+        engine: FakePlaybackEngine(
+          PlaybackSnapshot(
+            currentTrackId: 'track-1',
+            status: PlaybackStatus.playing,
+            durationMs: 297000,
+          ),
+          currentTrack: testTrack(title: '月光航线'),
+        ),
+      );
+      await goTo(tester, '/library/player');
+
+      final discRect = tester.getRect(find.byKey(vinylDiscKey));
+      final titleFinder = find.byKey(playerTitleKey);
+      final artistFinder = find.byKey(playerArtistKey);
+      final titleRect = tester.getRect(titleFinder);
+      final artistRect = tester.getRect(artistFinder);
+      final timeRect = tester.getRect(find.byKey(playerTimeRowKey));
+      final miniVinylRect = tester.getRect(find.byKey(navCenterKey));
+      final titleText = tester.widget<Text>(titleFinder);
+
+      expect(discRect.width, greaterThanOrEqualTo(300));
+      expect(titleText.style?.fontWeight, FontWeight.w400);
+      expect(tester.widget<Text>(artistFinder).data, '测试歌手');
+      expect(titleRect.top, greaterThanOrEqualTo(discRect.bottom));
+      expect(artistRect.top, greaterThanOrEqualTo(titleRect.bottom));
+      expect(artistRect.bottom, lessThan(timeRect.top));
+      expect(timeRect.bottom, lessThan(miniVinylRect.top));
+      expect(miniVinylRect.top - timeRect.bottom, inInclusiveRange(8, 32));
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('player and track menus include song edit and route to the edit page', (
+    tester,
+  ) async {
+    final container = await pumpShell(
+      tester,
+      engine: FakePlaybackEngine(
+        PlaybackSnapshot(
+          currentTrackId: 'track-1',
+          status: PlaybackStatus.paused,
+          durationMs: 297000,
+        ),
+        currentTrack: testTrack(),
+      ),
+    );
+    await container
+        .read(appDatabaseProvider)
+        .libraryDao
+        .upsertAudio(scannedAudio(identityKey: 'track-1', title: '测试歌曲', artist: '测试歌手'));
+
+    await goTo(tester, '/library/player');
+    await tester.tap(find.byKey(playerMoreKey));
+    await settle(tester);
+    expect(find.text('编辑歌曲'), findsOneWidget);
+    await tester.tap(find.text('编辑歌曲'));
+    await settle(tester);
+    expect(find.byType(TrackEditPage), findsOneWidget);
+
+    GoRouter.of(tester.element(find.byType(TrackEditPage))).pop();
+    await settle(tester);
+    await goTo(tester, '/library');
+    await tester.tap(find.byTooltip('更多歌曲操作').first);
+    await settle(tester);
+    expect(find.text('编辑歌曲'), findsOneWidget);
   });
 }

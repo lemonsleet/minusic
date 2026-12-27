@@ -4,6 +4,7 @@ import android.app.Activity
 import android.app.WallpaperManager
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.provider.OpenableColumns
 import android.net.Uri
 import android.os.Build
 import android.os.Handler
@@ -85,6 +86,7 @@ class MainActivity : AudioServiceActivity() {
                         call.argument<String>("fileName"),
                     )
                     "pickBackupDocument" -> beginPicker(PickerSession.Kind.BACKUP_OPEN, result)
+                    "pickLyricsFile" -> beginPicker(PickerSession.Kind.LYRICS_OPEN, result)
                     "readBackupDocument" -> readBackupDocument(
                         call.argument<String>("uri").orEmpty(),
                         result,
@@ -100,16 +102,17 @@ class MainActivity : AudioServiceActivity() {
         contents: String? = null,
         fileName: String? = null,
     ) {
+        val guarded = OnceMethodResult(result)
         when (val begin = pickerSession.begin(kind, contents)) {
-            is PickerSession.Begin.Rejected -> result.error(begin.code, begin.message, null)
+            is PickerSession.Begin.Rejected -> guarded.error(begin.code, begin.message, null)
             is PickerSession.Begin.Launch -> {
-                pickerResult = result
+                pickerResult = guarded
                 try {
                     startActivityForResult(buildPickerIntent(begin.kind, fileName), begin.kind.requestCode)
                 } catch (error: Exception) {
                     pickerSession.cancelActive()
                     pickerResult = null
-                    result.error("picker_start_failed", error.message, null)
+                    guarded.error("picker_start_failed", error.message, null)
                 }
             }
         }
@@ -133,6 +136,15 @@ class MainActivity : AudioServiceActivity() {
             // Accept those MIME types and let BackupCodec.validate the content (N4).
             type = BackupPickerRules.openMimeType
             putExtra(Intent.EXTRA_MIME_TYPES, BackupPickerRules.openExtraMimeTypes.toTypedArray())
+        }
+        PickerSession.Kind.LYRICS_OPEN -> Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            // .lrc is frequently exposed as octet-stream or an unknown MIME type.
+            type = "*/*"
+            putExtra(
+                Intent.EXTRA_MIME_TYPES,
+                arrayOf("text/*", "text/plain", "application/octet-stream", "application/x-lrc", "application/lrc"),
+            )
         }
     }
 
@@ -172,6 +184,32 @@ class MainActivity : AudioServiceActivity() {
             is PickerSession.Finish.AudioUris -> deliverAudioUris(outcome, result)
             is PickerSession.Finish.BackupWrite -> deliverBackupWrite(outcome, result, lastResultFlags)
             is PickerSession.Finish.BackupOpen -> deliverBackupOpen(outcome.uri, result, lastResultFlags)
+            is PickerSession.Finish.LyricsOpen -> deliverLyricsOpen(outcome.uri, result, lastResultFlags)
+        }
+    }
+
+    private fun deliverLyricsOpen(rawUri: String, result: MethodChannel.Result, resultFlags: Int) {
+        val uri = Uri.parse(rawUri)
+        persistUriQuietly(uri, resultFlags)
+        backupIoExecutor.execute {
+            try {
+                var name = "lyrics.lrc"
+                try {
+                    contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+                        if (cursor.moveToFirst() && !cursor.isNull(0)) name = cursor.getString(0)
+                    }
+                } catch (_: Exception) {
+                    // Display name is optional metadata; text payload is authoritative.
+                }
+                val text = contentResolver.openInputStream(uri)?.use { stream ->
+                    LyricsDocumentOps.decode(stream)
+                } ?: throw IllegalStateException("cannot open lyrics for reading")
+                mainHandler.post { result.success(mapOf("name" to name, "text" to text)) }
+            } catch (error: LyricsDocumentTooLarge) {
+                mainHandler.post { result.error("lyrics_too_large", error.message, null) }
+            } catch (error: Exception) {
+                mainHandler.post { result.error("lyrics_io_error", error.message, null) }
+            }
         }
     }
 

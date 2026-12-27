@@ -14,6 +14,7 @@ import 'generated/schema_v4.dart' as v4;
 import 'generated/schema_v5.dart' as v5;
 import 'generated/schema_v6.dart' as v6;
 import 'generated/schema_v7.dart' as v7;
+import 'generated/schema_v8.dart' as v8;
 
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
@@ -320,6 +321,59 @@ void main() {
         expect(genres.where((genre) => genre.isPreset), hasLength(9));
         expect(genres.map((genre) => genre.id), contains('unclassified'));
         expect(await newDb.select(newDb.genreAliases).get(), isNotEmpty);
+      },
+    );
+  });
+
+  test('migration from v7 to v8 preserves tracks and initializes metadata edit columns', () async {
+    await verifier.testWithDataIntegrity(
+      oldVersion: 7,
+      newVersion: 8,
+      createOld: v7.DatabaseAtV7.new,
+      createNew: v8.DatabaseAtV8.new,
+      openTestedDatabase: AppDatabase.new,
+      createItems: (batch, oldDb) {
+        batch.insertAll(oldDb.sources, [
+          const v7.SourcesData(
+            id: 'media-store',
+            type: 'mediaStore',
+            uri: 'content://media',
+            displayName: 'Device',
+            lastSeenAt: 1,
+            status: 'online',
+          ),
+        ]);
+        batch.insertAll(oldDb.audioFiles, [
+          const v7.AudioFilesData(
+            id: 'file-1',
+            sourceId: 'media-store',
+            externalId: '1',
+            uri: 'content://audio/1',
+            relativePath: '1.mp3',
+            identityKey: 'track-1',
+            availability: 'available',
+          ),
+        ]);
+        batch.insertAll(oldDb.tracks, [
+          const v7.TracksData(
+            id: 'track-1',
+            identityKey: 'track-1',
+            primaryFileId: 'file-1',
+            title: '旧标题',
+            albumName: '旧专辑',
+            titleSource: 'embedded',
+            artistSource: 'embedded',
+          ),
+        ]);
+      },
+      validateItems: (newDb) async {
+        final row = (await newDb.select(newDb.tracks).get()).single;
+        expect(row.title, '旧标题');
+        expect(row.albumName, '旧专辑');
+        expect(row.albumSource, 'embedded');
+        expect(row.lyricsText, equals(null));
+        expect(row.lyricsSource, equals(null));
+        expect(row.lyricsFileName, equals(null));
       },
     );
   });

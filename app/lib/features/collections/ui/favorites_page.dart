@@ -15,6 +15,7 @@ import 'package:minusic/shared/widgets/inline_feedback.dart';
 import 'package:minusic/shared/widgets/playlist_picker_sheet.dart';
 import 'package:minusic/shared/widgets/track_actions_sheet.dart';
 import 'package:minusic/shared/widgets/track_tile.dart';
+import 'package:minusic/shared/widgets/app_bottom_sheet.dart';
 
 String _branchPrefix(BuildContext context) {
   final path = GoRouterState.of(context).uri.path;
@@ -133,11 +134,8 @@ class _FavoritesPageState extends ConsumerState<FavoritesPage> {
     final ids = _selectedIds(entries);
     if (ids.isEmpty || _busy) return;
     setState(() => _busy = true);
-    final changed = await showModalBottomSheet<bool>(
+    final changed = await showAppBottomSheet<bool>(
       context: context,
-      useRootNavigator: true,
-      showDragHandle: true,
-      isScrollControlled: true,
       builder: (sheetContext) => _BatchGenreSheet(trackIds: ids),
     );
     if (!mounted) return;
@@ -546,17 +544,13 @@ class _BatchGenreSheetState extends ConsumerState<_BatchGenreSheet> {
                       itemCount: items.length,
                       itemBuilder: (context, index) {
                         final genre = items[index];
-                        return CheckboxListTile(
+                        return appSheetCheckboxTile(
                           key: ValueKey('batch-genre-${genre.id}'),
                           value: _stateFor(genre.id),
                           tristate: true,
-                          controlAffinity: ListTileControlAffinity.leading,
                           onChanged: _draft.isEmpty ? null : (_) => _toggle(genre.id),
-                          title: Text(genre.name),
-                          subtitle: Text(
-                            '${_matching(genre.id)}/${widget.trackIds.length}',
-                            style: TextStyle(color: colors.muted, fontSize: 12),
-                          ),
+                          label: genre.name,
+                          subtitle: '${_matching(genre.id)}/${widget.trackIds.length}',
                         );
                       },
                     ),
@@ -564,6 +558,7 @@ class _BatchGenreSheetState extends ConsumerState<_BatchGenreSheet> {
                 ),
               const SizedBox(height: 8),
               FilledButton(
+                style: appFilledButtonStyle(context),
                 onPressed: _saving || _draft.isEmpty ? null : _save,
                 child: Text(l10n.confirm),
               ),

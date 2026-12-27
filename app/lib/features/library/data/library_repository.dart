@@ -21,6 +21,8 @@ abstract class LibraryRepository {
     return null;
   }
 
+  Stream<Track?> watchTrackById(String trackId) => Stream.fromFuture(findTrackById(trackId));
+
   Future<List<String>> pickAudioFiles();
   Future<String?> pickAudioDirectory();
   Future<void> cancelScan(String requestId);
@@ -211,6 +213,9 @@ class DriftLibraryRepository implements LibraryRepository {
 
   @override
   Future<Track?> findTrackById(String trackId) => _database.libraryDao.findTrackById(trackId);
+
+  @override
+  Stream<Track?> watchTrackById(String trackId) => _database.libraryDao.watchTrackById(trackId);
 
   @override
   Future<List<String>> pickAudioFiles() => _gateway.pickAudioFiles();

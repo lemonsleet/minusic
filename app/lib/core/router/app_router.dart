@@ -18,6 +18,7 @@ import 'package:minusic/features/library/ui/library_page.dart';
 import 'package:minusic/features/library/ui/search_page.dart';
 import 'package:minusic/features/library/ui/sources_page.dart';
 import 'package:minusic/features/library/ui/tag_genres_page.dart';
+import 'package:minusic/features/library/ui/track_edit_page.dart';
 import 'package:minusic/features/library/ui/track_info_page.dart';
 import 'package:minusic/features/onboarding/ui/onboarding_page.dart';
 import 'package:minusic/features/backup/ui/backup_page.dart';
@@ -54,6 +55,33 @@ GoRouter createAppRouter({required Ref ref, required Listenable refreshListenabl
     );
   }
 
+  Page<void> buildEditorPage(GoRouterState state) {
+    final reduceMotion =
+        WidgetsBinding.instance.platformDispatcher.accessibilityFeatures.disableAnimations;
+    final trackId = state.pathParameters['trackId']!;
+    return CustomTransitionPage<void>(
+      key: state.pageKey,
+      transitionDuration: Duration(milliseconds: reduceMotion ? 100 : 240),
+      reverseTransitionDuration: Duration(milliseconds: reduceMotion ? 100 : 200),
+      child: TrackEditPage(trackId: trackId),
+      transitionsBuilder: (context, animation, secondary, child) {
+        final reduced = MediaQuery.disableAnimationsOf(context);
+        final curved = CurvedAnimation(parent: animation, curve: const Cubic(0.23, 1, 0.32, 1));
+        return AnimatedBuilder(
+          animation: curved,
+          builder: (context, inner) => Opacity(
+            opacity: curved.value.clamp(0, 1),
+            child: Transform.translate(
+              offset: Offset(0, reduced ? 0 : 14 * (1 - curved.value)),
+              child: inner,
+            ),
+          ),
+          child: child,
+        );
+      },
+    );
+  }
+
   GoRoute branchRoute(String rootPath, Widget rootPage) => GoRoute(
     path: rootPath,
     builder: (context, state) => rootPage,
@@ -62,6 +90,7 @@ GoRouter createAppRouter({required Ref ref, required Listenable refreshListenabl
       GoRoute(
         path: 'tracks/:trackId',
         builder: (context, state) => TrackInfoPage(trackId: state.pathParameters['trackId']!),
+        routes: [GoRoute(path: 'edit', pageBuilder: (context, state) => buildEditorPage(state))],
       ),
       GoRoute(path: 'artists', builder: (context, state) => const ArtistsPage()),
       GoRoute(

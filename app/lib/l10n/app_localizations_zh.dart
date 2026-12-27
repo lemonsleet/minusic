@@ -946,6 +946,86 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get settingsSaveFailed => '设置保存失败，请重试';
+
+  @override
+  String get editTrack => '编辑歌曲';
+
+  @override
+  String get basicInfoSection => '基本信息';
+
+  @override
+  String get trackTitleLabel => '歌曲名称';
+
+  @override
+  String get trackTitleRequired => '请输入歌曲名称';
+
+  @override
+  String get trackArtistLabel => '歌手';
+
+  @override
+  String get trackAlbumLabel => '专辑';
+
+  @override
+  String get trackEditNote => '修改仅保存在本机曲库，重扫后依然保留，不会改写原始音频文件。';
+
+  @override
+  String get lyricsSection => '歌词';
+
+  @override
+  String get lyricsInputLabel => '歌词文本';
+
+  @override
+  String get lyricsInputHint => '支持粘贴纯文本或 LRC 时间轴歌词，也可以从本地选择文件。';
+
+  @override
+  String get pickLyricsFile => '选择歌词文件';
+
+  @override
+  String get clearLyrics => '清空';
+
+  @override
+  String lyricsTextStats(int lines, int chars) {
+    return '$lines 行 · $chars 字';
+  }
+
+  @override
+  String get lrcLyricsLabel => 'LRC 时间轴';
+
+  @override
+  String get plainLyricsLabel => '纯文本歌词';
+
+  @override
+  String get lyricsSourceFile => '本地歌词文件';
+
+  @override
+  String get lyricsSourcePaste => '手动编辑';
+
+  @override
+  String get lyricsEmptyPreview => '暂无歌词，添加后可在本页预览。';
+
+  @override
+  String get addLyrics => '添加歌词';
+
+  @override
+  String get lyricsImportFailed => '无法读取该歌词文件。请选择不超过 2 MB 的 .lrc 或 .txt 文本文件。';
+
+  @override
+  String get musicInfoSection => '音乐信息';
+
+  @override
+  String get fileAndSourceSection => '文件与来源';
+
+  @override
+  String get sheetDragHandleLabel => '向下拖动或点按关闭面板';
+
+  @override
+  String get processing => '处理中…';
+
+  @override
+  String get trackEditSaveFailed => '保存失败，请检查输入后重试';
+
+  @override
+  String get editShort => '编辑';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -1889,4 +1969,84 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get settingsSaveFailed => '設定儲存失敗，請重試';
+
+  @override
+  String get editTrack => '編輯歌曲';
+
+  @override
+  String get basicInfoSection => '基本資訊';
+
+  @override
+  String get trackTitleLabel => '歌曲名稱';
+
+  @override
+  String get trackTitleRequired => '請輸入歌曲名稱';
+
+  @override
+  String get trackArtistLabel => '歌手';
+
+  @override
+  String get trackAlbumLabel => '專輯';
+
+  @override
+  String get trackEditNote => '修改僅保存在本機曲庫，重掃後依然保留，不會改寫原始音訊檔案。';
+
+  @override
+  String get lyricsSection => '歌詞';
+
+  @override
+  String get lyricsInputLabel => '歌詞文字';
+
+  @override
+  String get lyricsInputHint => '支援貼上純文字或 LRC 時間軸歌詞，也可以從本機選擇檔案。';
+
+  @override
+  String get pickLyricsFile => '選擇歌詞檔案';
+
+  @override
+  String get clearLyrics => '清空';
+
+  @override
+  String lyricsTextStats(int lines, int chars) {
+    return '$lines 行 · $chars 字';
+  }
+
+  @override
+  String get lrcLyricsLabel => 'LRC 時間軸';
+
+  @override
+  String get plainLyricsLabel => '純文字歌詞';
+
+  @override
+  String get lyricsSourceFile => '本機歌詞檔案';
+
+  @override
+  String get lyricsSourcePaste => '手動編輯';
+
+  @override
+  String get lyricsEmptyPreview => '尚無歌詞，新增後可在此預覽。';
+
+  @override
+  String get addLyrics => '新增歌詞';
+
+  @override
+  String get lyricsImportFailed => '無法讀取該歌詞檔案。請選擇不超過 2 MB 的 .lrc 或 .txt 文字檔。';
+
+  @override
+  String get musicInfoSection => '音樂資訊';
+
+  @override
+  String get fileAndSourceSection => '檔案與來源';
+
+  @override
+  String get sheetDragHandleLabel => '向下拖動或點按關閉面板';
+
+  @override
+  String get processing => '處理中…';
+
+  @override
+  String get trackEditSaveFailed => '儲存失敗，請檢查輸入後重試';
+
+  @override
+  String get editShort => '編輯';
 }
