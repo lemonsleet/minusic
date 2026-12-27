@@ -8,9 +8,7 @@ import 'package:minusic/features/settings/data/app_settings_repository.dart';
 import 'package:minusic/features/settings/data/wallpaper_accent_repository.dart';
 import 'package:minusic/features/settings/ui/settings_labels.dart';
 import 'package:minusic/l10n/app_localizations.dart';
-import 'package:minusic/shared/feedback/undo_controller.dart';
 import 'package:minusic/shared/widgets/app_surface_card.dart';
-import 'package:minusic/shared/widgets/inline_feedback.dart';
 
 export 'settings_labels.dart' show themeModeName, materialName, accentName, accentHex;
 
@@ -126,10 +124,12 @@ class _AppearancePageState extends ConsumerState<AppearancePage> with WidgetsBin
           if (_saveFailed)
             Padding(
               padding: const EdgeInsets.only(top: 8),
-              child: InlineFeedbackBanner(
-                text: l10n.settingsSaveFailed,
-                tone: UndoTone.warning,
-                onDismiss: () => setState(() => _saveFailed = false),
+              child: Semantics(
+                liveRegion: true,
+                child: Text(
+                  l10n.settingsSaveFailed,
+                  style: const TextStyle(color: Color(0xFFB4483C), fontSize: 12),
+                ),
               ),
             ),
           _Label(text: l10n.themeModeTitle),

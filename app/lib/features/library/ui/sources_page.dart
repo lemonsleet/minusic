@@ -10,9 +10,8 @@ import 'package:minusic/features/library/ui/browse_providers.dart';
 import 'package:minusic/features/library/ui/library_controller.dart';
 import 'package:minusic/features/library/ui/library_page.dart';
 import 'package:minusic/l10n/app_localizations.dart';
-import 'package:minusic/shared/feedback/undo_controller.dart';
+import 'package:minusic/shared/overlay/overlay_providers.dart';
 import 'package:minusic/shared/widgets/confirm_dialog.dart';
-import 'package:minusic/shared/widgets/inline_feedback.dart';
 
 class SourcesPage extends ConsumerStatefulWidget {
   const SourcesPage({super.key});
@@ -25,6 +24,7 @@ class _SourcesPageState extends ConsumerState<SourcesPage> {
   ScanProgress? _progress;
   String? _error;
   String? _requestId;
+  String? _lastShownError;
   SourcesRepository? _sourcesRepository;
 
   @override
@@ -83,6 +83,24 @@ class _SourcesPageState extends ConsumerState<SourcesPage> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    if (_error != _lastShownError) {
+      _lastShownError = _error;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        final alerts = ref.read(importantAlertProvider.notifier);
+        if (_error != null) {
+          alerts.show(
+            ImportantAlertData(
+              dedupKey: 'sources-scan-error',
+              title: l10n.scanFailed,
+              message: _error!,
+            ),
+          );
+        } else {
+          alerts.resolve('sources-scan-error');
+        }
+      });
+    }
     final sources = ref.watch(sourcesProvider);
     final failures = ref.watch(scanFailuresProvider).value ?? const <ScanFailure>[];
     final running = _progress != null && !_progress!.isComplete;
@@ -101,7 +119,6 @@ class _SourcesPageState extends ConsumerState<SourcesPage> {
                 onPressed: running ? null : _reconcile,
               ),
             ),
-            const Padding(padding: EdgeInsets.symmetric(horizontal: 16), child: UndoFeedback()),
             if (running || _progress != null)
               ListTile(
                 leading: running
@@ -113,14 +130,6 @@ class _SourcesPageState extends ConsumerState<SourcesPage> {
                     : const Icon(Icons.check_circle_outline),
                 title: Text(_progress == null ? '' : l10n.scanProgress(_progress!.processedCount)),
                 trailing: running ? TextButton(onPressed: _cancel, child: Text(l10n.cancel)) : null,
-              ),
-            if (_error != null)
-              Padding(
-                padding: const EdgeInsets.all(16),
-                child: InlineFeedbackBanner(
-                  text: '${l10n.scanFailed} $_error',
-                  tone: UndoTone.warning,
-                ),
               ),
             Expanded(
               child: sources.when(
@@ -224,7 +233,7 @@ class _SourceTile extends ConsumerWidget {
             );
             if (!confirmed) return;
             await ref.read(sourcesRepositoryProvider).removeSource(source.id);
-            ref.read(undoControllerProvider.notifier).pushMessage(l10n.sourcesRemoved);
+            ref.read(messageToastProvider.notifier).show(l10n.sourcesRemoved);
             ref.invalidate(sourcesProvider);
           }
         },

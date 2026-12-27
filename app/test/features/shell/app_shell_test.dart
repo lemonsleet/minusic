@@ -15,11 +15,14 @@ import 'package:minusic/features/collections/data/playlist_repository.dart';
 import 'package:minusic/features/library/data/library_models.dart';
 import 'package:minusic/features/library/data/library_repository.dart';
 import 'package:minusic/features/library/ui/library_controller.dart';
+import 'package:minusic/features/library/ui/library_page.dart';
 import 'package:minusic/features/onboarding/data/permission_repository.dart';
 import 'package:minusic/features/player/data/playback_providers.dart';
 import 'package:minusic/features/player/domain/playback_engine.dart';
 import 'package:minusic/features/player/domain/playback_models.dart';
 import 'package:minusic/features/player/ui/player_page.dart';
+import 'package:minusic/features/player/ui/vinyl_turntable.dart';
+import 'package:minusic/shared/overlay/toast_widgets.dart';
 import 'package:minusic/shared/widgets/floating_nav_bar.dart';
 
 class FakePermissionRepository implements AudioPermissionRepository {
@@ -382,12 +385,16 @@ Future<void> goTo(WidgetTester tester, String path) async {
 }
 
 void main() {
-  testWidgets('library home keeps genre filters behind the genres entry', (tester) async {
+  testWidgets('library home keeps sticky full-width search entry and no sort chips', (
+    tester,
+  ) async {
     await pumpShell(tester, engine: FakePlaybackEngine(const PlaybackSnapshot()));
 
-    expect(find.text('全部歌曲'), findsOneWidget);
-    expect(find.byIcon(Icons.category_outlined), findsOneWidget);
+    expect(find.text('所有音乐'), findsOneWidget);
+    expect(find.byKey(librarySearchKey), findsOneWidget);
     expect(find.byType(FilterChip), findsNothing);
+    expect(find.byIcon(Icons.sort), findsNothing);
+    expect(find.text('全部歌曲'), findsNothing);
   });
 
   testWidgets('library and mine share one fixed three-slot anchor', (tester) async {
@@ -461,9 +468,15 @@ void main() {
 
     expect(find.text('1:52'), findsOneWidget);
     expect(find.text('4:57'), findsOneWidget);
+    expect(tester.getSize(find.byKey(vinylTurntableKey)), const Size(240, 240));
+    // Progress slider sits immediately below tools row (gap 0) and time row below slider.
     expect(
-      tester.getRect(find.byKey(playerTimeRowKey)).bottom + 56,
-      tester.getRect(find.byKey(navCenterKey)).top,
+      tester.getRect(find.byType(Slider)).top,
+      closeTo(tester.getRect(find.byKey(playerModeKey)).bottom, 1),
+    );
+    expect(
+      tester.getRect(find.byKey(playerTimeRowKey)).top,
+      closeTo(tester.getRect(find.byType(Slider)).bottom, 1),
     );
     expect(find.byKey(plusTenKey), findsNothing);
     expect(find.byKey(minusTenKey), findsNothing);
@@ -517,7 +530,7 @@ void main() {
     expect(find.byType(SnackBar), findsNothing);
   });
 
-  testWidgets('favorite uses inline feedback and undo restores the previous state', (tester) async {
+  testWidgets('favorite toggles heart in place without undo banner or toast', (tester) async {
     final favorites = FakeFavoriteRepository();
     await pumpShell(
       tester,
@@ -532,13 +545,14 @@ void main() {
     await tester.tap(find.byKey(playerFavoriteKey));
     await settle(tester);
     expect(favorites.values['track-1'], isTrue);
-    expect(find.text('已收藏《测试歌曲》'), findsOneWidget);
+    expect(find.text('撤销'), findsNothing);
+    expect(find.byKey(messageToastCardKey), findsNothing);
     expect(find.byType(SnackBar), findsNothing);
 
-    await tester.tap(find.text('撤销'));
+    await tester.tap(find.byKey(playerFavoriteKey));
     await settle(tester);
     expect(favorites.values['track-1'], isFalse);
-    expect(find.text('已撤销上一项操作'), findsOneWidget);
+    expect(find.text('撤销'), findsNothing);
   });
 
   testWidgets('detail routes use mode-fab without base or side slots', (tester) async {
@@ -565,7 +579,7 @@ void main() {
     expect(engine.commands.where((c) => c.startsWith('toggle:')), hasLength(1));
   });
 
-  testWidgets('playback errors and device loss use inline recovery instead of a toast', (
+  testWidgets('playback errors and device loss use top important alert with retry and resume', (
     tester,
   ) async {
     final engine = FakePlaybackEngine(
@@ -579,14 +593,19 @@ void main() {
     await pumpShell(tester, engine: engine);
     await goTo(tester, '/library/player');
 
+    final alertCard = find.byKey(importantAlertCardKey);
+    expect(alertCard, findsOneWidget);
     expect(find.text('音频暂时无法播放'), findsOneWidget);
     expect(find.byType(SnackBar), findsNothing);
-    await tester.tap(find.text('重试'));
+    final beforeRowTop = tester.getRect(find.byKey(playerTimeRowKey)).top;
+    await tester.tap(find.descendant(of: alertCard, matching: find.text('重试')));
     await settle(tester);
     expect(engine.commands.any((command) => command.startsWith('retry:')), isTrue);
+    expect(tester.getRect(find.byKey(playerTimeRowKey)).top, beforeRowTop);
 
     engine.emit(engine.snapshot.copyWith(status: PlaybackStatus.deviceLost, error: 'device_lost'));
     await settle(tester);
+    expect(find.byKey(importantAlertCardKey), findsOneWidget);
     expect(find.text('输出设备已断开，播放已暂停'), findsOneWidget);
     await tester.tap(find.text('继续播放'));
     await settle(tester);
@@ -621,15 +640,16 @@ void main() {
       ),
     );
 
-    await tester.drag(find.byType(ListView).first, const Offset(0, -300));
+    await tester.drag(find.byType(CustomScrollView).first, const Offset(0, -300));
     await settle(tester);
     final state = tester.state<ScrollableState>(find.byType(Scrollable).first);
-    expect(state.context.size?.height, greaterThan(0));
+    expect(state.position.pixels, greaterThan(0));
+    final beforeOffset = state.position.pixels;
 
     await goTo(tester, '/library/player');
     await goTo(tester, '/library');
     final restored = tester.state<ScrollableState>(find.byType(Scrollable).first);
-    expect(restored.position.pixels, greaterThan(0));
+    expect(restored.position.pixels, beforeOffset);
   });
 
   for (final width in [360.0, 390.0, 480.0]) {
@@ -721,12 +741,15 @@ void main() {
     GoRouter.of(tester.element(find.byType(PlayerPage))).pop();
     await settle(tester);
 
-    expect(find.text('全部歌曲'), findsOneWidget);
+    expect(find.text('所有音乐'), findsOneWidget);
     expect(find.byKey(navCenterKey), findsOneWidget);
     expect(find.byType(PlayerPage), findsNothing);
   });
 
-  testWidgets('favorite feedback survives later position updates', (tester) async {
+  testWidgets('favorite heart state survives later position updates without banner', (
+    tester,
+  ) async {
+    final favorites = FakeFavoriteRepository();
     final engine = FakePlaybackEngine(
       PlaybackSnapshot(
         currentTrackId: 'track-1',
@@ -736,17 +759,18 @@ void main() {
       ),
       currentTrack: testTrack(),
     );
-    await pumpShell(tester, engine: engine);
+    await pumpShell(tester, engine: engine, favorites: favorites);
     await goTo(tester, '/library/player');
 
     await tester.tap(find.byKey(playerFavoriteKey));
     await settle(tester);
-    expect(find.text('已收藏《测试歌曲》'), findsOneWidget);
+    expect(favorites.values['track-1'], isTrue);
 
     engine.emit(engine.snapshot.copyWith(positionMs: 5000));
     await settle(tester);
-    expect(find.text('已收藏《测试歌曲》'), findsOneWidget);
-    expect(find.text('撤销'), findsOneWidget);
+    expect(favorites.values['track-1'], isTrue);
+    expect(find.text('已收藏《测试歌曲》'), findsNothing);
+    expect(find.text('撤销'), findsNothing);
   });
 
   testWidgets('360x640 at 2.0x survives feedback and a playback error', (tester) async {
@@ -756,8 +780,10 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    final favorites = FakeFavoriteRepository();
     await pumpShell(
       tester,
+      favorites: favorites,
       engine: FakePlaybackEngine(
         PlaybackSnapshot(
           currentTrackId: 'track-1',
@@ -772,8 +798,8 @@ void main() {
     await settle(tester);
     await tester.tap(find.byKey(playerFavoriteKey));
     await settle(tester);
-    expect(find.text('已收藏《测试歌曲》'), findsOneWidget);
-    expect(find.text('音频暂时无法播放'), findsOneWidget);
+    expect(favorites.values['track-1'], isTrue);
+    expect(find.text('音频暂时无法播放'), findsWidgets);
     await tester.ensureVisible(find.byKey(playerTimeRowKey));
     await settle(tester);
     expect(find.byKey(playerTimeRowKey), findsOneWidget);
@@ -851,7 +877,7 @@ void main() {
 
     GoRouter.of(tester.element(find.byType(PlayerPage))).pop();
     await settle(tester);
-    expect(find.text('全部歌曲'), findsOneWidget);
+    expect(find.text('所有音乐'), findsOneWidget);
     expect(find.byType(PlayerPage), findsNothing);
   });
 }

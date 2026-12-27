@@ -2,11 +2,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:minusic/core/theme/app_theme.dart';
 import 'package:minusic/features/collections/data/collections_failure.dart';
 import 'package:minusic/features/collections/data/playlist_repository.dart';
 import 'package:minusic/l10n/app_localizations.dart';
-import 'package:minusic/shared/widgets/inline_feedback.dart';
+import 'package:minusic/core/theme/app_theme.dart';
+import 'package:minusic/core/theme/app_overlay_colors.dart';
+import 'package:minusic/shared/overlay/app_dialog.dart';
 
 /// Formats [PlaylistSummary.lastUsedAt] for the `playlistLastUsed` copy.
 String formatPlaylistLastUsed(DateTime when, {DateTime? now}) {
@@ -46,9 +47,8 @@ Future<T?> showPlaylistNameDialog<T>(
   String initialName = '',
   required Future<T> Function(String name) onSubmit,
 }) {
-  return showDialog<T>(
-    context: context,
-    useRootNavigator: true,
+  return showAppDialog<T>(
+    context,
     builder: (dialogContext) => _PlaylistNameDialog<T>(
       title: title,
       confirmLabel: confirmLabel,
@@ -125,29 +125,56 @@ class _PlaylistNameDialogState<T> extends State<_PlaylistNameDialog<T>> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    return AlertDialog(
-      title: Text(widget.title),
-      content: TextField(
+    final t = AppOverlayColors.of(context);
+    return AppDialogShell(
+      title: widget.title,
+      primaryLabel: widget.confirmLabel,
+      secondaryLabel: l10n.cancel,
+      defaultFocusSecondary: false,
+      busy: _submitting,
+      labelText: l10n.playlistName,
+      errorText: _errorText ?? '',
+      onPrimary: _canSubmit ? _submit : null,
+      onSecondary: () => Navigator.of(context).pop(),
+      input: TextField(
         controller: _controller,
         autofocus: true,
+        enabled: !_submitting,
         textInputAction: TextInputAction.done,
         onChanged: (_) => setState(() {}),
         onSubmitted: (_) => _submit(),
+        style: TextStyle(fontSize: 15, color: t.dlgText),
         decoration: InputDecoration(
-          labelText: l10n.playlistName,
-          errorText: _errorText,
-          border: const OutlineInputBorder(),
+          hintText: l10n.playlistName,
+          filled: true,
+          fillColor: t.dlgInputBg,
+          isDense: true,
+          contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(14),
+            borderSide: BorderSide(
+              color: _errorText != null ? t.dlgErrorText : colorsLine(context),
+            ),
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(14),
+            borderSide: BorderSide(
+              color: _errorText != null ? t.dlgErrorText : colorsLine(context),
+            ),
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(14),
+            borderSide: BorderSide(
+              color: _errorText != null ? t.dlgErrorText : t.dlgFocusRing,
+              width: 1.5,
+            ),
+          ),
         ),
       ),
-      actions: [
-        TextButton(
-          onPressed: _submitting ? null : () => Navigator.of(context).pop(),
-          child: Text(l10n.cancel),
-        ),
-        FilledButton(onPressed: _canSubmit ? _submit : null, child: Text(widget.confirmLabel)),
-      ],
     );
   }
+
+  Color colorsLine(BuildContext context) => Theme.of(context).extension<AppColors>()!.line;
 }
 
 /// Creates a playlist from the list page or from the mine card, then opens it.
@@ -191,7 +218,6 @@ class PlaylistsPage extends ConsumerWidget {
                     )
                   : null,
             ),
-            const Padding(padding: EdgeInsets.symmetric(horizontal: 18), child: UndoFeedback()),
             Expanded(
               child: playlists.when(
                 loading: () => const Center(child: CircularProgressIndicator()),

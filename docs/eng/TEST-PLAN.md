@@ -8,8 +8,8 @@
 | --- | --- | --- |
 | Dart unit | 队列、分类、去重、扫描规则、备份 | `flutter test test/<feature>/` |
 | Drift DAO | 关系、事务、Stream、迁移、回滚 | DAO 测试 + `drift_dev` 生成迁移测试 |
-| Riverpod | 权限、扫描、播放快照、过期回调、撤销 | 独立 ProviderContainer + fake Repository |
-| Widget | 三槽、播放页、菜单、内嵌反馈、焦点、2× | `flutter test test/**/` |
+| Riverpod | 权限、扫描、播放快照、过期回调、Toast 计时与去重 | 独立 ProviderContainer + fake Repository |
+| Widget | 导航壳、播放页、菜单原地开关、Overlay Toast/Dialog、焦点、2× | `flutter test test/**/` |
 | Integration | 权限→扫描→播放→收藏/歌单→备份 | `flutter test integration_test` |
 | Android 真机 | 权限、格式、后台、断连、升级、性能 | 指定 Android 15 设备记录与截图/日志 |
 
@@ -26,7 +26,7 @@
 - **扫描：**全部音频、增量、重复来源、坏文件、未索引文件、手动 SAF、离线与重连。
 - **标签与封面：**MediaStore 降级、内嵌标题/歌手、ID3 与 Vorbis 多值流派、rawTag 全保留、无标签、内嵌封面与缩略图缺省；MediaStore 单值 GENRE 不得冒充多值原始标签。
 - **播放：**四态模式、来源/手动段、上一首 >3 秒、快速切歌、定位、旧曲保留、后台与输出断连。
-- **UI：**三页面槽位、48/56dp、中央锚点、56dp 进度间距、更多菜单、撤销、无 Toast。
+- **UI：**导航槽位契约以导航模块批准进度为准（Tab 栏本轮未改）、黑胶唱机 240dp 与仅播放旋转、模式/收藏/更多原地反馈、更多菜单、零撤销横幅、v1.12 双通道 Overlay Toast。
 - **数据：**多分类、重复歌单项、收藏/最近、失联引用、数据库迁移、恢复前安全备份与失败回滚。
 - **设置：**只含外观→备份→关于；不出现来源扫描、30 秒过滤、后台、减少动态开关。
 
@@ -34,7 +34,7 @@
 
 - 360/390/480dp 竖屏，1.0× 与 2.0× 字体；主要操作可滚动到达，无横向页面滚动。
 - 所有图标按钮有动作/状态语义；空槽使用 ExcludeFocus/ExcludeSemantics 移出焦点和语义树，不以 HTML 属性代替 Flutter 实现。
-- 播放/暂停/模式/收藏/撤销即时更新语义；内嵌反馈礼貌播报，不弹 Toast。
+- 播放/暂停/模式/收藏即时更新语义；轻操作原地反馈；消息 Toast 礼貌播报且 3s/4.5s 自动消失，重要 Toast 顶部悬浮手动/动作关闭且不占文档流。
 - 系统减少动态停止唱片旋转和页面位移，保留状态反馈；后台/不可见停止装饰更新。
 - 面板焦点圈定、Escape/系统返回关闭、焦点归还触发按钮。
 

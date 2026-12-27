@@ -4,8 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:minusic/features/backup/ui/backup_providers.dart';
 import 'package:minusic/l10n/app_localizations.dart';
-import 'package:minusic/shared/feedback/undo_controller.dart';
-import 'package:minusic/shared/widgets/inline_feedback.dart';
+import 'package:minusic/shared/overlay/overlay_providers.dart';
 
 /// Backup entry: export the five user-data sets or open restore. All results use
 /// inline feedback, never a toast (AGENTS.md 5).
@@ -18,6 +17,7 @@ class BackupPage extends ConsumerStatefulWidget {
 class _BackupPageState extends ConsumerState<BackupPage> {
   var _busy = false;
   String? _notice;
+  String? _lastShownNotice;
   var _warning = false;
 
   Future<void> _export() async {
@@ -51,9 +51,33 @@ class _BackupPageState extends ConsumerState<BackupPage> {
     }
   }
 
+  void _syncNoticeOverlay(AppLocalizations l10n) {
+    if (_notice == null) {
+      _lastShownNotice = null;
+      return;
+    }
+    if (_notice != _lastShownNotice) {
+      _lastShownNotice = _notice;
+      final text = _notice!;
+      final warning = _warning;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        if (warning) {
+          ref.read(importantAlertProvider.notifier).clear();
+          ref
+              .read(importantAlertProvider.notifier)
+              .show(ImportantAlertData(dedupKey: 'backup-notice', title: text));
+        } else {
+          ref.read(messageToastProvider.notifier).show(text);
+        }
+      });
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    _syncNoticeOverlay(l10n);
     return SafeArea(
       bottom: false,
       child: ListView(
@@ -71,15 +95,6 @@ class _BackupPageState extends ConsumerState<BackupPage> {
             ],
           ),
           Padding(padding: const EdgeInsets.all(16), child: Text(l10n.backupIncludes)),
-          if (_notice != null)
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: InlineFeedbackBanner(
-                text: _notice!,
-                tone: _warning ? UndoTone.warning : UndoTone.success,
-                onDismiss: () => setState(() => _notice = null),
-              ),
-            ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             child: FilledButton.icon(

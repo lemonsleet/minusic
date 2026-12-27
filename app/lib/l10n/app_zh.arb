@@ -220,7 +220,7 @@
   "artistsTitle": "歌手",
   "genresTitle": "分类",
   "searchTitle": "搜索",
-  "searchHint": "搜索歌曲、歌手或分类",
+  "searchHint": "搜索歌名、歌手、分类",
   "searchInitial": "输入关键词开始搜索",
   "searchNoResults": "没有找到匹配的内容，试试更短的关键词。",
   "searchGroupTracks": "歌曲",
@@ -601,5 +601,59 @@
         "type": "String"
       }
     }
-  }
+  },
+  "libraryTitle": "所有音乐",
+  "genresNote": "预置与手动归类 · 一首歌曲可归属多个分类，每类显示去重歌曲数",
+  "artistsNote": "共 {count} 位歌手 · 按名称排列，未知歌手置后",
+  "@artistsNote": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "unclassifiedShortNote": "保留文件原始空标签",
+  "artistSearchHint": "搜索本歌手的歌曲",
+  "searchScopeAll": "全部",
+  "multiSelectChip": "多选",
+  "queueNextSetShort": "已设为下一首",
+  "queueAddedShort": "已加入",
+  "turntablePlaying": "黑胶唱机，正在播放",
+  "turntablePaused": "黑胶唱机，已暂停",
+  "currentTrackPausedSemantics": "当前曲目已暂停",
+  "batchPartialFailedTitle": "部分操作未完成",
+  "view": "查看",
+  "gotIt": "知道了",
+  "searchNoResultsFor": "没有找到「{query}」",
+  "@searchNoResultsFor": {
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "searchNoResultsHint": "试试歌名、歌手、分类或歌单的其他写法。",
+  "selectAllPage": "全选本页",
+  "clearSelectionAll": "清空选择",
+  "playAllModeNote": "按当前播放模式开始：{mode} · 共 {count} 首",
+  "@playAllModeNote": {
+    "placeholders": {
+      "mode": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "detailMultiHint": "点歌曲行进行选择，或点全选",
+  "detailSearchCancelled": "取消",
+  "modeSequenceLabel": "顺序播放",
+  "modeShuffleLabel": "随机播放",
+  "modeListLabel": "列表循环",
+  "modeOneLabel": "单曲循环",
+  "clearSearch": "清除搜索",
+  "backToLibrary": "返回音乐库",
+  "favoriteLabel": "收藏",
+  "unfavoriteLabel": "取消收藏"
 }

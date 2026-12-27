@@ -8,6 +8,7 @@ import 'package:minusic/features/collections/ui/mine_page.dart';
 import 'package:minusic/features/collections/ui/playlist_detail_page.dart';
 import 'package:minusic/features/collections/ui/playlists_page.dart';
 import 'package:minusic/features/collections/ui/recent_page.dart';
+import 'package:minusic/shared/overlay/app_dialog.dart';
 
 import '../../../helpers/task5_page_harness.dart';
 import '../../library/fixtures.dart';
@@ -37,7 +38,7 @@ void main() {
     expect(find.text('1 个 · 0 首'), findsOneWidget);
   });
 
-  testWidgets('favorite removal keeps an offline row undoable', (tester) async {
+  testWidgets('favorite removal keeps offline row without undo banner or toast', (tester) async {
     final db = task5TestDatabase();
     addTearDown(db.close);
     await db.libraryDao.upsertAudio(scannedAudio());
@@ -47,17 +48,22 @@ void main() {
     expect(find.text('夜航'), findsOneWidget);
     expect(find.text('来源已离线'), findsWidgets);
 
+    if (find.byKey(const Key('important-alert-card')).evaluate().isNotEmpty) {
+      await tester.tap(
+        find.descendant(
+          of: find.byKey(const Key('important-alert-card')),
+          matching: find.byType(IconButton),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
     await tester.tap(find.byTooltip('取消收藏夜航'));
-    await tester.pump();
+    await tester.pumpAndSettle();
     await tester.pump(const Duration(milliseconds: 100));
-    expect(find.text('已取消收藏《夜航》'), findsOneWidget);
     expect(find.text('还没有收藏的歌曲。在歌曲菜单里点收藏。'), findsOneWidget);
-
-    await tester.tap(find.text('撤销'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 100));
-    expect(find.text('夜航'), findsOneWidget);
-    expect(await db.favoriteDao.isFavorite('recording-1'), isTrue);
+    expect(find.text('撤销'), findsNothing);
+    expect(find.byKey(const Key('message-toast-card')), findsNothing);
+    expect(await db.favoriteDao.isFavorite('recording-1'), isFalse);
   });
 
   testWidgets('favorites menu selects without long press and Back exits selection', (tester) async {
@@ -90,11 +96,11 @@ void main() {
     await tester.tap(find.text('清空最近播放'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
-    expect(find.byType(AlertDialog), findsOneWidget);
+    expect(find.byType(AppDialogShell), findsOneWidget);
     await tester.tap(
       find.descendant(
-        of: find.byType(AlertDialog),
-        matching: find.widgetWithText(TextButton, '清空最近播放'),
+        of: find.byType(AppDialogShell),
+        matching: find.widgetWithText(FilledButton, '清空最近播放'),
       ),
     );
     await tester.pump();
@@ -106,7 +112,7 @@ void main() {
     expect(find.text('撤销'), findsNothing);
   });
 
-  testWidgets('playlist detail removes one duplicate and restores it on undo', (tester) async {
+  testWidgets('playlist detail removes one duplicate without undo banner', (tester) async {
     final db = task5TestDatabase();
     addTearDown(db.close);
     await db.libraryDao.upsertAudio(scannedAudio());
@@ -129,12 +135,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(await db.playlistDao.watchItems(id).first.then((items) => items.length), 1);
 
-    await tester.tap(find.text('撤销'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 100));
-    final restored = await db.playlistDao.watchItems(id).first;
-    expect(restored, hasLength(2));
-    expect(restored.map((item) => item.position), [0, 1]);
+    expect(find.text('撤销'), findsNothing);
+    expect(find.text('已移出歌单'), findsOneWidget);
+    expect(await db.favoriteDao.isFavorite('recording-1'), isFalse);
   });
 
   testWidgets('playlists empty state has a concrete next action', (tester) async {
@@ -238,7 +241,7 @@ void main() {
     expect(find.text('Track 1'), findsOneWidget);
   });
 
-  testWidgets('undo unfavorite keeps original addedAt order instead of jumping to top', (
+  testWidgets('unfavorite persists without undo action and keeps remaining row order', (
     tester,
   ) async {
     final db = task5TestDatabase();
@@ -254,16 +257,11 @@ void main() {
 
     await tester.tap(find.byTooltip('取消收藏早收藏'));
     await tester.pump(const Duration(milliseconds: 200));
-    await tester.tap(find.text('撤销'));
     await tester.pump(const Duration(milliseconds: 200));
 
-    final rows = await (db.select(db.favorites)).get();
-    final restored = rows.firstWhere((r) => r.trackId == 'old-track');
-    expect(restored.addedAt, DateTime(2026, 1, 1).millisecondsSinceEpoch);
-    expect(
-      tester.getTopLeft(find.text('晚收藏')).dy,
-      lessThan(tester.getTopLeft(find.text('早收藏')).dy),
-    );
+    expect(await db.favoriteDao.isFavorite('old-track'), isFalse);
+    expect(find.text('撤销'), findsNothing);
+    expect(find.text('晚收藏'), findsOneWidget);
   });
 }
 

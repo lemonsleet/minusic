@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 // ignore: deprecated_member_use — 待设计重做迁移 material_ui
 import 'package:flutter/material.dart';
+import 'package:minusic/core/theme/app_overlay_colors.dart';
 
 double _srgbChannelToLinear(double value) =>
     value <= 0.04045 ? value / 12.92 : math.pow((value + 0.055) / 1.055, 2.4).toDouble();
@@ -293,6 +294,7 @@ abstract final class AppTheme {
           hasBorder: hasBorder,
           pageGradient: pageGradient,
         ),
+        dark ? AppOverlayColors.dark : AppOverlayColors.light,
       ],
     );
   }

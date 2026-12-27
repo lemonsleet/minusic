@@ -2,6 +2,7 @@
 格式 Keep-a-Changelog；版本 SemVer。
 ## [Unreleased]
 ### Added
+- 非 Tab 栏原型样式对齐与 v1.12 弹窗 Flutter 落地（分支 `design/prototype-align-v112`，**Tab 栏模块未改、未合并 `main`**）：曲库吸顶全宽搜索与搜索页原位几何共享、范围筛选横滑条、移除全部排序入口；当前播放封面 50% 遮罩四根律动波纹歌曲行；分类四宫格横卡与歌手圆图网格；歌手/专辑统一 44% 头图取色全屏渐变沉浸详情（内联批量、页内空词搜索零内容）；240dp 拟物黑胶唱机 `VinylTurntable` 播放页；歌曲菜单前三项原地开关；v1.12 双通道 Overlay Toast 与统一 `AppDialogShell` 全应用落地并移除撤销横幅/内嵌错误横幅（废弃旧撤销与排序文件先归档再 `git rm`）。验证：`flutter analyze` 0 issues、`flutter test` **341/341**、`validate_design.py` 与 `overlay_behavior_check.mjs` 均 exit 0。未做 Android 真机与 TalkBack 实测。
 - 弹窗系统设计 v1.12.0（仅设计包与原型，Flutter 未编码）：确认重要 Toast 顶部悬浮与消息 Toast 底部悬浮双通道（亮白暗深、零文档流占位），Dialog 明暗四套模板与焦点/键盘/异步失败契约；同步 `DESIGN.md`、`PAGES.md`、`MOTION.md`、`A11Y.md`、PRD/REQUIREMENTS 与 `validate_design.py`。原 2026-12-23 零 Toast 条款在设计层废止。
 - v1.11.0「我的 + 设置」组实现与审查修复（原 `design/mine-settings-v111` 分支，已合并 `main`）：
   - 我的页 2-2-2-1 卡片布局（真实计数、同尺寸加载骨架与歌单卡叠放封面）。

@@ -203,6 +203,15 @@ void main() {
       expect(_path(router), '/mine');
       expect(find.byType(MinePage), findsOneWidget);
 
+      if (find.byKey(const Key('important-alert-card')).evaluate().isNotEmpty) {
+        await tester.tap(
+          find.descendant(
+            of: find.byKey(const Key('important-alert-card')),
+            matching: find.byType(IconButton),
+          ),
+        );
+        await _settle(tester);
+      }
       await tester.tap(find.byIcon(Icons.settings_outlined));
       await _settle(tester);
       expect(_path(router), '/mine/settings');
@@ -230,6 +239,15 @@ void main() {
       expect(await db.favoriteDao.isFavorite('recording-1'), isTrue);
       expect(await container.read(favoriteCountProvider.future), 1);
 
+      if (find.byKey(const Key('important-alert-card')).evaluate().isNotEmpty) {
+        await tester.tap(
+          find.descendant(
+            of: find.byKey(const Key('important-alert-card')),
+            matching: find.byType(IconButton),
+          ),
+        );
+        await _settle(tester);
+      }
       await tester.tap(find.byType(BackButton));
       await _settle(tester);
       expect(_path(router), '/mine');
@@ -272,6 +290,15 @@ void main() {
       expect(_path(router), '/library');
       router.go('/mine');
       await _settle(tester);
+      if (find.byKey(const Key('important-alert-card')).evaluate().isNotEmpty) {
+        await tester.tap(
+          find.descendant(
+            of: find.byKey(const Key('important-alert-card')),
+            matching: find.byType(IconButton),
+          ),
+        );
+        await _settle(tester);
+      }
       await tester.tap(find.byIcon(Icons.settings_outlined));
       await _settle(tester);
       expect(_path(router), '/mine/settings');

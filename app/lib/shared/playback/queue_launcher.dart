@@ -8,7 +8,7 @@ import 'package:minusic/features/library/ui/browse_providers.dart';
 import 'package:minusic/features/player/data/playback_providers.dart';
 import 'package:minusic/features/player/domain/playback_engine.dart';
 import 'package:minusic/l10n/app_localizations.dart';
-import 'package:minusic/shared/feedback/undo_controller.dart';
+import 'package:minusic/shared/overlay/overlay_providers.dart';
 
 ProviderContainer _container(Object source) {
   if (source is BuildContext) return ProviderScope.containerOf(source);
@@ -16,9 +16,15 @@ ProviderContainer _container(Object source) {
   throw ArgumentError.value(source, 'source', 'Expected BuildContext or ProviderContainer');
 }
 
-void _feedback(ProviderContainer container, String message, {UndoTone tone = UndoTone.warning}) {
+void _feedback(ProviderContainer container, String message, {bool important = true}) {
   try {
-    container.read(undoControllerProvider.notifier).pushMessage(message, tone: tone);
+    if (important) {
+      container
+          .read(importantAlertProvider.notifier)
+          .show(ImportantAlertData(dedupKey: 'playback-launch', title: message));
+    } else {
+      container.read(messageToastProvider.notifier).show(message);
+    }
   } on StateError {
     // The owning ProviderScope was disposed while an async request was in flight.
   }
@@ -28,7 +34,7 @@ Future<PlaybackEngine> _engine(ProviderContainer container) async {
   final ready = container.read(playbackEngineProvider).value;
   if (ready == null) {
     final l10n = await AppLocalizations.delegate.load(const Locale('zh'));
-    _feedback(container, l10n.playbackPreparing, tone: UndoTone.success);
+    _feedback(container, l10n.playbackPreparing, important: false);
   }
   return container.read(playbackEngineProvider.future);
 }
@@ -50,7 +56,7 @@ Future<void> launchPlayback(
     final engine = await _engine(container);
     final snapshot = await engine.play(request, trackId, params.toQuery(limit: 100000));
     if (snapshot.error != null) {
-      _feedback(container, snapshot.error!, tone: UndoTone.warning);
+      _feedback(container, snapshot.error!, important: true);
     }
   } catch (_) {
     final l10n = await AppLocalizations.delegate.load(const Locale('zh'));
@@ -86,7 +92,7 @@ Future<void> launchPlaybackFromTracks(
       selectedEntryId: selectedEntryId,
     );
     if (snapshot.error != null) {
-      _feedback(container, snapshot.error!, tone: UndoTone.warning);
+      _feedback(container, snapshot.error!, important: true);
     }
   } catch (_) {
     final l10n = await AppLocalizations.delegate.load(const Locale('zh'));

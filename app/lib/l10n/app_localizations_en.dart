@@ -287,7 +287,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get searchTitle => 'Search';
 
   @override
-  String get searchHint => 'Search songs, artists or categories';
+  String get searchHint => 'Search song titles, artists, categories';
 
   @override
   String get searchInitial => 'Type to start searching';
@@ -963,4 +963,102 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsSaveFailed => 'Could not save setting. Please try again.';
+
+  @override
+  String get libraryTitle => 'All Music';
+
+  @override
+  String get genresNote =>
+      'Preset and manual categories · A song can belong to multiple categories; each shows its distinct track count';
+
+  @override
+  String artistsNote(int count) {
+    return '$count artists · Sorted by name, unknown artists last';
+  }
+
+  @override
+  String get unclassifiedShortNote => 'Keeps original empty file tag';
+
+  @override
+  String get artistSearchHint => 'Search this artist\'s songs';
+
+  @override
+  String get searchScopeAll => 'All';
+
+  @override
+  String get multiSelectChip => 'Select';
+
+  @override
+  String get queueNextSetShort => 'Set to play next';
+
+  @override
+  String get queueAddedShort => 'Added';
+
+  @override
+  String get turntablePlaying => 'Vinyl turntable, playing';
+
+  @override
+  String get turntablePaused => 'Vinyl turntable, paused';
+
+  @override
+  String get currentTrackPausedSemantics => 'Current track paused';
+
+  @override
+  String get batchPartialFailedTitle => 'Some actions were not completed';
+
+  @override
+  String get view => 'View';
+
+  @override
+  String get gotIt => 'Got it';
+
+  @override
+  String searchNoResultsFor(String query) {
+    return 'No results for \"$query\"';
+  }
+
+  @override
+  String get searchNoResultsHint =>
+      'Try another spelling of the song title, artist, category or playlist.';
+
+  @override
+  String get selectAllPage => 'Select page';
+
+  @override
+  String get clearSelectionAll => 'Clear';
+
+  @override
+  String playAllModeNote(String mode, int count) {
+    return 'Starts in current mode: $mode · $count tracks';
+  }
+
+  @override
+  String get detailMultiHint => 'Tap rows to select, or select all';
+
+  @override
+  String get detailSearchCancelled => 'Cancel';
+
+  @override
+  String get modeSequenceLabel => 'Sequential';
+
+  @override
+  String get modeShuffleLabel => 'Shuffle';
+
+  @override
+  String get modeListLabel => 'Repeat list';
+
+  @override
+  String get modeOneLabel => 'Repeat one';
+
+  @override
+  String get clearSearch => 'Clear search';
+
+  @override
+  String get backToLibrary => 'Back to music library';
+
+  @override
+  String get favoriteLabel => 'Favorite';
+
+  @override
+  String get unfavoriteLabel => 'Unfavorite';
 }

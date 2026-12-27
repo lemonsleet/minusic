@@ -7,10 +7,9 @@ import 'package:minusic/features/collections/ui/playlists_page.dart';
 import 'package:minusic/features/library/ui/browse_providers.dart';
 import 'package:minusic/features/library/ui/library_page.dart';
 import 'package:minusic/l10n/app_localizations.dart';
-import 'package:minusic/shared/feedback/undo_controller.dart';
+import 'package:minusic/shared/overlay/overlay_providers.dart';
 import 'package:minusic/shared/playback/queue_launcher.dart';
 import 'package:minusic/shared/widgets/confirm_dialog.dart';
-import 'package:minusic/shared/widgets/inline_feedback.dart';
 import 'package:minusic/shared/widgets/track_actions_sheet.dart';
 import 'package:minusic/shared/widgets/track_tile.dart';
 
@@ -27,7 +26,6 @@ class PlaylistDetailPage extends ConsumerStatefulWidget {
 
 class _PlaylistDetailPageState extends ConsumerState<PlaylistDetailPage> {
   var _busy = false;
-  String? _notice;
 
   @override
   Widget build(BuildContext context) {
@@ -61,16 +59,6 @@ class _PlaylistDetailPageState extends ConsumerState<PlaylistDetailPage> {
                       ],
                     ),
             ),
-            const Padding(padding: EdgeInsets.symmetric(horizontal: 16), child: UndoFeedback()),
-            if (_notice != null)
-              Padding(
-                padding: const EdgeInsets.all(12),
-                child: InlineFeedbackBanner(
-                  text: _notice!,
-                  tone: UndoTone.warning,
-                  onDismiss: () => setState(() => _notice = null),
-                ),
-              ),
             if (items.isNotEmpty)
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
@@ -106,9 +94,9 @@ class _PlaylistDetailPageState extends ConsumerState<PlaylistDetailPage> {
                         padding: const EdgeInsets.all(24),
                         children: [Text(l10n.playlistDetailEmpty, textAlign: TextAlign.center)],
                       )
-                    : ReorderableListView.builder(
+                    : ListView.builder(
                         itemCount: value.length,
-                        onReorderItem: _busy ? (_, _) {} : _reorder,
+
                         itemBuilder: (context, index) {
                           final item = value[index];
                           return TrackTile(
@@ -206,9 +194,17 @@ class _PlaylistDetailPageState extends ConsumerState<PlaylistDetailPage> {
       final beforeIndex = direction < 0 ? index - 1 : index + 2;
       final beforeId = beforeIndex < items.length ? items[beforeIndex].itemId : null;
       await ref.read(playlistRepositoryProvider).moveItemBefore(item.itemId, beforeId);
-      ref.read(undoControllerProvider.notifier).clear();
     } catch (_) {
-      if (mounted) setState(() => _notice = AppLocalizations.of(context)!.playlistSortFailed);
+      if (mounted) {
+        ref
+            .read(importantAlertProvider.notifier)
+            .show(
+              ImportantAlertData(
+                dedupKey: 'playlist-sort-failed',
+                title: AppLocalizations.of(context)!.playlistSortFailed,
+              ),
+            );
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -217,29 +213,8 @@ class _PlaylistDetailPageState extends ConsumerState<PlaylistDetailPage> {
   Future<void> _remove(PlaylistItemView item) async {
     final l10n = AppLocalizations.of(context)!;
     final repository = ref.read(playlistRepositoryProvider);
-    final removed = await repository.removeItem(item.itemId);
-    ref
-        .read(undoControllerProvider.notifier)
-        .push(
-          UndoAction(message: l10n.playlistRemoved, revert: () => repository.restoreItem(removed)),
-        );
-  }
-
-  Future<void> _reorder(int oldIndex, int newIndex) async {
-    final visible = ref.read(playlistItemsProvider(widget.playlistId)).value;
-    if (visible == null || oldIndex < 0 || oldIndex >= visible.length) return;
-    final reordered = List<PlaylistItemView>.of(visible);
-    final moved = reordered.removeAt(oldIndex);
-    final beforeId = newIndex < reordered.length ? reordered[newIndex].itemId : null;
-    setState(() => _busy = true);
-    try {
-      await ref.read(playlistRepositoryProvider).moveItemBefore(moved.itemId, beforeId);
-      ref.read(undoControllerProvider.notifier).clear();
-    } catch (_) {
-      if (mounted) setState(() => _notice = AppLocalizations.of(context)!.playlistSortFailed);
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
+    await repository.removeItem(item.itemId);
+    ref.read(messageToastProvider.notifier).show(l10n.playlistRemoved);
   }
 
   Future<void> _rename(PlaylistSummary summary) async {
@@ -267,7 +242,7 @@ class _PlaylistDetailPageState extends ConsumerState<PlaylistDetailPage> {
     );
     if (!confirmed || !mounted) return;
     await ref.read(playlistRepositoryProvider).deletePlaylist(summary.id);
-    ref.read(undoControllerProvider.notifier).pushMessage(l10n.playlistDeleted(summary.name));
+    ref.read(messageToastProvider.notifier).show(l10n.playlistDeleted(summary.name));
     if (!mounted) return;
     final prefix = browseBranchPrefix(context);
     context.go('$prefix/playlists');

@@ -87,7 +87,11 @@ GoRouter createAppRouter({required Ref ref, required Listenable refreshListenabl
         path: 'albums/name/:albumName',
         builder: (context, state) => AlbumDetailPage(albumName: state.pathParameters['albumName']!),
       ),
-      GoRoute(path: 'search', builder: (context, state) => const SearchPage()),
+      GoRoute(
+        path: 'search',
+        builder: (context, state) =>
+            SearchPage(initialScrollOffset: state.extra is double ? state.extra as double : 0),
+      ),
       GoRoute(
         path: 'settings',
         builder: (context, state) => const SettingsPage(),

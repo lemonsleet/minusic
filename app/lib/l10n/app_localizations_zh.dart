@@ -283,7 +283,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get searchTitle => '搜索';
 
   @override
-  String get searchHint => '搜索歌曲、歌手或分类';
+  String get searchHint => '搜索歌名、歌手、分类';
 
   @override
   String get searchInitial => '输入关键词开始搜索';
@@ -946,6 +946,102 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get settingsSaveFailed => '设置保存失败，请重试';
+
+  @override
+  String get libraryTitle => '所有音乐';
+
+  @override
+  String get genresNote => '预置与手动归类 · 一首歌曲可归属多个分类，每类显示去重歌曲数';
+
+  @override
+  String artistsNote(int count) {
+    return '共 $count 位歌手 · 按名称排列，未知歌手置后';
+  }
+
+  @override
+  String get unclassifiedShortNote => '保留文件原始空标签';
+
+  @override
+  String get artistSearchHint => '搜索本歌手的歌曲';
+
+  @override
+  String get searchScopeAll => '全部';
+
+  @override
+  String get multiSelectChip => '多选';
+
+  @override
+  String get queueNextSetShort => '已设为下一首';
+
+  @override
+  String get queueAddedShort => '已加入';
+
+  @override
+  String get turntablePlaying => '黑胶唱机，正在播放';
+
+  @override
+  String get turntablePaused => '黑胶唱机，已暂停';
+
+  @override
+  String get currentTrackPausedSemantics => '当前曲目已暂停';
+
+  @override
+  String get batchPartialFailedTitle => '部分操作未完成';
+
+  @override
+  String get view => '查看';
+
+  @override
+  String get gotIt => '知道了';
+
+  @override
+  String searchNoResultsFor(String query) {
+    return '没有找到「$query」';
+  }
+
+  @override
+  String get searchNoResultsHint => '试试歌名、歌手、分类或歌单的其他写法。';
+
+  @override
+  String get selectAllPage => '全选本页';
+
+  @override
+  String get clearSelectionAll => '清空选择';
+
+  @override
+  String playAllModeNote(String mode, int count) {
+    return '按当前播放模式开始：$mode · 共 $count 首';
+  }
+
+  @override
+  String get detailMultiHint => '点歌曲行进行选择，或点全选';
+
+  @override
+  String get detailSearchCancelled => '取消';
+
+  @override
+  String get modeSequenceLabel => '顺序播放';
+
+  @override
+  String get modeShuffleLabel => '随机播放';
+
+  @override
+  String get modeListLabel => '列表循环';
+
+  @override
+  String get modeOneLabel => '单曲循环';
+
+  @override
+  String get clearSearch => '清除搜索';
+
+  @override
+  String get backToLibrary => '返回音乐库';
+
+  @override
+  String get favoriteLabel => '收藏';
+
+  @override
+  String get unfavoriteLabel => '取消收藏';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -1226,7 +1322,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get searchTitle => '搜尋';
 
   @override
-  String get searchHint => '搜尋歌曲、歌手或分類';
+  String get searchHint => '搜尋歌名、歌手、分類';
 
   @override
   String get searchInitial => '輸入關鍵字開始搜尋';
@@ -1889,4 +1985,100 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get settingsSaveFailed => '設定儲存失敗，請重試';
+
+  @override
+  String get libraryTitle => '所有音樂';
+
+  @override
+  String get genresNote => '預置與手動歸類 · 一首歌曲可歸屬多個分類，每類顯示去重歌曲數';
+
+  @override
+  String artistsNote(int count) {
+    return '共 $count 位歌手 · 按名稱排列，未知歌手置後';
+  }
+
+  @override
+  String get unclassifiedShortNote => '保留檔案原始空標籤';
+
+  @override
+  String get artistSearchHint => '搜尋本歌手的歌曲';
+
+  @override
+  String get searchScopeAll => '全部';
+
+  @override
+  String get multiSelectChip => '多選';
+
+  @override
+  String get queueNextSetShort => '已設為下一首';
+
+  @override
+  String get queueAddedShort => '已加入';
+
+  @override
+  String get turntablePlaying => '黑膠唱機，正在播放';
+
+  @override
+  String get turntablePaused => '黑膠唱機，已暫停';
+
+  @override
+  String get currentTrackPausedSemantics => '目前曲目已暫停';
+
+  @override
+  String get batchPartialFailedTitle => '部分操作未完成';
+
+  @override
+  String get view => '檢視';
+
+  @override
+  String get gotIt => '知道了';
+
+  @override
+  String searchNoResultsFor(String query) {
+    return '沒有找到「$query」';
+  }
+
+  @override
+  String get searchNoResultsHint => '試試歌名、歌手、分類或歌單的其他寫法。';
+
+  @override
+  String get selectAllPage => '全選本頁';
+
+  @override
+  String get clearSelectionAll => '清空選擇';
+
+  @override
+  String playAllModeNote(String mode, int count) {
+    return '按目前播放模式開始：$mode · 共 $count 首';
+  }
+
+  @override
+  String get detailMultiHint => '點歌曲行進行選擇，或點全選';
+
+  @override
+  String get detailSearchCancelled => '取消';
+
+  @override
+  String get modeSequenceLabel => '順序播放';
+
+  @override
+  String get modeShuffleLabel => '隨機播放';
+
+  @override
+  String get modeListLabel => '列表循環';
+
+  @override
+  String get modeOneLabel => '單曲循環';
+
+  @override
+  String get clearSearch => '清除搜尋';
+
+  @override
+  String get backToLibrary => '返回音樂庫';
+
+  @override
+  String get favoriteLabel => '收藏';
+
+  @override
+  String get unfavoriteLabel => '取消收藏';
 }

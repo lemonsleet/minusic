@@ -8,7 +8,7 @@ import 'package:minusic/features/library/ui/library_page.dart';
 import 'package:minusic/features/player/data/playback_providers.dart';
 import 'package:minusic/l10n/app_localizations.dart';
 import 'package:minusic/shared/playback/queue_launcher.dart';
-import 'package:minusic/shared/widgets/inline_feedback.dart';
+import 'package:minusic/shared/overlay/overlay_providers.dart';
 import 'package:minusic/shared/widgets/playlist_picker_sheet.dart';
 import 'package:minusic/shared/widgets/track_actions_sheet.dart';
 import 'package:minusic/shared/widgets/track_tile.dart';
@@ -38,7 +38,6 @@ class _FilteredTracksPageState extends ConsumerState<FilteredTracksPage> {
   late final TrackListParams _params = widget.params;
   final Set<String> _selected = <String>{};
   var _busy = false;
-  String? _feedback;
 
   bool get _selecting => _selected.isNotEmpty;
 
@@ -101,14 +100,6 @@ class _FilteredTracksPageState extends ConsumerState<FilteredTracksPage> {
                 Padding(
                   padding: const EdgeInsets.fromLTRB(18, 0, 18, 8),
                   child: Align(alignment: Alignment.centerLeft, child: Text(widget.description!)),
-                ),
-              if (_feedback != null)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-                  child: InlineFeedbackBanner(
-                    text: _feedback!,
-                    onDismiss: () => setState(() => _feedback = null),
-                  ),
                 ),
               Expanded(
                 child: NotificationListener<ScrollNotification>(
@@ -219,7 +210,6 @@ class _FilteredTracksPageState extends ConsumerState<FilteredTracksPage> {
     if (ids.isEmpty) return;
     setState(() {
       _busy = true;
-      _feedback = null;
     });
     var done = 0;
     var skipped = 0;
@@ -241,9 +231,19 @@ class _FilteredTracksPageState extends ConsumerState<FilteredTracksPage> {
     setState(() {
       _busy = false;
       if (done > 0) _selected.clear();
-      _feedback = skipped == 0
-          ? l10n.addedToQueueFeedback(done)
-          : l10n.batchPartialResult(done, skipped);
     });
+    if (skipped == 0) {
+      ref.read(messageToastProvider.notifier).show(l10n.addedToQueueFeedback(done));
+    } else {
+      ref
+          .read(importantAlertProvider.notifier)
+          .show(
+            ImportantAlertData(
+              dedupKey: 'filtered-batch-queue',
+              title: l10n.batchPartialFailedTitle,
+              message: l10n.batchPartialResult(done, skipped),
+            ),
+          );
+    }
   }
 }

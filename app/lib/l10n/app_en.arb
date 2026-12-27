@@ -79,7 +79,7 @@
   "artistsTitle": "Artists",
   "genresTitle": "Categories",
   "searchTitle": "Search",
-  "searchHint": "Search songs, artists or categories",
+  "searchHint": "Search song titles, artists, categories",
   "searchInitial": "Type to start searching",
   "searchNoResults": "No matches found. Try a shorter keyword.",
   "searchGroupTracks": "Songs",
@@ -281,5 +281,59 @@
   "exitSelection": "Exit",
   "batchAddQueue": "Add to queue",
   "addedToQueueFeedback": "Added {count} songs to the playback queue",
-  "settingsSaveFailed": "Could not save setting. Please try again."
+  "settingsSaveFailed": "Could not save setting. Please try again.",
+  "libraryTitle": "All Music",
+  "genresNote": "Preset and manual categories · A song can belong to multiple categories; each shows its distinct track count",
+  "artistsNote": "{count} artists · Sorted by name, unknown artists last",
+  "@artistsNote": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "unclassifiedShortNote": "Keeps original empty file tag",
+  "artistSearchHint": "Search this artist's songs",
+  "searchScopeAll": "All",
+  "multiSelectChip": "Select",
+  "queueNextSetShort": "Set to play next",
+  "queueAddedShort": "Added",
+  "turntablePlaying": "Vinyl turntable, playing",
+  "turntablePaused": "Vinyl turntable, paused",
+  "currentTrackPausedSemantics": "Current track paused",
+  "batchPartialFailedTitle": "Some actions were not completed",
+  "view": "View",
+  "gotIt": "Got it",
+  "searchNoResultsFor": "No results for \"{query}\"",
+  "@searchNoResultsFor": {
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "searchNoResultsHint": "Try another spelling of the song title, artist, category or playlist.",
+  "selectAllPage": "Select page",
+  "clearSelectionAll": "Clear",
+  "playAllModeNote": "Starts in current mode: {mode} · {count} tracks",
+  "@playAllModeNote": {
+    "placeholders": {
+      "mode": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "detailMultiHint": "Tap rows to select, or select all",
+  "detailSearchCancelled": "Cancel",
+  "modeSequenceLabel": "Sequential",
+  "modeShuffleLabel": "Shuffle",
+  "modeListLabel": "Repeat list",
+  "modeOneLabel": "Repeat one",
+  "clearSearch": "Clear search",
+  "backToLibrary": "Back to music library",
+  "favoriteLabel": "Favorite",
+  "unfavoriteLabel": "Unfavorite"
 }

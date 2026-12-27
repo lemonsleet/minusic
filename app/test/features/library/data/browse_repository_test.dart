@@ -80,6 +80,11 @@ void main() {
     expect(byId('preset:爵士').trackCount, 2);
     expect(byId('preset:流行').trackCount, 0);
     expect(byId(unclassifiedGenreId).trackCount, 1);
+    final pop = byId('preset:古典');
+    expect(pop.representativeTitles, isNotEmpty);
+    expect(pop.artworkRefs, hasLength(1));
+    final artists = await browse.watchArtists(search: '').first;
+    expect(artists, isNotEmpty);
   });
 
   test('tag genres group raw tags, count multi-tag tracks in each, untagged last', () async {

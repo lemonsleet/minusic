@@ -28,7 +28,10 @@
 | docs/superpowers/plans/2026-12-23-compact-persistent-player-nav.md | 紧凑导航历史施工计划 | superseded |
 | docs/superpowers/specs/2026-12-23-contextual-player-controls-design.md | 上下文底部控制与无 Toast 播放页设计（其零 Toast 条款已被 v1.12.0 取代） | approved(部分 superseded) |
 | docs/superpowers/specs/2026-12-27-toast-dialog-system-design.md | Toast 与 Dialog 弹窗系统设计（顶部重要/底部消息、明暗 token、不占布局） | approved |
-| docs/superpowers/plans/2026-12-27-toast-dialog-overlay-implementation.md | Toast 与 Dialog Flutter 实施计划（Task 0–7 TDD、迁移清单、门禁与真机） | review(待维护者批准执行) |
+| docs/superpowers/plans/2026-12-27-toast-dialog-overlay-implementation.md | Toast 与 Dialog Flutter 实施计划（Task 0–7 TDD、迁移清单、门禁与真机） | 已在本分支执行 Task 1–7（未做真机验收；分支 `design/prototype-align-v112`） |
+| docs/superpowers/plans/2026-12-27-prototype-align-non-tabbar.md | 非 Tab 栏模块原型样式对齐与 v1.12 弹窗落地实施计划 | completed（未合并 main，Tab 栏排除） |
+| docs/qa/reports/2026-12-27-prototype-align-non-tabbar.md | 非 Tab 栏原型样式对齐与 v1.12 弹窗 Flutter 验证报告（341/341 测试、几何对照与原型弹窗脚本证据） | current |
+| scripts/overlay_behavior_check.mjs | 原型弹窗系统零依赖 CDP 自动检查脚本（替代旧手动脚本弹窗部分） | current |
 | docs/superpowers/plans/2026-12-23-contextual-player-controls.md | 上下文底部控制历史施工计划 | superseded |
 | docs/superpowers/specs/2026-12-23-player-density-startup-settings-design.md | 播放区下沉、启动与设置精简设计 | approved |
 | docs/superpowers/plans/2026-12-23-player-density-startup-settings.md | 播放区、启动与设置施工计划 | superseded |

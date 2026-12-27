@@ -21,6 +21,7 @@ import 'package:minusic/features/collections/data/favorite_repository.dart';
 import 'package:minusic/features/settings/ui/about_page.dart';
 import 'package:minusic/features/settings/ui/settings_page.dart';
 import 'package:minusic/l10n/app_localizations.dart';
+import 'package:minusic/shared/overlay/app_overlay_host.dart';
 
 import '../../library/fixtures.dart';
 
@@ -107,9 +108,13 @@ Future<ProviderContainer> _pumpRoute(
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         locale: const Locale('zh'),
         supportedLocales: AppLocalizations.supportedLocales,
-        builder: (context, child) => MediaQuery(
-          data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(textScale)),
-          child: child!,
+        builder: (context, child) => AppOverlayHost(
+          routeListenable: router.routerDelegate,
+          locationReader: () => router.routeInformationProvider.value.uri.path,
+          child: MediaQuery(
+            data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(textScale)),
+            child: child!,
+          ),
         ),
       ),
     ),
@@ -389,7 +394,10 @@ void main() {
             localizationsDelegates: AppLocalizations.localizationsDelegates,
             locale: const Locale('zh'),
             supportedLocales: AppLocalizations.supportedLocales,
-            home: const Scaffold(body: SettingsPage()),
+            home: AppOverlayHost(
+              location: '/mine/settings',
+              child: const Scaffold(body: SettingsPage()),
+            ),
           ),
         ),
       );

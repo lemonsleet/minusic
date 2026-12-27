@@ -568,7 +568,7 @@ abstract class AppLocalizations {
   /// No description provided for @searchHint.
   ///
   /// In zh, this message translates to:
-  /// **'搜索歌曲、歌手或分类'**
+  /// **'搜索歌名、歌手、分类'**
   String get searchHint;
 
   /// No description provided for @searchInitial.
@@ -1782,6 +1782,186 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'设置保存失败，请重试'**
   String get settingsSaveFailed;
+
+  /// No description provided for @libraryTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'所有音乐'**
+  String get libraryTitle;
+
+  /// No description provided for @genresNote.
+  ///
+  /// In zh, this message translates to:
+  /// **'预置与手动归类 · 一首歌曲可归属多个分类，每类显示去重歌曲数'**
+  String get genresNote;
+
+  /// No description provided for @artistsNote.
+  ///
+  /// In zh, this message translates to:
+  /// **'共 {count} 位歌手 · 按名称排列，未知歌手置后'**
+  String artistsNote(int count);
+
+  /// No description provided for @unclassifiedShortNote.
+  ///
+  /// In zh, this message translates to:
+  /// **'保留文件原始空标签'**
+  String get unclassifiedShortNote;
+
+  /// No description provided for @artistSearchHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'搜索本歌手的歌曲'**
+  String get artistSearchHint;
+
+  /// No description provided for @searchScopeAll.
+  ///
+  /// In zh, this message translates to:
+  /// **'全部'**
+  String get searchScopeAll;
+
+  /// No description provided for @multiSelectChip.
+  ///
+  /// In zh, this message translates to:
+  /// **'多选'**
+  String get multiSelectChip;
+
+  /// No description provided for @queueNextSetShort.
+  ///
+  /// In zh, this message translates to:
+  /// **'已设为下一首'**
+  String get queueNextSetShort;
+
+  /// No description provided for @queueAddedShort.
+  ///
+  /// In zh, this message translates to:
+  /// **'已加入'**
+  String get queueAddedShort;
+
+  /// No description provided for @turntablePlaying.
+  ///
+  /// In zh, this message translates to:
+  /// **'黑胶唱机，正在播放'**
+  String get turntablePlaying;
+
+  /// No description provided for @turntablePaused.
+  ///
+  /// In zh, this message translates to:
+  /// **'黑胶唱机，已暂停'**
+  String get turntablePaused;
+
+  /// No description provided for @currentTrackPausedSemantics.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前曲目已暂停'**
+  String get currentTrackPausedSemantics;
+
+  /// No description provided for @batchPartialFailedTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'部分操作未完成'**
+  String get batchPartialFailedTitle;
+
+  /// No description provided for @view.
+  ///
+  /// In zh, this message translates to:
+  /// **'查看'**
+  String get view;
+
+  /// No description provided for @gotIt.
+  ///
+  /// In zh, this message translates to:
+  /// **'知道了'**
+  String get gotIt;
+
+  /// No description provided for @searchNoResultsFor.
+  ///
+  /// In zh, this message translates to:
+  /// **'没有找到「{query}」'**
+  String searchNoResultsFor(String query);
+
+  /// No description provided for @searchNoResultsHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'试试歌名、歌手、分类或歌单的其他写法。'**
+  String get searchNoResultsHint;
+
+  /// No description provided for @selectAllPage.
+  ///
+  /// In zh, this message translates to:
+  /// **'全选本页'**
+  String get selectAllPage;
+
+  /// No description provided for @clearSelectionAll.
+  ///
+  /// In zh, this message translates to:
+  /// **'清空选择'**
+  String get clearSelectionAll;
+
+  /// No description provided for @playAllModeNote.
+  ///
+  /// In zh, this message translates to:
+  /// **'按当前播放模式开始：{mode} · 共 {count} 首'**
+  String playAllModeNote(String mode, int count);
+
+  /// No description provided for @detailMultiHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'点歌曲行进行选择，或点全选'**
+  String get detailMultiHint;
+
+  /// No description provided for @detailSearchCancelled.
+  ///
+  /// In zh, this message translates to:
+  /// **'取消'**
+  String get detailSearchCancelled;
+
+  /// No description provided for @modeSequenceLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'顺序播放'**
+  String get modeSequenceLabel;
+
+  /// No description provided for @modeShuffleLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'随机播放'**
+  String get modeShuffleLabel;
+
+  /// No description provided for @modeListLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'列表循环'**
+  String get modeListLabel;
+
+  /// No description provided for @modeOneLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'单曲循环'**
+  String get modeOneLabel;
+
+  /// No description provided for @clearSearch.
+  ///
+  /// In zh, this message translates to:
+  /// **'清除搜索'**
+  String get clearSearch;
+
+  /// No description provided for @backToLibrary.
+  ///
+  /// In zh, this message translates to:
+  /// **'返回音乐库'**
+  String get backToLibrary;
+
+  /// No description provided for @favoriteLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'收藏'**
+  String get favoriteLabel;
+
+  /// No description provided for @unfavoriteLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'取消收藏'**
+  String get unfavoriteLabel;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

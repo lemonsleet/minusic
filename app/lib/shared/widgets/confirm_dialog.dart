@@ -1,9 +1,8 @@
 // ignore: deprecated_member_use — 待设计重做迁移 material_ui
 import 'package:flutter/material.dart';
 import 'package:minusic/l10n/app_localizations.dart';
+import 'package:minusic/shared/overlay/app_dialog.dart';
 
-/// Confirmation for destructive actions. The safe choice is focused by default
-/// (docs/design/PAGES.md 3), and the copy names the object and its impact.
 Future<bool> showConfirmDialog(
   BuildContext context, {
   required String title,
@@ -12,26 +11,16 @@ Future<bool> showConfirmDialog(
   bool danger = false,
 }) async {
   final l10n = AppLocalizations.of(context)!;
-  final result = await showDialog<bool>(
-    context: context,
-    useRootNavigator: true,
-    builder: (dialogContext) => AlertDialog(
-      title: Text(title),
-      content: Text(message),
-      actions: [
-        TextButton(
-          autofocus: true,
-          onPressed: () => Navigator.of(dialogContext).pop(false),
-          child: Text(l10n.cancel),
-        ),
-        TextButton(
-          style: danger
-              ? TextButton.styleFrom(foregroundColor: Theme.of(dialogContext).colorScheme.error)
-              : null,
-          onPressed: () => Navigator.of(dialogContext).pop(true),
-          child: Text(confirmLabel),
-        ),
-      ],
+  final result = await showAppDialog<bool>(
+    context,
+    builder: (dialogContext) => AppDialogShell(
+      title: title,
+      message: message,
+      primaryLabel: confirmLabel,
+      secondaryLabel: l10n.cancel,
+      primaryTone: danger ? AppDialogPrimaryTone.danger : AppDialogPrimaryTone.accent,
+      onPrimary: () => Navigator.of(dialogContext).pop(true),
+      onSecondary: () => Navigator.of(dialogContext).pop(false),
     ),
   );
   return result ?? false;

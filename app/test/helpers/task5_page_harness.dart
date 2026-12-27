@@ -7,7 +7,11 @@ import 'package:go_router/go_router.dart';
 import 'package:minusic/core/database/app_database.dart';
 import 'package:minusic/core/di/providers.dart';
 import 'package:minusic/core/theme/app_theme.dart';
+import 'package:minusic/features/player/data/playback_providers.dart';
 import 'package:minusic/l10n/app_localizations.dart';
+import 'package:minusic/shared/overlay/app_overlay_host.dart';
+
+import 'fake_playback_engine.dart';
 
 AppDatabase task5TestDatabase() => AppDatabase.forTest(NativeDatabase.memory());
 
@@ -18,10 +22,12 @@ Future<GoRouter> pumpTask5Page(
   required Widget page,
   double width = 390,
   double textScale = 1,
+  FakePlaybackEngine? engine,
 }) async {
   tester.view.physicalSize = Size(width, 844);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
+  final fakeEngine = engine ?? FakePlaybackEngine();
   final router = GoRouter(
     initialLocation: path,
     routes: [
@@ -32,11 +38,17 @@ Future<GoRouter> pumpTask5Page(
     ],
   );
   addTearDown(router.dispose);
-  final container = ProviderContainer(overrides: [appDatabaseProvider.overrideWithValue(database)]);
+  final container = ProviderContainer(
+    overrides: [
+      appDatabaseProvider.overrideWithValue(database),
+      playbackEngineProvider.overrideWith((ref) async => fakeEngine),
+    ],
+  );
   addTearDown(() async {
     await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(milliseconds: 100));
     container.dispose();
-    await tester.pump();
+    fakeEngine.dispose();
   });
   await tester.pumpWidget(
     UncontrolledProviderScope(
@@ -47,9 +59,12 @@ Future<GoRouter> pumpTask5Page(
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         locale: const Locale('zh'),
         supportedLocales: AppLocalizations.supportedLocales,
-        builder: (context, child) => MediaQuery(
-          data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(textScale)),
-          child: child!,
+        builder: (context, child) => AppOverlayHost(
+          location: router.routeInformationProvider.value.uri.path,
+          child: MediaQuery(
+            data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(textScale)),
+            child: child ?? const SizedBox.shrink(),
+          ),
         ),
       ),
     ),

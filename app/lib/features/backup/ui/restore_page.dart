@@ -5,8 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:minusic/features/backup/domain/backup_models.dart';
 import 'package:minusic/features/backup/ui/backup_providers.dart';
 import 'package:minusic/l10n/app_localizations.dart';
-import 'package:minusic/shared/feedback/undo_controller.dart';
-import 'package:minusic/shared/widgets/inline_feedback.dart';
+import 'package:minusic/shared/overlay/overlay_providers.dart';
 
 class RestorePage extends ConsumerStatefulWidget {
   const RestorePage({super.key});
@@ -19,6 +18,7 @@ class _RestorePageState extends ConsumerState<RestorePage> {
   String? _previewUri;
   var _busy = false;
   String? _notice;
+  String? _lastShownNotice;
   var _warning = false;
 
   @override
@@ -128,9 +128,33 @@ class _RestorePageState extends ConsumerState<RestorePage> {
     }
   }
 
+  void _syncNoticeOverlay(AppLocalizations l10n) {
+    if (_notice == null) {
+      _lastShownNotice = null;
+      return;
+    }
+    if (_notice != _lastShownNotice) {
+      _lastShownNotice = _notice;
+      final text = _notice!;
+      final warning = _warning;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        if (warning) {
+          ref.read(importantAlertProvider.notifier).clear();
+          ref
+              .read(importantAlertProvider.notifier)
+              .show(ImportantAlertData(dedupKey: 'restore-notice', title: text));
+        } else {
+          ref.read(messageToastProvider.notifier).show(text);
+        }
+      });
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    _syncNoticeOverlay(l10n);
     final preview = _preview;
     return PopScope(
       canPop: !_busy,
@@ -159,15 +183,6 @@ class _RestorePageState extends ConsumerState<RestorePage> {
                 label: Text(l10n.restorePick),
               ),
             ),
-            if (_notice != null)
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: InlineFeedbackBanner(
-                  text: _notice!,
-                  tone: _warning ? UndoTone.warning : UndoTone.success,
-                  onDismiss: () => setState(() => _notice = null),
-                ),
-              ),
             if (preview != null)
               Padding(
                 padding: const EdgeInsets.all(16),

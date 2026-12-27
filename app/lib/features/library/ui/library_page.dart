@@ -6,21 +6,19 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:minusic/core/theme/app_theme.dart';
 import 'package:minusic/features/collections/data/favorite_repository.dart';
-import 'package:minusic/features/library/data/classification_service.dart';
 import 'package:minusic/features/library/data/library_models.dart';
+import 'package:minusic/features/library/data/classification_service.dart';
 import 'package:minusic/features/library/data/preset_genres.dart';
 import 'package:minusic/features/library/data/sources_repository.dart';
 import 'package:minusic/features/library/ui/browse_providers.dart';
 import 'package:minusic/features/library/ui/library_controller.dart';
+import 'package:minusic/features/player/data/playback_providers.dart';
 import 'package:minusic/l10n/app_localizations.dart';
-import 'package:minusic/shared/feedback/undo_controller.dart';
 import 'package:minusic/shared/playback/queue_launcher.dart';
-import 'package:minusic/shared/widgets/genre_picker_sheet.dart';
-import 'package:minusic/shared/widgets/inline_feedback.dart';
-import 'package:minusic/shared/widgets/playlist_picker_sheet.dart';
-import 'package:minusic/shared/widgets/sort_sheet.dart';
+import 'package:minusic/shared/widgets/search_bar_shell.dart';
 import 'package:minusic/shared/widgets/track_actions_sheet.dart';
 import 'package:minusic/shared/widgets/track_tile.dart';
+import 'package:minusic/shared/overlay/overlay_providers.dart';
 
 const librarySearchKey = Key('library-search');
 const libraryArtistsKey = Key('library-artists');
@@ -33,19 +31,20 @@ const libraryFeedbackKey = Key('library-feedback');
 const libraryNoticeKey = Key('library-notice');
 const libraryLoadingKey = Key('library-loading');
 
-/// Task 5 pages are registered under both /library and /mine. Every in-page
-/// jump keeps the branch prefix so the fixed three-slot shell stays in place.
+/// Height of the scrollable title block above the pinned search box, shared
+/// with SearchPage so opening search keeps the search box at the same viewport Y.
+double libraryTitleBlockHeight(BuildContext context) {
+  final scale = MediaQuery.textScalerOf(context).scale(1);
+  return scale > 1.3 ? 84 : 62;
+}
+
+double browseHorizontalInset(BuildContext context) =>
+    MediaQuery.sizeOf(context).width < 375 ? 16 : 18;
+
 String browseBranchPrefix(BuildContext context) {
   final path = GoRouterState.of(context).uri.path;
   return path.startsWith('/mine') ? '/mine' : '/library';
 }
-
-String browseSortLabel(AppLocalizations l10n, TrackSort sort) => switch (sort) {
-  TrackSort.title => l10n.sortByTitle,
-  TrackSort.artist => l10n.sortByArtist,
-  TrackSort.duration => l10n.sortByDuration,
-  TrackSort.recentlyAdded => l10n.sortByRecentlyAdded,
-};
 
 String browseAvailabilityLabel(AppLocalizations l10n, String availability) =>
     switch (availability) {
@@ -56,8 +55,6 @@ String browseAvailabilityLabel(AppLocalizations l10n, String availability) =>
       _ => l10n.availabilityAvailable,
     };
 
-/// 48dp icon action with a tooltip: every header affordance is named for
-/// TalkBack and keeps the minimum touch target (AGENTS.md 5).
 class BrowseIconButton extends StatelessWidget {
   const BrowseIconButton({
     super.key,
@@ -81,8 +78,6 @@ class BrowseIconButton extends StatelessWidget {
   }
 }
 
-/// Concrete empty / error copy with the next step attached. Never a generic
-/// "出错了": every state says what happened and what the user can do.
 class BrowseMessage extends StatelessWidget {
   const BrowseMessage({
     super.key,
@@ -109,12 +104,17 @@ class BrowseMessage extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 40, color: colors.muted),
-          const SizedBox(height: 12),
+          Container(
+            width: 64,
+            height: 64,
+            decoration: BoxDecoration(color: colors.surface, shape: BoxShape.circle),
+            child: Icon(icon, size: 30, color: colors.accent),
+          ),
+          const SizedBox(height: 16),
           Text(
             message,
             textAlign: TextAlign.center,
-            style: TextStyle(color: colors.text),
+            style: TextStyle(color: colors.text, fontSize: 16, fontWeight: FontWeight.w600),
           ),
           if (actionLabel != null) ...[
             const SizedBox(height: 16),
@@ -128,7 +128,7 @@ class BrowseMessage extends StatelessWidget {
   }
 }
 
-/// Loading skeleton with the same height and rhythm as [TrackTile].
+/// Loading skeleton matching TrackTile geometry (62dp min height, 44dp cover).
 class BrowseSkeletonTile extends StatelessWidget {
   const BrowseSkeletonTile({super.key});
 
@@ -138,23 +138,25 @@ class BrowseSkeletonTile extends StatelessWidget {
     Widget bar(double width) => Container(
       width: width,
       height: 12,
-      decoration: BoxDecoration(color: colors.line, borderRadius: BorderRadius.circular(4)),
+      decoration: BoxDecoration(color: colors.line, borderRadius: BorderRadius.circular(6)),
     );
     return ExcludeSemantics(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 62),
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 9),
         child: Row(
           children: [
             Container(
-              width: 48,
-              height: 48,
-              decoration: BoxDecoration(color: colors.line, borderRadius: BorderRadius.circular(8)),
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(color: colors.line, borderRadius: BorderRadius.circular(9)),
             ),
-            const SizedBox(width: 14),
+            const SizedBox(width: 11),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
-                children: [bar(140), const SizedBox(height: 10), bar(90)],
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [bar(140), const SizedBox(height: 8), bar(90)],
               ),
             ),
           ],
@@ -164,43 +166,50 @@ class BrowseSkeletonTile extends StatelessWidget {
   }
 }
 
-/// The library filter lives in a provider so leaving the page (player, search,
-/// a detail page) and coming back restores the same chips and sort (PAGES.md 1).
-class LibraryFilterController extends Notifier<TrackListParams> {
+/// Shared SliverPersistentHeader delegate for the pinned search box
+/// (DESIGN.md §6 搜索与范围筛选: opaque background, 1dp line once stuck).
+class SearchWrapHeaderDelegate extends SliverPersistentHeaderDelegate {
+  SearchWrapHeaderDelegate({
+    required this.extent,
+    required this.boxHeight,
+    required this.childBuilder,
+  });
+
+  final double extent;
+  final double boxHeight;
+  final Widget Function(BuildContext context, bool stuck) childBuilder;
+
   @override
-  TrackListParams build() => const TrackListParams();
+  double get minExtent => extent;
 
-  /// Preset categories are multi-select. 「未分类」 is a view of its own, so it
-  /// is exclusive with the presets: the query language ANDs them together.
-  void toggleGenre(String genreId) {
-    if (genreId == unclassifiedGenreId) {
-      state = TrackListParams(sort: state.sort, unclassifiedOnly: !state.unclassifiedOnly);
-      return;
-    }
-    final next = {...state.genreIds};
-    if (!next.remove(genreId)) next.add(genreId);
-    state = TrackListParams(genreIds: next.toList(growable: false), sort: state.sort);
-  }
+  @override
+  double get maxExtent => extent;
 
-  void setSort(TrackSort sort) {
-    state = TrackListParams(
-      genreIds: state.genreIds,
-      unclassifiedOnly: state.unclassifiedOnly,
-      sort: sort,
+  @override
+  bool shouldRebuild(covariant SearchWrapHeaderDelegate oldDelegate) =>
+      oldDelegate.extent != extent || oldDelegate.boxHeight != boxHeight;
+
+  @override
+  Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) {
+    final stuck = shrinkOffset > 0.5;
+    final colors = Theme.of(context).extension<AppColors>()!;
+    final inset = browseHorizontalInset(context);
+    final bottomPad = (12.0 - (stuck ? 1.0 : 0.0));
+    return ColoredBox(
+      color: colors.background,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: EdgeInsets.fromLTRB(inset, 10, inset, bottomPad),
+            child: childBuilder(context, stuck),
+          ),
+          if (stuck) Container(height: 1, color: colors.line),
+        ],
+      ),
     );
   }
-
-  void clearFilters() {
-    state = TrackListParams(sort: state.sort);
-  }
 }
-
-final libraryFilterProvider = NotifierProvider<LibraryFilterController, TrackListParams>(
-  LibraryFilterController.new,
-);
-
-bool _filterIsActive(TrackListParams params) =>
-    params.genreIds.isNotEmpty || params.unclassifiedOnly;
 
 class LibraryPage extends ConsumerStatefulWidget {
   const LibraryPage({super.key});
@@ -210,19 +219,89 @@ class LibraryPage extends ConsumerStatefulWidget {
 }
 
 class _LibraryPageState extends ConsumerState<LibraryPage> {
+  static const TrackListParams _params = TrackListParams(sort: TrackSort.title);
+
   final Set<String> _selected = <String>{};
-  final ScrollController _scrollController = ScrollController();
+  late final ScrollController _scrollController = ScrollController();
   bool _selecting = false;
   bool _loadMorePending = false;
-  TrackListParams? _exhaustedFor;
-  String? _batchFeedback;
-  bool _batchWarning = false;
-  String? _noticeText;
+  bool _exhausted = false;
+  int _lastAlertFailureCount = -1;
+
+  final List<ProviderSubscription<dynamic>> _subscriptions = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _setupScrollListener();
+    _subscriptions.add(
+      ref.listenManual<bool>(
+        sourcesProvider.select((v) => v.value?.any((s) => s.status == 'revoked') ?? false),
+        (prev, revoked) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (!mounted) return;
+            final alerts = ref.read(importantAlertProvider.notifier);
+            if (revoked) {
+              alerts.show(
+                ImportantAlertData(
+                  dedupKey: 'library-source-revoked',
+                  title: AppLocalizations.of(context)!.availabilityRevoked,
+                  actionLabel: AppLocalizations.of(context)!.trackViewSources,
+                  onAction: () {
+                    if (mounted) context.go('${browseBranchPrefix(context)}/sources');
+                  },
+                  keepOpenOnAction: true,
+                ),
+              );
+            } else {
+              alerts.resolve('library-source-revoked');
+            }
+          });
+        },
+        fireImmediately: true,
+      ),
+    );
+    _subscriptions.add(
+      ref.listenManual<bool>(libraryControllerProvider.select((s) => s.error != null), (
+        prev,
+        hasErr,
+      ) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted) return;
+          final alerts = ref.read(importantAlertProvider.notifier);
+          final l10n = AppLocalizations.of(context)!;
+          if (hasErr) {
+            alerts.show(
+              ImportantAlertData(
+                dedupKey: 'library-scan-failed',
+                title: l10n.scanFailed,
+                actionLabel: l10n.retry,
+                onAction: () => ref.read(libraryControllerProvider.notifier).scanAll(),
+                keepOpenOnAction: true,
+              ),
+            );
+          } else {
+            alerts.resolve('library-scan-failed');
+          }
+        });
+      }, fireImmediately: true),
+    );
+  }
 
   @override
   void dispose() {
+    for (final s in _subscriptions) {
+      s.close();
+    }
     _scrollController.dispose();
     super.dispose();
+  }
+
+  void _openSearch() {
+    final prefix = browseBranchPrefix(context);
+    final h = libraryTitleBlockHeight(context);
+    final offset = _scrollController.hasClients ? _scrollController.offset.clamp(0.0, h) : 0.0;
+    context.push('$prefix/search', extra: offset);
   }
 
   @override
@@ -231,156 +310,48 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
     final colors = Theme.of(context).extension<AppColors>()!;
     final prefix = browseBranchPrefix(context);
     final state = ref.watch(libraryControllerProvider);
-    final filter = ref.watch(libraryFilterProvider);
-    final tracksAsync = ref.watch(pagedTracksProvider(filter));
+    final tracksAsync = ref.watch(pagedTracksProvider(_params));
     final favoriteIds = ref.watch(favoriteIdsProvider).value ?? const <String>{};
+
+    final failureCount = state.progress?.failures.length ?? 0;
     final sourceRevoked =
         ref.watch(sourcesProvider).value?.any((source) => source.status == 'revoked') ?? false;
+    final scanError = state.error != null;
+    final alertSig = Object.hash(failureCount, sourceRevoked, scanError);
+    if (alertSig != _lastAlertFailureCount) {
+      _lastAlertFailureCount = alertSig;
+      final alerts = ref.read(importantAlertProvider.notifier);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        if (failureCount > 0) {
+          alerts.show(
+            ImportantAlertData(
+              dedupKey: 'library-scan-failures',
+              title: l10n.partialFailureSummary(failureCount),
+              actionLabel: l10n.view,
+              onAction: () => _showFailures(failures: state.progress!.failures, prefix: prefix),
+              keepOpenOnAction: true,
+            ),
+          );
+        } else {
+          alerts.resolve('library-scan-failures');
+        }
+      });
+    }
 
-    ref.listen<TrackListParams>(libraryFilterProvider, (previous, next) {
-      if (previous == next) return;
-      _loadMorePending = false;
-      _exhaustedFor = null;
-      if (_selecting || _selected.isNotEmpty) {
-        setState(() {
-          _selecting = false;
-          _selected.clear();
-        });
-      }
-      if (_scrollController.hasClients) _scrollController.jumpTo(0);
-    });
-
+    // Separate fixed-key post-frame sync for source revocation / scan failure
+    // (kept pure so progress ticks never re-show a manually dismissed alert).
     final items = tracksAsync.value;
     final loading = items == null && !tracksAsync.hasError;
-    final filterActive = _filterIsActive(filter);
+    final boxHeight = MediaQuery.textScalerOf(context).scale(15) >= 26 ? 76.0 : 52.0;
+    final titleH = libraryTitleBlockHeight(context);
+    final inset = browseHorizontalInset(context);
+
     final selectedIds = <String>[
       for (final track in items ?? const <Track>[])
         if (_selected.contains(track.id)) track.id,
     ];
     final progress = state.progress;
-
-    final header = <Widget>[
-      _titleRow(context, l10n, prefix),
-      const Padding(padding: EdgeInsets.fromLTRB(16, 0, 16, 4), child: UndoFeedback()),
-      SizedBox(
-        height: 48,
-        child: state.isScanning && progress != null
-            ? Semantics(
-                liveRegion: true,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 18),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          progress.totalCount == null
-                              ? l10n.scanProgress(progress.processedCount)
-                              : l10n.scanProgressWithTotal(
-                                  progress.processedCount,
-                                  progress.totalCount!,
-                                ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(color: colors.muted, fontSize: 12),
-                        ),
-                      ),
-                      TextButton(
-                        onPressed: () => ref.read(libraryControllerProvider.notifier).cancel(),
-                        child: Text(l10n.cancelScan),
-                      ),
-                    ],
-                  ),
-                ),
-              )
-            : const SizedBox.shrink(),
-      ),
-      if (progress != null && progress.failures.isNotEmpty) ...[
-        Semantics(
-          liveRegion: true,
-          child: ListTile(
-            leading: const Icon(Icons.error_outline),
-            title: Text(l10n.partialFailureSummary(progress.failures.length)),
-            trailing: TextButton(
-              onPressed: () => _showFailures(context, progress.failures, prefix),
-              child: Text(l10n.viewDetails),
-            ),
-          ),
-        ),
-        Padding(
-          padding: const EdgeInsets.only(left: 16, right: 16),
-          child: Align(
-            alignment: Alignment.centerLeft,
-            child: TextButton.icon(
-              key: librarySourcesLinkKey,
-              onPressed: () => context.go('$prefix/sources'),
-              icon: const Icon(Icons.link, size: 18),
-              label: Text(l10n.trackViewSources),
-            ),
-          ),
-        ),
-      ],
-      if (state.error != null)
-        ListTile(
-          leading: const Icon(Icons.error_outline),
-          title: Text(l10n.scanFailed),
-          subtitle: Text(state.error!),
-          trailing: TextButton(
-            onPressed: () => ref.read(libraryControllerProvider.notifier).scanAll(),
-            child: Text(l10n.retry),
-          ),
-        ),
-      if (_batchFeedback != null)
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
-          child: InlineFeedbackBanner(
-            key: libraryFeedbackKey,
-            text: _batchFeedback!,
-            tone: _batchWarning ? UndoTone.warning : UndoTone.success,
-            onDismiss: () => setState(() => _batchFeedback = null),
-          ),
-        ),
-      if (_noticeText != null)
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
-          child: InlineFeedbackBanner(
-            key: libraryNoticeKey,
-            text: _noticeText!,
-            tone: UndoTone.warning,
-            actionLabel: l10n.trackViewSources,
-            onAction: () => context.go('$prefix/sources'),
-            onDismiss: () => setState(() => _noticeText = null),
-          ),
-        )
-      else if (sourceRevoked)
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
-          child: InlineFeedbackBanner(
-            key: libraryNoticeKey,
-            text: l10n.availabilityRevoked,
-            tone: UndoTone.warning,
-            actionLabel: l10n.trackViewSources,
-            onAction: () => context.go('$prefix/sources'),
-          ),
-        ),
-      _sortRow(context, l10n, filter),
-      if (_selecting) _multiSelectBar(context, l10n, selectedIds),
-      if (loading)
-        Padding(
-          key: libraryLoadingKey,
-          padding: const EdgeInsets.fromLTRB(18, 8, 18, 4),
-          child: Semantics(
-            liveRegion: true,
-            child: Text('正在加载曲库…', style: TextStyle(color: colors.muted, fontSize: 12)),
-          ),
-        ),
-    ];
-
-    final int contentCount;
-    if (items != null) {
-      contentCount = items.isEmpty ? 1 : items.length;
-    } else {
-      contentCount = tracksAsync.hasError ? 1 : 6;
-    }
 
     return PopScope(
       canPop: !_selecting,
@@ -389,98 +360,159 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
       },
       child: SafeArea(
         bottom: false,
-        child: Padding(
-          padding: EdgeInsets.only(bottom: 122 + MediaQuery.viewPaddingOf(context).bottom),
-          child: NotificationListener<ScrollNotification>(
-            onNotification: _onScroll,
-            child: ListView.builder(
-              controller: _scrollController,
-              padding: EdgeInsets.zero,
-              itemCount: header.length + contentCount,
-              itemBuilder: (context, index) {
-                if (index < header.length) return header[index];
-                final itemIndex = index - header.length;
-                if (items != null) {
-                  if (items.isEmpty) {
-                    if (filterActive) return _noFilterResults(l10n);
-                    return _emptyLibrary(l10n);
-                  }
-                  return _trackTile(items[itemIndex], filter, favoriteIds, items);
-                }
-                if (tracksAsync.hasError) return _readError(l10n, filter);
-                return const BrowseSkeletonTile();
-              },
+        child: CustomScrollView(
+          key: const Key('library-custom-scroll'),
+          controller: _scrollController,
+          slivers: [
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(inset, 12, inset, 10),
+                child: SizedBox(
+                  height: titleH - 22,
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      l10n.libraryTitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: colors.text,
+                        fontSize: 24,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
             ),
-          ),
+            SliverPersistentHeader(
+              pinned: true,
+              delegate: SearchWrapHeaderDelegate(
+                extent: 22 + boxHeight,
+                boxHeight: boxHeight,
+                childBuilder: (context, stuck) => SizedBox(
+                  height: boxHeight,
+                  child: SearchBarShell(
+                    key: librarySearchKey,
+                    inSearchMode: false,
+                    onTap: _openSearch,
+                  ),
+                ),
+              ),
+            ),
+            SliverPadding(
+              padding: EdgeInsets.symmetric(horizontal: inset),
+              sliver: SliverToBoxAdapter(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (state.isScanning && progress != null)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 4, bottom: 8),
+                        child: Semantics(
+                          liveRegion: true,
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  progress.totalCount == null
+                                      ? l10n.scanProgress(progress.processedCount)
+                                      : l10n.scanProgressWithTotal(
+                                          progress.processedCount,
+                                          progress.totalCount!,
+                                        ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(color: colors.muted, fontSize: 12),
+                                ),
+                              ),
+                              TextButton(
+                                onPressed: () =>
+                                    ref.read(libraryControllerProvider.notifier).cancel(),
+                                child: Text(l10n.cancelScan),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    if (_selecting)
+                      _multiSelectBar(context, l10n, selectedIds, items ?? const <Track>[]),
+                  ],
+                ),
+              ),
+            ),
+            if (loading)
+              SliverPadding(
+                key: libraryLoadingKey,
+                padding: EdgeInsets.symmetric(horizontal: inset),
+                sliver: SliverList.builder(
+                  itemCount: 6,
+                  itemBuilder: (_, _) => const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 4),
+                    child: BrowseSkeletonTile(),
+                  ),
+                ),
+              )
+            else if (tracksAsync.hasError)
+              SliverFillRemaining(
+                hasScrollBody: false,
+                child: BrowseMessage(
+                  icon: Icons.cloud_off_outlined,
+                  message: l10n.libraryReadFailed,
+                  actionLabel: l10n.retry,
+                  onAction: () => ref.invalidate(pagedTracksProvider(_params)),
+                ),
+              )
+            else if (items == null || items.isEmpty)
+              SliverFillRemaining(hasScrollBody: false, child: _emptyLibrary(l10n))
+            else
+              SliverPadding(
+                padding: EdgeInsets.symmetric(horizontal: inset),
+                sliver: SliverList.builder(
+                  itemCount: items.length,
+                  itemBuilder: (context, index) {
+                    final track = items[index];
+                    final data = TrackTileData.fromTrack(track);
+                    return TrackTile(
+                      key: ValueKey('library-track-${track.id}'),
+                      data: data,
+                      isFavorite: favoriteIds.contains(track.id),
+                      selecting: _selecting,
+                      selected: _selected.contains(track.id),
+                      onSelect: () => _toggleSelect(track.id),
+                      onTap: () => _onTrackTap(track, items),
+                      onMenu: _selecting
+                          ? null
+                          : () => showTrackActionsSheet(
+                              context,
+                              data: data,
+                              params: _params,
+                              onSelect: () => _toggleSelect(track.id),
+                            ),
+                    );
+                  },
+                ),
+              ),
+            SliverToBoxAdapter(
+              child: SizedBox(height: 122 + MediaQuery.viewPaddingOf(context).bottom),
+            ),
+          ],
         ),
       ),
     );
   }
 
-  Widget _titleRow(BuildContext context, AppLocalizations l10n, String prefix) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(18, 12, 8, 4),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
-              l10n.allSongs,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: Theme.of(context).textTheme.headlineMedium
-                  ?.copyWith(fontWeight: FontWeight.w800),
-            ),
-          ),
-          BrowseIconButton(
-            key: librarySearchKey,
-            icon: Icons.search,
-            tooltip: l10n.searchTitle,
-            onPressed: () => context.go('$prefix/search'),
-          ),
-          BrowseIconButton(
-            key: libraryArtistsKey,
-            icon: Icons.person_outline,
-            tooltip: l10n.artistsTitle,
-            onPressed: () => context.go('$prefix/artists'),
-          ),
-          BrowseIconButton(
-            key: libraryGenresKey,
-            icon: Icons.category_outlined,
-            tooltip: l10n.genresTitle,
-            onPressed: () => context.go('$prefix/genres'),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _sortRow(BuildContext context, AppLocalizations l10n, TrackListParams filter) {
-    return Align(
-      alignment: Alignment.centerRight,
-      child: Padding(
-        padding: const EdgeInsets.only(right: 8),
-        child: TextButton.icon(
-          key: librarySortKey,
-          onPressed: () => _pickSort(filter),
-          icon: const Icon(Icons.sort, size: 18),
-          label: Text(browseSortLabel(l10n, filter.sort)),
-        ),
-      ),
-    );
-  }
-
-  Future<void> _pickSort(TrackListParams filter) async {
-    final selected = await showSortSheet(context, current: filter.sort);
-    if (selected == null || !mounted) return;
-    ref.read(libraryFilterProvider.notifier).setSort(selected);
-  }
-
-  Widget _multiSelectBar(BuildContext context, AppLocalizations l10n, List<String> selectedIds) {
+  Widget _multiSelectBar(
+    BuildContext context,
+    AppLocalizations l10n,
+    List<String> selectedIds,
+    List<Track> tracks,
+  ) {
     final colors = Theme.of(context).extension<AppColors>()!;
     return Container(
       key: libraryMultiSelectBarKey,
-      margin: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-      padding: const EdgeInsets.fromLTRB(12, 4, 4, 8),
+      margin: const EdgeInsets.only(top: 6, bottom: 8),
+      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: colors.surface,
         border: Border.all(color: colors.line),
@@ -494,47 +526,42 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
               Expanded(
                 child: Semantics(
                   liveRegion: true,
-                  child: Text(l10n.multiSelectTitle(selectedIds.length)),
+                  child: Text(
+                    l10n.multiSelectTitle(selectedIds.length),
+                    style: TextStyle(color: colors.text, fontWeight: FontWeight.w700),
+                  ),
                 ),
               ),
               TextButton(
                 onPressed: () => setState(() {
-                  final tracks = ref
-                      .read(pagedTracksProvider(ref.read(libraryFilterProvider)))
-                      .value;
-                  if (tracks != null) {
-                    _selected.addAll(tracks.map((track) => track.id));
-                  }
+                  _selected.addAll(tracks.map((t) => t.id));
                 }),
                 child: Text(l10n.selectAll),
               ),
-              IconButton(
-                onPressed: _exitSelecting,
-                icon: const Icon(Icons.close),
-                tooltip: l10n.exitMultiSelect,
-                style: IconButton.styleFrom(minimumSize: const Size(48, 48)),
-              ),
+              TextButton(onPressed: _exitSelecting, child: Text(l10n.exitMultiSelect)),
             ],
           ),
+          const SizedBox(height: 4),
           Wrap(
             spacing: 8,
             runSpacing: 4,
             children: [
-              FilledButton.tonal(
+              OutlinedButton(
+                onPressed: selectedIds.isEmpty ? null : () => _batchApplyGenres(selectedIds),
+                child: Text(l10n.editGenres),
+              ),
+              OutlinedButton(
                 onPressed: selectedIds.isEmpty
                     ? null
-                    : () => showPlaylistPicker(context, trackIds: selectedIds),
-                child: Text(l10n.batchAddToPlaylist),
+                    : () => _batchQueue(selectedIds, playNext: true),
+                child: Text(l10n.playNextTrack),
               ),
-              FilledButton.tonal(
-                onPressed: selectedIds.isEmpty ? null : () => _batchApplyGenres(selectedIds),
-                child: Text(l10n.batchApplyGenres),
+              OutlinedButton(
+                onPressed: selectedIds.isEmpty
+                    ? null
+                    : () => _batchQueue(selectedIds, playNext: false),
+                child: Text(l10n.addToQueue),
               ),
-              if (selectedIds.length == 1)
-                TextButton(
-                  onPressed: () => showGenrePicker(context, trackId: selectedIds.single),
-                  child: Text(l10n.editGenres),
-                ),
             ],
           ),
         ],
@@ -542,14 +569,67 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
     );
   }
 
+  Future<void> _batchQueue(List<String> ids, {required bool playNext}) async {
+    var done = 0, failed = 0;
+    try {
+      final engine = await ref.read(playbackEngineProvider.future);
+      for (final id in ids) {
+        try {
+          if (playNext) {
+            await engine.queueNext(id);
+          } else {
+            await engine.appendQueue(id);
+          }
+          done++;
+        } catch (_) {
+          failed++;
+        }
+      }
+    } catch (_) {
+      failed = ids.length;
+    }
+    if (!mounted) return;
+    final l10n = AppLocalizations.of(context)!;
+    final message = failed == 0
+        ? (playNext ? l10n.queueNextDone : l10n.addedToQueueFeedback(done))
+        : l10n.batchPartialResult(done, failed);
+    ref.read(messageToastProvider.notifier).show(message);
+    if (failed > 0) {
+      ref
+          .read(importantAlertProvider.notifier)
+          .show(
+            ImportantAlertData(
+              dedupKey: 'library-batch-queue',
+              title: l10n.batchPartialFailedTitle,
+              message: message,
+            ),
+          );
+    }
+    setState(() {
+      _selecting = false;
+      _selected.clear();
+    });
+  }
+
   Future<void> _batchApplyGenres(List<String> trackIds) async {
     final outcome = await showBatchGenreSheet(context, trackIds: trackIds);
     if (!mounted || outcome == null) return;
-    setState(() {
-      _batchFeedback = AppLocalizations.of(context)!
-          .batchPartialResult(outcome.done, outcome.skipped);
-      _batchWarning = outcome.skipped > 0;
-    });
+    final l10n = AppLocalizations.of(context)!;
+    final msg = l10n.batchPartialResult(outcome.done, outcome.skipped);
+    if (outcome.skipped == 0) {
+      ref.read(messageToastProvider.notifier).show(msg);
+    } else {
+      ref
+          .read(importantAlertProvider.notifier)
+          .show(
+            ImportantAlertData(
+              dedupKey: 'library-batch-genres',
+              title: l10n.batchPartialFailedTitle,
+              message: msg,
+            ),
+          );
+    }
+    _exitSelecting();
   }
 
   void _exitSelecting() {
@@ -573,57 +653,21 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
     });
   }
 
-  void _onTrackTap(Track track, TrackListParams params, List<Track> tracks) {
+  void _onTrackTap(Track track, List<Track> tracks) {
     if (track.availability == 'revoked') {
       final l10n = AppLocalizations.of(context)!;
-      setState(() {
-        _noticeText = browseAvailabilityLabel(l10n, track.availability);
-      });
+      ref
+          .read(importantAlertProvider.notifier)
+          .show(
+            ImportantAlertData(
+              dedupKey: 'track-unavailable',
+              title: browseAvailabilityLabel(l10n, track.availability),
+            ),
+          );
       return;
     }
-    unawaited(
-      launchPlayback(context, trackId: track.id, params: params, tracks: tracks, reason: 'library'),
-    );
-  }
-
-  Widget _trackTile(
-    Track track,
-    TrackListParams params,
-    Set<String> favoriteIds,
-    List<Track> tracks,
-  ) {
-    final data = TrackTileData.fromTrack(track);
-    return TrackTile(
-      key: ValueKey('library-track-${track.id}'),
-      data: data,
-      isFavorite: favoriteIds.contains(track.id),
-      selecting: _selecting,
-      selected: _selected.contains(track.id),
-      onSelect: () => _toggleSelect(track.id),
-      onTap: () => _onTrackTap(track, params, tracks),
-      onMenu: _selecting
-          ? null
-          : () => showTrackActionsSheet(
-              context,
-              data: data,
-              params: params,
-              onSelect: () => _toggleSelect(track.id),
-            ),
-    );
-  }
-
-  Widget _noFilterResults(AppLocalizations l10n) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        BrowseMessage(
-          icon: Icons.filter_alt_off_outlined,
-          message: l10n.noFilterResults,
-          actionLabel: l10n.clearFilters,
-          onAction: () => ref.read(libraryFilterProvider.notifier).clearFilters(),
-        ),
-      ],
-    );
+    launchPlaybackFromTracks(context, tracks: tracks, trackId: track.id, reason: 'library');
+    context.push('${browseBranchPrefix(context)}/player');
   }
 
   Widget _emptyLibrary(AppLocalizations l10n) {
@@ -638,69 +682,102 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
     );
   }
 
-  Widget _readError(AppLocalizations l10n, TrackListParams filter) {
-    return BrowseMessage(
-      icon: Icons.cloud_off_outlined,
-      message: l10n.libraryReadFailed,
-      actionLabel: l10n.retry,
-      onAction: () => ref.invalidate(pagedTracksProvider(filter)),
-    );
-  }
-
-  bool _onScroll(ScrollNotification notification) {
-    if (notification.metrics.extentAfter >= 300) return false;
-    if (_loadMorePending) return false;
-    final params = ref.read(libraryFilterProvider);
-    if (_exhaustedFor == params) return false;
-    final items = ref.read(pagedTracksProvider(params)).value;
-    if (items == null || items.isEmpty) return false;
-    final before = items.length;
-    _loadMorePending = true;
-    unawaited(
-      ref.read(pagedTracksProvider(params).notifier).loadMore().whenComplete(() {
-        _loadMorePending = false;
-        if (!mounted) return;
-        final after = ref.read(pagedTracksProvider(params)).value?.length ?? before;
-        if (after <= before) _exhaustedFor = params;
-      }),
-    );
-    return false;
-  }
-
-  Future<void> _showFailures(BuildContext context, List<ScanFailure> failures, String prefix) {
+  Future<void> _showFailures({required List<ScanFailure> failures, required String prefix}) {
     final l10n = AppLocalizations.of(context)!;
-    return showDialog<void>(
+    return showModalBottomSheet<void>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(l10n.failureDetailsTitle),
-        content: SizedBox(
-          width: double.maxFinite,
-          child: ListView.builder(
-            shrinkWrap: true,
-            itemCount: failures.length,
-            itemBuilder: (context, index) =>
-                ListTile(title: Text(failures[index].reason), subtitle: Text(failures[index].uri)),
+      useRootNavigator: true,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (sheetContext) => SafeArea(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.65),
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(18, 0, 6, 8),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        l10n.failureDetailsTitle,
+                        style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+                      ),
+                    ),
+                    IconButton(
+                      onPressed: () => Navigator.of(sheetContext).pop(),
+                      icon: const Icon(Icons.close),
+                      tooltip: l10n.close,
+                    ),
+                  ],
+                ),
+              ),
+              Expanded(
+                child: ListView.builder(
+                  itemCount: failures.length,
+                  itemBuilder: (context, index) => ListTile(
+                    title: Text(failures[index].reason),
+                    subtitle: Text(failures[index].uri),
+                  ),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(18, 4, 18, 12),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: [
+                    TextButton(
+                      onPressed: () {
+                        Navigator.of(sheetContext).pop();
+                        context.go('$prefix/sources');
+                      },
+                      child: Text(l10n.trackViewSources),
+                    ),
+                    const SizedBox(width: 8),
+                    FilledButton(
+                      onPressed: () {
+                        Navigator.of(sheetContext).pop();
+                        ref.read(libraryControllerProvider.notifier).retryFailures();
+                      },
+                      child: Text(l10n.retryFailures),
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
         ),
-        actions: [
-          TextButton(
-            onPressed: () {
-              Navigator.of(dialogContext).pop();
-              context.go('$prefix/sources');
-            },
-            child: Text(l10n.trackViewSources),
-          ),
-          FilledButton(
-            onPressed: () {
-              Navigator.of(dialogContext).pop();
-              ref.read(libraryControllerProvider.notifier).retryFailures();
-            },
-            child: Text(l10n.retryFailures),
-          ),
-          TextButton(onPressed: () => Navigator.of(dialogContext).pop(), child: Text(l10n.close)),
-        ],
       ),
     );
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+  }
+
+  bool _scrollHooked = false;
+  void _setupScrollListener() {
+    if (_scrollHooked) return;
+    _scrollHooked = true;
+    _scrollController.addListener(() {
+      if (!_scrollController.hasClients || _exhausted || _loadMorePending) return;
+      final pos = _scrollController.position;
+      if (pos.pixels < pos.maxScrollExtent - 300) return;
+      _loadMorePending = true;
+      final items = ref.read(pagedTracksProvider(_params)).value;
+      if (items == null || items.isEmpty) {
+        _loadMorePending = false;
+        return;
+      }
+      final before = items.length;
+      ref.read(pagedTracksProvider(_params).notifier).loadMore().whenComplete(() {
+        _loadMorePending = false;
+        if (!mounted) return;
+        final after = ref.read(pagedTracksProvider(_params)).value?.length ?? before;
+        if (after <= before) _exhausted = true;
+      });
+    });
   }
 }
 

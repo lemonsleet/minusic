@@ -164,11 +164,19 @@ class TrackQuery {
 }
 
 class ArtistSummary {
-  const ArtistSummary({required this.id, required this.name, required this.trackCount});
+  const ArtistSummary({
+    required this.id,
+    required this.name,
+    required this.trackCount,
+    this.artworkRef,
+  });
 
   final String id;
   final String name;
   final int trackCount;
+
+  /// Representative track artwork path (first non-empty cover by default title order).
+  final String? artworkRef;
 }
 
 class GenreSummary {
@@ -177,12 +185,19 @@ class GenreSummary {
     required this.name,
     required this.trackCount,
     required this.isPreset,
+    this.representativeTitles = const [],
+    this.artworkRefs = const [],
   });
 
   final String id;
   final String name;
   final int trackCount;
   final bool isPreset;
+  final List<String> representativeTitles;
+
+  /// Artwork paths for the first 4 distinct track slots (null for a track
+  /// without artwork; positions are never shifted by path).
+  final List<String?> artworkRefs;
 }
 
 /// Id of the untagged raw-tag bucket.

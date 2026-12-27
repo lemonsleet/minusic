@@ -1,4 +1,3 @@
-import 'dart:io';
 import 'dart:math' as math;
 
 // ignore: deprecated_member_use — 待设计重做迁移 material_ui
@@ -9,7 +8,9 @@ import 'package:minusic/core/theme/app_theme.dart';
 import 'package:minusic/features/collections/data/playlist_repository.dart';
 import 'package:minusic/features/player/domain/playback_models.dart';
 import 'package:minusic/features/player/ui/player_providers.dart';
+import 'package:minusic/features/player/ui/vinyl_turntable.dart';
 import 'package:minusic/l10n/app_localizations.dart';
+import 'package:minusic/shared/overlay/overlay_providers.dart';
 
 const playerModeKey = Key('player-mode');
 const playerFavoriteKey = Key('player-favorite');
@@ -26,10 +27,77 @@ class PlayerPage extends ConsumerStatefulWidget {
 
 class _PlayerPageState extends ConsumerState<PlayerPage> {
   double? _dragPosition;
+  bool _lastNotificationDenied = false;
+  ProviderSubscription<(String?, bool, bool)>? _alertSub;
+  late AppLocalizations _l10n;
+
+  @override
+  void dispose() {
+    _alertSub?.close();
+    super.dispose();
+  }
+
+  void _handleAlertState((String?, bool, bool) next) {
+    final err = next.$1;
+    final lost = next.$2;
+    final notifDenied = next.$3;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final l10n = _l10n;
+      final alerts = ref.read(importantAlertProvider.notifier);
+      if (lost) {
+        alerts.resolve('player-playback-error');
+        alerts.show(
+          ImportantAlertData(
+            dedupKey: 'player-device-lost',
+            title: l10n.deviceLost,
+            actionLabel: l10n.resume,
+            keepOpenOnAction: true,
+            onAction: () => ref.read(playerUiControllerProvider.notifier).togglePlay(),
+          ),
+        );
+      } else if (err != null) {
+        alerts.resolve('player-device-lost');
+        alerts.show(
+          ImportantAlertData(
+            dedupKey: 'player-playback-error',
+            title: l10n.playbackFailed,
+            message: err,
+            actionLabel: l10n.retry,
+            keepOpenOnAction: true,
+            onAction: () => ref.read(playerUiControllerProvider.notifier).retry(),
+          ),
+        );
+      } else {
+        alerts.resolve('player-playback-error');
+        alerts.resolve('player-device-lost');
+      }
+      if (notifDenied && !_lastNotificationDenied) {
+        alerts.show(
+          ImportantAlertData(dedupKey: 'notification-denied', title: l10n.notificationDenied),
+        );
+      } else if (!notifDenied) {
+        alerts.resolve('notification-denied');
+      }
+      _lastNotificationDenied = notifDenied;
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
+    _l10n = AppLocalizations.of(context)!;
+    _alertSub ??= ref.listenManual<(String?, bool, bool)>(
+      playerUiControllerProvider.select(
+        (s) => (
+          s.snapshot.error,
+          s.snapshot.status == PlaybackStatus.deviceLost,
+          s.snapshot.notificationDenied,
+        ),
+      ),
+      (prev, next) => _handleAlertState(next),
+      fireImmediately: true,
+    );
+    final l10n = _l10n;
     final colors = Theme.of(context).extension<AppColors>()!;
     final state = ref.watch(playerUiControllerProvider);
     final track = state.track;
@@ -39,164 +107,154 @@ class _PlayerPageState extends ConsumerState<PlayerPage> {
       math.max(1, durationMs).toDouble(),
     );
     final previewPositionMs = positionMs.round();
-    final coverSize = math.max(
-      96.0,
-      math.min(
-        280.0,
-        math.min(MediaQuery.sizeOf(context).width - 36, MediaQuery.sizeOf(context).height - 436),
-      ),
-    );
     final progressLabel = l10n.progressLabel(
       _formatTime(previewPositionMs),
       _formatTime(durationMs),
     );
+    final inset = MediaQuery.sizeOf(context).width < 375 ? 16.0 : 18.0;
+    final isPlaying = state.snapshot.status == PlaybackStatus.playing;
+
+    final noCover =
+        track == null ||
+        track.artistName.trim().isEmpty ||
+        track.artworkRef == null ||
+        track.artworkRef!.isEmpty;
+    final artistText = noCover
+        ? l10n.unknownArtist
+        : (track.genres.isEmpty
+              ? track.artistName
+              : '${track.artistName} · ${track.genres.join(' / ')}');
 
     return SafeArea(
       bottom: false,
       child: LayoutBuilder(
         builder: (context, constraints) => SingleChildScrollView(
+          padding: EdgeInsets.fromLTRB(
+            inset,
+            0,
+            inset,
+            122 + MediaQuery.viewPaddingOf(context).bottom,
+          ),
           child: ConstrainedBox(
-            constraints: BoxConstraints(minHeight: constraints.maxHeight),
-            child: IntrinsicHeight(
-              child: Padding(
-                padding: EdgeInsets.fromLTRB(
-                  18,
-                  12,
-                  18,
-                  138 + MediaQuery.viewPaddingOf(context).bottom,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Row(
-                      children: [
-                        IconButton(
+            constraints: BoxConstraints(minHeight: math.max(0, constraints.maxHeight - 122)),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                SizedBox(
+                  height: 48,
+                  child: Row(
+                    children: [
+                      SizedBox(
+                        width: 48,
+                        height: 48,
+                        child: IconButton(
+                          constraints: const BoxConstraints.tightFor(width: 48, height: 48),
+                          padding: EdgeInsets.zero,
                           onPressed: () => Navigator.maybePop(context),
-                          icon: const Icon(Icons.chevron_left),
-                          tooltip: l10n.close,
-                        ),
-                        Expanded(
-                          child: Text(
-                            l10n.nowPlaying,
-                            textAlign: TextAlign.center,
-                            style: Theme.of(context).textTheme.headlineSmall
-                                ?.copyWith(fontWeight: FontWeight.w800),
-                          ),
-                        ),
-                        const SizedBox(width: 48),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                    SizedBox(
-                      height: coverSize,
-                      child: Center(
-                        child: ConstrainedBox(
-                          constraints: const BoxConstraints(maxWidth: 280),
-                          child: AspectRatio(
-                            aspectRatio: 1,
-                            child: _PlayerCover(artworkPath: track?.artworkRef),
-                          ),
+                          icon: const Icon(Icons.chevron_left, size: 24),
+                          color: colors.muted,
+                          tooltip: MaterialLocalizations.of(context).backButtonTooltip,
                         ),
                       ),
-                    ),
-                    const SizedBox(height: 16),
-                    Text(
-                      track?.title ?? l10n.openPlayerEmpty,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      textAlign: TextAlign.center,
-                      style: Theme.of(context).textTheme.headlineSmall
-                          ?.copyWith(fontWeight: FontWeight.w700),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      _subtitle(l10n, track),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      textAlign: TextAlign.center,
-                      style: TextStyle(color: colors.muted, fontSize: 12),
-                    ),
-                    if (state.actionFeedback != null)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 10),
-                        child: Semantics(
-                          key: playerFeedbackKey,
-                          liveRegion: true,
-                          child: _InlineFeedback(
-                            text: _feedbackText(l10n, state),
-                            actionLabel: state.canUndo ? l10n.undo : null,
-                            onAction: state.canUndo
-                                ? () => ref.read(playerUiControllerProvider.notifier).undo()
-                                : null,
-                          ),
-                        ),
-                      ),
-                    if (state.snapshot.error != null ||
-                        state.snapshot.status == PlaybackStatus.deviceLost)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 10),
-                        child: Semantics(
-                          liveRegion: true,
-                          child: _InlineFeedback(
-                            text: state.snapshot.status == PlaybackStatus.deviceLost
-                                ? l10n.deviceLost
-                                : l10n.playbackFailed,
-                            actionLabel: state.snapshot.status == PlaybackStatus.deviceLost
-                                ? l10n.resume
-                                : l10n.retry,
-                            onAction: state.snapshot.status == PlaybackStatus.deviceLost
-                                ? () => ref.read(playerUiControllerProvider.notifier).togglePlay()
-                                : () => ref.read(playerUiControllerProvider.notifier).retry(),
-                          ),
-                        ),
-                      ),
-                    if (state.snapshot.notificationDenied)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 10),
+                      Expanded(
                         child: Text(
-                          l10n.notificationDenied,
-                          style: TextStyle(color: colors.muted, fontSize: 12),
+                          l10n.nowPlaying,
+                          textAlign: TextAlign.center,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: colors.text,
+                            fontSize: 24,
+                            fontWeight: FontWeight.w800,
+                          ),
                         ),
                       ),
-                    const SizedBox(height: 28),
-                    const Spacer(),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        _PlayerIconButton(
-                          key: playerModeKey,
-                          icon: _modeIcon(state.snapshot.mode),
-                          label: l10n.playbackMode(_modeLabel(l10n, state.snapshot.mode)),
-                          selected: state.snapshot.mode != PlaybackMode.sequence,
-                          onTap: () => ref.read(playerUiControllerProvider.notifier).cycleMode(),
-                        ),
-                        Row(
-                          children: [
-                            _PlayerIconButton(
-                              key: playerFavoriteKey,
-                              icon: state.isFavorite ? Icons.favorite : Icons.favorite_border,
-                              label: state.isFavorite
-                                  ? l10n.favoriteStateOn(track?.title ?? '')
-                                  : l10n.favoriteStateOff(track?.title ?? ''),
-                              selected: state.isFavorite,
-                              onTap: () =>
-                                  ref.read(playerUiControllerProvider.notifier).toggleFavorite(),
-                            ),
-                            _PlayerIconButton(
-                              key: playerMoreKey,
-                              icon: Icons.more_horiz,
-                              label: l10n.moreTrackActions,
-                              onTap: track == null
-                                  ? null
-                                  : () => _showMore(context, l10n, track.id),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    Semantics(
-                      label: progressLabel,
+                      const SizedBox(width: 48),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Text(
+                  track?.title ?? l10n.openPlayerEmpty,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: colors.text,
+                    fontSize: 22,
+                    height: 1.35,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  artistText,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: colors.muted, fontSize: 12, height: 1.5),
+                ),
+                const SizedBox(height: 12),
+                Center(
+                  child: VinylTurntable(
+                    playing: isPlaying,
+                    artworkPath: track?.artworkRef,
+                    showCover: !noCover,
+                  ),
+                ),
+                const SizedBox(height: 112),
+                SizedBox(
+                  height: 48,
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      _PlayerIconButton(
+                        key: playerModeKey,
+                        icon: _modeIcon(state.snapshot.mode),
+                        label: l10n.playbackMode(_modeLabel(l10n, state.snapshot.mode)),
+                        selected: state.snapshot.mode != PlaybackMode.sequence,
+                        showSelectedDot: state.snapshot.mode != PlaybackMode.sequence,
+                        onTap: () => ref.read(playerUiControllerProvider.notifier).cycleMode(),
+                      ),
+                      Row(
+                        children: [
+                          _PlayerIconButton(
+                            key: playerFavoriteKey,
+                            icon: state.isFavorite ? Icons.favorite : Icons.favorite_border,
+                            label: state.isFavorite
+                                ? l10n.favoriteStateOn(track?.title ?? '')
+                                : l10n.favoriteStateOff(track?.title ?? ''),
+                            selected: state.isFavorite,
+                            onTap: track == null
+                                ? null
+                                : () => ref
+                                      .read(playerUiControllerProvider.notifier)
+                                      .toggleFavorite(),
+                          ),
+                          const SizedBox(width: 4),
+                          _PlayerIconButton(
+                            key: playerMoreKey,
+                            icon: Icons.more_horiz,
+                            label: l10n.moreTrackActions,
+                            onTap: track == null ? null : () => _showMore(context, l10n, track.id),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                SliderTheme(
+                  data: SliderTheme.of(context).copyWith(
+                    trackHeight: 5,
+                    activeTrackColor: colors.accent,
+                    inactiveTrackColor: colors.line,
+                    thumbColor: colors.accent,
+                    overlayColor: colors.accent.withValues(alpha: 0.14),
+                  ),
+                  child: Semantics(
+                    label: progressLabel,
+                    child: SizedBox(
+                      height: 48,
                       child: Slider(
                         value: durationMs == 0 ? 0 : positionMs,
                         max: math.max(1, durationMs).toDouble(),
@@ -216,46 +274,30 @@ class _PlayerPageState extends ConsumerState<PlayerPage> {
                               },
                       ),
                     ),
-                    SizedBox(
-                      key: playerTimeRowKey,
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text(
-                            _formatTime(previewPositionMs),
-                            style: TextStyle(color: colors.muted, fontSize: 11),
-                          ),
-                          Text(
-                            _formatTime(durationMs),
-                            style: TextStyle(color: colors.muted, fontSize: 11),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
-              ),
+                SizedBox(
+                  key: playerTimeRowKey,
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        _formatTime(previewPositionMs),
+                        style: TextStyle(color: colors.muted, fontSize: 11),
+                      ),
+                      Text(
+                        _formatTime(durationMs),
+                        style: TextStyle(color: colors.muted, fontSize: 11),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ),
           ),
         ),
       ),
     );
-  }
-
-  String _subtitle(AppLocalizations l10n, dynamic track) {
-    final artist = track?.artistName as String? ?? l10n.unknownArtist;
-    final genres = (track?.genres as List<String>?) ?? const <String>[];
-    return genres.isEmpty ? artist : '$artist · ${genres.join('、')}';
-  }
-
-  String _feedbackText(AppLocalizations l10n, PlayerUiState state) {
-    final title = state.track?.title ?? '';
-    return switch (state.actionFeedback!) {
-      PlayerActionFeedback.favorited => l10n.favorited(title),
-      PlayerActionFeedback.unfavorited => l10n.unfavorited(title),
-      PlayerActionFeedback.undone => l10n.undone,
-      PlayerActionFeedback.playlistAdded => l10n.addedToPlaylist(state.feedbackPlaylistName ?? ''),
-    };
   }
 
   String _modeLabel(AppLocalizations l10n, PlaybackMode mode) => switch (mode) {
@@ -266,7 +308,7 @@ class _PlayerPageState extends ConsumerState<PlayerPage> {
   };
 
   IconData _modeIcon(PlaybackMode mode) => switch (mode) {
-    PlaybackMode.sequence => Icons.format_list_bulleted,
+    PlaybackMode.sequence => Icons.list,
     PlaybackMode.shuffle => Icons.shuffle,
     PlaybackMode.list => Icons.repeat,
     PlaybackMode.one => Icons.repeat_one,
@@ -350,12 +392,14 @@ class _PlayerIconButton extends StatelessWidget {
     required this.label,
     required this.onTap,
     this.selected = false,
+    this.showSelectedDot = false,
   });
 
   final IconData icon;
   final String label;
   final VoidCallback? onTap;
   final bool selected;
+  final bool showSelectedDot;
 
   @override
   Widget build(BuildContext context) {
@@ -367,119 +411,24 @@ class _PlayerIconButton extends StatelessWidget {
       child: SizedBox(
         width: 48,
         height: 48,
-        child: IconButton(
-          onPressed: onTap,
-          icon: Icon(icon, color: selected ? colors.accent : colors.muted),
-          tooltip: label,
-        ),
-      ),
-    );
-  }
-}
-
-class _InlineFeedback extends StatelessWidget {
-  const _InlineFeedback({required this.text, this.actionLabel, this.onAction});
-
-  final String text;
-  final String? actionLabel;
-  final VoidCallback? onAction;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-      decoration: BoxDecoration(
-        color: const Color(0xFFF9FBFB),
-        border: Border.all(color: const Color(0xFFD8E3E6)),
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(text, style: const TextStyle(color: Color(0xFF47616A), fontSize: 12)),
-          ),
-          if (actionLabel != null) TextButton(onPressed: onAction, child: Text(actionLabel!)),
-        ],
-      ),
-    );
-  }
-}
-
-class _PlayerCover extends ConsumerStatefulWidget {
-  const _PlayerCover({this.artworkPath});
-
-  final String? artworkPath;
-
-  @override
-  ConsumerState<_PlayerCover> createState() => _PlayerCoverState();
-}
-
-class _PlayerCoverState extends ConsumerState<_PlayerCover>
-    with SingleTickerProviderStateMixin, WidgetsBindingObserver {
-  late final AnimationController _controller = AnimationController(
-    vsync: this,
-    duration: const Duration(seconds: 24),
-  );
-
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addObserver(this);
-  }
-
-  @override
-  void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) {
-      _sync();
-    } else {
-      _controller.stop();
-    }
-  }
-
-  void _sync() {
-    final hasTrack = ref.read(playerUiControllerProvider).track != null;
-    final reduced = MediaQuery.disableAnimationsOf(context);
-    if (hasTrack && !reduced) {
-      if (!_controller.isAnimating) _controller.repeat();
-    } else {
-      _controller.stop();
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    _sync();
-    final colors = Theme.of(context).extension<AppColors>()!;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        border: Border.all(color: colors.surface, width: 10),
-        boxShadow: const [
-          BoxShadow(color: Color(0x21192B33), blurRadius: 22, offset: Offset(0, 8)),
-        ],
-      ),
-      child: ClipOval(
-        child: AnimatedBuilder(
-          animation: _controller,
-          builder: (context, child) =>
-              Transform.rotate(angle: _controller.value * math.pi * 2, child: child),
-          child: widget.artworkPath == null
-              ? ColoredBox(color: colors.vinyl, child: const SizedBox.expand())
-              : Image.file(
-                  File(widget.artworkPath!),
-                  fit: BoxFit.cover,
-                  cacheWidth: 560,
-                  cacheHeight: 560,
-                  errorBuilder: (context, error, stackTrace) =>
-                      ColoredBox(color: colors.vinyl, child: const SizedBox.expand()),
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            IconButton(
+              onPressed: onTap,
+              icon: Icon(icon, size: 22, color: selected ? colors.accent : colors.muted),
+              tooltip: label,
+            ),
+            if (showSelectedDot)
+              Positioned(
+                bottom: 3,
+                child: Container(
+                  width: 4,
+                  height: 4,
+                  decoration: BoxDecoration(color: colors.accent, shape: BoxShape.circle),
                 ),
+              ),
+          ],
         ),
       ),
     );
@@ -585,8 +534,12 @@ class _PlaylistPickerState extends ConsumerState<_PlaylistPicker> {
   }
 
   Future<void> _addTo(PlaylistSummary playlist) async {
+    final l10n = AppLocalizations.of(context)!;
     await ref.read(playerUiControllerProvider.notifier).addToPlaylist(playlist.id, playlist.name);
-    if (mounted) Navigator.of(context).pop();
+    if (mounted) {
+      Navigator.of(context).pop();
+      ref.read(messageToastProvider.notifier).show(l10n.addedToPlaylist(playlist.name));
+    }
   }
 
   Future<void> _createAndAdd() async {
@@ -596,7 +549,11 @@ class _PlaylistPickerState extends ConsumerState<_PlaylistPicker> {
     try {
       final id = await ref.read(playlistRepositoryProvider).createPlaylist(name);
       await ref.read(playerUiControllerProvider.notifier).addToPlaylist(id, name);
-      if (mounted) Navigator.of(context).pop();
+      if (mounted) {
+        final l10n = AppLocalizations.of(context)!;
+        Navigator.of(context).pop();
+        ref.read(messageToastProvider.notifier).show(l10n.addedToPlaylist(name));
+      }
     } finally {
       if (mounted) setState(() => _submitting = false);
     }

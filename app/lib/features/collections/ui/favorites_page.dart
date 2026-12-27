@@ -9,9 +9,8 @@ import 'package:minusic/features/library/data/library_models.dart';
 import 'package:minusic/features/library/data/preset_genres.dart';
 import 'package:minusic/features/library/ui/browse_providers.dart';
 import 'package:minusic/l10n/app_localizations.dart';
-import 'package:minusic/shared/feedback/undo_controller.dart';
+import 'package:minusic/shared/overlay/overlay_providers.dart';
 import 'package:minusic/shared/playback/queue_launcher.dart';
-import 'package:minusic/shared/widgets/inline_feedback.dart';
 import 'package:minusic/shared/widgets/playlist_picker_sheet.dart';
 import 'package:minusic/shared/widgets/track_actions_sheet.dart';
 import 'package:minusic/shared/widgets/track_tile.dart';
@@ -48,6 +47,7 @@ class FavoritesPage extends ConsumerStatefulWidget {
 }
 
 class _FavoritesPageState extends ConsumerState<FavoritesPage> {
+  int _lastUnavailableCount = -1;
   static const TrackListParams _params = TrackListParams(
     favoritesOnly: true,
     sort: TrackSort.recentlyAdded,
@@ -85,8 +85,13 @@ class _FavoritesPageState extends ConsumerState<FavoritesPage> {
     final l10n = AppLocalizations.of(context)!;
     if (entry.availability == 'revoked') {
       ref
-          .read(undoControllerProvider.notifier)
-          .pushMessage(_availabilityText(l10n, entry.availability), tone: UndoTone.warning);
+          .read(importantAlertProvider.notifier)
+          .show(
+            ImportantAlertData(
+              dedupKey: 'track-unavailable',
+              title: _availabilityText(l10n, entry.availability),
+            ),
+          );
       return;
     }
     final tracks = (ref.read(favoritesProvider).value ?? const <FavoriteEntry>[])
@@ -101,20 +106,9 @@ class _FavoritesPageState extends ConsumerState<FavoritesPage> {
   }
 
   Future<void> _unfavorite(FavoriteEntry entry) async {
-    final l10n = AppLocalizations.of(context)!;
     final repository = ref.read(favoriteRepositoryProvider);
     setState(() => _selected.remove(entry.trackId));
-    final addedAt = entry.addedAt;
     await repository.setFavorite(entry.trackId, false);
-    if (!mounted) return;
-    ref
-        .read(undoControllerProvider.notifier)
-        .push(
-          UndoAction(
-            message: l10n.unfavorited(entry.title),
-            revert: () => repository.setFavorite(entry.trackId, true, addedAt: addedAt),
-          ),
-        );
   }
 
   Future<void> _batchPlaylist(List<FavoriteEntry> entries) async {
@@ -167,7 +161,6 @@ class _FavoritesPageState extends ConsumerState<FavoritesPage> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               _header(context, l10n, entries),
-              const Padding(padding: EdgeInsets.symmetric(horizontal: 18), child: UndoFeedback()),
               Expanded(
                 child: favorites.when(
                   loading: () => const Center(child: CircularProgressIndicator()),
@@ -248,18 +241,28 @@ class _FavoritesPageState extends ConsumerState<FavoritesPage> {
   ) {
     final colors = Theme.of(context).extension<AppColors>()!;
     final limit = ref.watch(favoriteListLimitProvider);
-    return Column(
-      children: [
-        if (unavailable > 0)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(18, 0, 18, 8),
-            child: InlineFeedbackBanner(
-              tone: UndoTone.warning,
-              text: '${l10n.trackCount(unavailable)} · ${l10n.availabilityOffline}',
+    if (unavailable != _lastUnavailableCount) {
+      _lastUnavailableCount = unavailable;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        final alerts = ref.read(importantAlertProvider.notifier);
+        if (unavailable > 0) {
+          alerts.show(
+            ImportantAlertData(
+              dedupKey: 'favorites-unavailable',
+              title: l10n.trackCount(unavailable),
+              message: l10n.availabilityOffline,
               actionLabel: l10n.trackViewSources,
               onAction: () => context.push('$prefix/sources'),
             ),
-          ),
+          );
+        } else {
+          alerts.resolve('favorites-unavailable');
+        }
+      });
+    }
+    return Column(
+      children: [
         Expanded(
           child: ListView.builder(
             padding: const EdgeInsets.fromLTRB(0, 0, 0, 16),
@@ -485,12 +488,20 @@ class _BatchGenreSheetState extends ConsumerState<_BatchGenreSheet> {
       }
     }
     if (!mounted) return;
-    ref
-        .read(undoControllerProvider.notifier)
-        .pushMessage(
-          l10n.batchPartialResult(done, skipped),
-          tone: done > 0 ? UndoTone.success : UndoTone.warning,
-        );
+    final msg = l10n.batchPartialResult(done, skipped);
+    if (done > 0 && skipped == 0) {
+      ref.read(messageToastProvider.notifier).show(msg);
+    } else {
+      ref
+          .read(importantAlertProvider.notifier)
+          .show(
+            ImportantAlertData(
+              dedupKey: 'favorites-batch',
+              title: l10n.batchPartialFailedTitle,
+              message: msg,
+            ),
+          );
+    }
     Navigator.of(context).pop(true);
   }
 

@@ -10,9 +10,8 @@ import 'package:minusic/features/settings/data/app_version_repository.dart';
 import 'package:minusic/features/settings/ui/about_page.dart' show appVersion;
 import 'package:minusic/features/settings/ui/settings_labels.dart';
 import 'package:minusic/l10n/app_localizations.dart';
-import 'package:minusic/shared/feedback/undo_controller.dart';
+import 'package:minusic/shared/overlay/overlay_providers.dart';
 import 'package:minusic/shared/widgets/app_surface_card.dart';
-import 'package:minusic/shared/widgets/inline_feedback.dart';
 
 final _settingsVersionProvider = FutureProvider<String>((ref) async {
   final label = await ref.watch(appVersionRepositoryProvider).readVersionLabel();
@@ -32,6 +31,7 @@ class SettingsPage extends ConsumerStatefulWidget {
 
 class _SettingsPageState extends ConsumerState<SettingsPage> {
   RestoreResult? _bannerResult;
+  RestoreResult? _notifiedResult;
   var _shownWhileCurrent = false;
   var _clearScheduled = false;
   var _aboutExpanded = false;
@@ -85,6 +85,45 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
       }
     }
     final shownResult = isCurrent ? _bannerResult : null;
+    if (shownResult != null && !identical(_notifiedResult, shownResult)) {
+      _notifiedResult = shownResult;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        final fullText = [
+          l10n.restoreSuccess,
+          if (shownResult.safetyBackupUri != null)
+            l10n.restoreSafetyNote(shownResult.safetyBackupUri!),
+        ].join('\n');
+        if (shownResult.pendingSourceNames.isEmpty) {
+          ref.read(messageToastProvider.notifier).show(fullText);
+        } else {
+          ref
+              .read(importantAlertProvider.notifier)
+              .show(
+                ImportantAlertData(
+                  dedupKey: 'restore-pending-sources',
+                  title: l10n.restoreSuccess,
+                  message: [
+                    if (shownResult.safetyBackupUri != null)
+                      l10n.restoreSafetyNote(shownResult.safetyBackupUri!),
+                    '${l10n.restorePendingSources}: ${shownResult.pendingSourceNames.join('、')}',
+                  ].join('\n'),
+                  actionLabel: l10n.trackViewSources,
+                  onAction: () {
+                    final path = GoRouterState.of(context).uri.path;
+                    final prefix = path.startsWith('/mine') ? '/mine' : '/library';
+                    context.push('$prefix/sources');
+                  },
+                ),
+              );
+        }
+      });
+    } else if (shownResult == null) {
+      if (_notifiedResult != null) {
+        ref.read(messageToastProvider.notifier).clear();
+      }
+      _notifiedResult = null;
+    }
     final appSettings = ref.watch(appSettingsProvider).value ?? const AppSettings();
     final inset = MediaQuery.sizeOf(context).width < 375 ? 16.0 : 18.0;
     return SafeArea(
@@ -112,27 +151,6 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
               const SizedBox(width: 48),
             ],
           ),
-          if (shownResult != null)
-            Padding(
-              padding: const EdgeInsets.only(top: 12),
-              child: InlineFeedbackBanner(
-                text: [
-                  l10n.restoreSuccess,
-                  if (shownResult.safetyBackupUri != null)
-                    l10n.restoreSafetyNote(shownResult.safetyBackupUri!),
-                  if (shownResult.pendingSourceNames.isNotEmpty)
-                    '${l10n.restorePendingSources}: ${shownResult.pendingSourceNames.join('、')}',
-                ].join('\n'),
-                tone: shownResult.pendingSourceNames.isEmpty ? UndoTone.success : UndoTone.warning,
-                onDismiss: () {
-                  ref.read(lastRestoreResultProvider.notifier).clear();
-                  setState(() {
-                    _bannerResult = null;
-                    _shownWhileCurrent = false;
-                  });
-                },
-              ),
-            ),
           _GroupLabel(text: l10n.settingsPersonalizationGroup),
           _SettingsGroup(
             children: [
@@ -618,7 +636,10 @@ class _CrossfadeControlState extends ConsumerState<_CrossfadeControl> {
           ),
           if (_error != null) ...[
             const SizedBox(height: 8),
-            InlineFeedbackBanner(text: _error!, tone: UndoTone.warning),
+            Semantics(
+              liveRegion: true,
+              child: Text(_error!, style: const TextStyle(color: Color(0xFFB4483C), fontSize: 12)),
+            ),
           ],
         ],
       ),

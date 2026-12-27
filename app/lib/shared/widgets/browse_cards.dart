@@ -31,13 +31,13 @@ class CategoryCoverCard extends StatelessWidget {
     return Semantics(
       button: true,
       label: '$title，$countLabel${detail.isEmpty ? '' : '，$detail'}',
-      child: AppSurfaceCard(
-        onTap: onTap,
-        radius: 16,
-        allowBlur: false,
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 60),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 88),
+        child: AppSurfaceCard(
+          onTap: onTap,
+          radius: 16,
+          allowBlur: false,
+          padding: EdgeInsets.symmetric(horizontal: 12, vertical: largeText ? 14 : 12),
           child: Row(
             children: [
               CoverCollage(artworkRefs: artworkRefs),
@@ -46,6 +46,7 @@ class CategoryCoverCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisAlignment: MainAxisAlignment.center,
+                  mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
                       title,
@@ -53,32 +54,36 @@ class CategoryCoverCard extends StatelessWidget {
                       overflow: largeText ? TextOverflow.visible : TextOverflow.ellipsis,
                       style: TextStyle(
                         color: colors.text,
-                        fontSize: 16,
+                        fontSize: 15,
+                        height: 1.35,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
                     const SizedBox(height: 3),
                     Text(
                       countLabel,
+                      maxLines: largeText ? 2 : 1,
+                      overflow: largeText ? TextOverflow.visible : TextOverflow.ellipsis,
                       style: TextStyle(
                         color: colors.accentFg,
                         fontSize: 12,
+                        height: 1.35,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
                     if (detail.isNotEmpty) ...[
-                      const SizedBox(height: 3),
+                      const SizedBox(height: 2),
                       Text(
                         detail,
                         maxLines: largeText ? 2 : 1,
                         overflow: largeText ? TextOverflow.visible : TextOverflow.ellipsis,
-                        style: TextStyle(color: colors.muted, fontSize: 12),
+                        style: TextStyle(color: colors.muted, fontSize: 12, height: 1.35),
                       ),
                     ],
                   ],
                 ),
               ),
-              ExcludeSemantics(child: Icon(Icons.chevron_right, color: colors.muted, size: 20)),
+              ExcludeSemantics(child: Icon(Icons.chevron_right, color: colors.muted, size: 18)),
             ],
           ),
         ),
@@ -102,7 +107,7 @@ class CoverCollage extends StatelessWidget {
       final ref = index < artworkRefs.length ? artworkRefs[index] : null;
       final fallback = ColoredBox(
         color: colors.accentSoft,
-        child: Icon(Icons.music_note_outlined, color: colors.accentFg, size: 16),
+        child: Icon(Icons.music_note_outlined, color: colors.accentFg, size: 14),
       );
       if (ref == null || ref.isEmpty) return fallback;
       return Image.file(
@@ -116,28 +121,34 @@ class CoverCollage extends StatelessWidget {
 
     return ClipRRect(
       borderRadius: BorderRadius.circular(12),
-      child: SizedBox(
-        width: size,
-        height: size,
-        child: Column(
-          children: [
-            Expanded(
-              child: Row(
-                children: [
-                  Expanded(child: cell(0)),
-                  Expanded(child: cell(1)),
-                ],
+      child: ColoredBox(
+        color: colors.accentSoft,
+        child: SizedBox(
+          width: size,
+          height: size,
+          child: Column(
+            children: [
+              Expanded(
+                child: Row(
+                  children: [
+                    Expanded(child: cell(0)),
+                    const SizedBox(width: 2),
+                    Expanded(child: cell(1)),
+                  ],
+                ),
               ),
-            ),
-            Expanded(
-              child: Row(
-                children: [
-                  Expanded(child: cell(2)),
-                  Expanded(child: cell(3)),
-                ],
+              const SizedBox(height: 2),
+              Expanded(
+                child: Row(
+                  children: [
+                    Expanded(child: cell(2)),
+                    const SizedBox(width: 2),
+                    Expanded(child: cell(3)),
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -165,7 +176,7 @@ class CircleBrowseItem extends StatelessWidget {
   static double itemExtentFor(BuildContext context) {
     final textScaler = MediaQuery.textScalerOf(context);
     final textLineHeight = textScaler.scale(14) * 1.4;
-    return 120 + 12 + (textLineHeight > 20 ? textLineHeight : 20);
+    return 156 + (textLineHeight > 20 ? textLineHeight - 20 : 0);
   }
 
   @override

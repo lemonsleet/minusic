@@ -116,7 +116,7 @@ void main() {
 
     expect(permission.requests, 1);
     expect(library.scanCalls, 1);
-    expect(find.text('全部歌曲'), findsOneWidget);
+    expect(find.text('所有音乐'), findsOneWidget);
   });
 
   testWidgets('denial shows recovery choices without starting a MediaStore scan', (tester) async {
@@ -164,11 +164,14 @@ void main() {
     );
     await tester.pump();
     await tester.pump();
+    await tester.pump();
 
     expect(find.text('第一首'), findsOneWidget);
     expect(find.textContaining('1 个文件未导入'), findsOneWidget);
 
-    await tester.tap(find.text('查看详情'));
+    await tester.tap(
+      find.descendant(of: find.byKey(const Key('important-alert-card')), matching: find.text('查看')),
+    );
     await tester.pumpAndSettle();
     expect(find.text('标签损坏'), findsOneWidget);
     expect(find.text('重试'), findsOneWidget);
@@ -233,7 +236,7 @@ void main() {
     await pumpGate(tester, permission, library);
     await tester.pump();
 
-    expect(find.text('全部歌曲'), findsOneWidget);
+    expect(find.text('所有音乐'), findsOneWidget);
     expect(library.scanCalls, 0);
   });
 

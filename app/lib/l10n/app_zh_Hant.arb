@@ -79,7 +79,7 @@
   "artistsTitle": "歌手",
   "genresTitle": "分類",
   "searchTitle": "搜尋",
-  "searchHint": "搜尋歌曲、歌手或分類",
+  "searchHint": "搜尋歌名、歌手、分類",
   "searchInitial": "輸入關鍵字開始搜尋",
   "searchNoResults": "沒有找到符合的內容，試試更短的關鍵字。",
   "searchGroupTracks": "歌曲",
@@ -281,5 +281,59 @@
   "exitSelection": "退出",
   "batchAddQueue": "加入播放列表",
   "addedToQueueFeedback": "已將 {count} 首歌曲加入目前播放佇列",
-  "settingsSaveFailed": "設定儲存失敗，請重試"
+  "settingsSaveFailed": "設定儲存失敗，請重試",
+  "libraryTitle": "所有音樂",
+  "genresNote": "預置與手動歸類 · 一首歌曲可歸屬多個分類，每類顯示去重歌曲數",
+  "artistsNote": "共 {count} 位歌手 · 按名稱排列，未知歌手置後",
+  "@artistsNote": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "unclassifiedShortNote": "保留檔案原始空標籤",
+  "artistSearchHint": "搜尋本歌手的歌曲",
+  "searchScopeAll": "全部",
+  "multiSelectChip": "多選",
+  "queueNextSetShort": "已設為下一首",
+  "queueAddedShort": "已加入",
+  "turntablePlaying": "黑膠唱機，正在播放",
+  "turntablePaused": "黑膠唱機，已暫停",
+  "currentTrackPausedSemantics": "目前曲目已暫停",
+  "batchPartialFailedTitle": "部分操作未完成",
+  "view": "檢視",
+  "gotIt": "知道了",
+  "searchNoResultsFor": "沒有找到「{query}」",
+  "@searchNoResultsFor": {
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "searchNoResultsHint": "試試歌名、歌手、分類或歌單的其他寫法。",
+  "selectAllPage": "全選本頁",
+  "clearSelectionAll": "清空選擇",
+  "playAllModeNote": "按目前播放模式開始：{mode} · 共 {count} 首",
+  "@playAllModeNote": {
+    "placeholders": {
+      "mode": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "detailMultiHint": "點歌曲行進行選擇，或點全選",
+  "detailSearchCancelled": "取消",
+  "modeSequenceLabel": "順序播放",
+  "modeShuffleLabel": "隨機播放",
+  "modeListLabel": "列表循環",
+  "modeOneLabel": "單曲循環",
+  "clearSearch": "清除搜尋",
+  "backToLibrary": "返回音樂庫",
+  "favoriteLabel": "收藏",
+  "unfavoriteLabel": "取消收藏"
 }

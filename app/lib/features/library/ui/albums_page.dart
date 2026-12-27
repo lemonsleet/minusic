@@ -64,7 +64,7 @@ class AlbumsPage extends ConsumerWidget {
                   padding: EdgeInsets.symmetric(horizontal: inset),
                   child: Text(
                     l10n.albumsNote(items.length),
-                    style: TextStyle(color: colors.muted, fontSize: 14),
+                    style: TextStyle(color: colors.muted, fontSize: 12, height: 1.5),
                   ),
                 ),
                 orElse: () => const SizedBox(height: 20),

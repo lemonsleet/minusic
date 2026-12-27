@@ -13,7 +13,7 @@ import 'package:minusic/features/player/data/playback_providers.dart';
 import 'package:minusic/features/player/domain/playback_engine.dart';
 import 'package:minusic/features/player/domain/playback_models.dart';
 import 'package:minusic/l10n/app_localizations.dart';
-import 'package:minusic/shared/widgets/inline_feedback.dart';
+import 'package:minusic/shared/overlay/app_overlay_host.dart';
 
 import '../../../helpers/task5_page_harness.dart' show task5TestDatabase;
 import '../fixtures.dart' show scannedAudio;
@@ -114,9 +114,12 @@ Future<_FakeEngine> _pumpAlbum(WidgetTester tester, AppDatabase db, {double text
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         routerConfig: router,
-        builder: (context, child) => MediaQuery(
-          data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(textScale)),
-          child: child!,
+        builder: (context, child) => AppOverlayHost(
+          location: router.routeInformationProvider.value.uri.path,
+          child: MediaQuery(
+            data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(textScale)),
+            child: child!,
+          ),
         ),
       ),
     ),
@@ -179,7 +182,7 @@ void main() {
     final db = await seed();
     await _pumpAlbum(tester, db);
     expect(find.byIcon(Icons.sort), findsNothing);
-    expect(find.byType(UndoFeedback), findsNothing);
+    expect(find.text('撤销'), findsNothing);
 
     await tester.tap(find.byKey(albumBatchButtonKey));
     await tester.pump();

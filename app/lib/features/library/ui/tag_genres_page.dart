@@ -52,7 +52,10 @@ class TagGenresPage extends ConsumerWidget {
                     ],
                   ),
                   const SizedBox(height: 8),
-                  Text(l10n.tagGenresNote, style: TextStyle(color: colors.muted, fontSize: 14)),
+                  Text(
+                    l10n.tagGenresNote,
+                    style: TextStyle(color: colors.muted, fontSize: 12, height: 1.5),
+                  ),
                   const SizedBox(height: 16),
                 ],
               ),

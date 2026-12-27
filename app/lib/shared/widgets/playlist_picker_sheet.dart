@@ -5,8 +5,7 @@ import 'package:minusic/core/theme/app_theme.dart';
 import 'package:minusic/features/collections/data/collections_failure.dart';
 import 'package:minusic/features/collections/data/playlist_repository.dart';
 import 'package:minusic/l10n/app_localizations.dart';
-import 'package:minusic/shared/feedback/undo_controller.dart';
-import 'package:minusic/shared/widgets/inline_feedback.dart';
+import 'package:minusic/shared/overlay/overlay_providers.dart';
 
 /// Adds one or more tracks to a playlist (docs/design/PAGES.md 3).
 ///
@@ -42,7 +41,6 @@ class _PlaylistPickerSheetState extends ConsumerState<_PlaylistPickerSheet> {
   String? _nameError;
   String? _duplicateNoticeFor;
   var _busy = false;
-  var _showFeedback = false;
 
   @override
   void dispose() {
@@ -87,8 +85,6 @@ class _PlaylistPickerSheetState extends ConsumerState<_PlaylistPickerSheet> {
                   ],
                 ),
               ),
-              if (_showFeedback)
-                const Padding(padding: EdgeInsets.fromLTRB(18, 0, 18, 8), child: UndoFeedback()),
               Padding(
                 padding: const EdgeInsets.fromLTRB(18, 4, 18, 8),
                 child: TextField(
@@ -236,7 +232,6 @@ class _PlaylistPickerSheetState extends ConsumerState<_PlaylistPickerSheet> {
     if (_busy || widget.trackIds.isEmpty) return;
     final l10n = AppLocalizations.of(context)!;
     final repository = ref.read(playlistRepositoryProvider);
-    final notifier = ref.read(undoControllerProvider.notifier);
     setState(() => _busy = true);
     final itemIds = <String>[];
     var skipped = 0;
@@ -247,32 +242,39 @@ class _PlaylistPickerSheetState extends ConsumerState<_PlaylistPickerSheet> {
         skipped += 1;
       }
     }
+    if (!mounted) return;
     if (itemIds.isEmpty) {
-      notifier.pushMessage(l10n.batchPartialResult(0, skipped));
-      if (mounted) {
-        setState(() {
-          _busy = false;
-          _showFeedback = true;
-        });
-      }
+      setState(() => _busy = false);
+      ref
+          .read(importantAlertProvider.notifier)
+          .show(
+            ImportantAlertData(
+              dedupKey: 'playlist-add-failed',
+              title: l10n.playlistLoadFailed,
+              message: l10n.batchPartialResult(0, skipped),
+            ),
+          );
       return;
     }
-    notifier.push(
-      UndoAction(
-        message: skipped > 0
-            ? l10n.batchPartialResult(itemIds.length, skipped)
-            : widget.trackIds.length == 1
-            ? l10n.addedToPlaylist(playlistName)
-            : l10n.addedToPlaylistCount(itemIds.length, playlistName),
-        tone: skipped > 0 ? UndoTone.warning : UndoTone.success,
-        revert: () async {
-          for (final itemId in itemIds.reversed) {
-            await repository.removeItem(itemId);
-          }
-        },
-      ),
-    );
-    if (mounted) Navigator.of(context).pop(true);
+    final message = skipped > 0
+        ? l10n.batchPartialResult(itemIds.length, skipped)
+        : widget.trackIds.length == 1
+        ? l10n.addedToPlaylist(playlistName)
+        : l10n.addedToPlaylistCount(itemIds.length, playlistName);
+    if (skipped > 0) {
+      ref
+          .read(importantAlertProvider.notifier)
+          .show(
+            ImportantAlertData(
+              dedupKey: 'playlist-add-partial',
+              title: l10n.batchPartialFailedTitle,
+              message: message,
+            ),
+          );
+    } else {
+      ref.read(messageToastProvider.notifier).show(message);
+    }
+    Navigator.of(context).pop(true);
   }
 
   Future<void> _createAndAdd() async {
@@ -313,8 +315,9 @@ class _PlaylistPickerSheetState extends ConsumerState<_PlaylistPickerSheet> {
   }
 
   void _warn(String message) {
-    ref.read(undoControllerProvider.notifier).pushMessage(message);
-    if (mounted) setState(() => _showFeedback = true);
+    ref
+        .read(importantAlertProvider.notifier)
+        .show(ImportantAlertData(dedupKey: 'playlist-sheet-warn', title: message));
   }
 }
 

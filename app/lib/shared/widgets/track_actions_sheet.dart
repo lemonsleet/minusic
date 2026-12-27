@@ -7,22 +7,15 @@ import 'package:minusic/features/collections/data/favorite_repository.dart';
 import 'package:minusic/features/library/ui/browse_providers.dart';
 import 'package:minusic/features/player/data/playback_providers.dart';
 import 'package:minusic/l10n/app_localizations.dart';
-import 'package:minusic/shared/feedback/undo_controller.dart';
+import 'package:minusic/shared/overlay/overlay_providers.dart';
 import 'package:minusic/shared/widgets/genre_picker_sheet.dart';
-import 'package:minusic/shared/widgets/inline_feedback.dart';
 import 'package:minusic/shared/widgets/playlist_picker_sheet.dart';
 import 'package:minusic/shared/widgets/track_tile.dart';
 
-/// The song menu shared by every list that shows a [TrackTile]
-/// (docs/design/PAGES.md 3).
-///
-/// Order: favorite, play next, add to queue, add to playlist, edit genres,
-/// track info. Playback actions stay disabled with the availability reason on
-/// their own row when the source is not available; organising actions keep
-/// working. Feedback stays inside the sheet, so the menu stays open after a
-/// favorite or queue edit and the last action can be undone from here.
-///
-/// [params] is the list context the menu was opened from.
+/// Song action sheet per prototype sheet('song') and DESIGN.md §6 歌曲行/共用表面:
+/// 收藏 / 下一首播放 / 添加到队列 toggle in place (checked semantics, check icon
+/// and inline status, menu stays open, tap again cancels). Never pops Toast or
+/// shows an undo banner. 加入歌单 / 手动分类 / 选择歌曲 / 歌曲信息 navigate out.
 Future<void> showTrackActionsSheet(
   BuildContext context, {
   required TrackTileData data,
@@ -32,8 +25,11 @@ Future<void> showTrackActionsSheet(
   final followUp = await showModalBottomSheet<_TrackAction>(
     context: context,
     useRootNavigator: true,
-    showDragHandle: true,
     isScrollControlled: true,
+    showDragHandle: false,
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+    ),
     builder: (sheetContext) => _TrackActionsSheet(data: data, onSelect: onSelect),
   );
   if (followUp == null || !context.mounted) return;
@@ -53,6 +49,10 @@ Future<void> showTrackActionsSheet(
 
 enum _TrackAction { select, playlist, genres, info }
 
+const Key menuFavoriteKey = Key('track-menu-favorite');
+const Key menuPlayNextKey = Key('track-menu-play-next');
+const Key menuQueueAddKey = Key('track-menu-queue-add');
+
 class _TrackActionsSheet extends ConsumerStatefulWidget {
   const _TrackActionsSheet({required this.data, this.onSelect});
 
@@ -65,7 +65,12 @@ class _TrackActionsSheet extends ConsumerStatefulWidget {
 
 class _TrackActionsSheetState extends ConsumerState<_TrackActionsSheet> {
   var _busy = false;
-  var _showFeedback = false;
+  String? _playNextEntryId;
+  String? _queueAddEntryId;
+  String? _queueError;
+
+  bool get _playNextOn => _playNextEntryId != null;
+  bool get _queueAddOn => _queueAddEntryId != null;
 
   @override
   Widget build(BuildContext context) {
@@ -88,81 +93,83 @@ class _TrackActionsSheetState extends ConsumerState<_TrackActionsSheet> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Padding(
-                padding: const EdgeInsets.fromLTRB(18, 0, 8, 4),
+                padding: const EdgeInsets.fromLTRB(18, 14, 6, 8),
                 child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            l10n.moreTrackActions,
-                            style: Theme.of(context).textTheme.titleLarge
-                                ?.copyWith(fontWeight: FontWeight.w800),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            data.title,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(color: colors.muted, fontSize: 12),
-                          ),
-                        ],
+                      child: Text(
+                        data.title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: colors.text,
+                          fontSize: 18,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
                     ),
                     IconButton(
+                      constraints: const BoxConstraints.tightFor(width: 48, height: 48),
+                      iconSize: 20,
                       onPressed: () => Navigator.of(context).pop(),
                       icon: const Icon(Icons.close),
+                      color: colors.muted,
                       tooltip: l10n.close,
                     ),
                   ],
                 ),
               ),
-              if (_showFeedback)
-                const Padding(padding: EdgeInsets.fromLTRB(18, 0, 18, 8), child: UndoFeedback()),
               Flexible(
                 child: ListView(
                   shrinkWrap: true,
-                  padding: const EdgeInsets.only(bottom: 8),
+                  padding: const EdgeInsets.fromLTRB(18, 0, 18, 16),
+                  // ignore: use_null_aware_elements
                   children: [
-                    if (widget.onSelect != null)
-                      _tile(
-                        icon: Icons.check_box_outlined,
-                        label: l10n.selectTrack,
-                        onTap: () => Navigator.of(context).pop(_TrackAction.select),
-                      ),
-                    _tile(
+                    _optionRow(
+                      key: menuFavoriteKey,
+                      label: isFavorite ? l10n.unfavoriteLabel : l10n.favoriteLabel,
+                      active: isFavorite,
                       icon: isFavorite ? Icons.favorite : Icons.favorite_border,
-                      iconColor: isFavorite ? colors.accent : null,
-                      label: isFavorite
-                          ? l10n.unfavoriteTrack(data.title)
-                          : l10n.favoriteTrack(data.title),
+                      iconColor: isFavorite ? colors.accent : colors.text,
                       onTap: () => _toggleFavorite(isFavorite),
                     ),
-                    _tile(
-                      icon: Icons.queue_play_next,
+                    _optionRow(
+                      key: menuPlayNextKey,
                       label: l10n.playNextTrack,
-                      reason: reason,
-                      onTap: playable ? () => _enqueue(playNext: true) : null,
+                      statusText: _playNextOn ? l10n.queueNextSetShort : null,
+                      icon: Icons.chevron_right,
+                      accentTrailing: true,
+                      active: _playNextOn,
+                      subtitleText: _queueError != null && !_playNextOn ? _queueError : reason,
+                      onTap: playable ? _togglePlayNext : null,
                     ),
-                    _tile(
-                      icon: Icons.playlist_add,
+                    _optionRow(
+                      key: menuQueueAddKey,
                       label: l10n.addToQueue,
-                      reason: reason,
-                      onTap: playable ? () => _enqueue(playNext: false) : null,
+                      statusText: _queueAddOn ? l10n.queueAddedShort : null,
+                      icon: Icons.add,
+                      accentTrailing: true,
+                      active: _queueAddOn,
+                      subtitleText: _queueError != null && !_queueAddOn ? _queueError : reason,
+                      onTap: playable ? _toggleQueueAdd : null,
                     ),
-                    _tile(
-                      icon: Icons.playlist_add_check,
+                    _optionRow(
+                      icon: Icons.playlist_add,
                       label: l10n.addToPlaylist,
                       onTap: () => Navigator.of(context).pop(_TrackAction.playlist),
                     ),
-                    _tile(
-                      icon: Icons.category_outlined,
+                    _optionRow(
+                      icon: Icons.list,
                       label: l10n.editGenres,
                       onTap: () => Navigator.of(context).pop(_TrackAction.genres),
                     ),
-                    _tile(
+                    if (widget.onSelect != null)
+                      _optionRow(
+                        icon: Icons.check,
+                        label: l10n.selectTrack,
+                        onTap: () => Navigator.of(context).pop(_TrackAction.select),
+                      ),
+                    _optionRow(
                       icon: Icons.info_outline,
                       label: l10n.trackInfo,
                       onTap: () => Navigator.of(context).pop(_TrackAction.info),
@@ -177,24 +184,93 @@ class _TrackActionsSheetState extends ConsumerState<_TrackActionsSheet> {
     );
   }
 
-  Widget _tile({
-    required IconData icon,
+  Widget _optionRow({
+    Key? key,
     required String label,
-    String? reason,
-    VoidCallback? onTap,
+    String? statusText,
+    String? subtitleText,
+    required IconData icon,
     Color? iconColor,
+    bool accentTrailing = false,
+    bool isToggle = false,
+    bool active = false,
+    VoidCallback? onTap,
   }) {
     final colors = Theme.of(context).extension<AppColors>()!;
     final enabled = onTap != null && !_busy;
-    return ListTile(
-      contentPadding: const EdgeInsets.symmetric(horizontal: 18),
-      leading: Icon(icon, color: enabled ? (iconColor ?? colors.text) : colors.muted),
-      title: Text(label),
-      subtitle: reason == null
-          ? null
-          : Text(reason, style: TextStyle(color: colors.accent, fontSize: 12)),
+    final effectiveIcon = accentTrailing && active ? Icons.check : icon;
+    final trailingColor =
+        iconColor ?? (accentTrailing ? colors.accent : (enabled ? colors.text : colors.muted));
+    final semanticLabel = [label, ?statusText, ?subtitleText].join('，');
+
+    return Semantics(
+      key: key,
+      button: true,
       enabled: enabled,
-      onTap: enabled ? onTap : null,
+      checked: isToggle ? active : null,
+      label: semanticLabel,
+      child: Material(
+        type: MaterialType.transparency,
+        child: InkWell(
+          onTap: enabled ? onTap : null,
+          child: ExcludeSemantics(
+            child: Container(
+              constraints: const BoxConstraints(minHeight: 50),
+              padding: const EdgeInsets.symmetric(vertical: 10),
+              decoration: BoxDecoration(
+                border: Border(bottom: BorderSide(color: colors.line)),
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Row(
+                          children: [
+                            Flexible(
+                              child: Text(
+                                label,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(color: colors.text, fontSize: 14),
+                              ),
+                            ),
+                            if (statusText != null) ...[
+                              const SizedBox(width: 8),
+                              Flexible(
+                                child: Text(
+                                  statusText,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(color: colors.muted, fontSize: 12),
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                        if (subtitleText != null && subtitleText.isNotEmpty)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 2),
+                            child: Text(
+                              subtitleText,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(color: colors.muted, fontSize: 12),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Icon(effectiveIcon, size: 20, color: trailingColor),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 
@@ -202,59 +278,73 @@ class _TrackActionsSheetState extends ConsumerState<_TrackActionsSheet> {
     if (_busy) return;
     final l10n = AppLocalizations.of(context)!;
     final repository = ref.read(favoriteRepositoryProvider);
-    final notifier = ref.read(undoControllerProvider.notifier);
     setState(() => _busy = true);
     try {
-      final previousAddedAt = isFavorite
-          ? await repository.favoriteAddedAt(widget.data.trackId)
-          : null;
       await repository.setFavorite(widget.data.trackId, !isFavorite);
-      notifier.push(
-        UndoAction(
-          message: isFavorite
-              ? l10n.unfavorited(widget.data.title)
-              : l10n.favorited(widget.data.title),
-          revert: () => repository.setFavorite(
-            widget.data.trackId,
-            isFavorite,
-            addedAt: isFavorite ? previousAddedAt : null,
-          ),
-        ),
-      );
-      if (mounted) setState(() => _showFeedback = true);
     } catch (_) {
-      notifier.pushMessage(l10n.favoriteFailed);
-      if (mounted) setState(() => _showFeedback = true);
+      ref
+          .read(importantAlertProvider.notifier)
+          .show(ImportantAlertData(dedupKey: 'track-favorite-failed', title: l10n.favoriteFailed));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
   }
 
-  Future<void> _enqueue({required bool playNext}) async {
+  Future<void> _togglePlayNext() async {
     if (_busy) return;
     final l10n = AppLocalizations.of(context)!;
-    final notifier = ref.read(undoControllerProvider.notifier);
-    setState(() => _busy = true);
+    setState(() {
+      _busy = true;
+      _queueError = null;
+    });
     try {
       final engine = await ref.read(playbackEngineProvider.future);
-      final result = playNext
-          ? await engine.queueNext(widget.data.trackId)
-          : await engine.appendQueue(widget.data.trackId);
-      notifier.push(
-        UndoAction(
-          message: playNext ? l10n.queueNextDone : l10n.queueAppendDone,
-          revert: () async {
-            final undone = await engine.undoQueueEdit(result.entryId);
-            if (undone == null) {
-              notifier.pushMessage(l10n.queueUndoUnavailable);
-            }
-          },
-        ),
-      );
-      if (mounted) setState(() => _showFeedback = true);
+      final existing = _playNextEntryId;
+      if (existing != null) {
+        final undone = await engine.undoQueueEdit(existing);
+        if (!mounted) return;
+        if (undone != null) {
+          setState(() => _playNextEntryId = null);
+        } else {
+          setState(() => _queueError = l10n.queueUndoUnavailable);
+        }
+      } else {
+        final result = await engine.queueNext(widget.data.trackId);
+        if (!mounted) return;
+        setState(() => _playNextEntryId = result.entryId);
+      }
     } catch (_) {
-      notifier.pushMessage(l10n.queueEditFailed);
-      if (mounted) setState(() => _showFeedback = true);
+      if (mounted) setState(() => _queueError = l10n.queueEditFailed);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _toggleQueueAdd() async {
+    if (_busy) return;
+    final l10n = AppLocalizations.of(context)!;
+    setState(() {
+      _busy = true;
+      _queueError = null;
+    });
+    try {
+      final engine = await ref.read(playbackEngineProvider.future);
+      final existing = _queueAddEntryId;
+      if (existing != null) {
+        final undone = await engine.undoQueueEdit(existing);
+        if (!mounted) return;
+        if (undone != null) {
+          setState(() => _queueAddEntryId = null);
+        } else {
+          setState(() => _queueError = l10n.queueUndoUnavailable);
+        }
+      } else {
+        final result = await engine.appendQueue(widget.data.trackId);
+        if (!mounted) return;
+        setState(() => _queueAddEntryId = result.entryId);
+      }
+    } catch (_) {
+      if (mounted) setState(() => _queueError = l10n.queueEditFailed);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -271,6 +361,6 @@ String _availabilityReason(AppLocalizations l10n, String availability) => switch
 
 double _sheetMaxHeight(MediaQueryData media) {
   final available = media.size.height - media.viewInsets.bottom - media.padding.top;
-  final height = available * 0.9;
+  final height = available * 0.85;
   return height < 240 ? 240 : height;
 }

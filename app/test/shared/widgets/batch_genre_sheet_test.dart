@@ -6,7 +6,8 @@ import 'package:minusic/core/theme/app_theme.dart';
 import 'package:minusic/features/library/data/classification_service.dart';
 import 'package:minusic/features/library/data/library_models.dart';
 import 'package:minusic/l10n/app_localizations.dart';
-import 'package:minusic/shared/feedback/undo_controller.dart';
+import 'package:minusic/shared/overlay/app_overlay_host.dart';
+import 'package:minusic/shared/overlay/overlay_providers.dart';
 import 'package:minusic/shared/widgets/batch_genre_sheet.dart';
 
 class FakeClassificationService implements ClassificationService {
@@ -52,6 +53,7 @@ Future<ProviderContainer> pumpBatch(WidgetTester tester, FakeClassificationServi
         theme: AppTheme.light,
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         locale: const Locale('zh'),
+        builder: (context, child) => AppOverlayHost(child: child ?? const SizedBox.shrink()),
         supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(
           body: Builder(
@@ -89,7 +91,8 @@ void main() {
     await tester.tap(find.text('保存'));
     await tester.pumpAndSettle();
 
-    expect(container.read(undoControllerProvider)?.message, '成功 1 项，未变 1 项，失败 1 项');
+    expect(container.read(importantAlertProvider)?.message, '成功 1 项，未变 1 项，失败 1 项');
+    expect(container.read(messageToastProvider), isNull);
     expect(find.byType(BottomSheet), findsNothing);
   });
 

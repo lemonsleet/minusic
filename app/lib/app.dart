@@ -6,6 +6,7 @@ import 'package:minusic/core/startup/startup_controller.dart';
 import 'package:minusic/core/theme/app_theme.dart';
 import 'package:minusic/features/settings/data/app_settings_repository.dart';
 import 'package:minusic/l10n/app_localizations.dart';
+import 'package:minusic/shared/overlay/app_overlay_host.dart';
 
 /// Resolves supported app locales: zh-TW/HK/MO or explicit Hant map to zh_Hant,
 /// other zh map to Simplified, en maps to English, unsupported fallback to zh.
@@ -95,8 +96,9 @@ class _MinusicAppState extends ConsumerState<MinusicApp> with WidgetsBindingObse
       builder: (context, child) {
         final style = Theme.of(context).extension<AppMaterialStyle>();
         final gradient = style?.pageGradient;
+        Widget body = child ?? const SizedBox.shrink();
         if (gradient != null && child != null) {
-          return DecoratedBox(
+          body = DecoratedBox(
             decoration: BoxDecoration(
               gradient: LinearGradient(
                 begin: Alignment.topCenter,
@@ -107,7 +109,11 @@ class _MinusicAppState extends ConsumerState<MinusicApp> with WidgetsBindingObse
             child: child,
           );
         }
-        return child ?? const SizedBox.shrink();
+        return AppOverlayHost(
+          routeListenable: router.routerDelegate,
+          locationReader: () => router.routeInformationProvider.value.uri.path,
+          child: body,
+        );
       },
     );
   }
