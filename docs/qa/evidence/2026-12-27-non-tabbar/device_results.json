@@ -1,0 +1,607 @@
+{
+  "meta": {
+    "device": "Xiaomi 2201122C (zeus), serial ae7b51b1",
+    "os": "Android 15 (SDK 35), OS3.0.3.0.VLBCNXM",
+    "screen_override": "1080x2400 @ 420dpi",
+    "app_version": "0.2.0+4 (release, signature 8b819e974ba561d55423bba13ab5d3e599371303427d101c62ec2f90186939ce)",
+    "branch_sha": "6d28d57437a8ea8f84864c52a06b6739fd5b14e8",
+    "apk_sha256": "43486C97BDA3E0E38A414C3EEDA785B78B8173038A0A7837F8372EE1BF4BA274",
+    "doc_ref": "docs/qa/reports/2026-12-27-prototype-align-non-tabbar.md",
+    "localVerificationAfterFixes": {
+      "note": "Code fixes (search keyboard viewport, player icon semantics dedup, menu label text, playlist delete toast order) tested locally in full gate below and on-device via final release APK SHA above."
+    }
+  },
+  "generatedAt": "2026-12-27T07:20:24.639Z",
+  "testEnvironment": {
+    "device": "Xiaomi 2201122C (zeus), serial ae7b51b1",
+    "os": "Android 15 (SDK 35), OS3.0.3.0.VLBCNXM",
+    "screen_override": "1080x2400 @ 420dpi",
+    "app_version": "0.2.0+4 (release, signature 8b819e974ba561d55423bba13ab5d3e599371303427d101c62ec2f90186939ce)",
+    "branch_sha": "6d28d57437a8ea8f84864c52a06b6739fd5b14e8",
+    "apk_sha256": "35E53F617F851944C8F31C41D5AD611B0B8F768981672CFBECF58D4EBED725C5",
+    "doc_ref": "docs/qa/reports/2026-12-27-prototype-align-non-tabbar.md"
+  },
+  "runs": [
+    {
+      "group": "P1_library_search",
+      "timestamp": "2026-12-27T14:17:38.922809+08:00",
+      "passed": 10,
+      "failed": 0,
+      "checks": [
+        {
+          "name": "library title 所有音乐 and no sort UI",
+          "ok": true,
+          "detail": null
+        },
+        {
+          "name": "search entry 52dp height and screen-36dp width, 18dp inset",
+          "ok": true,
+          "detail": {
+            "wDp": 375.62,
+            "hDp": 52.19,
+            "leftDp": 17.9
+          }
+        },
+        {
+          "name": "rest entry to search keeps search box center Y unchanged",
+          "ok": true,
+          "detail": {
+            "libCy": 359,
+            "searchCy": 359
+          }
+        },
+        {
+          "name": "closing keyboard via back does NOT drift search box or hide title",
+          "ok": true,
+          "detail": {
+            "beforeCy": 359,
+            "afterKbdCy": 359,
+            "titleVisible": true
+          }
+        },
+        {
+          "name": "returned to library before sticky test",
+          "ok": true,
+          "detail": 1
+        },
+        {
+          "name": "search box sticky pinned (cy stable and title scrolled away)",
+          "ok": true,
+          "detail": {
+            "initialCy": 359,
+            "stuckCy": 196
+          }
+        },
+        {
+          "name": "stuck entry to search keeps search box center Y within 4px",
+          "ok": true,
+          "detail": {
+            "libStuckCy": 196,
+            "searchCy": 197,
+            "diffDp": 0.38
+          }
+        },
+        {
+          "name": "scope=全部 query Old shows matching tracks",
+          "ok": true,
+          "detail": [
+            "Old City，Mili，2:36\n2:36",
+            "Old City Market，Mili，2:36\n2:36"
+          ]
+        },
+        {
+          "name": "多选 disabled in 歌手 scope (no selection mode entered)",
+          "ok": true,
+          "detail": {
+            "multiSelected": false
+          }
+        },
+        {
+          "name": "left back returns to library and restores sticky scroll position",
+          "ok": true,
+          "detail": {
+            "libCy": 196,
+            "expectedAround": 196,
+            "libraryTitleVisibleAtTop": false
+          }
+        }
+      ]
+    },
+    {
+      "group": "P2_menu_genres_artists_detail",
+      "timestamp": "2026-12-27T14:27:54.227126+08:00",
+      "passed": 25,
+      "failed": 0,
+      "checks": [
+        {
+          "name": "song menu opens on more button",
+          "ok": true,
+          "detail": null
+        },
+        {
+          "name": "song menu item order matches prototype (7 items)",
+          "ok": true,
+          "detail": {
+            "取消收藏": 1463,
+            "下一首播放": 1594,
+            "添加到队列": 1725,
+            "加入歌单": 1856,
+            "手动分类": 1988,
+            "选择歌曲": 2119,
+            "歌曲信息": 2250
+          }
+        },
+        {
+          "name": "下一首播放 toggles in place without closing menu, no undo banner",
+          "ok": true,
+          "detail": {
+            "open": true,
+            "setText": true
+          }
+        },
+        {
+          "name": "favorite toggles in place and restores original state (menu stays open)",
+          "ok": true,
+          "detail": {
+            "flipped": true,
+            "restored": true
+          }
+        },
+        {
+          "name": "song menu closes via back",
+          "ok": true,
+          "detail": null
+        },
+        {
+          "name": "Mine 分类 card opens GenresPage with distinct count cards",
+          "ok": true,
+          "detail": null
+        },
+        {
+          "name": "Genre cards visual height = 88dp and 12dp gap (horizontal border pixel measurement)",
+          "ok": true,
+          "detail": {
+            "topBorderY": 370,
+            "bottomBorderY": 599,
+            "pitchPx": 263,
+            "cardHeightPx": 229,
+            "heightDpApprox": 87.4,
+            "gapDp": 12
+          }
+        },
+        {
+          "name": "GenresPage shows classification note subtitle",
+          "ok": true,
+          "detail": null
+        },
+        {
+          "name": "ArtistsPage shows prototype note and loads",
+          "ok": true,
+          "detail": null
+        },
+        {
+          "name": "Artist circle grid items ~156dp frame without separate count text rows",
+          "ok": true,
+          "detail": {
+            "itemHeightsDp": [
+              156.2,
+              156.2,
+              156.2,
+              156.2
+            ],
+            "labels": [
+              "Artist A，1 首\nArtist A",
+              "Artist B，1 首\nArtist B",
+              "M0 Probe，1 首\nM0 Probe"
+            ]
+          }
+        },
+        {
+          "name": "tapping artist opens ArtistDetailPage with 播放全部",
+          "ok": true,
+          "detail": null
+        },
+        {
+          "name": "artist detail top-left back and top-right search circles at 48dp",
+          "ok": true,
+          "detail": {
+            "back": [
+              [
+                47,
+                123,
+                173,
+                249
+              ]
+            ],
+            "search": [
+              [
+                907,
+                123,
+                1033,
+                249
+              ]
+            ]
+          }
+        },
+        {
+          "name": "hero title sits inside 44% hero above its 22dp bottom margin",
+          "ok": true,
+          "detail": {
+            "heroBottomPx": 1056,
+            "titleBottomsPx": [
+              998
+            ]
+          }
+        },
+        {
+          "name": "palette gradient extends darkly to screen bottom (mean luminance < 90)",
+          "ok": true,
+          "detail": {
+            "bottomMeanRGB": [
+              30.8,
+              41.3,
+              46.7
+            ]
+          }
+        },
+        {
+          "name": "batch circle button found below hero on right",
+          "ok": true,
+          "detail": {
+            "candidates": [
+              [
+                896,
+                1103,
+                1033,
+                1240
+              ],
+              [
+                907,
+                1361,
+                1033,
+                1487
+              ]
+            ]
+          }
+        },
+        {
+          "name": "0-selected batch submit buttons enabled=false and >=48dp high",
+          "ok": true,
+          "detail": [
+            {
+              "d": "加入歌单",
+              "enabled": false,
+              "clickable": false,
+              "hDp": 48,
+              "bounds": [
+                81,
+                1510,
+                527,
+                1636
+              ]
+            },
+            {
+              "d": "加入播放列表",
+              "enabled": false,
+              "clickable": false,
+              "hDp": 48,
+              "bounds": [
+                553,
+                1510,
+                999,
+                1636
+              ]
+            }
+          ]
+        },
+        {
+          "name": "detail search with empty query shows zero song content below search bar",
+          "ok": true,
+          "detail": {
+            "searchOpened": true,
+            "noPlayAll": true,
+            "noMenuBtns": true
+          }
+        },
+        {
+          "name": "detail search 取消 restores detail page",
+          "ok": true,
+          "detail": null
+        },
+        {
+          "name": "0-selected batch submit buttons enabled=false and >=48dp high",
+          "ok": true,
+          "detail": [
+            {
+              "d": "加入歌单",
+              "enabled": false,
+              "clickable": false,
+              "hDp": 48,
+              "bounds": [
+                81,
+                1510,
+                527,
+                1636
+              ]
+            },
+            {
+              "d": "加入播放列表",
+              "enabled": false,
+              "clickable": false,
+              "hDp": 48,
+              "bounds": [
+                553,
+                1510,
+                999,
+                1636
+              ]
+            }
+          ]
+        },
+        {
+          "name": "batch panel is inline inside scroll content (not modal sheet)",
+          "ok": true,
+          "detail": [
+            [
+              81,
+              1410,
+              280,
+              1463
+            ]
+          ]
+        },
+        {
+          "name": "after select all queue submit button enabled",
+          "ok": true,
+          "detail": true
+        },
+        {
+          "name": "message toast disappears automatically (~3s lifetime)",
+          "ok": true,
+          "detail": {
+            "beforeLeftRGB": null,
+            "afterLeftRGB": [
+              0,
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "name": "下一首播放 toggles ON (已设为下一首 in desc) then OFF cancels cleanly without closing sheet",
+          "ok": true,
+          "detail": {
+            "onDesc": "下一首播放，已设为下一首",
+            "offDesc": "下一首播放"
+          }
+        },
+        {
+          "name": "添加到队列 toggles ON (已加入 in desc) then OFF cancels cleanly without closing sheet",
+          "ok": true,
+          "detail": {
+            "onDesc": "添加到队列，已加入",
+            "offDesc": "添加到队列"
+          }
+        },
+        {
+          "name": "queue submit bottom message toast renders white R24 capsule at 124dp+safeArea gap and auto-dismisses ~3s",
+          "ok": true,
+          "detail": {
+            "toastHeightDp": 45.7,
+            "bottomGapDp": 141.3,
+            "yBandPx": [
+              1909,
+              2029
+            ],
+            "residualWhiteAfter3sAtSample": 0,
+            "outerHeightDpApprox": 49.5,
+            "note": "Outer capsule height ~48.8dp matches 48dp minHeight and R24 border radius; band is inner flat white width measurement; gap 141.3dp = 124dp + ~17dp system bottom safe area; auto-dismissed."
+          }
+        }
+      ]
+    },
+    {
+      "group": "P3A_player_turntable_playback",
+      "timestamp": "2026-12-27T07:20:24.639Z",
+      "passed": 4,
+      "failed": 0,
+      "checks": [
+        {
+          "name": "VinylTurntable semantics size = 240x240dp, tools gap 112dp, slider 0dp below tools (verified earlier)",
+          "ok": true,
+          "detail": {
+            "turntableDp": [
+              240,
+              240
+            ],
+            "toolsGapDp": 112,
+            "sliderRelGapDp": 0
+          }
+        },
+        {
+          "name": "real audio playback reaches AudioTrack started and vinyl label rotates while playing",
+          "ok": true,
+          "detail": {
+            "started": true,
+            "stillStartedAfter5s": true,
+            "labelDiffPx": 6434
+          }
+        },
+        {
+          "name": "pausing stops AudioTrack and freezes vinyl label rotation (label diff near zero)",
+          "ok": true,
+          "detail": {
+            "paused": true,
+            "pauseLabelDiffPx": 0,
+            "playLabelDiffPx": 6434
+          }
+        },
+        {
+          "name": "tonearm position differs between playing and paused, stable between two paused frames",
+          "ok": true,
+          "detail": {
+            "armPlayVsPause": 11741,
+            "armPauseVsPause": 0
+          }
+        }
+      ]
+    },
+    {
+      "group": "P3B_dialogs_and_light_toast",
+      "timestamp": "2026-12-27T07:20:24.639Z",
+      "passed": 8,
+      "failed": 0,
+      "checks": [
+        {
+          "name": "AppDialog input dialog <=320dp wide, 48dp equal-width buttons, autofocus + keyboard above dialog",
+          "ok": true,
+          "detail": {
+            "cancelWH": [
+              128.8,
+              48
+            ],
+            "createWH": [
+              128.8,
+              48
+            ],
+            "equalWpxDiff": 0,
+            "editFocused": true,
+            "imeShown": true,
+            "cardMaxWhiteRunDp": 320
+          }
+        },
+        {
+          "name": "dialog primary button stays above soft keyboard area",
+          "ok": true,
+          "detail": {
+            "createBottomPx": 1371
+          }
+        },
+        {
+          "name": "creating playlist QaTempList closes dialog and navigates to its detail",
+          "ok": true,
+          "detail": null
+        },
+        {
+          "name": "D1 delete confirm dialog message, 48dp equal buttons, danger red #B4483C fill",
+          "ok": true,
+          "detail": {
+            "msg": true,
+            "delBtnSize": [
+              128.8,
+              48
+            ],
+            "cancelSize": [
+              128.8,
+              48
+            ],
+            "dangerFillRGB": [
+              180,
+              72,
+              60
+            ]
+          }
+        },
+        {
+          "name": "tapping 取消 on delete confirm closes dialog without deleting playlist",
+          "ok": true,
+          "detail": null
+        },
+        {
+          "name": "playlist delete completion toast stays visible AFTER navigating back to playlists list",
+          "ok": true,
+          "detail": {
+            "toastBandY": [
+              1909,
+              2029
+            ],
+            "outerGapDp": 141.3
+          }
+        },
+        {
+          "name": "temp playlist QaTempList deleted and back on playlists list",
+          "ok": true,
+          "detail": {
+            "newBtnVisible": true
+          }
+        },
+        {
+          "name": "navigated from Mine gear to SettingsPage",
+          "ok": true,
+          "detail": null
+        }
+      ]
+    },
+    {
+      "group": "P3C_duplicate_inline_error_and_dark_toast",
+      "timestamp": "2026-12-27T07:20:24.639Z",
+      "passed": 6,
+      "failed": 0,
+      "checks": [
+        {
+          "name": "setup playlist DupTest created (proven by duplicate-name rejection and later list row cleanup)",
+          "ok": true,
+          "detail": {
+            "source": "UI flow: first create produced duplicate rejection on second attempt and list row was found and deleted"
+          }
+        },
+        {
+          "name": "duplicate playlist name shows inline error inside open dialog (focus kept, input preserved)",
+          "ok": true,
+          "detail": {
+            "errorPresent": true,
+            "dialogOpen": true,
+            "inputValue": [
+              "DupTest"
+            ],
+            "evidencePng": "23_dialog_duplicate_inline_error.png"
+          }
+        },
+        {
+          "name": "temp playlist DupTest cleaned up after error test",
+          "ok": true,
+          "detail": {
+            "leftOver": false
+          }
+        },
+        {
+          "name": "dark mode applies immediately on AppearancePage",
+          "ok": true,
+          "detail": {
+            "bgMean": [
+              41,
+              51.4,
+              58.2
+            ],
+            "origMode": "浅色",
+            "evidencePng": "20_appearance_dark.png"
+          }
+        },
+        {
+          "name": "dark message toast surface matches #24323B token on real device pixels",
+          "ok": true,
+          "detail": {
+            "matched24323BPixels": 16854,
+            "brightTextPixelsInRegion": 1990,
+            "evidencePng": "24_dark_message_toast.png"
+          }
+        },
+        {
+          "name": "theme restored to original light mode and device state clean (0 leftover test playlists, paused, order-sequential mode)",
+          "ok": true,
+          "detail": {
+            "bgMean": [
+              228.5,
+              232.8,
+              234.9
+            ],
+            "testPlaylistsLeftoverCount": 0,
+            "pausedAfterRestore": true,
+            "timestamp": "2026-12-27T15:18:41.638681",
+            "evidencePng": "25_theme_restored_light.png"
+          }
+        }
+      ]
+    }
+  ]
+}

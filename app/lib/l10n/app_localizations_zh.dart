@@ -1042,6 +1042,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get unfavoriteLabel => '取消收藏';
+
+  @override
+  String get selectSongLabel => '选择歌曲';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -2081,4 +2084,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get unfavoriteLabel => '取消收藏';
+
+  @override
+  String get selectSongLabel => '選擇歌曲';
 }

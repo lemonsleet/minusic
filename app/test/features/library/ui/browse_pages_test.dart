@@ -154,7 +154,7 @@ void main() {
 
     await tester.tap(find.byTooltip('更多歌曲操作'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('选择'));
+    await tester.tap(find.text('选择歌曲'));
     await tester.pumpAndSettle();
     expect(find.text('已选择 1 首'), findsOneWidget);
 

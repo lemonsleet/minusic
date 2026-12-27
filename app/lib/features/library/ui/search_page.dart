@@ -251,147 +251,167 @@ class _SearchPageState extends ConsumerState<SearchPage> {
       },
       child: SafeArea(
         bottom: false,
-        child: CustomScrollView(
-          controller: _scrollController,
-          slivers: [
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: EdgeInsets.fromLTRB(inset, 12, inset, 10),
-                child: SizedBox(
-                  height: titleH - 22,
-                  child: Align(
-                    alignment: Alignment.centerLeft,
-                    child: Text(
-                      l10n.searchTitle,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: colors.text,
-                        fontSize: 24,
-                        fontWeight: FontWeight.w800,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final topInset = MediaQuery.viewPaddingOf(context).top;
+            final fixedH = MediaQuery.sizeOf(context).height - topInset;
+            return OverflowBox(
+              minWidth: constraints.maxWidth,
+              maxWidth: constraints.maxWidth,
+              minHeight: fixedH,
+              maxHeight: fixedH,
+              alignment: Alignment.topCenter,
+              child: SizedBox(
+                width: constraints.maxWidth,
+                height: fixedH,
+                child: CustomScrollView(
+                  controller: _scrollController,
+                  keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+                  slivers: [
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: EdgeInsets.fromLTRB(inset, 12, inset, 10),
+                        child: SizedBox(
+                          height: titleH - 22,
+                          child: Align(
+                            alignment: Alignment.centerLeft,
+                            child: Text(
+                              l10n.searchTitle,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: colors.text,
+                                fontSize: 24,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
+                        ),
                       ),
                     ),
-                  ),
-                ),
-              ),
-            ),
-            SliverPersistentHeader(
-              pinned: true,
-              delegate: SearchWrapHeaderDelegate(
-                extent: 22 + innerH,
-                boxHeight: boxHeight,
-                childBuilder: (context, stuck) => SizedBox(
-                  height: innerH,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      SizedBox(
-                        height: boxHeight,
-                        child: SearchBarShell(
-                          inSearchMode: true,
-                          controller: _controller,
-                          autofocus: true,
-                          onBack: _exitSearch,
-                          onChanged: (value) =>
-                              ref.read(searchQueryProvider.notifier).update(value),
-                        ),
-                      ),
-                      SizedBox(height: largeText ? 4 : 3),
-                      SizedBox(
-                        height: chipsExtent,
-                        child: LayoutBuilder(
-                          builder: (context, constraints) {
-                            final avail = constraints.maxWidth;
-                            final fadeStop = (1.0 - 32.0 / (avail <= 0 ? 1.0 : avail)).clamp(
-                              0.0,
-                              1.0,
-                            );
-                            final chips = NotificationListener<ScrollNotification>(
-                              onNotification: (_) {
-                                WidgetsBinding.instance.addPostFrameCallback(
-                                  (_) => _updateChipFade(),
-                                );
-                                return false;
-                              },
-                              child: SingleChildScrollView(
-                                controller: _chipScrollController,
-                                scrollDirection: Axis.horizontal,
-                                child: Row(
-                                  children: [
-                                    _scopeChip(
-                                      l10n.searchScopeAll,
-                                      scope == SearchScope.all,
-                                      true,
-                                      chipVisualH,
-                                      () => _onScopeChanged(SearchScope.all),
-                                    ),
-                                    _scopeChip(
-                                      l10n.searchGroupTracks,
-                                      scope == SearchScope.tracks,
-                                      true,
-                                      chipVisualH,
-                                      () => _onScopeChanged(SearchScope.tracks),
-                                    ),
-                                    _scopeChip(
-                                      l10n.searchGroupArtists,
-                                      scope == SearchScope.artists,
-                                      true,
-                                      chipVisualH,
-                                      () => _onScopeChanged(SearchScope.artists),
-                                    ),
-                                    _scopeChip(
-                                      l10n.searchGroupGenres,
-                                      scope == SearchScope.genres,
-                                      true,
-                                      chipVisualH,
-                                      () => _onScopeChanged(SearchScope.genres),
-                                    ),
-                                    _scopeChip(
-                                      l10n.playlistsTitle,
-                                      scope == SearchScope.playlists,
-                                      true,
-                                      chipVisualH,
-                                      () => _onScopeChanged(SearchScope.playlists),
-                                    ),
-                                    _scopeChip(
-                                      l10n.multiSelectChip,
-                                      _selecting,
-                                      canMulti,
-                                      chipVisualH,
-                                      () => setState(() {
-                                        _selecting = !_selecting;
-                                        if (!_selecting) _selected.clear();
-                                      }),
-                                      showCheck: _selecting,
-                                    ),
-                                  ],
+                    SliverPersistentHeader(
+                      pinned: true,
+                      delegate: SearchWrapHeaderDelegate(
+                        extent: 22 + innerH,
+                        boxHeight: boxHeight,
+                        childBuilder: (context, stuck) => SizedBox(
+                          height: innerH,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              SizedBox(
+                                height: boxHeight,
+                                child: SearchBarShell(
+                                  inSearchMode: true,
+                                  controller: _controller,
+                                  autofocus: true,
+                                  onBack: _exitSearch,
+                                  onChanged: (value) =>
+                                      ref.read(searchQueryProvider.notifier).update(value),
                                 ),
                               ),
-                            );
-                            if (!_canScrollChipsRight) return chips;
-                            return ShaderMask(
-                              blendMode: BlendMode.dstIn,
-                              shaderCallback: (rect) => LinearGradient(
-                                begin: Alignment.centerLeft,
-                                end: Alignment.centerRight,
-                                colors: const [Colors.white, Colors.white, Colors.transparent],
-                                stops: [0, fadeStop, 1.0],
-                              ).createShader(rect),
-                              child: chips,
-                            );
-                          },
+                              SizedBox(height: largeText ? 4 : 3),
+                              SizedBox(
+                                height: chipsExtent,
+                                child: LayoutBuilder(
+                                  builder: (context, constraints) {
+                                    final avail = constraints.maxWidth;
+                                    final fadeStop = (1.0 - 32.0 / (avail <= 0 ? 1.0 : avail))
+                                        .clamp(0.0, 1.0);
+                                    final chips = NotificationListener<ScrollNotification>(
+                                      onNotification: (_) {
+                                        WidgetsBinding.instance.addPostFrameCallback(
+                                          (_) => _updateChipFade(),
+                                        );
+                                        return false;
+                                      },
+                                      child: SingleChildScrollView(
+                                        controller: _chipScrollController,
+                                        scrollDirection: Axis.horizontal,
+                                        child: Row(
+                                          children: [
+                                            _scopeChip(
+                                              l10n.searchScopeAll,
+                                              scope == SearchScope.all,
+                                              true,
+                                              chipVisualH,
+                                              () => _onScopeChanged(SearchScope.all),
+                                            ),
+                                            _scopeChip(
+                                              l10n.searchGroupTracks,
+                                              scope == SearchScope.tracks,
+                                              true,
+                                              chipVisualH,
+                                              () => _onScopeChanged(SearchScope.tracks),
+                                            ),
+                                            _scopeChip(
+                                              l10n.searchGroupArtists,
+                                              scope == SearchScope.artists,
+                                              true,
+                                              chipVisualH,
+                                              () => _onScopeChanged(SearchScope.artists),
+                                            ),
+                                            _scopeChip(
+                                              l10n.searchGroupGenres,
+                                              scope == SearchScope.genres,
+                                              true,
+                                              chipVisualH,
+                                              () => _onScopeChanged(SearchScope.genres),
+                                            ),
+                                            _scopeChip(
+                                              l10n.playlistsTitle,
+                                              scope == SearchScope.playlists,
+                                              true,
+                                              chipVisualH,
+                                              () => _onScopeChanged(SearchScope.playlists),
+                                            ),
+                                            _scopeChip(
+                                              l10n.multiSelectChip,
+                                              _selecting,
+                                              canMulti,
+                                              chipVisualH,
+                                              () => setState(() {
+                                                _selecting = !_selecting;
+                                                if (!_selecting) _selected.clear();
+                                              }),
+                                              showCheck: _selecting,
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    );
+                                    if (!_canScrollChipsRight) return chips;
+                                    return ShaderMask(
+                                      blendMode: BlendMode.dstIn,
+                                      shaderCallback: (rect) => LinearGradient(
+                                        begin: Alignment.centerLeft,
+                                        end: Alignment.centerRight,
+                                        colors: const [
+                                          Colors.white,
+                                          Colors.white,
+                                          Colors.transparent,
+                                        ],
+                                        stops: [0, fadeStop, 1.0],
+                                      ).createShader(rect),
+                                      child: chips,
+                                    );
+                                  },
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
-                    ],
-                  ),
+                    ),
+                    bodySliver,
+                    SliverToBoxAdapter(
+                      child: SizedBox(height: 122 + MediaQuery.viewPaddingOf(context).bottom),
+                    ),
+                  ],
                 ),
               ),
-            ),
-            bodySliver,
-            SliverToBoxAdapter(
-              child: SizedBox(height: 122 + MediaQuery.viewPaddingOf(context).bottom),
-            ),
-          ],
+            );
+          },
         ),
       ),
     );
@@ -445,6 +465,7 @@ class _SearchPageState extends ConsumerState<SearchPage> {
           selected: active,
           enabled: enabled,
           label: label,
+          onTap: enabled ? onTap : null,
           child: Material(
             type: MaterialType.transparency,
             child: InkWell(

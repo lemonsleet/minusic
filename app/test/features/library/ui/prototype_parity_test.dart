@@ -363,4 +363,23 @@ void main() {
       expect(find.byKey(artistHeroKey), findsOneWidget);
     },
   );
+  testWidgets('keyboard inset changes do not drift search box position', (tester) async {
+    final db = AppDatabase.forTest(NativeDatabase.memory());
+    addTearDown(db.close);
+    await db.libraryDao.upsertAudio(scannedAudio());
+    await pumpRouterPage(tester, db, const SearchPage(), '/library/search');
+    await settleFrames(tester);
+    final before = tester.getRect(find.byKey(searchShellKey));
+    tester.view.viewInsets = const FakeViewPadding(bottom: 600);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    final withKeyboard = tester.getRect(find.byKey(searchShellKey));
+    tester.view.resetViewInsets();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    final afterKeyboard = tester.getRect(find.byKey(searchShellKey));
+    expect(withKeyboard.top, closeTo(before.top, 0.5));
+    expect(afterKeyboard.top, closeTo(before.top, 0.5));
+    expect(find.text('搜索'), findsWidgets);
+  });
 }

@@ -242,9 +242,13 @@ class _PlaylistDetailPageState extends ConsumerState<PlaylistDetailPage> {
     );
     if (!confirmed || !mounted) return;
     await ref.read(playlistRepositoryProvider).deletePlaylist(summary.id);
-    ref.read(messageToastProvider.notifier).show(l10n.playlistDeleted(summary.name));
     if (!mounted) return;
     final prefix = browseBranchPrefix(context);
     context.go('$prefix/playlists');
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        ref.read(messageToastProvider.notifier).show(l10n.playlistDeleted(summary.name));
+      }
+    });
   }
 }

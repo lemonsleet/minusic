@@ -1061,4 +1061,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get unfavoriteLabel => 'Unfavorite';
+
+  @override
+  String get selectSongLabel => 'Select song';
 }

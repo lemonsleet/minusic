@@ -406,29 +406,36 @@ class _PlayerIconButton extends StatelessWidget {
     final colors = Theme.of(context).extension<AppColors>()!;
     return Semantics(
       button: true,
+      enabled: onTap != null,
       selected: selected,
       label: label,
-      child: SizedBox(
-        width: 48,
-        height: 48,
-        child: Stack(
-          alignment: Alignment.center,
-          children: [
-            IconButton(
-              onPressed: onTap,
-              icon: Icon(icon, size: 22, color: selected ? colors.accent : colors.muted),
-              tooltip: label,
-            ),
-            if (showSelectedDot)
-              Positioned(
-                bottom: 3,
-                child: Container(
-                  width: 4,
-                  height: 4,
-                  decoration: BoxDecoration(color: colors.accent, shape: BoxShape.circle),
-                ),
+      onTap: onTap,
+      child: Material(
+        type: MaterialType.transparency,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(24),
+          child: ExcludeSemantics(
+            child: SizedBox(
+              width: 48,
+              height: 48,
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  Icon(icon, size: 22, color: selected ? colors.accent : colors.muted),
+                  if (showSelectedDot)
+                    Positioned(
+                      bottom: 3,
+                      child: Container(
+                        width: 4,
+                        height: 4,
+                        decoration: BoxDecoration(color: colors.accent, shape: BoxShape.circle),
+                      ),
+                    ),
+                ],
               ),
-          ],
+            ),
+          ),
         ),
       ),
     );

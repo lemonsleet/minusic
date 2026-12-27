@@ -160,13 +160,13 @@ class _TrackActionsSheetState extends ConsumerState<_TrackActionsSheet> {
                     ),
                     _optionRow(
                       icon: Icons.list,
-                      label: l10n.editGenres,
+                      label: l10n.genresPanelTitle,
                       onTap: () => Navigator.of(context).pop(_TrackAction.genres),
                     ),
                     if (widget.onSelect != null)
                       _optionRow(
                         icon: Icons.check,
-                        label: l10n.selectTrack,
+                        label: l10n.selectSongLabel,
                         onTap: () => Navigator.of(context).pop(_TrackAction.select),
                       ),
                     _optionRow(

@@ -335,5 +335,6 @@
   "clearSearch": "Clear search",
   "backToLibrary": "Back to music library",
   "favoriteLabel": "Favorite",
-  "unfavoriteLabel": "Unfavorite"
+  "unfavoriteLabel": "Unfavorite",
+  "selectSongLabel": "Select song"
 }

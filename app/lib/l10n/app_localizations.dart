@@ -1962,6 +1962,12 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'取消收藏'**
   String get unfavoriteLabel;
+
+  /// No description provided for @selectSongLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'选择歌曲'**
+  String get selectSongLabel;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

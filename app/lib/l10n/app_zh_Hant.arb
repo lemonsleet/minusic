@@ -335,5 +335,6 @@
   "clearSearch": "清除搜尋",
   "backToLibrary": "返回音樂庫",
   "favoriteLabel": "收藏",
-  "unfavoriteLabel": "取消收藏"
+  "unfavoriteLabel": "取消收藏",
+  "selectSongLabel": "選擇歌曲"
 }

@@ -31,7 +31,7 @@ tags: [qa, flutter, prototype, overlay, non-tabbar]
 |---|---|---|
 | `dart format --output=none --set-exit-if-changed lib test` | `Formatted 166 files (0 changed)` | 0 |
 | `flutter analyze --no-pub` | `No issues found!` | 0 |
-| `flutter test --no-pub` | `All tests passed!`（**341/341** 通过，包含既有用例与新增弹窗/黑胶/对照测试；不沿用历史 314 数字） | 0 |
+| `flutter test --no-pub` | `All tests passed!`（**343/343** 通过（含实机后新增的键盘视口不漂移与删除完成 Toast 回归测试），包含既有用例与新增弹窗/黑胶/对照测试；不沿用历史 314 数字） | 0 |
 | 仓库根 `python scripts/validate_design.py` | `DESIGN VALIDATION PASSED` | 0 |
 | 仓库根 `node scripts/overlay_behavior_check.mjs` | JSON `passed: 8, failed: 0`（顶部/底部双槽独立共存不重叠、底距 124px/设置 32px、列表位移 `deltaY=0`、关顶部不影响底部、Dialog 宽 320 圆角 24 双按钮高 48 等宽） | 0 |
 | `git diff --check` | 无空白错误（提交前复核） | 0 |
@@ -69,7 +69,7 @@ tags: [qa, flutter, prototype, overlay, non-tabbar]
 
 ## 7. 未测与已知边界（不虚报）
 
-- **未做 Android 真机安装与实测**：本轮验证全部为 Flutter Widget/Unit 测试与桌面无头 Chrome 原型测量；未在 Android 15 真机验证黑胶唱机帧率/Impeller 渲染、毛玻璃、TalkBack 读屏、真实 `WallpaperColors`、键盘弹出与淡入淡出听感。真机安装遵循小米限制流程，需维护者安排。
+- **Android 实机已补测**：已在小米 2201122C（Android 15）覆盖安装 release 包完成 53 项实机断言并修复 3 个实机缺陷，详见 `docs/qa/reports/2026-12-27-device-test-non-tabbar.md`（证据 `docs/qa/evidence/2026-12-27-non-tabbar/`）。**仍未测**：TalkBack 开启后的真机读屏手势播报、`WallpaperColors` 真壁纸取色与淡入淡出主观听感、长时间连续播放压力测试。
 - **Tab 栏模块仍为旧壳**：首页/我的仍是旧 `FloatingNavBar` 三槽外观，`/player` 底部仍带旧壳切歌键（切歌/底栏替换属本轮明确排除的 Tab 栏模块）；非设置详情页底部小唱片三态 `mode-fab` 已由既有壳处理（精确样式留导航模块）。
 - **分类数量差异**：原型演示为 6 张分类卡，正式产品已批准预置分类为 9 类+未分类（10 张卡），故 390×820 下分类页为可滚动列表而非硬凑 6 卡（样式与单卡几何严格一致）。
 - **队列取消语义**：引擎契约 `undoQueueEdit` 仅撤销最近一笔未消费的队列编辑；若同一菜单会话内先后添加「下一首播放」与「添加到队列」再回头取消较早一笔，引擎会返回 `null`，菜单按契约在行内显示「队列已变化，无法撤销这一步」而非静默失败。
