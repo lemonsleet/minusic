@@ -53,6 +53,7 @@ tags: [qa, device-test, android, prototype, overlay, non-tabbar]
 - `flutter analyze --no-pub`：`No issues found!`，exit **0**。
 - `flutter test --no-pub`：**343/343** 全部通过（`All tests passed!`，含新增搜索键盘不漂移与删除 Toast 不丢失 2 个回归测试），exit **0**。
 - `python scripts/validate_design.py`：`DESIGN VALIDATION PASSED`，exit **0**。
+- 远端 CI：上述实机修复与报告提交 `7b5955a` 触发的 GitHub Actions [flutter-ci run 52074749316](https://github.com/lemonsleet/minusic/actions/runs/52074749316) 实跑 **success**（8m18s，format `--set-exit-if-changed`、`flutter analyze`、`flutter test`、原生 `testDebugUnitTest` 与 `flutter build apk --debug` 全部 ✓）。
 
 ## 6. 未测与剩余边界（如实声明）
 
