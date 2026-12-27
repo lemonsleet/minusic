@@ -4,7 +4,7 @@
 
 | 项 | 状态 | 下一步 |
 |---|---|---|
-| 非 Tab 栏原型对齐与 v1.12 弹窗分支 | `design/prototype-align-v112`（自 `main` `f3e965a` 切出）：曲库吸顶全宽搜索/去排序/当前曲律动歌曲行、搜索页同几何与范围 Chips、分类四宫格横卡、歌手圆图网格、歌手/专辑共用沉浸详情（44% 头图/全屏取色渐变/内联批量/页内搜索空词零内容）、240dp 黑胶唱机播放页与 112dp/0dp 控制间距、歌曲菜单前三项原地开关、v1.12 双通道 Overlay Toast 与 AppDialog 全应用落地；撤销横幅与内嵌错误横幅已移除。本机实跑 format 0 changed、analyze 0 issues、测试 **341/341**、`validate_design.py` 与 `overlay_behavior_check.mjs` exit 0 | **Tab 栏模块按要求未做**（`floating_nav_bar.dart` 与 `app_shell.dart` 0 diff）；未做 Android 真机与 TalkBack 实测；待维护者验收分支后再决定是否合入 `main` |
+| 非 Tab 栏原型对齐与 v1.12 弹窗分支 | `design/prototype-align-v112`（自 `main` `f3e965a` 切出）：曲库吸顶全宽搜索/去排序/当前曲律动歌曲行、搜索页同几何与范围 Chips、分类四宫格横卡、歌手圆图网格、歌手/专辑共用沉浸详情（44% 头图/全屏取色渐变/内联批量/页内搜索空词零内容）、240dp 黑胶唱机播放页与 112dp/0dp 控制间距、歌曲菜单前三项原地开关、v1.12 双通道 Overlay Toast 与 AppDialog 全应用落地；撤销横幅与内嵌错误横幅已移除。本机实跑 format 0 changed、analyze 0 issues、测试 **341/341**、`validate_design.py` 与 `overlay_behavior_check.mjs` exit 0；远端 CI [run 52065335259](https://github.com/lemonsleet/minusic/actions/runs/52065335259) success（`2a17acd`） | **Tab 栏模块按要求未做**（`floating_nav_bar.dart` 与 `app_shell.dart` 0 diff）；未做 Android 真机与 TalkBack 实测；待维护者验收分支后再决定是否合入 `main` |
 | 主干与分支 | `main = ecb949d`（已含 v1.11.0 设计基线与 SDK 3.50.4 升级）；本地现有 4 个分支：`main`、`design/mine-settings-v111`（当前实现分支）、`design/mine-2221`、`design/circular-home-redesign`；分支清单以 `git branch --list` 为准 | 「我的 + 设置」分支经维护者验收/批准后由维护者决定合入 `main`，Agent 不擅自合并 `main` |
 | M0 / 设计深化 / Flutter 技术方案 | 已批准 | 无方案变更先走维护者确认 |
 | 设计文档 | `docs/design` v1.12.0（含 v1.11.0 视觉基线 + v1.12.0 弹窗系统）与 Flutter 弹窗实施计划已合入 `main`（视觉定稿已经维护者确认，`approved.md` status `approved`）；设计文档、`docs/product` 范围与 `scripts/validate_design.py` 已同步并通过校验 | `app/lib` 已含 v1.11「我的+设置」实现；v1.12 弹窗 Flutter 未实现，须先确认实施计划 D1–D4 再改码 |

@@ -36,6 +36,8 @@ tags: [qa, flutter, prototype, overlay, non-tabbar]
 | 仓库根 `node scripts/overlay_behavior_check.mjs` | JSON `passed: 8, failed: 0`（顶部/底部双槽独立共存不重叠、底距 124px/设置 32px、列表位移 `deltaY=0`、关顶部不影响底部、Dialog 宽 320 圆角 24 双按钮高 48 等宽） | 0 |
 | `git diff --check` | 无空白错误（提交前复核） | 0 |
 
+远端 CI：代码提交 `2a17acd` 推送后触发的 GitHub Actions [flutter-ci run 52065335259](https://github.com/lemonsleet/minusic/actions/runs/52065335259) 实跑 **success**（6m23s，全部步骤 ✓：官方 `gen-l10n`、`build_runner`、format `--set-exit-if-changed`、`flutter analyze`、`flutter test`、原生 `gradlew testDebugUnitTest`、`flutter build apk --debug`）。
+
 ## 4. 原型样式落地对照清单
 
 | 模块 | 落地实现 | 验证锚点 |
