@@ -38,6 +38,7 @@ tags: [qa, device-test, android, bottom-sheet, metadata-editor, lyrics, player, 
 | `flutter test --no-pub` | **340/340 All tests passed!**（exit 0） |
 | `gradlew.bat :app:testDebugUnitTest --offline`（JDK 21，`GRADLE_USER_HOME` 隔离） | `BUILD SUCCESSFUL`（exit 0）；app XML 6 套件 **28 tests / 0 failures / 0 errors**（含新增 `LyricsDocumentOpsTest` 4 项与 `PickerSessionTest` 新增 1 项） |
 | `python scripts/validate_design.py` | `DESIGN VALIDATION PASSED`（exit 0） |
+| GitHub Actions [flutter-ci run 52089362265](https://github.com/lemonsleet/minusic/actions/runs/52089362265)（提交 `c8852a5`） | **success**（8m30s）：gen-l10n、build_runner、format、analyze、全量 test、gradlew testDebugUnitTest、debug APK 全部通过 |
 | `docs/arch/API.yaml` PyYAML 解析 | 通过，`local_music/library` methods 含 `pickLyricsFile` |
 | `flutter build apk --release` | `Built build\app\outputs\flutter-apk\app-release.apk (64.6MB)`（exit 0） |
 
@@ -77,7 +78,7 @@ TDD 红绿记录：新增测试先运行失败（缺失 `AppBottomSheet`/`TrackE
 3. **歌词播放视图仍后置**：本次实现歌词编辑、导入、持久化与详情预览，不在播放页增加滚动歌词/逐字同步空入口。
 4. **现有冷启动快照恢复不起播问题仍存在（非本次引入）**：直接点恢复态旧暂停快照的播放钮偶发不启动音频（前次设备报告已记录）；真机验证旋转时按既有经验从列表新鲜点歌起播验证，测试后恢复原曲目并暂停。
 5. **开发者选项「不保留活动」边界**：该选项会连同 FlutterEngine 与导航状态一起销毁重建（音频/备份存量选择器同架构），因此跨 Activity 重建自动回填不在本轮范围；正常取消/退后台/晚到 I/O 的重复回调已由 `OnceMethodResult` 防护。
-6. **未测项**：未开启 TalkBack 做读屏听播手势实测；未测千级曲库性能、系统减少动态真机切换（已由自动测试覆盖 `disableAnimations`）与 2 MB 以上大歌词文件真机 DocumentsUI 慢读；上传 GitHub 后的 CI 结果在 push 后另行核对。
+6. **未测项**：未开启 TalkBack 做读屏听播手势实测；未测千级曲库性能、系统减少动态真机切换（已由自动测试覆盖 `disableAnimations`）与 2 MB 以上大歌词文件真机 DocumentsUI 慢读；远端 CI 已实跑全绿（run 52089362265）。
 
 ## 7. 并行会话未提交改动保护
 
