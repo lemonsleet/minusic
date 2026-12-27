@@ -22,6 +22,7 @@ void main() {
         child: MaterialApp(
           theme: AppTheme.light,
           localizationsDelegates: AppLocalizations.localizationsDelegates,
+          locale: const Locale('zh'),
           supportedLocales: AppLocalizations.supportedLocales,
           home: const Scaffold(body: AboutPage()),
         ),
@@ -44,6 +45,7 @@ void main() {
         child: MaterialApp(
           theme: AppTheme.light,
           localizationsDelegates: AppLocalizations.localizationsDelegates,
+          locale: const Locale('zh'),
           supportedLocales: AppLocalizations.supportedLocales,
           home: const Scaffold(body: AboutPage()),
         ),

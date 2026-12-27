@@ -17,11 +17,15 @@ Future<void> _pump(WidgetTester tester, {double textScale = 1, double width = 39
   tester.view.physicalSize = Size(width, 844);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
+  final db = AppDatabase.forTest(NativeDatabase.memory());
+  addTearDown(db.close);
   await tester.pumpWidget(
     ProviderScope(
+      overrides: [appDatabaseProvider.overrideWithValue(db)],
       child: MaterialApp(
         theme: AppTheme.light,
         localizationsDelegates: AppLocalizations.localizationsDelegates,
+        locale: const Locale('zh'),
         supportedLocales: AppLocalizations.supportedLocales,
         home: MediaQuery(
           data: MediaQueryData(textScaler: TextScaler.linear(textScale)),
@@ -30,6 +34,10 @@ Future<void> _pump(WidgetTester tester, {double textScale = 1, double width = 39
       ),
     ),
   );
+  addTearDown(() async {
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(milliseconds: 100));
+  });
   await tester.pump();
 }
 
@@ -57,6 +65,10 @@ Future<GoRouter> _pumpRouter(WidgetTester tester, String initial) async {
     ],
   );
   addTearDown(router.dispose);
+  addTearDown(() async {
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(milliseconds: 100));
+  });
   await tester.pumpWidget(
     ProviderScope(
       overrides: [appDatabaseProvider.overrideWithValue(db)],
@@ -64,6 +76,7 @@ Future<GoRouter> _pumpRouter(WidgetTester tester, String initial) async {
         theme: AppTheme.light,
         routerConfig: router,
         localizationsDelegates: AppLocalizations.localizationsDelegates,
+        locale: const Locale('zh'),
         supportedLocales: AppLocalizations.supportedLocales,
       ),
     ),
@@ -76,13 +89,25 @@ Future<GoRouter> _pumpRouter(WidgetTester tester, String initial) async {
 void main() {
   testWidgets('settings lists appearance, backup and about in that order', (tester) async {
     await _pump(tester);
-    expect(find.text('外观'), findsOneWidget);
-    expect(find.text('本地备份与恢复'), findsOneWidget);
+    expect(find.text('个性化与语言'), findsOneWidget);
+    expect(find.text('数据与备份'), findsOneWidget);
     expect(find.text('关于'), findsOneWidget);
+    expect(find.text('外观'), findsOneWidget);
+    expect(find.text('浅色 · 默认 · 青瓷'), findsOneWidget);
+    expect(find.text('多语言'), findsOneWidget);
+    expect(find.text('跟随系统'), findsOneWidget);
+    expect(find.text('English'), findsOneWidget);
+    expect(find.text('繁體中文'), findsOneWidget);
+    expect(find.text('播放体验'), findsOneWidget);
+    expect(find.text('歌曲淡入淡出'), findsOneWidget);
+    expect(find.byType(Switch), findsOneWidget);
+    expect(find.byType(Slider), findsOneWidget);
+    expect(find.text('本地备份与恢复'), findsOneWidget);
+    expect(find.text('关于与第三方许可'), findsOneWidget);
 
     final appearance = tester.getTopLeft(find.text('外观')).dy;
     final backup = tester.getTopLeft(find.text('本地备份与恢复')).dy;
-    final about = tester.getTopLeft(find.text('关于')).dy;
+    final about = tester.getTopLeft(find.text('关于与第三方许可')).dy;
     expect(appearance < backup && backup < about, isTrue);
   });
 
@@ -104,16 +129,24 @@ void main() {
         expect(tester.takeException(), isNull);
         expect(tester.getSize(find.byType(BackButton)).width, greaterThanOrEqualTo(48));
         expect(tester.getSize(find.byType(BackButton)).height, greaterThanOrEqualTo(48));
-        for (final title in ['本地备份与恢复', '关于']) {
-          final tile = find.ancestor(of: find.text(title), matching: find.byType(ListTile)).first;
+        for (final title in ['本地备份与恢复', '关于与第三方许可']) {
+          await tester.scrollUntilVisible(
+            find.text(title, skipOffstage: false),
+            200,
+            scrollable: find.byType(Scrollable).first,
+          );
+          await tester.pump();
+          final tile = find.ancestor(of: find.text(title), matching: find.byType(InkWell)).first;
           expect(tester.getSize(tile).height, greaterThanOrEqualTo(48));
           final outerSemantics = find.byWidgetPredicate(
             (w) => w is Semantics && w.properties.label == title,
+            skipOffstage: false,
           );
           expect(outerSemantics, findsOneWidget);
+          expect(tester.takeException(), isNull);
         }
         await tester.scrollUntilVisible(
-          find.text('关于'),
+          find.text('关于与第三方许可'),
           200,
           scrollable: find.byType(Scrollable).first,
         );
@@ -125,6 +158,12 @@ void main() {
 
   testWidgets('both mine and library settings routes reach backup and about', (tester) async {
     final router = await _pumpRouter(tester, '/mine/settings');
+    await tester.scrollUntilVisible(
+      find.text('本地备份与恢复', skipOffstage: false),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
     await tester.tap(find.text('本地备份与恢复'));
     await tester.pumpAndSettle();
     expect(find.byType(BackupPage), findsOneWidget);
@@ -132,11 +171,23 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(SettingsPage), findsOneWidget);
 
-    await tester.tap(find.text('关于'));
+    await tester.scrollUntilVisible(
+      find.text('关于与第三方许可', skipOffstage: false),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.pumpAndSettle();
-    expect(find.byType(AboutPage), findsOneWidget);
+    await tester.tap(find.text('关于与第三方许可'));
+    await tester.pumpAndSettle();
+    expect(find.byType(AboutPage), findsNothing);
     expect(find.text('第三方许可'), findsOneWidget);
     router.go('/library/settings');
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('本地备份与恢复', skipOffstage: false),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.pumpAndSettle();
     await tester.tap(find.text('本地备份与恢复'));
     await tester.pumpAndSettle();
@@ -145,10 +196,13 @@ void main() {
 
   testWidgets('keyboard Enter on backup entry navigates to backup page', (tester) async {
     await _pumpRouter(tester, '/mine/settings');
-    // Tab 1 -> BackButton, Tab 2 -> 本地备份与恢复 (外观 has no onTap).
-    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
-    await tester.pump();
-    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.scrollUntilVisible(
+      find.text('本地备份与恢复', skipOffstage: false),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    Focus.of(tester.element(find.text('本地备份与恢复'))).requestFocus();
     await tester.pump();
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     await tester.pumpAndSettle();

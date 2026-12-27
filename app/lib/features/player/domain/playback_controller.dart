@@ -411,7 +411,7 @@ class PlaybackController implements PlaybackEngine {
 
   Future<void> _pauseForInterruption(PlaybackStatus status) async {
     final requestId = _activeRequestId;
-    await _audioGateway.pause(requestId, _snapshot.queueVersion);
+    await _audioGateway.pause(requestId, _snapshot.queueVersion, immediate: true);
     if (!_isCurrent(requestId)) return;
     _emit(_snapshot.copyWith(status: status));
   }

@@ -3,7 +3,16 @@
 ## [Unreleased]
 ### Added
 - 弹窗系统设计 v1.12.0（仅设计包与原型，Flutter 未编码）：确认重要 Toast 顶部悬浮与消息 Toast 底部悬浮双通道（亮白暗深、零文档流占位），Dialog 明暗四套模板与焦点/键盘/异步失败契约；同步 `DESIGN.md`、`PAGES.md`、`MOTION.md`、`A11Y.md`、PRD/REQUIREMENTS 与 `validate_design.py`。原 2026-12-23 零 Toast 条款在设计层废止。
-- 合并与工具链：M1 Task 1–7、M1.1、设计 v1.10.0 文档与 Flutter 3.50.4 / Dart 3.14.4 升级（Gradle 9.5.0 / AGP 9.3.1 / JDK 21、compileSdk 37）已全部合入 `main`；本地仅保留 `main`，远端历史分支未删。tag 与正式发布仍冻结。
+- v1.11.0「我的 + 设置」组实现与审查修复（原 `design/mine-settings-v111` 分支，已合并 `main`）：
+  - 我的页 2-2-2-1 卡片布局（真实计数、同尺寸加载骨架与歌单卡叠放封面）。
+  - 流派页按文件原始标签 `raw_tag_value` 原文聚合（与预设分类分离、多值各计一次、未标注置后、详情不受手动分类覆盖影响）。
+  - 专辑列表圆图网格与 REQ-014 专辑沉浸详情（44% 头图、封面取色全屏渐变、按当前模式播放全部、0 选可进批量、加歌单/加入当前队列、页内独立搜索空词下方零内容）；流派详情复用去排序/去撤销横幅的简列表并附分类引导。
+  - 设置 4 组卡片与「关于与第三方许可」原地展开；精确 `/settings` 隐藏底部控件，其余非根非播放页显示 `mode-fab` 小唱片与进度环。
+  - 多语言跟随系统/简体中文/English/繁體中文（各 282 条文案，官方 `gen-l10n` 生成并增加 `zh-TW/HK/MO` locale 解析）。
+  - 歌曲淡入淡出为起播淡入/暂停淡出音量包络（0.5–5.0 秒，开关记忆；修复关开关不停播、快速播放暂停竞态与断连长淡出防外放）。
+  - 外观页含浅/深/跟随系统、默认/拟态/玻璃材质（材质 token 与共享卡片阴影/毛玻璃）、5 预置配色与跟随壁纸（`WallpaperColors` 经 Repository 读取与对比度归一，失败明确回退青瓷）；设置均存 `settings_entries` 随备份迁移。
+  - 验证：本地 Flutter 3.50.4 实跑 `dart format` 0 changed、`flutter analyze` 0 issues、`flutter test` **314/314**、设计校验 `validate_design.py` 退出 0；GitHub CI [run 51945796505](https://github.com/lemonsleet/minusic/actions/runs/51945796505)（提交 `8e89aae`）**success**（含 `gen-l10n`、format 检查、analyze、测试、原生单测与 debug APK）。无真机安装验收，真机验收仍待维护者执行。
+- 合并与工具链：M1 Task 1–7、M1.1、设计 v1.10.0 文档与 Flutter 3.50.4 / Dart 3.14.4 升级（Gradle 9.5.0 / AGP 9.3.1 / JDK 21、compileSdk 37）已全部合入 `main`；本地与远端仅保留 `main` 分支（其余历史分支于 2026-12-27 按维护者指令清理）。tag 与正式发布仍冻结。
 - 项目级 Skills 治理：22 个 Flutter/Dart skill 收敛至 `.dsh/skills/`（18 个自全局迁入、4 个联网精选下载：flutter-improving-accessibility、flutter-animating-apps、flutter-performance、run-migration）；11 个不适用/冲突 skill 移出全局并归档（含需 Dart 3.13+ 的 dart-use-primary-constructors）；附 README 使用约定与 LICENSES 许可归属。
 - M1.1 体验救火：非破坏扫描与缺失文件完成后对账、resume 不再自动全库重扫、在途扫描请求合并、点歌等待播放引擎并严格按当前列表顺序入队；首屏移除流派胶囊平铺，扫描/来源提示降噪。已构建 `0.2.0+4` 真机 dogfood 包，287 Flutter 测试与 33 原生单测通过。
 - Task 6 精简设置与本地备份恢复：设置仅保留外观→本地备份与恢复→关于；SAF 导出/导入（32 MiB 上限、后台 I/O、单飞行选择器、宽松 MIME 过滤 + 严格格式校验）；恢复前一致快照安全备份、并发写比对与单事务回滚，缺失 trackId 拦截，权限请求标记与播放快照不随备份迁移；恢复后刷新用户数据 Provider 并在设置页一次性内嵌展示安全备份位置与待授权来源。经多轮独立复核修复全部 Critical/Important，255 Flutter 测试、原生单测、debug APK 与 CI 通过（真机矩阵留 Task 7）。

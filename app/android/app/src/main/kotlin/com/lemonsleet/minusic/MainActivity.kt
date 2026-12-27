@@ -1,6 +1,7 @@
 package com.lemonsleet.minusic
 
 import android.app.Activity
+import android.app.WallpaperManager
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -49,6 +50,21 @@ class MainActivity : AudioServiceActivity() {
                             )
                         } catch (error: Exception) {
                             result.error("version_unavailable", error.message, null)
+                        }
+                    }
+                    "getWallpaperAccentColor" -> {
+                        // WallpaperColors (API 27+); older devices fall back in Dart.
+                        val colors = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+                            WallpaperManager.getInstance(this)
+                                .getWallpaperColors(WallpaperManager.FLAG_SYSTEM)
+                        } else {
+                            null
+                        }
+                        val primary = colors?.primaryColor?.toArgb()
+                        if (primary == null) {
+                            result.error("wallpaper_unavailable", "No wallpaper colors", null)
+                        } else {
+                            result.success(primary)
                         }
                     }
                     else -> result.notImplemented()

@@ -14,8 +14,10 @@ import 'package:minusic/shared/widgets/inline_feedback.dart';
 /// count, and creates a new playlist inline. Duplicate additions are never
 /// silently deduplicated: when the playlist already contains one of the
 /// tracks the panel says so, and the same row still adds another item.
-Future<void> showPlaylistPicker(BuildContext context, {required List<String> trackIds}) {
-  return showModalBottomSheet<void>(
+/// Completes with true only when tracks were committed to a playlist; dismissing
+/// the sheet returns false so callers can preserve the current selection.
+Future<bool?> showPlaylistPicker(BuildContext context, {required List<String> trackIds}) {
+  return showModalBottomSheet<bool>(
     context: context,
     useRootNavigator: true,
     showDragHandle: true,
@@ -270,7 +272,7 @@ class _PlaylistPickerSheetState extends ConsumerState<_PlaylistPickerSheet> {
         },
       ),
     );
-    if (mounted) Navigator.of(context).pop();
+    if (mounted) Navigator.of(context).pop(true);
   }
 
   Future<void> _createAndAdd() async {

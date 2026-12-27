@@ -140,8 +140,15 @@ Future<({ProviderContainer container, GoRouter router})> _pumpProductionApp(
     ],
   );
   addTearDown(container.dispose);
+  addTearDown(() async {
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(milliseconds: 100));
+  });
   await tester.pumpWidget(
-    UncontrolledProviderScope(container: container, child: const MinusicApp()),
+    UncontrolledProviderScope(
+      container: container,
+      child: const MinusicApp(localeOverride: Locale('zh')),
+    ),
   );
   await _settle(tester);
   return (container: container, router: container.read(appRouterProvider));
@@ -253,11 +260,12 @@ void main() {
       expect(tester.takeException(), isNull);
       expect(_path(router), '/library/settings');
       expect(find.byType(SettingsPage), findsOneWidget);
-      expect(find.byKey(navShellKey), findsOneWidget);
+      expect(find.byKey(navShellKey), findsNothing);
+      expect(find.byKey(navCenterKey), findsNothing);
       expect(await db.favoriteDao.isFavorite('recording-1'), isTrue);
       expect(await container.read(favoriteCountProvider.future), 1);
 
-      // Leaving via bottom-nav Home or system back (not BackButton) must also
+      // Leaving to /library (no bottom bar on /settings) or system back must also
       // consume the banner so a later visit never shows stale success (review N2).
       router.go('/library');
       await _settle(tester);

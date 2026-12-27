@@ -16,7 +16,7 @@ const vinylRotationKey = Key('vinyl-rotation');
 const plusTenKey = Key('plus-ten');
 const minusTenKey = Key('minus-ten');
 
-enum NavMode { root, detail, player }
+enum NavMode { root, detail, player, fab }
 
 class FloatingNavBar extends StatelessWidget {
   const FloatingNavBar({
@@ -36,6 +36,7 @@ class FloatingNavBar extends StatelessWidget {
     required this.onCenter,
     required this.trackTitle,
     this.artworkPath,
+    this.progress = 0,
   });
 
   final NavMode mode;
@@ -54,10 +55,14 @@ class FloatingNavBar extends StatelessWidget {
   final String trackTitle;
   final String? artworkPath;
 
+  /// Playback progress 0..1 drawn as the progress ring around mode-fab vinyl.
+  final double progress;
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final colors = Theme.of(context).extension<AppColors>()!;
+    if (mode == NavMode.fab) return _buildFab(context, l10n, colors);
     final inPlayer = mode == NavMode.player;
     final root = mode == NavMode.root;
     final largeText = MediaQuery.textScalerOf(context).scale(12) > 18;
@@ -159,6 +164,82 @@ class FloatingNavBar extends StatelessWidget {
                     onTap: centerTap,
                     child: _VinylButton(
                       mode: mode,
+                      hasTrack: hasTrack,
+                      isPlaying: isPlaying,
+                      isLoading: isLoading,
+                      isUnavailable: isUnavailable,
+                      artworkPath: artworkPath,
+                      trackTitle: trackTitle,
+                      onTap: centerTap,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// mode-fab (IMPLEMENTATION-HANDOFF.md:31): only the 56dp vinyl and its
+  /// progress ring are shown at the original center anchor; base and side slots
+  /// are omitted from both the focus and semantics trees.
+  Widget _buildFab(BuildContext context, AppLocalizations l10n, AppColors colors) {
+    final centerLabel = _centerLabel(l10n);
+    final canTapCenter = hasTrack && !isLoading && !isUnavailable;
+    final centerTap = canTapCenter ? onCenter : null;
+    return Padding(
+      padding: EdgeInsets.only(bottom: 12 + MediaQuery.viewPaddingOf(context).bottom),
+      child: Align(
+        alignment: Alignment.bottomCenter,
+        child: SizedBox(
+          width: 72,
+          height: 64,
+          child: Stack(
+            alignment: Alignment.center,
+            clipBehavior: Clip.none,
+            children: [
+              ExcludeSemantics(
+                child: IgnorePointer(
+                  child: SizedBox(
+                    width: 64,
+                    height: 64,
+                    child: CustomPaint(
+                      painter: _ProgressRingPainter(
+                        progress: progress,
+                        trackColor: Color.lerp(colors.surface, colors.text, 0.18)!,
+                        progressColor: colors.accent,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              FocusableActionDetector(
+                enabled: canTapCenter,
+                shortcuts: const {
+                  SingleActivator(LogicalKeyboardKey.enter): ActivateIntent(),
+                  SingleActivator(LogicalKeyboardKey.space): ActivateIntent(),
+                },
+                actions: {
+                  ActivateIntent: CallbackAction<ActivateIntent>(
+                    onInvoke: (_) {
+                      centerTap?.call();
+                      return null;
+                    },
+                  ),
+                },
+                child: Semantics(
+                  key: navCenterKey,
+                  button: true,
+                  enabled: canTapCenter,
+                  label: centerLabel,
+                  onTap: centerTap,
+                  child: SizedBox(
+                    width: 56,
+                    height: 56,
+                    child: _VinylButton(
+                      mode: NavMode.fab,
                       hasTrack: hasTrack,
                       isPlaying: isPlaying,
                       isLoading: isLoading,
@@ -330,7 +411,12 @@ class _VinylButtonState extends State<_VinylButton>
 
   void _sync() {
     final reduced = MediaQuery.disableAnimationsOf(context);
-    final shouldSpin = widget.hasTrack && !reduced && _controller.duration != null;
+    final spinWhenPaused = widget.mode != NavMode.fab;
+    final shouldSpin =
+        widget.hasTrack &&
+        (widget.isPlaying || spinWhenPaused) &&
+        !reduced &&
+        _controller.duration != null;
     if (shouldSpin) {
       if (!_controller.isAnimating) _controller.repeat();
     } else {
@@ -399,4 +485,48 @@ class _VinylButtonState extends State<_VinylButton>
       ),
     );
   }
+}
+
+class _ProgressRingPainter extends CustomPainter {
+  const _ProgressRingPainter({
+    required this.progress,
+    required this.trackColor,
+    required this.progressColor,
+  });
+
+  final double progress;
+  final Color trackColor;
+  final Color progressColor;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const stroke = 2.6;
+    const radius = 30.5;
+    final center = Offset(size.width / 2, size.height / 2);
+    final trackPaint = Paint()
+      ..color = trackColor
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = stroke;
+    canvas.drawCircle(center, radius, trackPaint);
+    final clamped = progress.clamp(0.0, 1.0).toDouble();
+    if (clamped <= 0) return;
+    final arcPaint = Paint()
+      ..color = progressColor
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round
+      ..strokeWidth = stroke;
+    canvas.drawArc(
+      Rect.fromCircle(center: center, radius: radius),
+      -math.pi / 2,
+      clamped * math.pi * 2,
+      false,
+      arcPaint,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _ProgressRingPainter oldDelegate) =>
+      oldDelegate.progress != progress ||
+      oldDelegate.trackColor != trackColor ||
+      oldDelegate.progressColor != progressColor;
 }

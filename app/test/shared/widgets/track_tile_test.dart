@@ -16,6 +16,7 @@ void main() {
       MaterialApp(
         theme: AppTheme.light,
         localizationsDelegates: AppLocalizations.localizationsDelegates,
+        locale: const Locale('zh'),
         supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(
           body: TrackTile(
@@ -51,6 +52,7 @@ void main() {
         child: MaterialApp(
           theme: AppTheme.light,
           localizationsDelegates: AppLocalizations.localizationsDelegates,
+          locale: const Locale('zh'),
           supportedLocales: AppLocalizations.supportedLocales,
           home: Scaffold(
             body: TrackTile(

@@ -77,6 +77,7 @@ class FakeAudioGateway implements PlaybackAudioGateway {
   final seekCalls = <int>[];
   var playCalls = 0;
   var pauseCalls = 0;
+  final pauseImmediateFlags = <bool>[];
   var deferLoads = false;
   var failSeek = false;
   var deferRetag = false;
@@ -120,8 +121,9 @@ class FakeAudioGateway implements PlaybackAudioGateway {
   }
 
   @override
-  Future<void> pause(String requestId, int queueVersion) async {
+  Future<void> pause(String requestId, int queueVersion, {bool immediate = false}) async {
     pauseCalls += 1;
+    pauseImmediateFlags.add(immediate);
   }
 
   @override
@@ -306,6 +308,7 @@ void main() {
     await pumpEventQueue();
 
     expect(audio.pauseCalls, 1);
+    expect(audio.pauseImmediateFlags, [true]);
     expect(controller.snapshot.status, PlaybackStatus.deviceLost);
   });
 
@@ -313,11 +316,13 @@ void main() {
     await controller.play('r1', 'a', const TrackQuery());
     audio.emit(event(PlaybackAudioEventType.focusLost, 'r1', 1, 'a'));
     await pumpEventQueue();
+    expect(audio.pauseImmediateFlags, [true]);
     audio.emit(event(PlaybackAudioEventType.focusRegained, 'r1', 1, 'a'));
     await pumpEventQueue();
     expect(audio.playCalls, 2);
 
     await controller.togglePlayPause('r2');
+    expect(audio.pauseImmediateFlags, [true, false]);
     final playsAfterUserPause = audio.playCalls;
     audio.emit(event(PlaybackAudioEventType.focusRegained, 'r2', 1, 'a'));
     await pumpEventQueue();

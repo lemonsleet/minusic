@@ -45,6 +45,7 @@ Future<GoRouter> pumpTask5Page(
         theme: AppTheme.light,
         routerConfig: router,
         localizationsDelegates: AppLocalizations.localizationsDelegates,
+        locale: const Locale('zh'),
         supportedLocales: AppLocalizations.supportedLocales,
         builder: (context, child) => MediaQuery(
           data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(textScale)),
