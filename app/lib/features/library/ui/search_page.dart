@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:minusic/core/theme/app_theme.dart';
 import 'package:minusic/features/collections/data/playlist_repository.dart';
-import 'package:minusic/features/library/data/classification_service.dart';
 import 'package:minusic/features/library/data/library_models.dart';
 import 'package:minusic/features/library/ui/browse_providers.dart';
 import 'package:minusic/features/library/ui/library_page.dart';
@@ -14,7 +13,7 @@ import 'package:minusic/shared/widgets/search_bar_shell.dart';
 import 'package:minusic/shared/widgets/track_actions_sheet.dart';
 import 'package:minusic/shared/widgets/track_tile.dart';
 
-enum SearchScope { all, tracks, artists, genres, playlists }
+enum SearchScope { all, tracks, artists, playlists }
 
 class SearchQueryController extends Notifier<String> {
   @override
@@ -130,11 +129,6 @@ class _SearchPageState extends ConsumerState<SearchPage> {
     final artistsAsync = scope == SearchScope.all || scope == SearchScope.artists
         ? ref.watch(artistsProvider(query))
         : null;
-    final genres = scope == SearchScope.all || scope == SearchScope.genres
-        ? (ref.watch(browseGenresProvider).value ?? const <GenreSummary>[])
-              .where((g) => query.isEmpty || g.name.toLowerCase().contains(query.toLowerCase()))
-              .toList(growable: false)
-        : const <GenreSummary>[];
     final playlists = scope == SearchScope.all || scope == SearchScope.playlists
         ? (ref.watch(playlistsProvider).value ?? const <PlaylistSummary>[])
               .where((p) => query.isEmpty || p.name.toLowerCase().contains(query.toLowerCase()))
@@ -173,13 +167,6 @@ class _SearchPageState extends ConsumerState<SearchPage> {
             rows.add(_artistRowBuilder(a, l10n, prefix, colors));
           }
         }
-      } else if (scope == SearchScope.genres) {
-        if (genres.isNotEmpty) {
-          rows.add(_sectionHeaderBuilder(l10n.searchGroupGenres, colors));
-          for (final g in genres) {
-            rows.add(_genreRowBuilder(g, l10n, prefix, colors));
-          }
-        }
       } else if (scope == SearchScope.playlists) {
         if (playlists.isNotEmpty) {
           rows.add(_sectionHeaderBuilder(l10n.playlistsTitle, colors));
@@ -199,12 +186,6 @@ class _SearchPageState extends ConsumerState<SearchPage> {
           rows.add(_sectionHeaderBuilder(l10n.searchGroupArtists, colors));
           for (final a in artists) {
             rows.add(_artistRowBuilder(a, l10n, prefix, colors));
-          }
-        }
-        if (genres.isNotEmpty) {
-          rows.add(_sectionHeaderBuilder(l10n.searchGroupGenres, colors));
-          for (final g in genres) {
-            rows.add(_genreRowBuilder(g, l10n, prefix, colors));
           }
         }
         if (playlists.isNotEmpty) {
@@ -350,13 +331,6 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                                               true,
                                               chipVisualH,
                                               () => _onScopeChanged(SearchScope.artists),
-                                            ),
-                                            _scopeChip(
-                                              l10n.searchGroupGenres,
-                                              scope == SearchScope.genres,
-                                              true,
-                                              chipVisualH,
-                                              () => _onScopeChanged(SearchScope.genres),
                                             ),
                                             _scopeChip(
                                               l10n.playlistsTitle,
@@ -562,20 +536,6 @@ class _SearchPageState extends ConsumerState<SearchPage> {
       subtitle: l10n.trackCount(a.trackCount),
       colors: colors,
       onTap: () => context.push('$prefix/artists/${Uri.encodeComponent(a.id)}'),
-    );
-  }
-
-  Widget Function(BuildContext) _genreRowBuilder(
-    GenreSummary g,
-    AppLocalizations l10n,
-    String prefix,
-    AppColors colors,
-  ) {
-    return (context) => _OptionResultRow(
-      title: g.id == 'unclassified' ? l10n.unknownGenre : g.name,
-      subtitle: l10n.trackCount(g.trackCount),
-      colors: colors,
-      onTap: () => context.push('$prefix/genres/${Uri.encodeComponent(g.id)}'),
     );
   }
 

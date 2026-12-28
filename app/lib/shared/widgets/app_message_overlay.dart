@@ -112,10 +112,15 @@ class _AppMessageOverlayState extends ConsumerState<AppMessageOverlay> {
                       },
                       child: Text(action.viewLabel!),
                     ),
+                  // A failed undo is re-queued as a warning; it must keep
+                  // its retry affordance or the recovery path is lost.
+                  if (action.undoable)
+                    TextButton(onPressed: () => notifier.undo(), child: Text(l10n.undo)),
+                  // No tooltip: this overlay sits beside the Navigator,
+                  // so there is no Overlay ancestor for RawTooltip.
                   IconButton(
                     onPressed: notifier.clear,
-                    icon: const Icon(Icons.close, size: 20),
-                    tooltip: l10n.close,
+                    icon: Semantics(label: l10n.close, child: const Icon(Icons.close, size: 20)),
                     constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
                   ),
                 ],

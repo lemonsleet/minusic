@@ -90,7 +90,6 @@ class AudioMetadata {
     this.container,
     this.codec,
     this.artworkRef,
-    this.genres = const [],
   });
 
   final String title;
@@ -102,7 +101,6 @@ class AudioMetadata {
   final String? container;
   final String? codec;
   final String? artworkRef;
-  final List<String> genres;
 }
 
 class ScannedAudio {
@@ -126,7 +124,6 @@ class Track {
     this.albumName,
     this.durationMs,
     this.artworkRef,
-    this.genres = const [],
     this.sortKey = '',
   });
 
@@ -138,7 +135,6 @@ class Track {
   final String? albumName;
   final int? durationMs;
   final String? artworkRef;
-  final List<String> genres;
 
   /// Opaque keyset token for the current sort; never a list index.
   final String sortKey;
@@ -157,11 +153,7 @@ class TrackQuery {
     this.limit = 100,
     this.after,
     this.artistId,
-    this.genreIds = const [],
-    this.unclassifiedOnly = false,
     this.favoritesOnly = false,
-    this.tagGenreRawTag,
-    this.untaggedOnly = false,
     this.albumName,
     this.unknownAlbumOnly = false,
     this.sort = TrackSort.title,
@@ -172,16 +164,7 @@ class TrackQuery {
   final TrackCursor? after;
   final String? artistId;
 
-  /// Tracks in any of these categories, resolved through the effective genres
-  /// (manual override first, otherwise the mapped raw tags).
-  final List<String> genreIds;
-  final bool unclassifiedOnly;
   final bool favoritesOnly;
-
-  /// Raw-tag genre filter (PAGE-TAG-GENRE-DETAIL): matches the trimmed original
-  /// tag text in track_genre_tags, ignoring manual classification overrides.
-  final String? tagGenreRawTag;
-  final bool untaggedOnly;
 
   /// Album filter (PAGE-ALBUM-DETAIL): exact album name, or the unknown
   /// bucket for tracks without an album tag.
@@ -192,20 +175,10 @@ class TrackQuery {
   bool sameCriteria(TrackQuery other) =>
       search == other.search &&
       artistId == other.artistId &&
-      unclassifiedOnly == other.unclassifiedOnly &&
       favoritesOnly == other.favoritesOnly &&
-      tagGenreRawTag == other.tagGenreRawTag &&
-      untaggedOnly == other.untaggedOnly &&
       albumName == other.albumName &&
       unknownAlbumOnly == other.unknownAlbumOnly &&
-      sort == other.sort &&
-      _sameSet(genreIds, other.genreIds);
-
-  static bool _sameSet(List<String> a, List<String> b) {
-    if (a.length != b.length) return false;
-    final set = a.toSet();
-    return b.every(set.contains);
-  }
+      sort == other.sort;
 }
 
 class ArtistSummary {
@@ -222,55 +195,6 @@ class ArtistSummary {
 
   /// Representative track artwork (first non-empty cover, title order).
   final String? artworkRef;
-}
-
-class GenreSummary {
-  const GenreSummary({
-    required this.id,
-    required this.name,
-    required this.trackCount,
-    required this.isPreset,
-    this.representativeTitles = const [],
-    this.artworkRefs = const [],
-  });
-
-  final String id;
-  final String name;
-  final int trackCount;
-  final bool isPreset;
-  final List<String> representativeTitles;
-  final List<String?> artworkRefs;
-}
-
-/// Id of the untagged raw-tag bucket.
-const String untaggedGenreId = 'untagged';
-
-/// One raw-tag genre bucket (PAGE-TAG-GENRES).
-///
-/// For the untagged bucket [id] is [untaggedGenreId], [name] is '' and [rawTag]
-/// is null. For a named genre [id] is 'raw:' + raw tag text, while [name] and
-/// [rawTag] are the trimmed raw tag text from the file.
-class TagGenreSummary {
-  const TagGenreSummary({
-    required this.id,
-    required this.name,
-    this.rawTag,
-    required this.trackCount,
-    this.representativeTitles = const [],
-    this.artworkRefs = const [],
-  });
-
-  final String id;
-  final String name;
-  final String? rawTag;
-  final int trackCount;
-  final List<String> representativeTitles;
-
-  /// Artwork paths for the first 4 distinct track slots (null for a track
-  /// without artwork; positions are never shifted or deduplicated by path).
-  final List<String?> artworkRefs;
-
-  bool get isUntagged => id == untaggedGenreId;
 }
 
 /// One album bucket (PAGE-ALBUMS); [name] is null for the unknown album.
@@ -316,11 +240,6 @@ class TrackDetail {
     required this.title,
     required this.artistName,
     required this.availability,
-    required this.rawGenreTags,
-    required this.effectiveGenreIds,
-    required this.effectiveGenreNames,
-    required this.hasManualOverride,
-    required this.manualGenreIds,
     required this.sourceName,
     required this.sourceType,
     required this.sourceStatus,
@@ -347,12 +266,6 @@ class TrackDetail {
   final String artistName;
   final String availability;
 
-  /// Read-only original tag values, always preserved (AGENTS.md 6).
-  final List<String> rawGenreTags;
-  final List<String> effectiveGenreIds;
-  final List<String> effectiveGenreNames;
-  final bool hasManualOverride;
-  final List<String> manualGenreIds;
   final String sourceName;
   final String sourceType;
   final String sourceStatus;
@@ -379,18 +292,6 @@ class TrackDetail {
   final String? tagTitle;
   final String? tagArtistName;
   final String? tagAlbumName;
-}
-
-/// Outcome of a manual classification save.
-///
-/// `changed` is false when the submitted selection already matches what is
-/// stored, in which case no row was written (docs/arch/DATA.md 4).
-class GenreEditResult {
-  const GenreEditResult({required this.trackId, required this.changed, required this.genreIds});
-
-  final String trackId;
-  final bool changed;
-  final List<String> genreIds;
 }
 
 class ScanFailure {

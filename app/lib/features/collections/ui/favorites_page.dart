@@ -4,9 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:minusic/core/theme/app_theme.dart';
 import 'package:minusic/features/collections/data/favorite_repository.dart';
-import 'package:minusic/features/library/data/classification_service.dart';
 import 'package:minusic/features/library/data/library_models.dart';
-import 'package:minusic/features/library/data/preset_genres.dart';
 import 'package:minusic/features/library/ui/browse_providers.dart';
 import 'package:minusic/l10n/app_localizations.dart';
 import 'package:minusic/shared/feedback/undo_controller.dart';
@@ -15,7 +13,6 @@ import 'package:minusic/shared/widgets/inline_feedback.dart';
 import 'package:minusic/shared/widgets/playlist_picker_sheet.dart';
 import 'package:minusic/shared/widgets/track_actions_sheet.dart';
 import 'package:minusic/shared/widgets/track_tile.dart';
-import 'package:minusic/shared/widgets/app_bottom_sheet.dart';
 
 String _branchPrefix(BuildContext context) {
   final path = GoRouterState.of(context).uri.path;
@@ -40,7 +37,7 @@ String _availabilityText(AppLocalizations l10n, String availability) => switch (
 
 /// Favourited songs, newest favourite first (favoritesProvider orders by
 /// favorites.added_at DESC). Un-favouriting offers undo; long press starts a
-/// multi-select for 批量加入歌单 / 批量设置分类 (docs/design/PAGES.md 3).
+/// multi-select for 批量加入歌单 (docs/design/PAGES.md 3).
 class FavoritesPage extends ConsumerStatefulWidget {
   const FavoritesPage({super.key});
 
@@ -127,21 +124,6 @@ class _FavoritesPageState extends ConsumerState<FavoritesPage> {
     setState(() {
       _busy = false;
       _selected.clear();
-    });
-  }
-
-  Future<void> _batchGenres(List<FavoriteEntry> entries) async {
-    final ids = _selectedIds(entries);
-    if (ids.isEmpty || _busy) return;
-    setState(() => _busy = true);
-    final changed = await showAppBottomSheet<bool>(
-      context: context,
-      builder: (sheetContext) => _BatchGenreSheet(trackIds: ids),
-    );
-    if (!mounted) return;
-    setState(() {
-      _busy = false;
-      if (changed == true) _selected.clear();
     });
   }
 
@@ -319,11 +301,6 @@ class _FavoritesPageState extends ConsumerState<FavoritesPage> {
             icon: const Icon(Icons.playlist_add),
             label: Text(l10n.batchAddToPlaylist),
           ),
-          OutlinedButton.icon(
-            onPressed: _busy ? null : () => _batchGenres(entries),
-            icon: const Icon(Icons.category_outlined),
-            label: Text(l10n.batchApplyGenres),
-          ),
         ],
       ),
     );
@@ -369,201 +346,6 @@ class _LoadErrorView extends StatelessWidget {
           const SizedBox(height: 8),
           TextButton(onPressed: onRetry, child: Text(l10n.retry)),
         ],
-      ),
-    );
-  }
-}
-
-/// Multi-select genre editor.
-///
-/// Every preset shows a tri-state (all / some / none of the selected songs),
-/// tapping applies the category to all selected songs or clears it from all of
-/// them, and only genuinely changed tracks are submitted through
-/// ClassificationService, which owns genre_overrides (AGENTS.md 4.3).
-class _BatchGenreSheet extends ConsumerStatefulWidget {
-  const _BatchGenreSheet({required this.trackIds});
-
-  final List<String> trackIds;
-
-  @override
-  ConsumerState<_BatchGenreSheet> createState() => _BatchGenreSheetState();
-}
-
-class _BatchGenreSheetState extends ConsumerState<_BatchGenreSheet> {
-  Map<String, Set<String>> _original = const <String, Set<String>>{};
-  Map<String, Set<String>> _draft = const <String, Set<String>>{};
-  var _loading = true;
-  var _saving = false;
-
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _load());
-  }
-
-  Future<void> _load() async {
-    final service = ref.read(classificationServiceProvider);
-    final loaded = <String, Set<String>>{};
-    try {
-      for (final trackId in widget.trackIds) {
-        loaded[trackId] = await service.effectiveGenreIds(trackId);
-      }
-    } catch (_) {
-      if (!mounted) return;
-      setState(() {
-        _loading = false;
-        _original = const <String, Set<String>>{};
-        _draft = const <String, Set<String>>{};
-      });
-      return;
-    }
-    if (!mounted) return;
-    setState(() {
-      _loading = false;
-      _original = loaded;
-      _draft = {for (final entry in loaded.entries) entry.key: Set<String>.of(entry.value)};
-    });
-  }
-
-  int _matching(String genreId) => _draft.values.where((genres) => genres.contains(genreId)).length;
-
-  bool? _stateFor(String genreId) {
-    if (_draft.isEmpty) return false;
-    final count = _matching(genreId);
-    if (count == 0) return false;
-    if (count == _draft.length) return true;
-    return null;
-  }
-
-  void _toggle(String genreId) {
-    final select = _stateFor(genreId) != true;
-    setState(() {
-      for (final genres in _draft.values) {
-        if (genreId == unclassifiedGenreId) {
-          genres
-            ..clear()
-            ..add(unclassifiedGenreId);
-          if (!select) genres.remove(unclassifiedGenreId);
-        } else {
-          genres.remove(unclassifiedGenreId);
-          if (select) {
-            genres.add(genreId);
-          } else {
-            genres.remove(genreId);
-          }
-        }
-      }
-    });
-  }
-
-  Future<void> _save() async {
-    if (_saving || _draft.isEmpty) return;
-    final l10n = AppLocalizations.of(context)!;
-    final service = ref.read(classificationServiceProvider);
-    setState(() => _saving = true);
-    var done = 0;
-    var skipped = 0;
-    for (final entry in _draft.entries) {
-      final before = _original[entry.key] ?? const <String>{};
-      final untouched = before.length == entry.value.length && before.containsAll(entry.value);
-      if (untouched) {
-        skipped += 1;
-        continue;
-      }
-      try {
-        final result = await service.saveGenreOverrides(entry.key, entry.value);
-        if (result.changed) {
-          done += 1;
-        } else {
-          skipped += 1;
-        }
-      } catch (_) {
-        skipped += 1;
-      }
-    }
-    if (!mounted) return;
-    ref
-        .read(undoControllerProvider.notifier)
-        .pushMessage(
-          l10n.batchPartialResult(done, skipped),
-          tone: done > 0 ? UndoTone.success : UndoTone.warning,
-        );
-    Navigator.of(context).pop(true);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    final colors = Theme.of(context).extension<AppColors>()!;
-    final genres = ref.watch(browseGenresProvider);
-    return Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-      child: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(18, 0, 18, 18),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      l10n.batchApplyGenres,
-                      style: Theme.of(context).textTheme.titleLarge
-                          ?.copyWith(fontWeight: FontWeight.w800),
-                    ),
-                  ),
-                  IconButton(
-                    onPressed: () => Navigator.of(context).pop(),
-                    icon: const Icon(Icons.close),
-                    tooltip: l10n.close,
-                  ),
-                ],
-              ),
-              Text(
-                l10n.multiSelectTitle(widget.trackIds.length),
-                style: TextStyle(color: colors.muted, fontSize: 12),
-              ),
-              const SizedBox(height: 8),
-              if (_loading)
-                const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 16),
-                  child: LinearProgressIndicator(),
-                )
-              else
-                ConstrainedBox(
-                  constraints: const BoxConstraints(maxHeight: 320),
-                  child: genres.when(
-                    loading: () => const LinearProgressIndicator(),
-                    error: (error, stackTrace) =>
-                        Text(l10n.libraryReadFailed, style: TextStyle(color: colors.accent)),
-                    data: (items) => ListView.builder(
-                      shrinkWrap: true,
-                      itemCount: items.length,
-                      itemBuilder: (context, index) {
-                        final genre = items[index];
-                        return appSheetCheckboxTile(
-                          key: ValueKey('batch-genre-${genre.id}'),
-                          value: _stateFor(genre.id),
-                          tristate: true,
-                          onChanged: _draft.isEmpty ? null : (_) => _toggle(genre.id),
-                          label: genre.name,
-                          subtitle: '${_matching(genre.id)}/${widget.trackIds.length}',
-                        );
-                      },
-                    ),
-                  ),
-                ),
-              const SizedBox(height: 8),
-              FilledButton(
-                style: appFilledButtonStyle(context),
-                onPressed: _saving || _draft.isEmpty ? null : _save,
-                child: Text(l10n.confirm),
-              ),
-            ],
-          ),
-        ),
       ),
     );
   }

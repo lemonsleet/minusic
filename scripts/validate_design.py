@@ -57,17 +57,17 @@ for value in ["#F4F6F7", "#172027", "#66727A", "#477585"]:
 pages = text(DESIGN / "PAGES.md")
 page_ids = [
     "PAGE-ONBOARDING", "PAGE-LIBRARY", "PAGE-ARTISTS", "PAGE-ARTIST-DETAIL",
-    "PAGE-GENRES", "PAGE-GENRE-DETAIL", "PAGE-SEARCH", "PAGE-MINE",
-    "PAGE-FAVORITES", "PAGE-RECENT", "PAGE-PLAYLISTS", "PAGE-PLAYLIST-DETAIL",
+    "PAGE-SEARCH", "PAGE-MINE",
+    "PAGE-FAVORITES", "PAGE-RECENT", "PAGE-PLAYLIST-DETAIL",
     "PAGE-PLAYER", "PAGE-TRACK-INFO", "PAGE-SETTINGS", "PAGE-SOURCES",
     "PAGE-BACKUP", "PAGE-RESTORE",
-    "PAGE-TAG-GENRES", "PAGE-TAG-GENRE-DETAIL", "PAGE-ALBUMS", "PAGE-ALBUM-DETAIL", "PAGE-APPEARANCE",
+    "PAGE-ALBUMS", "PAGE-ALBUM-DETAIL", "PAGE-APPEARANCE",
 ]
 for page_id in page_ids:
     require(page_id in pages, f"missing P0 page contract: {page_id}")
-for forbidden in ["PAGE-LYRICS", "PAGE-QUEUE", "PAGE-M3U"]:
+for forbidden in ["PAGE-LYRICS", "PAGE-QUEUE", "PAGE-M3U", "PAGE-GENRES", "PAGE-GENRE-DETAIL", "PAGE-TAG-GENRES", "PAGE-TAG-GENRE-DETAIL", "PAGE-PLAYLISTS"]:
     require(forbidden not in pages, f"deferred page exposed in PAGES: {forbidden}")
-for required in ["360", "480", "2.0", "整包替换", "多类归属", "下一首播放", "添加到队列"]:
+for required in ["360", "480", "2.0", "整包替换", "歌单列表区", "新建第一个歌单", "歌单内搜索", "下一首播放", "添加到队列"]:
     require(required in pages, f"missing approved page behavior: {required}")
 
 design = text(DESIGN / "DESIGN.md")
@@ -96,15 +96,18 @@ for page_id in ["PAGE-ONBOARDING", "PAGE-SEARCH", "PAGE-PLAYLIST-DETAIL", "PAGE-
     require(page_id in flows, f"flow does not reference {page_id}")
 
 prototype = text(DESIGN / "prototype.html")
-for screen in ["onboarding", "library", "artists", "genres", "search", "mine", "playlists", "player", "settings", "sources", "backup", "restore"]:
+for screen in ["onboarding", "library", "artists", "albums", "search", "mine", "favorites", "recent", "playlist-detail", "player", "track-info", "settings", "appearance", "sources", "backup", "restore"]:
     require(f'data-screen="{screen}"' in prototype, f"prototype missing screen: {screen}")
 for flow_id in ["onboarding", "search", "organize", "reconnect", "backup"]:
     require(f'data-flow="{flow_id}"' in prototype, f"prototype missing flow: {flow_id}")
 for required in ["视觉交互演示", "不执行真实音频、文件或备份操作"]:
     require(required in prototype, f"prototype disclosure absent: {required}")
-for required in ["fail-safety", "fail-replace", "分类变更预览", "genreCount", "手动分类 / 当前", "设置 / 当前"]:
+for required in ["fail-safety", "fail-replace", "还没有歌单", "新建第一个歌单", "playlist-section", "playlist-top", "设置 / 当前"]:
     require(required in prototype, f"prototype regression absent: {required}")
 require("function top(" not in prototype, "global top function can prevent prototype startup")
+# v1.13: categories/genres removed, playlists embedded in Mine.
+for retired in ['data-screen="genres"', 'data-screen="playlists"', "genreCount", "分类变更预览", "手动分类 / 当前"]:
+    require(retired not in prototype, f"retired category/genre prototype surface remains: {retired}")
 for required in [
     "width:208px", "height:62px", "grid-template-columns:72px 64px 72px",
     "width:56px", "top:-28px", "bottom:12px", 'id="discBtn"',

@@ -11,7 +11,7 @@ import 'package:minusic/l10n/app_localizations.dart';
 import 'package:minusic/shared/widgets/app_list_row.dart';
 
 /// The shape every track list feeds into [TrackTile], so favorites, recent,
-/// playlists, artists, genres and search all render the same row.
+/// playlists, artists and search all render the same row.
 class TrackTileData {
   const TrackTileData({
     required this.trackId,
@@ -19,7 +19,6 @@ class TrackTileData {
     required this.artistName,
     required this.availability,
     this.artworkRef,
-    this.genres = const [],
     this.trailingText,
   });
 
@@ -28,7 +27,6 @@ class TrackTileData {
   final String artistName;
   final String availability;
   final String? artworkRef;
-  final List<String> genres;
   final String? trailingText;
 
   bool get isPlayable => availability != 'revoked' && availability != 'removed';
@@ -39,7 +37,6 @@ class TrackTileData {
     artistName: artistName,
     availability: availability,
     artworkRef: artworkRef,
-    genres: genres,
     trailingText: trailingText ?? this.trailingText,
   );
 
@@ -49,7 +46,6 @@ class TrackTileData {
     artistName: track.artistName,
     availability: track.availability,
     artworkRef: track.artworkRef,
-    genres: track.genres,
   );
 
   factory TrackTileData.fromFavorite(FavoriteEntry entry) => TrackTileData(
@@ -77,7 +73,7 @@ class TrackTileData {
   );
 }
 
-/// Presentational track row: artwork, two-line title, artist/genre subtitle,
+/// Presentational track row: artwork, two-line title, artist subtitle,
 /// availability note, favorite marker and a menu affordance.
 class TrackTile extends StatelessWidget {
   const TrackTile({
@@ -103,9 +99,7 @@ class TrackTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final colors = Theme.of(context).extension<AppColors>()!;
-    final subtitle = data.genres.isEmpty
-        ? data.artistName
-        : '${data.artistName} · ${data.genres.join('、')}';
+    final subtitle = data.artistName;
     final trailing = <Widget>[
       if (data.trailingText != null)
         ConstrainedBox(

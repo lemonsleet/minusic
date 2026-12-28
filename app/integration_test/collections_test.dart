@@ -5,7 +5,6 @@ import 'package:minusic/core/database/app_database.dart';
 import 'package:minusic/features/collections/data/favorite_repository.dart';
 import 'package:minusic/features/collections/data/history_repository.dart';
 import 'package:minusic/features/collections/data/playlist_repository.dart';
-import 'package:minusic/features/library/data/classification_service.dart';
 import 'package:minusic/features/library/data/library_models.dart';
 import 'package:minusic/features/library/data/library_platform_gateway.dart';
 import 'package:minusic/features/library/data/library_repository.dart';
@@ -31,7 +30,6 @@ ScannedAudio _audio({String externalId = '1', String identity = 'track-1', Strin
       artistId: 'artist-1',
       durationMs: 120000,
       mimeType: 'audio/mpeg',
-      genres: const ['Pop', 'Jazz'],
     ),
   );
 }
@@ -67,18 +65,14 @@ void main() {
     final favorites = DriftFavoriteRepository(db);
     final playlists = DriftPlaylistRepository(db);
     final history = DriftHistoryRepository(db);
-    final classification = DriftClassificationService(db);
 
     await favorites.setFavorite('track-2', true);
     final playlistId = await playlists.createPlaylist('通勤');
     await playlists.addTrack(playlistId, 'track-2');
     await playlists.addTrack(playlistId, 'track-2');
     await history.recordPlay('track-2', 31000);
-    await classification.saveGenreOverrides('track-1', {'preset:电子'});
 
     await db.libraryDao.upsertAudio(_audio());
-    expect(await classification.effectiveGenreIds('track-1'), {'preset:电子'});
-    expect(await db.libraryDao.rawGenreTags('track-1'), unorderedEquals(['Pop', 'Jazz']));
 
     final library = DriftLibraryRepository(
       database: db,

@@ -4,7 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:minusic/core/theme/app_theme.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:minusic/features/collections/data/playlist_repository.dart';
-import 'package:minusic/features/collections/ui/playlists_page.dart';
+import 'package:minusic/features/collections/ui/playlist_widgets.dart';
+import 'package:minusic/features/library/data/library_models.dart';
 import 'package:minusic/features/library/ui/browse_providers.dart';
 import 'package:minusic/features/library/ui/library_page.dart';
 import 'package:minusic/l10n/app_localizations.dart';
@@ -15,12 +16,14 @@ import 'package:minusic/shared/widgets/inline_feedback.dart';
 import 'package:minusic/shared/widgets/track_actions_sheet.dart';
 import 'package:minusic/shared/widgets/track_tile.dart';
 import 'package:minusic/shared/widgets/app_bottom_sheet.dart';
-import 'package:minusic/shared/widgets/app_list_row.dart';
 
 final playlistItemsProvider = StreamProvider.family<List<PlaylistItemView>, String>(
   (ref, id) => ref.watch(playlistRepositoryProvider).watchItems(id),
 );
 
+/// In-app playlist song list (v1.13 §2.4 + v1.13.3 top bar): back on the
+/// left, search and more on the right (48dp targets). Rename / add songs /
+/// delete live in the more sheet; search filters this playlist in place.
 class PlaylistDetailPage extends ConsumerStatefulWidget {
   const PlaylistDetailPage({super.key, required this.playlistId});
   final String playlistId;
@@ -31,109 +34,305 @@ class PlaylistDetailPage extends ConsumerStatefulWidget {
 class _PlaylistDetailPageState extends ConsumerState<PlaylistDetailPage> {
   var _busy = false;
   String? _notice;
+  var _searching = false;
+  final _searchController = TextEditingController();
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  void _closeSearch() {
+    setState(() {
+      _searching = false;
+      _searchController.clear();
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final colors = Theme.of(context).extension<AppColors>()!;
     final itemsAsync = ref.watch(playlistItemsProvider(widget.playlistId));
     final summaries = ref.watch(playlistsProvider).value ?? const <PlaylistSummary>[];
     final summary = summaries.where((item) => item.id == widget.playlistId).firstOrNull;
     final items = itemsAsync.value ?? const <PlaylistItemView>[];
+    final query = _searchController.text.trim().toLowerCase();
+    final visible = query.isEmpty
+        ? items
+        : items
+              .where(
+                (item) =>
+                    item.title.toLowerCase().contains(query) ||
+                    item.artistName.toLowerCase().contains(query),
+              )
+              .toList();
     final tracks = items.map((item) => item.toTrack()).toList();
-    return SafeArea(
-      bottom: false,
-      child: Padding(
-        padding: EdgeInsets.only(bottom: 122 + MediaQuery.viewPaddingOf(context).bottom),
-        child: Column(
-          children: [
-            AppListRow(
-              leading: BackButton(onPressed: () => Navigator.maybePop(context)),
-              title: Text(
-                summary?.name ?? l10n.playlistsTitle,
-                maxLines: 2,
-                style: const TextStyle(fontWeight: FontWeight.w800),
-              ),
-              trailing: summary == null
-                  ? null
-                  : PopupMenuButton<String>(
-                      onSelected: (value) =>
-                          value == 'rename' ? _rename(summary) : _delete(summary),
-                      itemBuilder: (context) => [
-                        PopupMenuItem(value: 'rename', child: Text(l10n.playlistRename)),
-                        PopupMenuItem(value: 'delete', child: Text(l10n.playlistDelete)),
-                      ],
+    return PopScope(
+      canPop: !_searching,
+      onPopInvokedWithResult: (didPop, result) {
+        if (!didPop && _searching) _closeSearch();
+      },
+      child: SafeArea(
+        bottom: false,
+        child: Padding(
+          padding: EdgeInsets.only(bottom: 122 + MediaQuery.viewPaddingOf(context).bottom),
+          child: Column(
+            children: [
+              _topBar(context, l10n, colors, summary),
+              if (_searching)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+                  child: TextField(
+                    key: const Key('playlist-detail-search-field'),
+                    controller: _searchController,
+                    autofocus: true,
+                    textInputAction: TextInputAction.search,
+                    onChanged: (_) => setState(() {}),
+                    decoration: InputDecoration(
+                      hintText: l10n.playlistSearchSongsHint,
+                      prefixIcon: const Icon(Icons.search),
+                      suffixIcon: _searchController.text.isEmpty
+                          ? null
+                          : IconButton(
+                              icon: const Icon(Icons.close),
+                              tooltip: l10n.clearSearch,
+                              onPressed: () => setState(_searchController.clear),
+                            ),
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
                     ),
-            ),
-            if (_notice != null)
-              Padding(
-                padding: const EdgeInsets.all(12),
-                child: InlineFeedbackBanner(
-                  text: _notice!,
-                  tone: UndoTone.warning,
-                  onDismiss: () => setState(() => _notice = null),
-                ),
-              ),
-            if (items.isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: FilledButton.icon(
-                    onPressed: tracks.isEmpty
-                        ? null
-                        : () => launchPlaybackFromTracks(
-                            context,
-                            tracks: tracks,
-                            trackId: tracks.first.id,
-                            entryIds: items.map((item) => item.itemId).toList(),
-                            selectedEntryId: items.first.itemId,
-                            reason: 'playlist',
-                          ),
-                    icon: const Icon(Icons.play_arrow),
-                    label: Text(l10n.playlistPlayAll),
                   ),
                 ),
-              ),
-            Expanded(
-              child: itemsAsync.when(
-                loading: () => const Center(child: CircularProgressIndicator()),
-                error: (_, _) => BrowseMessage(
-                  icon: Icons.error_outline,
-                  message: l10n.playlistLoadFailed,
-                  actionLabel: l10n.retry,
-                  onAction: () => ref.invalidate(playlistItemsProvider(widget.playlistId)),
+              if (_notice != null)
+                Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: InlineFeedbackBanner(
+                    text: _notice!,
+                    tone: UndoTone.warning,
+                    onDismiss: () => setState(() => _notice = null),
+                  ),
                 ),
-                data: (value) => value.isEmpty
-                    ? ListView(
-                        padding: const EdgeInsets.all(24),
-                        children: [Text(l10n.playlistDetailEmpty, textAlign: TextAlign.center)],
-                      )
-                    : ReorderableListView.builder(
-                        itemCount: value.length,
-                        onReorderItem: _busy ? (_, _) {} : _reorder,
-                        itemBuilder: (context, index) {
-                          final item = value[index];
-                          return TrackTile(
-                            key: ValueKey(item.itemId),
-                            data: TrackTileData.fromPlaylistItem(item)
-                                .copyWith(trailingText: '${index + 1}'),
-                            onTap: () => launchPlaybackFromTracks(
+              if (items.isNotEmpty && !_searching)
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: FilledButton.icon(
+                      onPressed: tracks.isEmpty
+                          ? null
+                          : () => launchPlaybackFromTracks(
                               context,
                               tracks: tracks,
-                              trackId: item.trackId,
-                              entryIds: items.map((entry) => entry.itemId).toList(),
-                              selectedEntryId: item.itemId,
+                              trackId: tracks.first.id,
+                              entryIds: items.map((item) => item.itemId).toList(),
+                              selectedEntryId: items.first.itemId,
                               reason: 'playlist',
                             ),
+                      icon: const Icon(Icons.play_arrow),
+                      label: Text(l10n.playlistPlayAll),
+                    ),
+                  ),
+                ),
+              Expanded(
+                child: itemsAsync.when(
+                  loading: () => const Center(child: CircularProgressIndicator()),
+                  error: (_, _) => BrowseMessage(
+                    icon: Icons.error_outline,
+                    message: l10n.playlistLoadFailed,
+                    actionLabel: l10n.retry,
+                    onAction: () => ref.invalidate(playlistItemsProvider(widget.playlistId)),
+                  ),
+                  data: (value) {
+                    if (value.isEmpty) {
+                      return ListView(
+                        padding: const EdgeInsets.all(24),
+                        children: [
+                          Text(l10n.playlistDetailEmpty, textAlign: TextAlign.center),
+                          const SizedBox(height: 16),
+                          Center(
+                            child: FilledButton.icon(
+                              onPressed: summary == null ? null : () => _addSongs(summary),
+                              icon: const Icon(Icons.add),
+                              label: Text(l10n.playlistAddSongs),
+                            ),
+                          ),
+                        ],
+                      );
+                    }
+                    if (visible.isEmpty) {
+                      return BrowseMessage(
+                        icon: Icons.search_off_outlined,
+                        message: l10n.playlistSearchNoResults,
+                        actionLabel: l10n.clearSearch,
+                        onAction: () => setState(_searchController.clear),
+                      );
+                    }
+                    if (_searching) {
+                      return ListView.builder(
+                        itemCount: visible.length,
+                        itemBuilder: (context, index) {
+                          final item = visible[index];
+                          return TrackTile(
+                            key: ValueKey(item.itemId),
+                            data: TrackTileData.fromPlaylistItem(item),
+                            onTap: () => _playItem(item, items, tracks),
                             onMenu: () => _showItemMenu(item),
                           );
                         },
-                      ),
+                      );
+                    }
+                    return ReorderableListView.builder(
+                      itemCount: value.length,
+                      onReorderItem: _busy ? (_, _) {} : _reorder,
+                      itemBuilder: (context, index) {
+                        final item = value[index];
+                        return TrackTile(
+                          key: ValueKey(item.itemId),
+                          data: TrackTileData.fromPlaylistItem(item)
+                              .copyWith(trailingText: '${index + 1}'),
+                          onTap: () => _playItem(item, items, tracks),
+                          onMenu: () => _showItemMenu(item),
+                        );
+                      },
+                    );
+                  },
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
+    );
+  }
+
+  Widget _topBar(
+    BuildContext context,
+    AppLocalizations l10n,
+    AppColors colors,
+    PlaylistSummary? summary,
+  ) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(6, 6, 6, 6),
+      child: Row(
+        children: [
+          IconButton(
+            key: const Key('playlist-detail-back'),
+            onPressed: () {
+              if (_searching) {
+                _closeSearch();
+              } else {
+                Navigator.maybePop(context);
+              }
+            },
+            icon: const Icon(Icons.chevron_left),
+            tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+            constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+          ),
+          Expanded(
+            child: Text(
+              summary?.name ?? l10n.playlistsTitle,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(color: colors.text, fontSize: 20, fontWeight: FontWeight.w800),
+            ),
+          ),
+          IconButton(
+            key: const Key('playlist-detail-search'),
+            onPressed: () => setState(() => _searching = !_searching),
+            icon: const Icon(Icons.search),
+            tooltip: l10n.searchTitle,
+            constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+          ),
+          IconButton(
+            key: const Key('playlist-detail-more'),
+            onPressed: summary == null ? null : () => _showMoreSheet(summary),
+            icon: const Icon(Icons.more_horiz_rounded),
+            tooltip: l10n.playlistMoreActions,
+            constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _playItem(PlaylistItemView item, List<PlaylistItemView> items, List<Track> tracks) {
+    launchPlaybackFromTracks(
+      context,
+      tracks: tracks,
+      trackId: item.trackId,
+      entryIds: items.map((entry) => entry.itemId).toList(),
+      selectedEntryId: item.itemId,
+      reason: 'playlist',
+    );
+  }
+
+  /// More sheet (v1.13.3): rename / add songs / delete as left-icon rows.
+  Future<void> _showMoreSheet(PlaylistSummary summary) async {
+    final l10n = AppLocalizations.of(context)!;
+    final colors = Theme.of(context).extension<AppColors>()!;
+    final action = await showAppBottomSheet<String>(
+      context: context,
+      builder: (sheetContext) => SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 8, 6),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        summary.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(sheetContext).textTheme.titleLarge
+                            ?.copyWith(color: colors.text, fontWeight: FontWeight.w600),
+                      ),
+                    ),
+                    IconButton(
+                      onPressed: () => Navigator.of(sheetContext).pop(),
+                      icon: const Icon(Icons.close_rounded),
+                      tooltip: l10n.close,
+                      constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+                    ),
+                  ],
+                ),
+              ),
+              AppSheetActionRow(
+                icon: Icons.drive_file_rename_outline_rounded,
+                label: l10n.playlistRename,
+                onTap: () => Navigator.pop(sheetContext, 'rename'),
+              ),
+              AppSheetActionRow(
+                icon: Icons.playlist_add_rounded,
+                label: l10n.playlistAddSongs,
+                onTap: () => Navigator.pop(sheetContext, 'add'),
+              ),
+              AppSheetActionRow(
+                icon: Icons.delete_outline_rounded,
+                label: l10n.playlistDelete,
+                onTap: () => Navigator.pop(sheetContext, 'delete'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (!mounted || action == null) return;
+    if (action == 'rename') await _rename(summary);
+    if (action == 'add') await _addSongs(summary);
+    if (action == 'delete') await _delete(summary);
+  }
+
+  Future<void> _addSongs(PlaylistSummary summary) async {
+    await showAppBottomSheet<void>(
+      context: context,
+      builder: (_) => _AddSongsSheet(playlistId: summary.id, playlistName: summary.name),
     );
   }
 
@@ -221,8 +420,7 @@ class _PlaylistDetailPageState extends ConsumerState<PlaylistDetailPage> {
       if (!mounted) return;
     }
     if (action == 'edit') {
-      final current = GoRouterState.of(context).uri.path;
-      final prefix = current.startsWith('/mine') ? '/mine' : '/library';
+      final prefix = playlistBranchPrefix(context);
       await context.push('$prefix/tracks/${item.trackId}/edit');
     }
     if (!mounted) return;
@@ -306,7 +504,150 @@ class _PlaylistDetailPageState extends ConsumerState<PlaylistDetailPage> {
     await ref.read(playlistRepositoryProvider).deletePlaylist(summary.id);
     ref.read(undoControllerProvider.notifier).pushMessage(l10n.playlistDeleted(summary.name));
     if (!mounted) return;
-    final prefix = browseBranchPrefix(context);
-    context.go('$prefix/playlists');
+    // Playlists live inside Mine now; return to the branch root.
+    context.go(playlistBranchPrefix(context));
+  }
+}
+
+/// Pick songs from the whole library to append to this playlist. Rows stay
+/// tappable after adding (duplicate entries are supported), with the
+/// in-playlist count shown so the state is never ambiguous.
+class _AddSongsSheet extends ConsumerStatefulWidget {
+  const _AddSongsSheet({required this.playlistId, required this.playlistName});
+
+  final String playlistId;
+  final String playlistName;
+
+  @override
+  ConsumerState<_AddSongsSheet> createState() => _AddSongsSheetState();
+}
+
+class _AddSongsSheetState extends ConsumerState<_AddSongsSheet> {
+  final _searchController = TextEditingController();
+  final Set<String> _adding = <String>{};
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _add(Track track) async {
+    if (_adding.contains(track.id)) return;
+    setState(() => _adding.add(track.id));
+    try {
+      await ref.read(playlistRepositoryProvider).addTrack(widget.playlistId, track.id);
+      final count = await ref
+          .read(playlistRepositoryProvider)
+          .watchItemCount(widget.playlistId)
+          .first;
+      if (!mounted) return;
+      ref
+          .read(undoControllerProvider.notifier)
+          .pushMessage(
+            AppLocalizations.of(context)!.addedToPlaylistCount(widget.playlistName, count),
+            tone: UndoTone.success,
+          );
+    } catch (_) {
+      if (mounted) {
+        ref
+            .read(undoControllerProvider.notifier)
+            .pushMessage(AppLocalizations.of(context)!.playlistLoadFailed);
+      }
+    } finally {
+      if (mounted) setState(() => _adding.remove(track.id));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final colors = Theme.of(context).extension<AppColors>()!;
+    final query = _searchController.text.trim();
+    final tracksAsync = ref.watch(
+      pagedTracksProvider(TrackListParams(search: query, sort: TrackSort.title)),
+    );
+    final items =
+        ref.watch(playlistItemsProvider(widget.playlistId)).value ?? const <PlaylistItemView>[];
+    final inPlaylist = <String, int>{};
+    for (final item in items) {
+      inPlaylist[item.trackId] = (inPlaylist[item.trackId] ?? 0) + 1;
+    }
+    final tracks = tracksAsync.value ?? const <Track>[];
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+        child: SizedBox(
+          height: MediaQuery.sizeOf(context).height * 0.72,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 8, 6),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        l10n.playlistAddSongs,
+                        style: Theme.of(context).textTheme.titleLarge
+                            ?.copyWith(color: colors.text, fontWeight: FontWeight.w600),
+                      ),
+                    ),
+                    IconButton(
+                      onPressed: () => Navigator.of(context).pop(),
+                      icon: const Icon(Icons.close_rounded),
+                      tooltip: l10n.close,
+                      constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+                    ),
+                  ],
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+                child: TextField(
+                  key: const Key('playlist-add-songs-search'),
+                  controller: _searchController,
+                  textInputAction: TextInputAction.search,
+                  onChanged: (_) => setState(() {}),
+                  decoration: InputDecoration(
+                    hintText: l10n.searchHint,
+                    prefixIcon: const Icon(Icons.search),
+                    suffixIcon: _searchController.text.isEmpty
+                        ? null
+                        : IconButton(
+                            icon: const Icon(Icons.close),
+                            tooltip: l10n.clearSearch,
+                            onPressed: () => setState(_searchController.clear),
+                          ),
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+                  ),
+                ),
+              ),
+              Expanded(
+                child: tracksAsync.isLoading && tracks.isEmpty
+                    ? const Center(child: CircularProgressIndicator())
+                    : tracks.isEmpty
+                    ? BrowseMessage(icon: Icons.search_off_outlined, message: l10n.searchNoResults)
+                    : ListView.builder(
+                        itemCount: tracks.length,
+                        itemBuilder: (context, index) {
+                          final track = tracks[index];
+                          final count = inPlaylist[track.id] ?? 0;
+                          return TrackTile(
+                            key: ValueKey('playlist-add-${track.id}'),
+                            data: TrackTileData.fromTrack(track)
+                                .copyWith(trailingText: count == 0 ? null : '×$count'),
+                            onTap: () => _add(track),
+                            onMenu: () => _add(track),
+                          );
+                        },
+                      ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }

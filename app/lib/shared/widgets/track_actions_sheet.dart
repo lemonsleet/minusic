@@ -9,7 +9,6 @@ import 'package:minusic/features/player/data/playback_providers.dart';
 import 'package:minusic/l10n/app_localizations.dart';
 import 'package:minusic/shared/feedback/undo_controller.dart';
 import 'package:minusic/shared/widgets/app_bottom_sheet.dart';
-import 'package:minusic/shared/widgets/genre_picker_sheet.dart';
 import 'package:minusic/shared/widgets/playlist_picker_sheet.dart';
 import 'package:minusic/shared/widgets/track_tile.dart';
 
@@ -17,7 +16,7 @@ import 'package:minusic/shared/widgets/track_tile.dart';
 /// (docs/design/PAGES.md 3).
 ///
 /// Order: select (optional), favorite, play next, add to queue, add to playlist,
-/// edit genres, edit song, track info. Playback actions stay disabled with reason on
+/// edit song, track info. Playback actions stay disabled with reason on
 /// their own row when the source is not available; organising actions keep
 /// working. Feedback stays inside the sheet, so the menu stays open after a
 /// favorite or queue edit and the last action can be undone from here.
@@ -39,8 +38,6 @@ Future<void> showTrackActionsSheet(
       onSelect?.call();
     case _TrackAction.playlist:
       await showPlaylistPicker(context, trackIds: [data.trackId]);
-    case _TrackAction.genres:
-      await showGenrePicker(context, trackId: data.trackId);
     case _TrackAction.edit:
       final current = GoRouterState.of(context).uri.path;
       final prefix = current.startsWith('/mine') ? '/mine' : '/library';
@@ -52,7 +49,7 @@ Future<void> showTrackActionsSheet(
   }
 }
 
-enum _TrackAction { select, playlist, genres, edit, info }
+enum _TrackAction { select, playlist, edit, info }
 
 class _TrackActionsSheet extends ConsumerStatefulWidget {
   const _TrackActionsSheet({required this.data, this.onSelect});
@@ -154,11 +151,6 @@ class _TrackActionsSheetState extends ConsumerState<_TrackActionsSheet> {
                       icon: Icons.playlist_add_check,
                       label: l10n.addToPlaylist,
                       onTap: () => Navigator.of(context).pop(_TrackAction.playlist),
-                    ),
-                    _tile(
-                      icon: Icons.category_outlined,
-                      label: l10n.editGenres,
-                      onTap: () => Navigator.of(context).pop(_TrackAction.genres),
                     ),
                     _tile(
                       icon: Icons.edit_note_rounded,

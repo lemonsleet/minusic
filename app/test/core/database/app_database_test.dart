@@ -15,9 +15,9 @@ void main() {
     await database.close();
   });
 
-  test('opens schema version 9 and persists a setting', () async {
-    expect(database.schemaVersion, 9);
-    expect(AppDatabase.currentSchemaVersion, 9);
+  test('opens schema version 10 and persists a setting', () async {
+    expect(database.schemaVersion, 10);
+    expect(AppDatabase.currentSchemaVersion, 10);
 
     await database.saveSetting('locale', 'zh');
     expect(await database.readSetting('locale'), 'zh');
@@ -41,7 +41,7 @@ void main() {
       throwsA(
         isA<DatabaseDowngradeException>()
             .having((error) => error.databaseVersion, 'databaseVersion', 99)
-            .having((error) => error.appVersion, 'appVersion', 9),
+            .having((error) => error.appVersion, 'appVersion', 10),
       ),
     );
     await downgraded.close();

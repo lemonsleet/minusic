@@ -9,11 +9,14 @@ const _version = 1;
 /// `AppDatabase.currentSchemaVersion` (asserted by test); it was previously
 /// hardcoded to 7 while the database had already moved to 8, so backups
 /// taken on a v8 database claimed to be v7.
-const int backupAppSchemaVersion = 9;
+const int backupAppSchemaVersion = 10;
 
 /// Oldest backup schema this build can restore. Backups stamped 7 include
 /// both genuine v7 documents and v8 documents mis-stamped by the old
-/// hardcoded constant; both must remain restorable.
+/// hardcoded constant; both must remain restorable. Backups stamped 7-9 may
+/// carry a `genreOverrides` section (categories/genres were removed in
+/// v1.13 / schema v10); decoding ignores that section instead of failing,
+/// and new backups never write it.
 const int minBackupAppSchemaVersion = 7;
 
 /// Device-local permission request markers (AGENTS.md / DATA.md 7: system
@@ -56,10 +59,6 @@ class BackupCodec {
             'trackId': i.trackId,
             'position': i.position,
           },
-      ],
-      'genreOverrides': [
-        for (final g in payload.genreOverrides)
-          {'trackId': g.trackId, 'genreId': g.genreId, 'createdAtMs': g.createdAtMs},
       ],
       'playHistory': [
         for (final h in payload.history)
@@ -150,16 +149,7 @@ class BackupCodec {
         throw BackupFormatException('item references missing playlist');
       }
     }
-    final genreOverrides = _list(decoded['genreOverrides'], 'genreOverrides')
-        .map(
-          (row) => GenreOverrideBackup(
-            trackId: _string(row, 'trackId'),
-            genreId: _string(row, 'genreId'),
-            createdAtMs: _int(row, 'createdAtMs'),
-          ),
-        )
-        .toList();
-    _requireUnique(genreOverrides.map((g) => '${g.trackId}\u0000${g.genreId}'), 'genre override');
+    // Legacy `genreOverrides` sections are ignored (see above).
     final history = _list(decoded['playHistory'], 'playHistory')
         .map(
           (row) => HistoryBackup(
@@ -206,7 +196,6 @@ class BackupCodec {
       favorites: favorites,
       playlists: playlists,
       playlistItems: items,
-      genreOverrides: genreOverrides,
       history: history,
       settings: settings,
       trackMetadata: trackMetadata,

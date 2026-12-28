@@ -14,9 +14,6 @@ void main() {
       PlaylistItemBackup(itemId: 'i1', playlistId: 'p1', trackId: 't1', position: 0),
       PlaylistItemBackup(itemId: 'i2', playlistId: 'p1', trackId: 't1', position: 1),
     ],
-    genreOverrides: const [
-      GenreOverrideBackup(trackId: 't1', genreId: 'preset:古典', createdAtMs: 5),
-    ],
     history: const [HistoryBackup(id: 7, trackId: 't1', playedAtMs: 300, listenedMs: 30000)],
     settings: const [SettingBackup(key: 'appearance', value: 'light')],
   );
@@ -27,7 +24,6 @@ void main() {
     expect(decoded.favorites, sample().favorites);
     expect(decoded.playlistItems.map((i) => i.position).toList(), [0, 1]);
     expect(decoded.playlistItems.map((i) => i.itemId).toSet(), {'i1', 'i2'});
-    expect(decoded.genreOverrides.single.genreId, 'preset:古典');
     expect(decoded.history.single.listenedMs, 30000);
     expect(decoded.settings.single.value, 'light');
   });
@@ -37,7 +33,6 @@ void main() {
     expect(counts.favorites, 1);
     expect(counts.playlists, 1);
     expect(counts.playlistItems, 2);
-    expect(counts.genreOverrides, 1);
     expect(counts.playHistory, 1);
     expect(counts.settings, 1);
   });
@@ -94,16 +89,23 @@ void main() {
     expect(() => BackupCodec.decode(jsonEncode(badRow)), throwsA(isA<BackupFormatException>()));
   });
 
-  test('decode rejects duplicate genre override pairs and history ids', () {
-    final dupOverride = jsonDecode(BackupCodec.encode(sample())) as Map<String, dynamic>;
-    dupOverride['genreOverrides'] = [
+  test('legacy genreOverrides sections are ignored, never written', () {
+    // Backups stamped 7-9 carry manual categories; v1.13 removed them, so
+    // decoding must ignore the section (even malformed rows) instead of
+    // failing, and new backups must not write it back.
+    final legacy = jsonDecode(BackupCodec.encode(sample())) as Map<String, dynamic>;
+    legacy['appSchemaVersion'] = 9;
+    legacy['genreOverrides'] = [
       {'trackId': 't1', 'genreId': 'preset:流行', 'createdAtMs': 1},
       {'trackId': 't1', 'genreId': 'preset:流行', 'createdAtMs': 2},
     ];
-    expect(
-      () => BackupCodec.decode(jsonEncode(dupOverride)),
-      throwsA(isA<BackupFormatException>()),
-    );
+    final decoded = BackupCodec.decode(jsonEncode(legacy));
+    expect(decoded.favorites, hasLength(1));
+    final encoded = jsonDecode(BackupCodec.encode(decoded)) as Map<String, dynamic>;
+    expect(encoded.containsKey('genreOverrides'), isFalse);
+  });
+
+  test('decode rejects duplicate history ids', () {
     final dupHistory = jsonDecode(BackupCodec.encode(sample())) as Map<String, dynamic>;
     dupHistory['playHistory'] = [
       {'id': 3, 'trackId': 't1', 'playedAtMs': 10, 'listenedMs': 30000},
@@ -118,7 +120,6 @@ void main() {
       favorites: const [],
       playlists: const [],
       playlistItems: const [],
-      genreOverrides: const [],
       history: const [],
       settings: const [SettingBackup(key: 'k', value: '', schemaVersion: 3)],
     );
@@ -156,7 +157,6 @@ void main() {
       favorites: const [],
       playlists: const [],
       playlistItems: const [],
-      genreOverrides: const [],
       history: const [],
       settings: const [],
       trackMetadata: const [

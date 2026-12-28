@@ -96,7 +96,6 @@ class LibraryBridge(private val activity: MainActivity) {
     // DATA is the pre-API-29 fallback column; see LibraryBridgeRules.
     @Suppress("DEPRECATION")
     private fun scanMediaStore(requestId: String) {
-        val genreByAudio = readMediaStoreGenres()
         // RELATIVE_PATH only exists on API 29+; API 26-28 fall back to the
         // legacy _data path column (see LibraryBridgeRules).
         val sdkInt = Build.VERSION.SDK_INT
@@ -152,7 +151,6 @@ class LibraryBridge(private val activity: MainActivity) {
                         "albumName" to cursor.string(MediaStore.Audio.Media.ALBUM),
                         "durationMs" to cursor.long(MediaStore.Audio.Media.DURATION),
                         "mimeType" to cursor.string(MediaStore.Audio.Media.MIME_TYPE),
-                        "mediaGenre" to genreByAudio[id],
                     )
                     batch += metadataReader.read(uri, item)
                     if (batch.size >= 25) {
@@ -360,43 +358,6 @@ class LibraryBridge(private val activity: MainActivity) {
     private fun sha256(value: String): String = MessageDigest.getInstance("SHA-256")
         .digest(value.toByteArray())
         .joinToString("") { "%02x".format(it) }
-
-    private fun readMediaStoreGenres(): Map<Long, String> {
-        val result = HashMap<Long, String>()
-        try {
-            activity.contentResolver.query(
-                MediaStore.Audio.Genres.EXTERNAL_CONTENT_URI,
-                arrayOf(MediaStore.Audio.Genres._ID, MediaStore.Audio.Genres.NAME),
-                null,
-                null,
-                null,
-            )?.use { genres ->
-                val idIndex = genres.getColumnIndexOrThrow(MediaStore.Audio.Genres._ID)
-                val nameIndex = genres.getColumnIndexOrThrow(MediaStore.Audio.Genres.NAME)
-                while (genres.moveToNext()) {
-                    val genreId = genres.getLong(idIndex)
-                    val name = genres.getString(nameIndex) ?: continue
-                    val members = MediaStore.Audio.Genres.Members.getContentUri("external", genreId)
-                    activity.contentResolver.query(
-                        members,
-                        arrayOf(MediaStore.Audio.Genres.Members.AUDIO_ID),
-                        null,
-                        null,
-                        null,
-                    )?.use { audio ->
-                        val audioIndex = audio.getColumnIndexOrThrow(
-                            MediaStore.Audio.Genres.Members.AUDIO_ID,
-                        )
-                        while (audio.moveToNext()) {
-                            result.putIfAbsent(audio.getLong(audioIndex), name)
-                        }
-                    }
-                }
-            }
-        } catch (_: Exception) {
-        }
-        return result
-    }
 
     private fun Cursor.string(column: String): String? {
         val index = getColumnIndex(column)

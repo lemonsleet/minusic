@@ -130,11 +130,16 @@ class QueueEngine {
     // No version-equality shortcut: the candidate and the live queue can
     // reach the same version number through different changes (a source
     // replacement vs. a mode change during loading).
+    // The candidate's current entry may already have consumed a manual
+    // entry that the live queue still lists (loading consumed it after
+    // the live snapshot was taken). Copying it back would resurrect and
+    // replay it, so the current entry is always excluded.
+    final consumedEntryId = _current?.entryId;
     _manual
       ..clear()
-      ..addAll(latest.manual);
+      ..addAll(latest.manual.where((entry) => entry.entryId != consumedEntryId));
     if (latest.manualSerial > _manualSerial) _manualSerial = latest.manualSerial;
-    _lastManualEditId = latest.lastManualEditId;
+    _lastManualEditId = latest.lastManualEditId == consumedEntryId ? null : latest.lastManualEditId;
     if (latest.mode != _mode) {
       final cursorEntryId = _cursorEntryId;
       _mode = latest.mode;

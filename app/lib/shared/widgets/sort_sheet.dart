@@ -6,7 +6,7 @@ import 'package:minusic/l10n/app_localizations.dart';
 import 'package:minusic/shared/widgets/app_bottom_sheet.dart';
 import 'package:minusic/shared/widgets/app_list_row.dart';
 
-/// Single-choice sort panel shared by library, artist and genre lists.
+/// Single-choice sort panel shared by library and artist lists.
 Future<TrackSort?> showSortSheet(BuildContext context, {required TrackSort current}) {
   final l10n = AppLocalizations.of(context)!;
   return showAppBottomSheet<TrackSort>(

@@ -3,6 +3,8 @@
 > 基线 `d2f580d`（`origin/main`），本地分支 `batch-d-ui`，未推送、未合并 main、未删分支。真机未测（本机无 Android 真机/JDK/Android SDK）。
 > `validate_design.py` 基线既有 6 项 prototype 失败（genres/playlists screen、分类变更预览、genreCount、手动分类/当前、organize flow 6 vs 5），本批未为它删功能/改校验；契约同步方式：以 DESIGN/PAGES/MOTION 文本契约为准改 Flutter 与文档，prototype.html 的 v1.13 差异（分类/流派移除等）待维护者裁决后再同步原型与校验脚本。
 
+> **2026-12-28 复审订正**：下文 P2-2「CI format 改纯检查」仅为本地改动，因 GitHub App 无 workflows 权限（403）**未推送**，远端 CI 仍为旧 workflow，待维护者手动应用或授权后补推；不得读作已完成。残余清单另补：Overlay 动画（消息胶囊/重要卡入场与横滑关闭动效未完整落地）、设置页底距（32dp 与键盘避让的真机核对未做）、文档小项（部分历史报告中的分类/流派与 2221 表述仅作历史记录，现行契约以 PAGES/DESIGN 为准）。复审打回 F1（警告态撤销重试）与 F2（搜索入口 offset 接线）已在 v1.13 补做批同分支修复。
+
 ## 698e21f 差异冻结与逐项核对结论
 
 `d2f580d` 是 `-s ours` 合并：第二父 `698e21f`（`design/prototype-align-v112`，自 `f3e965a` 的 2 个提交 `2a17acd`+`7b5955a`）内容被整体丢弃。`git diff --name-status f3e965a 698e21f` 共 111 个文件（清单见附录）。逐项结论：

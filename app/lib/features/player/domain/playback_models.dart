@@ -75,7 +75,6 @@ class QueueEntry {
       'albumName': track.albumName,
       'durationMs': track.durationMs,
       'artworkRef': track.artworkRef,
-      'genres': track.genres,
     },
   };
 
@@ -92,7 +91,7 @@ class QueueEntry {
         albumName: trackJson['albumName'] as String?,
         durationMs: trackJson['durationMs'] as int?,
         artworkRef: trackJson['artworkRef'] as String?,
-        genres: (trackJson['genres']! as List<Object?>).cast<String>(),
+        // Legacy snapshots may carry a 'genres' key; it is ignored.
       ),
     );
   }

@@ -10,7 +10,6 @@ import 'package:minusic/features/collections/data/favorite_repository.dart';
 import 'package:minusic/features/collections/data/history_repository.dart';
 import 'package:minusic/features/collections/data/playlist_repository.dart';
 import 'package:minusic/features/collections/ui/playlist_detail_page.dart';
-import 'package:minusic/features/library/data/classification_service.dart';
 import 'package:minusic/features/library/data/sources_repository.dart';
 import 'package:minusic/features/library/ui/browse_providers.dart';
 import 'package:minusic/features/library/ui/library_controller.dart';
@@ -63,13 +62,12 @@ void invalidateUserDataProviders(ProviderContainer container) {
     ..invalidate(pagedTracksProvider)
     ..invalidate(artistsProvider)
     ..invalidate(trackDetailProvider)
-    ..invalidate(browseGenresProvider)
     ..invalidate(sourcesProvider)
     ..invalidate(scanFailuresProvider)
     ..invalidate(tracksProvider)
-    // Rebuild UI track metadata (genres) from the same engine; playback queue is untouched.
+    // Rebuild UI track metadata from the same engine; playback queue is untouched.
     ..invalidate(playerUiControllerProvider);
-  // Restore replaces favourites/playlists/genres: old undo entries are no longer valid (m4).
+  // Restore replaces favourites/playlists: old undo entries are no longer valid (m4).
   container.read(undoControllerProvider.notifier).clear();
 }
 

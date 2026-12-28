@@ -157,4 +157,28 @@ void main() {
     final restored = QueueEngine.fromSnapshot(QueueSnapshot.decode(engine.snapshot.encode()));
     expect(restored.removeManual(first.entryId), isNull);
   });
+
+  // Regression (review P1-3): rebasing a loading candidate from the live
+  // queue must not resurrect a manual entry the candidate already
+  // consumed as its current track.
+  test('rebasePendingFrom does not resurrect the consumed manual entry', () {
+    final live = QueueEngine()..replaceSource([track('a'), track('b')], 'a');
+    final manual = live.appendQueue(track('x'));
+    live.appendQueue(track('y'));
+    final latest = live.snapshot;
+
+    // Candidate consumed x during loading (current = x, manual = [y]
+    // locally), then rebases pending edits from the live snapshot whose
+    // manual list still contains x.
+    final candidate = QueueEngine.fromSnapshot(latest);
+    expect(candidate.next()!.entry.track.id, 'x');
+    candidate.rebasePendingFrom(latest);
+
+    expect(
+      candidate.snapshot.manual.map((entry) => entry.entryId),
+      isNot(contains(manual.entryId)),
+    );
+    expect(candidate.next()!.entry.track.id, 'y');
+    expect(candidate.next()!.entry.track.id, 'b');
+  });
 }

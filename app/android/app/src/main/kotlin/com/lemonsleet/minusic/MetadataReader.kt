@@ -40,11 +40,6 @@ class MetadataReader(private val context: Context) {
             } catch (_: Exception) {
             }
         }
-        try {
-            fallback["rawGenres"] = RawTagReader.readGenres(context, uri)
-        } catch (_: Exception) {
-            fallback["rawGenres"] = emptyList<String>()
-        }
         return fallback
     }
 

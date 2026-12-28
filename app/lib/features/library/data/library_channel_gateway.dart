@@ -54,11 +54,6 @@ class ScanEventCodec {
     final embeddedArtist = _knownValue(map['embeddedArtist']);
     final mediaArtist = _knownValue(map['mediaArtist']);
     final artist = displayArtistName(embeddedArtist ?? mediaArtist ?? unknownArtistName);
-    final rawGenres = (map['rawGenres'] as List<Object?>? ?? const [])
-        .whereType<String>()
-        .where((value) => value.trim().isNotEmpty)
-        .toList();
-    final mediaGenre = _nonBlank(map['mediaGenre']);
     final duration = _positiveInt(map['embeddedDurationMs']) ?? _positiveInt(map['durationMs']);
     return ScannedAudio(
       source: AudioSource(
@@ -90,11 +85,6 @@ class ScanEventCodec {
         container: _nonBlank(map['container']),
         codec: _nonBlank(map['codec']),
         artworkRef: _nonBlank(map['artworkRef']),
-        genres: rawGenres.isNotEmpty
-            ? rawGenres
-            : mediaGenre == null
-            ? const []
-            : [mediaGenre],
       ),
     );
   }

@@ -18,7 +18,7 @@ void main() {
     tester,
   ) async {
     final db = task5TestDatabase();
-    await db.libraryDao.upsertAudio(scannedAudio(genres: ['Pop', '独立']));
+    await db.libraryDao.upsertAudio(scannedAudio());
     await DriftTrackEditorRepository(db).saveTrackEdits(
       trackId: 'track-fab096379bd8eb3636966d5649a975de',
       title: '夜航',

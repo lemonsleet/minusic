@@ -13,7 +13,7 @@ import 'package:minusic/shared/widgets/playlist_picker_sheet.dart';
 import 'package:minusic/shared/widgets/track_actions_sheet.dart';
 import 'package:minusic/shared/widgets/track_tile.dart';
 
-/// Shared paged track surface for artist and genre details. Filtering, stable
+/// Shared paged track surface for artist details. Filtering, stable
 /// order and playback source all use the same [TrackListParams]. Sorting and
 /// global undo banners are removed per DESIGN.md:138,162.
 class FilteredTracksPage extends ConsumerStatefulWidget {

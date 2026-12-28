@@ -20,7 +20,7 @@ void main() {
   });
 
   test('manual metadata and lyrics update detail and survive a later scan', () async {
-    await db.libraryDao.upsertAudio(scannedAudio(genres: const ['Rock']));
+    await db.libraryDao.upsertAudio(scannedAudio());
     await repository.saveTrackEdits(
       trackId: 'track-fab096379bd8eb3636966d5649a975de',
       title: '夜色航线',
@@ -38,7 +38,6 @@ void main() {
     expect(detail.lyricsText, '[00:01.00]第一句\n第二句');
     expect(detail.lyricsSource, 'file');
     expect(detail.lyricsFileName, 'night.lrc');
-    expect(detail.rawGenreTags, contains('Rock'));
     final track = (await db.libraryDao.findTrackById('track-fab096379bd8eb3636966d5649a975de'))!;
     expect(track.title, '夜色航线');
     expect(track.artistName, '新歌手');

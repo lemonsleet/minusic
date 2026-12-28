@@ -174,7 +174,6 @@ void main() {
       ],
       playlists: const [],
       playlistItems: const [],
-      genreOverrides: const [],
       history: const [],
       settings: const [SettingBackup(key: 'appearance', value: 'light')],
     );

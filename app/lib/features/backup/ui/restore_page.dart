@@ -199,12 +199,6 @@ class _RestorePageState extends ConsumerState<RestorePage> {
                     ),
                     _count(
                       l10n,
-                      l10n.manualGenresLabel,
-                      preview.backupCounts.genreOverrides,
-                      preview.currentCounts.genreOverrides,
-                    ),
-                    _count(
-                      l10n,
                       l10n.mineRecent,
                       preview.backupCounts.playHistory,
                       preview.currentCounts.playHistory,

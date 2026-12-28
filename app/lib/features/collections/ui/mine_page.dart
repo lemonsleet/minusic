@@ -1,5 +1,3 @@
-import 'dart:io';
-
 // ignore: deprecated_member_use — 待设计重做迁移 material_ui
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -8,20 +6,13 @@ import 'package:minusic/core/theme/app_theme.dart';
 import 'package:minusic/features/collections/data/favorite_repository.dart';
 import 'package:minusic/features/collections/data/history_repository.dart';
 import 'package:minusic/features/collections/data/playlist_repository.dart';
-import 'package:minusic/features/library/data/classification_service.dart';
+import 'package:minusic/features/collections/ui/playlist_widgets.dart';
 import 'package:minusic/features/library/ui/browse_providers.dart';
 import 'package:minusic/l10n/app_localizations.dart';
 import 'package:minusic/shared/widgets/app_surface_card.dart';
 
-final _playlistCoversProvider = FutureProvider<List<String?>>((ref) async {
-  final playlists = ref.watch(playlistsProvider).value ?? const <PlaylistSummary>[];
-  if (playlists.isEmpty) return const <String?>[];
-  final items = await ref.read(playlistRepositoryProvider).watchItems(playlists.first.id).first;
-  return items.take(3).map((item) => item.artworkRef).toList();
-});
-
-/// “我的”页（docs/design v1.11.0 PAGE-MINE）：2-2-2-1 卡片布局，
-/// 收藏、最近播放 / 分类、流派 / 歌手、专辑 / 通栏歌单，均为真实数据与跳转。
+/// “我的”页（v1.13 §2.4 PAGE-MINE）：收藏、最近播放、歌手、专辑 4 张小卡，
+/// 其后是内嵌的「歌单」列表区（零歌单空态 + 新建 CTA），均为真实数据与跳转。
 class MinePage extends ConsumerWidget {
   const MinePage({super.key});
 
@@ -32,8 +23,6 @@ class MinePage extends ConsumerWidget {
     final favorites = ref.watch(favoritesProvider);
     final recent = ref.watch(recentProvider);
     final playlists = ref.watch(playlistsProvider);
-    final genres = ref.watch(browseGenresProvider);
-    final tagGenres = ref.watch(tagGenresProvider);
     final artists = ref.watch(artistsProvider(''));
     final albums = ref.watch(albumsProvider);
     final prefix = GoRouterState.of(context).uri.path.startsWith('/mine') ? '/mine' : '/library';
@@ -45,8 +34,6 @@ class MinePage extends ConsumerWidget {
         favorites.isLoading ||
         recent.isLoading ||
         playlists.isLoading ||
-        genres.isLoading ||
-        tagGenres.isLoading ||
         artists.isLoading ||
         albums.isLoading;
 
@@ -61,13 +48,6 @@ class MinePage extends ConsumerWidget {
             )
             .length ??
         0;
-    final activeGenres = (genres.value ?? const []).where((g) => g.trackCount > 0).toList();
-    final tagGenreItems = tagGenres.value ?? const [];
-    // 与流派页可见卡片数保持一致（包含「未标注」虚拟桶，仅在存在未标注曲目时出现）。
-    final namedTagGenres = tagGenreItems.where((g) => !g.isUntagged).toList();
-    final playlistItems = playlists.value ?? const [];
-    final playlistTrackTotal = playlistItems.fold<int>(0, (sum, item) => sum + item.itemCount);
-    final playlistCovers = ref.watch(_playlistCoversProvider).value ?? const <String?>[];
 
     final cards = <Widget>[
       _MineCard(
@@ -87,24 +67,6 @@ class MinePage extends ConsumerWidget {
             ? l10n.recentEmpty
             : '${recent.value!.first.title} · ${recent.value!.first.artistName}',
         onTap: () => context.push('$prefix/recent'),
-      ),
-      _MineCard(
-        icon: Icons.folder_outlined,
-        title: l10n.genresTitle,
-        countLabel: l10n.mineCategoryCount(activeGenres.length),
-        detail: activeGenres.isEmpty
-            ? l10n.genresUnclassifiedNote
-            : activeGenres.take(3).map((genre) => genre.name).join('、'),
-        onTap: () => context.push('$prefix/genres'),
-      ),
-      _MineCard(
-        icon: Icons.label_outline,
-        title: l10n.tagGenresTitle,
-        countLabel: l10n.mineTagGenreCount(tagGenreItems.length),
-        detail: namedTagGenres.isEmpty
-            ? l10n.untaggedGenreNote
-            : namedTagGenres.take(3).map((genre) => genre.name).join('、'),
-        onTap: () => context.push('$prefix/tag-genres'),
       ),
       _MineCard(
         icon: Icons.people_outline,
@@ -207,15 +169,7 @@ class MinePage extends ConsumerWidget {
                 );
               },
             ),
-            _PlaylistCard(
-              title: l10n.minePlaylists,
-              countLabel: l10n.minePlaylistSummary(playlistItems.length, playlistTrackTotal),
-              detail: playlistItems.isEmpty
-                  ? l10n.playlistsEmpty
-                  : l10n.mineLatestPlaylist(playlistItems.first.name),
-              artworkRefs: playlistCovers,
-              onTap: () => context.push('$prefix/playlists'),
-            ),
+            const MinePlaylistSection(),
           ],
         ],
       ),
@@ -263,14 +217,14 @@ class _MineSkeleton extends StatelessWidget {
     if (singleColumn) {
       return Column(
         children: [
-          for (var i = 0; i < 6; i++) ...[skeletonCard, const SizedBox(height: 12)],
+          for (var i = 0; i < 4; i++) ...[skeletonCard, const SizedBox(height: 12)],
           wideSkeleton,
         ],
       );
     }
     return Column(
       children: [
-        for (var i = 0; i < 3; i++) ...[
+        for (var i = 0; i < 2; i++) ...[
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -360,135 +314,6 @@ class _MineCard extends StatelessWidget {
               ),
             ],
           ),
-        ),
-      ),
-    );
-  }
-}
-
-class _PlaylistCard extends StatelessWidget {
-  const _PlaylistCard({
-    required this.title,
-    required this.countLabel,
-    required this.detail,
-    required this.artworkRefs,
-    required this.onTap,
-  });
-
-  final String title;
-  final String countLabel;
-  final String detail;
-  final List<String?> artworkRefs;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).extension<AppColors>()!;
-    final largeText = MediaQuery.textScalerOf(context).scale(14) > 20;
-    return Semantics(
-      button: true,
-      label: '$title，$countLabel，$detail',
-      child: AppSurfaceCard(
-        onTap: onTap,
-        padding: const EdgeInsets.all(16),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 72),
-          child: Row(
-            children: [
-              const _IconBadge(icon: Icons.queue_music_outlined),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Row(
-                      children: [
-                        Flexible(
-                          child: Text(
-                            title,
-                            maxLines: largeText ? 2 : 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              color: colors.text,
-                              fontSize: 16,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Text(
-                          countLabel,
-                          style: TextStyle(
-                            color: colors.accentFg,
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      detail,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(color: colors.muted, fontSize: 12),
-                    ),
-                  ],
-                ),
-              ),
-              if (!largeText) ...[
-                const SizedBox(width: 8),
-                _StackedCovers(artworkRefs: artworkRefs),
-              ],
-              ExcludeSemantics(child: Icon(Icons.chevron_right, color: colors.muted, size: 20)),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _StackedCovers extends StatelessWidget {
-  const _StackedCovers({required this.artworkRefs});
-
-  final List<String?> artworkRefs;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).extension<AppColors>()!;
-    return ExcludeSemantics(
-      child: SizedBox(
-        width: 62,
-        height: 32,
-        child: Stack(
-          children: [
-            for (var i = 0; i < 3; i++)
-              Positioned(
-                left: i * 15,
-                child: Container(
-                  width: 32,
-                  height: 32,
-                  decoration: BoxDecoration(
-                    color: colors.accentSoft,
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: colors.surface, width: 1.5),
-                  ),
-                  clipBehavior: Clip.antiAlias,
-                  child: i < artworkRefs.length && artworkRefs[i] != null
-                      ? Image.file(
-                          File(artworkRefs[i]!),
-                          fit: BoxFit.cover,
-                          cacheWidth: 64,
-                          cacheHeight: 64,
-                          errorBuilder: (_, _, _) =>
-                              Icon(Icons.album_outlined, size: 16, color: colors.accentFg),
-                        )
-                      : Icon(Icons.album_outlined, size: 16, color: colors.accentFg),
-                ),
-              ),
-          ],
         ),
       ),
     );

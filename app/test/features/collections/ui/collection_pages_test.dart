@@ -7,7 +7,6 @@ import 'package:minusic/features/collections/data/favorite_repository.dart';
 import 'package:minusic/features/collections/ui/favorites_page.dart';
 import 'package:minusic/features/collections/ui/mine_page.dart';
 import 'package:minusic/features/collections/ui/playlist_detail_page.dart';
-import 'package:minusic/features/collections/ui/playlists_page.dart';
 import 'package:minusic/features/collections/ui/recent_page.dart';
 import 'package:minusic/shared/widgets/app_dialog.dart';
 
@@ -31,13 +30,13 @@ void main() {
     expect(find.text('把喜欢的留在这里'), findsOneWidget);
     expect(find.text('收藏'), findsOneWidget);
     expect(find.text('最近播放'), findsOneWidget);
-    expect(find.text('分类'), findsOneWidget);
-    expect(find.text('流派'), findsOneWidget);
+    expect(find.text('分类'), findsNothing);
+    expect(find.text('流派'), findsNothing);
     expect(find.text('歌手'), findsOneWidget);
     expect(find.text('专辑'), findsOneWidget);
-    expect(find.text('2 种'), findsOneWidget);
     expect(find.text('1 张'), findsOneWidget);
     expect(find.text('歌单'), findsOneWidget);
+    expect(find.text('通勤'), findsOneWidget);
     expect(find.text('1 首'), findsOneWidget);
     expect(find.text('今日 1 首'), findsOneWidget);
     expect(find.text('1 个 · 0 首'), findsOneWidget);
@@ -148,12 +147,13 @@ void main() {
     expect(restored.map((item) => item.position), [0, 1]);
   });
 
-  testWidgets('playlists empty state has a concrete next action', (tester) async {
+  testWidgets('mine embeds zero-playlist empty state with create-first CTA', (tester) async {
     final db = task5TestDatabase();
     addTearDown(db.close);
-    await pumpTask5Page(tester, database: db, path: '/mine/playlists', page: const PlaylistsPage());
+    await pumpTask5Page(tester, database: db, path: '/mine', page: const MinePage());
     expect(find.textContaining('还没有歌单'), findsOneWidget);
-    expect(find.text('新建歌单'), findsOneWidget);
+    expect(find.text('新建第一个歌单'), findsOneWidget);
+    expect(find.byKey(const Key('mine-playlist-new')), findsOneWidget);
   });
 
   testWidgets('playlist item menu moves by id without dragging', (tester) async {
@@ -287,6 +287,56 @@ void main() {
       tester.getTopLeft(find.text('晚收藏')).dy,
       lessThan(tester.getTopLeft(find.text('早收藏')).dy),
     );
+  });
+  testWidgets('playlist detail top bar search filters and more sheet acts', (tester) async {
+    final db = task5TestDatabase();
+    addTearDown(db.close);
+    await db.libraryDao.upsertAudio(scannedAudio(title: '夜航'));
+    await db.libraryDao.upsertAudio(
+      scannedAudio(externalId: '2', identityKey: 'track-2', title: '晚风'),
+    );
+    final id = await db.playlistDao.createPlaylist('通勤');
+    await db.playlistDao.addTrack(id, 'track-fab096379bd8eb3636966d5649a975de');
+    await db.playlistDao.addTrack(id, stableTrackIdForFile('media-store:2'));
+    await pumpTask5Page(
+      tester,
+      database: db,
+      path: '/mine/playlists/$id',
+      page: PlaylistDetailPage(playlistId: id),
+    );
+    // v1.13.3 top bar: back + search + more only.
+    expect(find.byKey(const Key('playlist-detail-back')), findsOneWidget);
+    expect(find.byKey(const Key('playlist-detail-search')), findsOneWidget);
+    expect(find.byKey(const Key('playlist-detail-more')), findsOneWidget);
+    expect(find.text('夜航'), findsOneWidget);
+    expect(find.text('晚风'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('playlist-detail-search')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('playlist-detail-search-field')), '夜');
+    await tester.pumpAndSettle();
+    expect(find.text('夜航'), findsOneWidget);
+    expect(find.text('晚风'), findsNothing);
+    await tester.enterText(find.byKey(const Key('playlist-detail-search-field')), '不存在');
+    await tester.pumpAndSettle();
+    expect(find.text('本歌单没有匹配的歌曲'), findsOneWidget);
+    await tester.tap(find.text('清除搜索'));
+    await tester.pumpAndSettle();
+    expect(find.text('晚风'), findsOneWidget);
+
+    // More sheet carries rename / add songs / delete.
+    await tester.tap(find.byKey(const Key('playlist-detail-more')));
+    await tester.pumpAndSettle();
+    expect(find.text('重命名'), findsOneWidget);
+    expect(find.text('添加歌曲'), findsOneWidget);
+    expect(find.text('删除歌单'), findsOneWidget);
+    await tester.tap(find.text('添加歌曲'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('playlist-add-songs-search')), findsOneWidget);
+    await tester.tap(find.text('晚风').last);
+    await tester.pumpAndSettle();
+    final items = await db.playlistDao.watchItems(id).first;
+    expect(items, hasLength(3));
   });
 }
 

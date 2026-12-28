@@ -43,12 +43,14 @@ class BackupService {
   Future<BackupArtifact> createSafetyBackup(String requestId) =>
       _repository.exportBackup(requestId, safety: true);
 
-  Future<RestoreResult> replaceAll(String requestId, BackupPayload payload) async {
+  Future<RestoreResult> replaceAll(String requestId, BackupPayload incoming) async {
+    // Legacy backups reference tracks by content identity; resolve them
+    // to current ids before the unresolved check.
+    final payload = await _repository.resolveTrackReferences(incoming);
     final present = await _repository.existingTrackIds();
     final referenced = <String>{
       ...payload.favorites.map((f) => f.trackId),
       ...payload.playlistItems.map((i) => i.trackId),
-      ...payload.genreOverrides.map((g) => g.trackId),
       ...payload.history.map((h) => h.trackId),
     };
     final unresolved = referenced.difference(present).toList()..sort();

@@ -87,4 +87,52 @@ void main() {
     await tester.pump(const Duration(seconds: 4));
     expect(find.text('已加入歌单'), findsNothing);
   });
+
+  // Regression (batch D review F1): a failed undo re-queues as a warning
+  // and must keep a working 撤销 retry button.
+  testWidgets('warning overlay keeps undo retry after a failed revert', (tester) async {
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: _app(
+          const Scaffold(
+            body: Stack(fit: StackFit.expand, children: [Text('页面'), AppMessageOverlay()]),
+          ),
+        ),
+      ),
+    );
+    var attempts = 0;
+    container
+        .read(undoControllerProvider.notifier)
+        .push(
+          UndoAction(
+            message: '已取消收藏《夜航》',
+            revert: () async {
+              attempts += 1;
+              if (attempts == 1) throw StateError('revert failed');
+            },
+          ),
+        );
+    await tester.pump();
+    expect(find.text('撤销'), findsOneWidget);
+    await tester.ensureVisible(find.text('撤销'));
+    await tester.tap(find.widgetWithText(TextButton, '撤销'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(attempts, 1);
+    // Warning state still offers the retry.
+    expect(find.text('已取消收藏《夜航》'), findsOneWidget);
+    expect(find.text('撤销'), findsOneWidget);
+    await tester.ensureVisible(find.text('撤销'));
+    await tester.tap(find.widgetWithText(TextButton, '撤销'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(attempts, 2);
+    expect(find.text('已取消收藏《夜航》'), findsNothing);
+  });
 }

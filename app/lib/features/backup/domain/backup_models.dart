@@ -55,25 +55,6 @@ class PlaylistItemBackup {
   int get hashCode => Object.hash(itemId, playlistId, trackId, position);
 }
 
-class GenreOverrideBackup {
-  const GenreOverrideBackup({
-    required this.trackId,
-    required this.genreId,
-    required this.createdAtMs,
-  });
-  final String trackId;
-  final String genreId;
-  final int createdAtMs;
-  @override
-  bool operator ==(Object other) =>
-      other is GenreOverrideBackup &&
-      other.trackId == trackId &&
-      other.genreId == genreId &&
-      other.createdAtMs == createdAtMs;
-  @override
-  int get hashCode => Object.hash(trackId, genreId, createdAtMs);
-}
-
 class HistoryBackup {
   const HistoryBackup({
     required this.id,
@@ -164,7 +145,6 @@ class BackupCounts {
     required this.favorites,
     required this.playlists,
     required this.playlistItems,
-    required this.genreOverrides,
     required this.playHistory,
     required this.settings,
     this.trackMetadata = 0,
@@ -172,7 +152,6 @@ class BackupCounts {
   final int favorites;
   final int playlists;
   final int playlistItems;
-  final int genreOverrides;
   final int playHistory;
   final int settings;
   final int trackMetadata;
@@ -187,7 +166,6 @@ class BackupPayload {
     required this.favorites,
     required this.playlists,
     required this.playlistItems,
-    required this.genreOverrides,
     required this.history,
     required this.settings,
     this.trackMetadata,
@@ -196,7 +174,6 @@ class BackupPayload {
   final List<FavoriteBackup> favorites;
   final List<PlaylistBackup> playlists;
   final List<PlaylistItemBackup> playlistItems;
-  final List<GenreOverrideBackup> genreOverrides;
   final List<HistoryBackup> history;
   final List<SettingBackup> settings;
 
@@ -210,7 +187,6 @@ class BackupPayload {
     favorites: favorites.length,
     playlists: playlists.length,
     playlistItems: playlistItems.length,
-    genreOverrides: genreOverrides.length,
     playHistory: history.length,
     settings: settings.length,
     trackMetadata: trackMetadata?.length ?? 0,

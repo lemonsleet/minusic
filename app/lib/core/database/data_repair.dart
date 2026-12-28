@@ -116,9 +116,15 @@ Future<void> _unpinManualUnknownArtist(GeneratedDatabase db) async {
 Future<void> _mergeSplitTracks(GeneratedDatabase db) async {
   final tracks = await _rows(db, 'SELECT id, identity_key, primary_file_id FROM tracks');
   if (tracks.length < 2) return;
-  final files = await _rows(db, 'SELECT id, identity_key FROM audio_files');
+  final files = await _rows(db, 'SELECT id, identity_key, availability FROM audio_files');
   final fileIdentity = <String, String>{
     for (final file in files) file['id']! as String: file['identity_key']! as String,
+  };
+  final fileAvailable = <String, bool>{
+    for (final file in files) file['id']! as String: file['availability'] == 'available',
+  };
+  final primaryOf = <String, String>{
+    for (final track in tracks) track['id']! as String: track['primary_file_id']! as String,
   };
 
   // Union-find over tracks that are really the same song: they share the
@@ -162,7 +168,20 @@ Future<void> _mergeSplitTracks(GeneratedDatabase db) async {
   for (final track in tracks) {
     final id = track['id']! as String;
     for (final other in byPrimaryFileIdentity[track['identity_key']] ?? const <String>[]) {
-      if (other != id) union(id, other);
+      if (other == id) continue;
+      // Content identity is only a weak hint: two copies of the same
+      // content with distinct, still-available primary files are two
+      // tracks, and merging them would let editing one hijack the
+      // other's references. Only merge when at most one side still has
+      // a usable primary (the post-tag-edit split pair).
+      final primaryA = primaryOf[id]!;
+      final primaryB = primaryOf[other]!;
+      if (primaryA != primaryB &&
+          (fileAvailable[primaryA] ?? false) &&
+          (fileAvailable[primaryB] ?? false)) {
+        continue;
+      }
+      union(id, other);
     }
   }
 
@@ -285,16 +304,15 @@ Future<void> mergeTrackInto(GeneratedDatabase db, String survivorId, String dono
     updates['lyrics_source'] = donor['lyrics_source'];
     updates['lyrics_file_name'] = donor['lyrics_file_name'];
   }
-  for (final column in [
-    'scanned_title',
-    'scanned_artist_name',
-    'scanned_album_name',
-    'duration_ms',
-    'mime_type',
-    'container',
-    'codec',
-    'artwork_ref',
-  ]) {
+  // Scanned tag originals must track the displayed (fresher) values:
+  // when the donor is fresher its scanned_* wins outright, otherwise
+  // "restore tag artist" would resurrect the pre-edit value.
+  for (final column in ['scanned_title', 'scanned_artist_name', 'scanned_album_name']) {
+    if (donor[column] != null && (donorIsFresher || survivor[column] == null)) {
+      updates[column] = donor[column];
+    }
+  }
+  for (final column in ['duration_ms', 'mime_type', 'container', 'codec', 'artwork_ref']) {
     if (survivor[column] == null && donor[column] != null) {
       updates[column] = donor[column];
     }
@@ -317,35 +335,44 @@ Future<void> mergeTrackInto(GeneratedDatabase db, String survivorId, String dono
     survivorId,
     donorId,
   ]);
-  await db.customStatement(
-    'INSERT OR IGNORE INTO genre_overrides (track_id, genre_id, created_at) '
-    'SELECT ?, genre_id, created_at FROM genre_overrides WHERE track_id = ?',
-    [survivorId, donorId],
+  // Category/genre tables were dropped in schema v10; this merge also
+  // runs from the DAO rescan path, so only touch them when present
+  // (the v8 -> v9 repair still needs them).
+  final genreTables = await _rows(
+    db,
+    "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'genre_overrides'",
   );
-  await db.customStatement('DELETE FROM genre_overrides WHERE track_id = ?', [donorId]);
+  if (genreTables.isNotEmpty) {
+    await db.customStatement(
+      'INSERT OR IGNORE INTO genre_overrides (track_id, genre_id, created_at) '
+      'SELECT ?, genre_id, created_at FROM genre_overrides WHERE track_id = ?',
+      [survivorId, donorId],
+    );
+    await db.customStatement('DELETE FROM genre_overrides WHERE track_id = ?', [donorId]);
+    await db.customStatement(
+      'INSERT OR IGNORE INTO track_genres (track_id, genre_id, origin, raw_tag_value) '
+      'SELECT ?, genre_id, origin, raw_tag_value FROM track_genres WHERE track_id = ?',
+      [survivorId, donorId],
+    );
+    await db.customStatement('DELETE FROM track_genres WHERE track_id = ?', [donorId]);
+    final survivorTags = await _rows(
+      db,
+      'SELECT COUNT(*) AS c FROM track_genre_tags WHERE track_id = ?',
+      [Variable.withString(survivorId)],
+    );
+    if ((survivorTags.single['c']! as int) == 0) {
+      await db.customStatement('UPDATE track_genre_tags SET track_id = ? WHERE track_id = ?', [
+        survivorId,
+        donorId,
+      ]);
+    } else {
+      await db.customStatement('DELETE FROM track_genre_tags WHERE track_id = ?', [donorId]);
+    }
+  }
   await db.customStatement('UPDATE play_history SET track_id = ? WHERE track_id = ?', [
     survivorId,
     donorId,
   ]);
-  await db.customStatement(
-    'INSERT OR IGNORE INTO track_genres (track_id, genre_id, origin, raw_tag_value) '
-    'SELECT ?, genre_id, origin, raw_tag_value FROM track_genres WHERE track_id = ?',
-    [survivorId, donorId],
-  );
-  await db.customStatement('DELETE FROM track_genres WHERE track_id = ?', [donorId]);
-  final survivorTags = await _rows(
-    db,
-    'SELECT COUNT(*) AS c FROM track_genre_tags WHERE track_id = ?',
-    [Variable.withString(survivorId)],
-  );
-  if ((survivorTags.single['c']! as int) == 0) {
-    await db.customStatement('UPDATE track_genre_tags SET track_id = ? WHERE track_id = ?', [
-      survivorId,
-      donorId,
-    ]);
-  } else {
-    await db.customStatement('DELETE FROM track_genre_tags WHERE track_id = ?', [donorId]);
-  }
   await db.customStatement('UPDATE audio_files SET track_id = ? WHERE track_id = ?', [
     survivorId,
     donorId,

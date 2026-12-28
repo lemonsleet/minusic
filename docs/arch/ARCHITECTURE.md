@@ -19,7 +19,7 @@ tags: [flutter, feature-first, riverpod, drift, go-router, android]
 - 离线、无账号、不请求网络曲库；不读取其他 App 私有缓存，不上传曲库，不修改或删除原音频。
 - 启动未决定权限时直接请求；同意立即扫描 MediaStore 中全部共享音频，拒绝才显示首次使用与权限页；手动 SAF 是补充路径。
 - 首发不提供时长过滤、后台开关、减少动态开关或来源设置入口；后台和断连能力保留，减少动态只跟随系统。
-- 首发支持浅色/深色/跟随系统与多语言（跟随系统/简/英/繁），专辑与流派浏览纳入 P0（v1.11.0 起取代旧「单浅色中文、专辑后置」约束）；歌词、歌手头像等仍后置，不在界面留空入口。
+- 首发支持浅色/深色/跟随系统与多语言（跟随系统/简/英/繁），专辑浏览纳入 P0（v1.11.0 起取代旧「单浅色中文、专辑后置」约束；分类/流派已按 v1.13 移除）；歌词、歌手头像等仍后置，不在界面留空入口。
 - 真机证据优先：扫描、播放、后台、格式、断连、升级保留不得以 HTML 原型或模拟器结果代替。
 
 ## 2. 技术选型与依据
@@ -29,7 +29,7 @@ tags: [flutter, feature-first, riverpod, drift, go-router, android]
 | 工程结构 | feature-first | 功能内聚，页面/规则/数据/测试可独立演进 |
 | 状态管理 | Riverpod + riverpod_lint | 多路异步状态、依赖覆盖测试、生命周期可追踪 |
 | 路由 | go_router | 声明式返回、分支状态保持、固定 Shell |
-| 数据库 | Drift / SQLite | 多分类关系、响应式查询、事务、迁移测试 |
+| 数据库 | Drift / SQLite | 响应式查询、事务、迁移测试 |
 | 扫描 | 自写 Kotlin MediaStore 桥 | on_audio_query 已实测存在 AGP namespace/JVM 兼容问题 |
 | 权限 | permission_handler | 探针已使用；系统权限行为仍需正式工程真机验收 |
 | 播放 | just_audio + just_audio_background + audio_session | 已验证出声、通知栏和 Home 后台续播 |
@@ -58,8 +58,8 @@ lib/
    │  └─ ui/                 # 启动状态与首次使用页
    ├─ library/
    │  ├─ data/               # MediaStore/SAF、曲库 Repository、DAO
-   │  ├─ domain/             # 扫描去重、分类、搜索规则
-   │  └─ ui/                 # 曲库/歌手/分类/搜索
+   │  ├─ domain/             # 扫描去重、搜索规则
+   │  └─ ui/                 # 曲库/歌手/专辑/搜索
    ├─ player/
    │  ├─ data/               # 播放适配与快照 Repository
    │  ├─ domain/             # 队列、模式、操作序号、播放状态机
@@ -92,9 +92,9 @@ Drift DAO / MethodChannel / Plugin / SAF
 
 - UI 不直接访问 Drift、MethodChannel 或插件。
 - Repository 是相应数据的唯一写入口，负责缓存、错误映射与数据转换。
-- Domain 仅放扫描去重、分类、队列、备份等复杂或跨页面复用逻辑，简单 CRUD 不增加 UseCase。
+- Domain 仅放扫描去重、队列、备份等复杂或跨页面复用逻辑，简单 CRUD 不增加 UseCase。
 - 依赖通过 Provider/构造函数注入；测试以接口替换，不在 UI 创建平台单例。
-- 跨 feature 只调用公开服务接口：collections 通过 player 的 QueueService 写入队列，通过 library 的 ClassificationService 写入分类；不得各自维护第二份队列或分类写入口。
+- 跨 feature 只调用公开服务接口：collections 通过 player 的 QueueService 写入队列；不得各自维护第二份队列写入口。
 - 跨层数据采用不可变快照；业务 ID 使用稳定 ID，不使用列表下标作为身份。
 
 ## 5. Riverpod 状态边界
@@ -118,7 +118,7 @@ Drift DAO / MethodChannel / Plugin / SAF
 
 1. 初始化 Flutter binding 与 JustAudioBackground，再 runApp。
 2. 首帧后 StartupController 检查状态；undetermined 请求，granted 直接扫描，denied/permanent 进入首次使用页；路由与固定 AppShell 共享该状态。
-3. Kotlin `MetadataReader` 经 ContentResolver/FileDescriptor 读取音频：MediaMetadataRetriever 提供常规标签、时长和内嵌封面；ID3/Vorbis comment 读取器保留多值 genre/rawTag。内嵌标签优先，MediaStore 字段为降级来源；读不到时标题用文件名、歌手为未知、分类为未分类。封面优先内嵌图，再尝试 MediaStore 缩略图，最后使用占位。
+3. Kotlin `MetadataReader` 经 ContentResolver/FileDescriptor 读取音频：MediaMetadataRetriever 提供常规标签、时长和内嵌封面；内嵌标签优先，MediaStore 字段为降级来源；读不到时标题用文件名、歌手为未知。不读取流派/分类标签（v1.13 移除），旧 payload 中的 rawGenres/mediaGenre 字段被忽略。封面优先内嵌图，再尝试 MediaStore 缩略图，最后使用占位。
 4. MediaStore 桥返回稳定来源、URI 与基础字段，并交由 MetadataReader 补齐；不能声称 MediaStore GENRE 能提供多值原始标签。
 5. 解析与 DAO 分批提交，UI 通过 Drift Stream 增量显示；失败项进入 scan_jobs/失败摘要，不中断成功批次。
 6. ContentObserver/EventChannel 通知变更，启动/恢复做对账；扫描与手动 SAF 走同一身份去重规则。
@@ -136,7 +136,7 @@ Drift DAO / MethodChannel / Plugin / SAF
 ## 8. 数据、备份与恢复
 
 - 共享 AppDatabase，feature DAO 分属各自 Repository；数据库规则见 DATA。
-- 曲库写入与用户数据写入分事务；收藏/歌单/手动分类/最近与设置在备份范围，音源和缓存不进入备份。
+- 曲库写入与用户数据写入分事务；收藏/歌单/手动元数据与歌词/最近与设置在备份范围，音源和缓存不进入备份。
 - 恢复先校验格式版本并展示差异，再成功生成当前数据安全备份；整包替换在同一事务完成，失败回滚并保留诊断信息。
 - 文件来源权限不随备份迁移；恢复后来源可标待重新授权，用户引用不得删除。
 

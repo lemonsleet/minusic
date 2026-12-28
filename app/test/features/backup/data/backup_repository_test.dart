@@ -71,7 +71,6 @@ void main() {
         favorites: const [FavoriteBackup(trackId: 'ghost', addedAtMs: 1)],
         playlists: const [],
         playlistItems: const [],
-        genreOverrides: const [],
         history: const [],
         settings: const [],
       ),
@@ -196,7 +195,6 @@ void main() {
       favorites: const [],
       playlists: const [],
       playlistItems: const [],
-      genreOverrides: const [],
       history: const [],
       settings: const [],
     );
@@ -205,5 +203,90 @@ void main() {
     final detail = (await database.libraryDao.findTrackDetail(trackId))!;
     expect(detail.title, '手动标题');
     expect(detail.lyricsText, '歌词');
+  });
+
+  // Regression (batch A review F3): restoring must not destroy manual
+  // edits whose scanned tag original is unknown (legacy scanned=null),
+  // even when the backup does not mention the track.
+  test('restore preserves manual edits when scanned originals are null', () async {
+    await database.libraryDao.upsertAudio(scannedAudio());
+    final trackId = stableTrackIdForFile('media-store:1');
+    await database
+        .into(database.artists)
+        .insert(
+          ArtistsCompanion.insert(id: 'manual-artist:手动歌手', name: '手动歌手', normalizedName: '手动歌手'),
+        );
+    await (database.update(database.tracks)..where((row) => row.id.equals(trackId))).write(
+      const TracksCompanion(
+        title: Value('手动标题'),
+        titleSource: Value('manual'),
+        artistId: Value('manual-artist:手动歌手'),
+        artistSource: Value('manual'),
+        albumName: Value('手动专辑'),
+        albumSource: Value('manual'),
+        scannedTitle: Value(null),
+        scannedArtistName: Value(null),
+        scannedAlbumName: Value(null),
+      ),
+    );
+    final payload = BackupPayload(
+      createdAt: DateTime.utc(2026, 12, 28),
+      favorites: const [],
+      playlists: const [],
+      playlistItems: const [],
+      history: const [],
+      settings: const [],
+      trackMetadata: const [],
+    );
+    final expected = await repository.readCurrentPayload();
+    await repository.replaceUserData(payload, expectedCurrent: expected);
+    final row = await (database.select(
+      database.tracks,
+    )..where((item) => item.id.equals(trackId))).getSingle();
+    expect(row.title, '手动标题');
+    expect(row.titleSource, 'manual');
+    expect(row.artistId, 'manual-artist:手动歌手');
+    expect(row.artistSource, 'manual');
+    expect(row.albumName, '手动专辑');
+    expect(row.albumSource, 'manual');
+  });
+
+  // Regression (batch A review F4): a legacy backup referencing tracks
+  // by content identity resolves against a freshly scanned library.
+  test('legacy backup track ids resolve by content identity', () async {
+    await database.libraryDao.upsertAudio(scannedAudio(identityKey: 'content-sha256:legacy'));
+    final trackId = stableTrackIdForFile('media-store:1');
+    final legacy = BackupCodec.encode(
+      BackupPayload(
+        createdAt: DateTime.utc(2026, 12, 24),
+        favorites: const [FavoriteBackup(trackId: 'content-sha256:legacy', addedAtMs: 7)],
+        playlists: const [PlaylistBackup(id: 'pl-1', name: '通勤', createdAtMs: 1, updatedAtMs: 2)],
+        playlistItems: const [
+          PlaylistItemBackup(
+            itemId: 'item-1',
+            playlistId: 'pl-1',
+            trackId: 'content-sha256:legacy',
+            position: 0,
+          ),
+        ],
+        history: const [],
+        settings: const [],
+        trackMetadata: const [
+          TrackMetadataBackup(trackId: 'content-sha256:legacy', title: '旧手动标题'),
+        ],
+      ),
+    );
+    final uri = await gateway.createDocument('legacy.json', legacy);
+    final preview = await repository.inspectBackup('req-legacy', uri!);
+    expect(preview.unresolvedTrackIds, isEmpty);
+    expect(preview.payload.favorites.single.trackId, trackId);
+    expect(preview.payload.playlistItems.single.trackId, trackId);
+    expect(preview.payload.trackMetadata!.single.trackId, trackId);
+
+    final expected = await repository.readCurrentPayload();
+    await repository.replaceUserData(preview.payload, expectedCurrent: expected);
+    expect(await database.favoriteDao.isFavorite(trackId), isTrue);
+    final detail = (await database.libraryDao.findTrackDetail(trackId))!;
+    expect(detail.title, '旧手动标题');
   });
 }

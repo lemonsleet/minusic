@@ -52,7 +52,7 @@ void main() {
     await database.close();
   });
 
-  test('schema v9 persists a paused snapshot and restores its queue', () async {
+  test('schema v10 persists a paused snapshot and restores its queue', () async {
     final queue = QueueEngine()
       ..replaceSource([track('a'), track('b')], stableTrackIdForFile('media-store:b'));
     queue.setMode(PlaybackMode.list);
@@ -68,7 +68,7 @@ void main() {
     await repository.save(snapshot, queue.snapshot);
     final restored = await repository.read();
 
-    expect(database.schemaVersion, 9);
+    expect(database.schemaVersion, 10);
     expect(restored!.snapshot.status, PlaybackStatus.paused);
     expect(restored.snapshot.positionMs, 2345);
     expect(restored.queue.current!.track.id, stableTrackIdForFile('media-store:b'));

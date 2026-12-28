@@ -7,17 +7,13 @@ import 'package:minusic/core/startup/startup_controller.dart';
 import 'package:minusic/features/collections/ui/favorites_page.dart';
 import 'package:minusic/features/collections/ui/mine_page.dart';
 import 'package:minusic/features/collections/ui/playlist_detail_page.dart';
-import 'package:minusic/features/collections/ui/playlists_page.dart';
 import 'package:minusic/features/collections/ui/recent_page.dart';
 import 'package:minusic/features/library/ui/albums_page.dart';
 import 'package:minusic/features/library/ui/artist_detail_page.dart';
 import 'package:minusic/features/library/ui/artists_page.dart';
-import 'package:minusic/features/library/ui/genre_detail_page.dart';
-import 'package:minusic/features/library/ui/genres_page.dart';
 import 'package:minusic/features/library/ui/library_page.dart';
 import 'package:minusic/features/library/ui/search_page.dart';
 import 'package:minusic/features/library/ui/sources_page.dart';
-import 'package:minusic/features/library/ui/tag_genres_page.dart';
 import 'package:minusic/features/library/ui/track_edit_page.dart';
 import 'package:minusic/features/library/ui/track_info_page.dart';
 import 'package:minusic/features/onboarding/ui/onboarding_page.dart';
@@ -115,21 +111,6 @@ GoRouter createAppRouter({required Ref ref, required Listenable refreshListenabl
         pageBuilder: (context, state) =>
             fadePage(state, ArtistDetailPage(artistId: state.pathParameters['artistId']!)),
       ),
-      GoRoute(path: 'genres', pageBuilder: (context, state) => fadePage(state, const GenresPage())),
-      GoRoute(
-        path: 'genres/:genreId',
-        pageBuilder: (context, state) =>
-            fadePage(state, GenreDetailPage(genreId: state.pathParameters['genreId']!)),
-      ),
-      GoRoute(
-        path: 'tag-genres',
-        pageBuilder: (context, state) => fadePage(state, const TagGenresPage()),
-      ),
-      GoRoute(
-        path: 'tag-genres/:tagId',
-        pageBuilder: (context, state) =>
-            fadePage(state, TagGenreDetailPage(tagId: state.pathParameters['tagId']!)),
-      ),
       GoRoute(path: 'albums', pageBuilder: (context, state) => fadePage(state, const AlbumsPage())),
       GoRoute(
         path: 'albums/unknown',
@@ -140,7 +121,13 @@ GoRouter createAppRouter({required Ref ref, required Listenable refreshListenabl
         pageBuilder: (context, state) =>
             fadePage(state, AlbumDetailPage(albumName: state.pathParameters['albumName']!)),
       ),
-      GoRoute(path: 'search', pageBuilder: (context, state) => fadePage(state, const SearchPage())),
+      GoRoute(
+        path: 'search',
+        pageBuilder: (context, state) => fadePage(
+          state,
+          SearchPage(initialScrollOffset: state.extra is double ? state.extra! as double : 0),
+        ),
+      ),
       GoRoute(
         path: 'settings',
         pageBuilder: (context, state) => fadePage(state, const SettingsPage()),
@@ -172,10 +159,6 @@ GoRouter createAppRouter({required Ref ref, required Listenable refreshListenabl
         pageBuilder: (context, state) => fadePage(state, const FavoritesPage()),
       ),
       GoRoute(path: 'recent', pageBuilder: (context, state) => fadePage(state, const RecentPage())),
-      GoRoute(
-        path: 'playlists',
-        pageBuilder: (context, state) => fadePage(state, const PlaylistsPage()),
-      ),
       GoRoute(
         path: 'playlists/:playlistId',
         pageBuilder: (context, state) =>

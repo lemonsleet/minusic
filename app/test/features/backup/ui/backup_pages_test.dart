@@ -249,7 +249,6 @@ void main() {
         favorites: const [FavoriteBackup(trackId: 'ghost-id', addedAtMs: 1)],
         playlists: const [],
         playlistItems: const [],
-        genreOverrides: const [],
         history: const [],
         settings: const [],
       ),
@@ -273,7 +272,6 @@ void main() {
           favorites: const [],
           playlists: const [],
           playlistItems: const [],
-          genreOverrides: const [],
           history: const [],
           settings: const [],
         ),
@@ -483,7 +481,7 @@ void main() {
         await tester.tap(pickButton);
         await tester.pumpAndSettle();
         expect(find.text('恢复预览'), findsOneWidget);
-        expect(find.textContaining('手动分类: 备份'), findsOneWidget);
+        expect(find.textContaining('手动分类'), findsNothing);
         expect(tester.takeException(), isNull);
 
         final confirm = find
@@ -533,7 +531,6 @@ Future<String> dbIntoArtifact(AppDatabase db) async {
     favorites: [for (final r in rows) FavoriteBackup(trackId: r.trackId, addedAtMs: r.addedAt)],
     playlists: const [],
     playlistItems: const [],
-    genreOverrides: const [],
     history: const [],
     settings: const [SettingBackup(key: 'appearance', value: 'light')],
   );

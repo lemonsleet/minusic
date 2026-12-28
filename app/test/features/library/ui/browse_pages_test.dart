@@ -2,7 +2,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:minusic/features/library/ui/artists_page.dart';
-import 'package:minusic/features/library/ui/genres_page.dart';
 import 'package:minusic/features/library/ui/library_page.dart';
 import 'package:minusic/features/library/ui/filtered_tracks_page.dart';
 import 'package:minusic/features/library/ui/browse_providers.dart';
@@ -37,35 +36,15 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('genres shows mapped counts and the unclassified view', (tester) async {
-    final db = task5TestDatabase();
-    addTearDown(db.close);
-    await db.libraryDao.upsertAudio(scannedAudio(genres: ['Classical', 'Jazz']));
-    await db.libraryDao.upsertAudio(
-      scannedAudio(externalId: '2', identityKey: 'r2', title: 'B', genres: ['Jazz']),
-    );
-    await db.libraryDao.upsertAudio(
-      scannedAudio(externalId: '3', identityKey: 'r3', title: 'C', genres: ['Trip Hop']),
-    );
-    await pumpTask5Page(tester, database: db, path: '/library/genres', page: const GenresPage());
-
-    expect(find.text('古典'), findsOneWidget);
-    await tester.scrollUntilVisible(find.text('爵士'), 200);
-    expect(find.text('爵士'), findsOneWidget);
-    expect(find.text('2 首去重歌曲'), findsOneWidget);
-    await tester.scrollUntilVisible(find.text('未分类'), 200);
-    expect(find.text('未分类'), findsOneWidget);
-    expect(find.text('1 首去重歌曲'), findsWidgets);
-  });
-
   testWidgets('search keeps initial state then groups matching tracks', (tester) async {
     final db = task5TestDatabase();
     addTearDown(db.close);
-    await db.libraryDao.upsertAudio(scannedAudio(title: '夜航', genres: ['Classical']));
+    await db.libraryDao.upsertAudio(scannedAudio(title: '夜航'));
     await db.playlistDao.createPlaylist('夜航歌单');
     await pumpTask5Page(tester, database: db, path: '/library/search', page: const SearchPage());
-    // Six scope chips: 全部/歌曲/歌手/分类/歌单/多选.
-    for (final chip in ['全部', '歌曲', '歌手', '分类', '歌单', '多选']) {
+    // Five scope chips: 全部/歌曲/歌手/歌单/多选 (categories removed in v1.13).
+    expect(find.text('分类'), findsNothing);
+    for (final chip in ['全部', '歌曲', '歌手', '歌单', '多选']) {
       expect(find.text(chip), findsWidgets, reason: chip);
     }
 
@@ -122,10 +101,10 @@ void main() {
     expect(find.text('Song 61'), findsOneWidget);
   });
 
-  testWidgets('track info exposes raw genres, source and format', (tester) async {
+  testWidgets('track info exposes source and format, no genre fields', (tester) async {
     final db = task5TestDatabase();
     addTearDown(db.close);
-    await db.libraryDao.upsertAudio(scannedAudio(genres: ['Pop', '独立']));
+    await db.libraryDao.upsertAudio(scannedAudio());
     await pumpTask5Page(
       tester,
       database: db,
@@ -134,10 +113,10 @@ void main() {
     );
 
     expect(find.text('夜航'), findsOneWidget);
-    expect(find.text('Pop、独立'), findsOneWidget);
+    expect(find.textContaining('流派'), findsNothing);
     expect(find.textContaining('audio/mpeg'), findsOneWidget);
     expect(find.text('查看来源与重连'), findsOneWidget);
-    expect(find.text('编辑分类'), findsOneWidget);
+    expect(find.text('编辑分类'), findsNothing);
   });
 
   testWidgets('library menu enters selection and Android Back exits it first', (tester) async {
@@ -165,8 +144,8 @@ void main() {
     await pumpTask5Page(
       tester,
       database: db,
-      path: '/library/genres/preset',
-      page: const FilteredTracksPage(title: '分类', params: TrackListParams(), emptyMessage: '空'),
+      path: '/library/artists/artist',
+      page: const FilteredTracksPage(title: '歌手', params: TrackListParams(), emptyMessage: '空'),
     );
 
     await tester.longPress(find.text('夜航'));

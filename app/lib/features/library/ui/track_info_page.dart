@@ -11,7 +11,6 @@ import 'package:minusic/features/library/ui/browse_providers.dart';
 import 'package:minusic/features/library/ui/library_page.dart';
 import 'package:minusic/l10n/app_localizations.dart';
 import 'package:minusic/shared/widgets/app_surface_card.dart';
-import 'package:minusic/shared/widgets/genre_picker_sheet.dart';
 
 class TrackInfoPage extends ConsumerStatefulWidget {
   const TrackInfoPage({super.key, required this.trackId});
@@ -86,27 +85,6 @@ class _TrackInfoPageState extends ConsumerState<TrackInfoPage> {
                               label: Text(l10n.editTrack),
                             ),
                           ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: OutlinedButton.icon(
-                              onPressed: () async {
-                                await showGenrePicker(context, trackId: trackId);
-                                if (!mounted) return;
-                                ref.invalidate(trackDetailProvider(trackId));
-                              },
-                              style: OutlinedButton.styleFrom(
-                                minimumSize: const Size(48, 50),
-                                foregroundColor: colors.accentFg,
-                                backgroundColor: colors.accentSoft.withValues(alpha: 0.45),
-                                side: BorderSide(color: colors.accent.withValues(alpha: 0.3)),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(16),
-                                ),
-                              ),
-                              icon: const Icon(Icons.category_outlined, size: 19),
-                              label: Text(l10n.editGenres),
-                            ),
-                          ),
                         ],
                       ),
                       const SizedBox(height: 22),
@@ -126,19 +104,6 @@ class _TrackInfoPageState extends ConsumerState<TrackInfoPage> {
                               value: value.albumName?.trim().isNotEmpty == true
                                   ? value.albumName!
                                   : '--',
-                            ),
-                            const SizedBox(height: 14),
-                            _GenreChipsBlock(
-                              label: l10n.trackManualGenresLabel,
-                              genres: value.effectiveGenreNames,
-                              emptyLabel: l10n.unknownGenre,
-                            ),
-                            const SizedBox(height: 14),
-                            _RawTagsRow(
-                              label: l10n.trackRawGenresLabel,
-                              text: value.rawGenreTags.isEmpty
-                                  ? l10n.unknownGenre
-                                  : value.rawGenreTags.join('、'),
                             ),
                             const SizedBox(height: 16),
                             Row(
@@ -591,60 +556,6 @@ class _LabelValueRow extends StatelessWidget {
             ],
           ),
         ),
-      ],
-    );
-  }
-}
-
-class _GenreChipsBlock extends StatelessWidget {
-  const _GenreChipsBlock({required this.label, required this.genres, required this.emptyLabel});
-  final String label;
-  final List<String> genres;
-  final String emptyLabel;
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).extension<AppColors>()!;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(label, style: TextStyle(color: colors.muted, fontSize: 12.5)),
-        const SizedBox(height: 8),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            if (genres.isEmpty)
-              Text(emptyLabel, style: TextStyle(color: colors.muted))
-            else
-              for (final genre in genres)
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                  decoration: BoxDecoration(
-                    color: colors.accentSoft,
-                    borderRadius: BorderRadius.circular(99),
-                  ),
-                  child: Text(genre, style: TextStyle(color: colors.accentFg, fontSize: 12.5)),
-                ),
-          ],
-        ),
-      ],
-    );
-  }
-}
-
-class _RawTagsRow extends StatelessWidget {
-  const _RawTagsRow({required this.label, required this.text});
-  final String label;
-  final String text;
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).extension<AppColors>()!;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(label, style: TextStyle(color: colors.muted, fontSize: 12.5)),
-        const SizedBox(height: 4),
-        Text(text, style: TextStyle(color: colors.text, fontSize: 14, height: 1.4)),
       ],
     );
   }

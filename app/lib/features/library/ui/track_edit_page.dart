@@ -10,7 +10,6 @@ import 'package:minusic/features/library/ui/browse_providers.dart';
 import 'package:minusic/l10n/app_localizations.dart';
 import 'package:minusic/shared/widgets/app_bottom_sheet.dart';
 import 'package:minusic/shared/widgets/app_surface_card.dart';
-import 'package:minusic/shared/widgets/genre_picker_sheet.dart';
 
 class TrackEditPage extends ConsumerStatefulWidget {
   const TrackEditPage({super.key, required this.trackId});
@@ -37,7 +36,6 @@ class _TrackEditPageState extends ConsumerState<TrackEditPage> {
   String? _lyricsError;
   String? _titleError;
   String? _saveError;
-  var _genreNames = const <String>[];
   String? _artworkRef;
   bool _programmaticLyricsChange = false;
   String? _tagArtistName;
@@ -69,7 +67,6 @@ class _TrackEditPageState extends ConsumerState<TrackEditPage> {
     _lyrics.text = detail.lyricsText ?? '';
     _lyricsSource = detail.lyricsSource ?? 'paste';
     _lyricsFileName = detail.lyricsFileName;
-    _genreNames = detail.effectiveGenreNames;
     _artworkRef = detail.artworkRef;
     _tagArtistName = detail.tagArtistName;
     _artistIsManual = detail.artistSource == 'manual';
@@ -98,20 +95,6 @@ class _TrackEditPageState extends ConsumerState<TrackEditPage> {
       if (mounted) setState(() => _lyricsError = l10n.lyricsImportFailed);
     } finally {
       if (mounted) setState(() => _importingLyrics = false);
-    }
-  }
-
-  Future<void> _editGenres() async {
-    await showGenrePicker(context, trackId: widget.trackId);
-    if (!mounted) return;
-    ref.invalidate(trackDetailProvider(widget.trackId));
-    try {
-      final fresh = await ref.read(trackDetailProvider(widget.trackId).future);
-      if (mounted && fresh != null) {
-        setState(() => _genreNames = fresh.effectiveGenreNames);
-      }
-    } catch (_) {
-      // The genre picker already surfaced its own save failure.
     }
   }
 
@@ -290,13 +273,6 @@ class _TrackEditPageState extends ConsumerState<TrackEditPage> {
                                 decoration: appInputDecoration(context: context),
                                 onChanged: (_) => setState(() {}),
                               ),
-                            ),
-                            const SizedBox(height: 12),
-                            _GenreEntry(
-                              label: l10n.trackManualGenresLabel,
-                              actionLabel: l10n.editGenres,
-                              genres: _genreNames,
-                              onTap: _editGenres,
                             ),
                           ],
                         ),
@@ -658,61 +634,6 @@ class _LabeledField extends StatelessWidget {
           ),
         ],
       ],
-    );
-  }
-}
-
-class _GenreEntry extends StatelessWidget {
-  const _GenreEntry({
-    required this.label,
-    required this.actionLabel,
-    required this.genres,
-    required this.onTap,
-  });
-  final String label;
-  final String actionLabel;
-  final List<String> genres;
-  final VoidCallback onTap;
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).extension<AppColors>()!;
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(16),
-      child: Container(
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          color: Color.lerp(colors.surface, colors.accentSoft, 0.3),
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: colors.line.withValues(alpha: 0.8)),
-        ),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Padding(
-              padding: const EdgeInsets.only(top: 2),
-              child: Icon(Icons.category_outlined, size: 20, color: colors.accentFg),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(label, style: TextStyle(color: colors.muted, fontSize: 12.5)),
-                  const SizedBox(height: 6),
-                  Wrap(
-                    spacing: 6,
-                    runSpacing: 6,
-                    children: [for (final genre in genres) _MiniBadge(label: genre)],
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: 8),
-            Text(actionLabel, style: TextStyle(color: colors.accentFg, fontSize: 13)),
-          ],
-        ),
-      ),
     );
   }
 }

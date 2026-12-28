@@ -16,6 +16,7 @@ import 'generated/schema_v6.dart' as v6;
 import 'generated/schema_v7.dart' as v7;
 import 'generated/schema_v8.dart' as v8;
 import 'generated/schema_v9.dart' as v9;
+import 'generated/schema_v10.dart' as v10;
 
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
@@ -221,7 +222,7 @@ void main() {
     );
   });
 
-  test('migration from v6 to v7 keeps collections and seeds presets', () async {
+  test('migration from v6 to v7 keeps collections (genre presets no longer seeded)', () async {
     await verifier.testWithDataIntegrity(
       oldVersion: 6,
       newVersion: 7,
@@ -318,10 +319,11 @@ void main() {
         );
         expect(await newDb.select(newDb.playHistory).get(), isEmpty);
         expect(await newDb.select(newDb.genreOverrides).get(), isEmpty);
-        final genres = await newDb.select(newDb.genres).get();
-        expect(genres.where((genre) => genre.isPreset), hasLength(9));
-        expect(genres.map((genre) => genre.id), contains('unclassified'));
-        expect(await newDb.select(newDb.genreAliases).get(), isNotEmpty);
+        // v1.13 removed categories/genres: the historical tables are
+        // still created by this step (dropped again at v10) but preset
+        // seeding no longer runs.
+        expect(await newDb.select(newDb.genres).get(), isEmpty);
+        expect(await newDb.select(newDb.genreAliases).get(), isEmpty);
       },
     );
   });
@@ -625,4 +627,173 @@ void main() {
       );
     },
   );
+
+  // v1.13: category/genre tables are dropped; favorites, playlists,
+  // history, lyrics and manual metadata survive untouched.
+  test('migration from v9 to v10 drops genre tables and keeps user data', () async {
+    await verifier.testWithDataIntegrity(
+      oldVersion: 9,
+      newVersion: 10,
+      createOld: v9.DatabaseAtV9.new,
+      createNew: v10.DatabaseAtV10.new,
+      openTestedDatabase: AppDatabase.new,
+      createItems: (batch, oldDb) {
+        batch.insertAll(oldDb.sources, [
+          const v9.SourcesData(
+            id: 'media-store',
+            type: 'mediaStore',
+            uri: 'content://media',
+            displayName: 'Device',
+            lastSeenAt: 1,
+            status: 'online',
+          ),
+        ]);
+        batch.insertAll(oldDb.audioFiles, [
+          const v9.AudioFilesData(
+            id: 'media-store:1',
+            sourceId: 'media-store',
+            externalId: '1',
+            uri: 'content://audio/1',
+            relativePath: '1.mp3',
+            identityKey: 'content-sha256:one',
+            availability: 'available',
+            trackId: 'track-1',
+          ),
+        ]);
+        batch.insertAll(oldDb.artists, [
+          const v9.ArtistsData(
+            id: 'artist-1',
+            name: '林一',
+            normalizedName: '林一',
+          ),
+        ]);
+        batch.insertAll(oldDb.tracks, [
+          const v9.TracksData(
+            id: 'track-1',
+            identityKey: 'content-sha256:one',
+            primaryFileId: 'media-store:1',
+            title: '手动标题',
+            artistId: 'artist-1',
+            albumName: '手动专辑',
+            titleSource: 'manual',
+            artistSource: 'embedded',
+            albumSource: 'manual',
+            lyricsText: '[00:01.00]歌词',
+            lyricsSource: 'paste',
+            scannedTitle: '夜航',
+            scannedArtistName: '林一',
+            scannedAlbumName: '测试专辑',
+          ),
+        ]);
+        batch.insertAll(oldDb.genres, [
+          const v9.GenresData(
+            id: 'preset:流行',
+            name: '流行',
+            isPreset: 1,
+            sortOrder: 1,
+          ),
+          const v9.GenresData(
+            id: 'unclassified',
+            name: '未分类',
+            isPreset: 1,
+            sortOrder: 99,
+          ),
+        ]);
+        batch.insertAll(oldDb.trackGenres, [
+          const v9.TrackGenresData(
+            trackId: 'track-1',
+            genreId: 'preset:流行',
+            origin: 'tag',
+            rawTagValue: 'Pop',
+          ),
+        ]);
+        batch.insertAll(oldDb.trackGenreTags, [
+          const v9.TrackGenreTagsData(
+            id: 1,
+            trackId: 'track-1',
+            genreId: 'preset:流行',
+            rawTagValue: 'Pop',
+            position: 0,
+          ),
+        ]);
+        batch.insertAll(oldDb.genreOverrides, [
+          const v9.GenreOverridesData(
+            trackId: 'track-1',
+            genreId: 'preset:流行',
+            createdAt: 5,
+          ),
+        ]);
+        batch.insertAll(oldDb.genreAliases, [
+          const v9.GenreAliasesData(alias: 'pop', genreId: 'preset:流行'),
+        ]);
+        batch.insertAll(oldDb.favorites, [
+          const v9.FavoritesData(trackId: 'track-1', addedAt: 10),
+        ]);
+        batch.insertAll(oldDb.playlists, [
+          const v9.PlaylistsData(
+            id: 'playlist-1',
+            name: '通勤',
+            createdAt: 1,
+            updatedAt: 1,
+          ),
+        ]);
+        batch.insertAll(oldDb.playlistItems, [
+          const v9.PlaylistItemsData(
+            itemId: 'item-1',
+            playlistId: 'playlist-1',
+            trackId: 'track-1',
+            position: 0,
+          ),
+        ]);
+        batch.insertAll(oldDb.playHistory, [
+          const v9.PlayHistoryData(
+            id: 1,
+            trackId: 'track-1',
+            playedAt: 100,
+            listenedMs: 40000,
+          ),
+        ]);
+      },
+      validateItems: (newDb) async {
+        final tables = await newDb
+            .customSelect(
+              "SELECT name FROM sqlite_master WHERE type = 'table' AND name IN "
+              "('genres', 'track_genres', 'track_genre_tags', 'genre_overrides', 'genre_aliases')",
+            )
+            .get();
+        expect(tables, isEmpty);
+        final track = (await newDb.select(newDb.tracks).get()).single;
+        expect(track.title, '手动标题');
+        expect(track.titleSource, 'manual');
+        expect(track.albumName, '手动专辑');
+        expect(track.lyricsText, '[00:01.00]歌词');
+        expect(track.scannedTitle, '夜航');
+        expect(
+          (await newDb.select(newDb.favorites).get()).single.trackId,
+          'track-1',
+        );
+        expect((await newDb.select(newDb.playlists).get()).single.name, '通勤');
+        expect(
+          (await newDb.select(newDb.playlistItems).get()).single.trackId,
+          'track-1',
+        );
+        expect(
+          (await newDb.select(newDb.playHistory).get()).single.trackId,
+          'track-1',
+        );
+        // Duplicate content copies may now coexist (identity not unique).
+        await newDb
+            .into(newDb.tracks)
+            .insert(
+              v10.TracksCompanion.insert(
+                id: 'track-2',
+                identityKey: 'content-sha256:one',
+                primaryFileId: 'media-store:1',
+                title: '副本',
+              ),
+            );
+        expect(await newDb.select(newDb.tracks).get(), hasLength(2));
+      },
+    );
+  });
 }

@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:minusic/features/library/data/browse_repository.dart';
-import 'package:minusic/features/library/data/classification_service.dart';
 import 'package:minusic/features/library/data/library_models.dart';
 import 'package:minusic/features/library/ui/library_controller.dart';
 import 'package:minusic/features/library/data/sources_repository.dart';
@@ -12,11 +11,7 @@ class TrackListParams {
   const TrackListParams({
     this.search = '',
     this.artistId,
-    this.genreIds = const [],
     this.favoritesOnly = false,
-    this.unclassifiedOnly = false,
-    this.tagGenreRawTag,
-    this.untaggedOnly = false,
     this.albumName,
     this.unknownAlbumOnly = false,
     this.sort = TrackSort.title,
@@ -24,11 +19,7 @@ class TrackListParams {
 
   final String search;
   final String? artistId;
-  final List<String> genreIds;
   final bool favoritesOnly;
-  final bool unclassifiedOnly;
-  final String? tagGenreRawTag;
-  final bool untaggedOnly;
   final String? albumName;
   final bool unknownAlbumOnly;
   final TrackSort sort;
@@ -36,11 +27,7 @@ class TrackListParams {
   TrackListParams copyWith({TrackSort? sort}) => TrackListParams(
     search: search,
     artistId: artistId,
-    genreIds: genreIds,
     favoritesOnly: favoritesOnly,
-    unclassifiedOnly: unclassifiedOnly,
-    tagGenreRawTag: tagGenreRawTag,
-    untaggedOnly: untaggedOnly,
     albumName: albumName,
     unknownAlbumOnly: unknownAlbumOnly,
     sort: sort ?? this.sort,
@@ -51,11 +38,7 @@ class TrackListParams {
     limit: limit,
     after: after,
     artistId: artistId,
-    genreIds: genreIds,
     favoritesOnly: favoritesOnly,
-    unclassifiedOnly: unclassifiedOnly,
-    tagGenreRawTag: tagGenreRawTag,
-    untaggedOnly: untaggedOnly,
     albumName: albumName,
     unknownAlbumOnly: unknownAlbumOnly,
     sort: sort,
@@ -67,33 +50,13 @@ class TrackListParams {
       other.search == search &&
       other.artistId == artistId &&
       other.favoritesOnly == favoritesOnly &&
-      other.unclassifiedOnly == unclassifiedOnly &&
-      other.tagGenreRawTag == tagGenreRawTag &&
-      other.untaggedOnly == untaggedOnly &&
       other.albumName == albumName &&
       other.unknownAlbumOnly == unknownAlbumOnly &&
-      other.sort == sort &&
-      _sameIds(other.genreIds, genreIds);
+      other.sort == sort;
 
   @override
-  int get hashCode => Object.hash(
-    search,
-    artistId,
-    favoritesOnly,
-    unclassifiedOnly,
-    tagGenreRawTag,
-    untaggedOnly,
-    albumName,
-    unknownAlbumOnly,
-    sort,
-    Object.hashAllUnordered(genreIds),
-  );
-
-  static bool _sameIds(List<String> a, List<String> b) {
-    if (a.length != b.length) return false;
-    final set = a.toSet();
-    return b.every(set.contains);
-  }
+  int get hashCode =>
+      Object.hash(search, artistId, favoritesOnly, albumName, unknownAlbumOnly, sort);
 }
 
 const _pageSize = 60;
@@ -191,10 +154,6 @@ final artistsProvider = StreamProvider.autoDispose.family<List<ArtistSummary>, S
   (ref, search) => ref.watch(browseRepositoryProvider).watchArtists(search: search),
 );
 
-final tagGenresProvider = StreamProvider.autoDispose<List<TagGenreSummary>>(
-  (ref) => ref.watch(browseRepositoryProvider).watchTagGenres(),
-);
-
 final albumsProvider = StreamProvider.autoDispose<List<AlbumSummary>>(
   (ref) => ref.watch(browseRepositoryProvider).watchAlbums(),
 );
@@ -205,8 +164,4 @@ final trackDetailProvider = FutureProvider.autoDispose.family<TrackDetail?, Stri
 
 final scanFailuresProvider = FutureProvider<List<ScanFailure>>(
   (ref) => ref.watch(sourcesRepositoryProvider).latestFailures(),
-);
-
-final classificationProvider = Provider<ClassificationService>(
-  (ref) => ref.watch(classificationServiceProvider),
 );

@@ -416,4 +416,78 @@ void main() {
     expect(player.disposed, isTrue);
     expect(player.pauseCalls, 0);
   });
+
+  // Regression (review P0-1): just_audio's play() future completes when
+  // playback finishes or pauses, not when it starts. The start wait must
+  // resolve on playing=true while that future is still pending.
+  test('waitForPlaybackStart resolves on playing=true, not play future', () async {
+    final playing = StreamController<bool>.broadcast();
+    final playFuture = Completer<void>(); // never completes during the track
+    var started = false;
+    final waiting = waitForPlaybackStart(
+      playingStream: playing.stream,
+      playFuture: playFuture.future,
+      isPlaying: () => started,
+      timeout: const Duration(seconds: 5),
+    );
+    playing.add(false);
+    started = true;
+    playing.add(true);
+    await waiting.timeout(const Duration(seconds: 1));
+    await playing.close();
+  });
+
+  test('waitForPlaybackStart fails when play ends before starting', () async {
+    final playing = StreamController<bool>.broadcast();
+    await expectLater(
+      waitForPlaybackStart(
+        playingStream: playing.stream,
+        playFuture: Future<void>.value(),
+        isPlaying: () => false,
+        timeout: const Duration(seconds: 5),
+      ),
+      throwsStateError,
+    );
+    await playing.close();
+  });
+
+  test('waitForPlaybackStart propagates play errors and times out', () async {
+    final playing = StreamController<bool>.broadcast();
+    await expectLater(
+      waitForPlaybackStart(
+        playingStream: playing.stream,
+        playFuture: Future<void>.error(StateError('platform_refused')),
+        isPlaying: () => false,
+        timeout: const Duration(seconds: 5),
+      ),
+      throwsStateError,
+    );
+    await expectLater(
+      waitForPlaybackStart(
+        playingStream: playing.stream,
+        playFuture: Completer<void>().future,
+        isPlaying: () => false,
+        timeout: const Duration(milliseconds: 50),
+      ),
+      throwsStateError,
+    );
+    await playing.close();
+  });
+
+  // Regression (review P1-2): device loss during a pending start must
+  // fail the play explicitly on the non-crossfade path too.
+  test('device loss during pending play start fails the play', () async {
+    await gateway.load(track: track('a'), requestId: 'r1', queueVersion: 1);
+    final player = factory.players.single;
+    final gate = Completer<void>();
+    player.playGate = gate;
+    final playing = gateway.play('r1', 1);
+    // Let play() reach the pending player start.
+    await Future<void>.delayed(Duration.zero);
+    expect(player.playCalls, 1);
+    session.emit(PlaybackAudioEventType.deviceLost);
+    gate.complete();
+    await expectLater(playing, throwsStateError);
+    expect(player.pauseCalls, greaterThanOrEqualTo(1));
+  });
 }

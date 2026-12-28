@@ -95,36 +95,45 @@ class JustAudioPlayer implements PlaybackPlayer {
   @override
   Future<int> setTrack(Track track, int initialPositionMs) async {
     final artwork = track.artworkRef == null ? null : Uri.tryParse(track.artworkRef!);
-    final duration = await _player.setAudioSource(
-      AudioSource.uri(
-        Uri.parse(track.uri),
-        tag: MediaItem(
-          id: track.id,
-          title: track.title,
-          artist: track.artistName,
-          album: track.albumName,
-          duration: track.durationMs == null ? null : Duration(milliseconds: track.durationMs!),
-          artUri: artwork,
-        ),
-      ),
-      initialPosition: Duration(milliseconds: initialPositionMs),
-    );
+    final duration = await _player
+        .setAudioSource(
+          AudioSource.uri(
+            Uri.parse(track.uri),
+            tag: MediaItem(
+              id: track.id,
+              title: track.title,
+              artist: track.artistName,
+              album: track.albumName,
+              duration: track.durationMs == null ? null : Duration(milliseconds: track.durationMs!),
+              artUri: artwork,
+            ),
+          ),
+          initialPosition: Duration(milliseconds: initialPositionMs),
+        )
+        .timeout(loadTimeout);
     return duration?.inMilliseconds ?? track.durationMs ?? 0;
   }
 
   @override
-  Future<void> play() async {
-    // Await the platform play request instead of firing and forgetting:
-    // callers must only report "playing" once playback really started, and
-    // a start failure must reach them as an error, not vanish into an
-    // event that a newer request may already have superseded. The pinned
-    // just_audio completes this future when the platform accepts the play
-    // request (or errors), not when the track ends.
-    await _player.play();
-    if (!_player.playing) {
-      throw StateError('playback_did_not_start');
-    }
+  Future<void> play() {
+    // just_audio's play() future completes when playback finishes or is
+    // paused, NOT when it starts: awaiting it would hang the caller for
+    // the whole track (and then misreport a start failure at the end).
+    // Fire it unawaited and wait for the first playing=true instead, with
+    // errors and a timeout surfaced explicitly.
+    return waitForPlaybackStart(
+      playingStream: _player.playingStream,
+      playFuture: _player.play(),
+      isPlaying: () => _player.playing,
+      timeout: playStartTimeout,
+    );
   }
+
+  /// How long [play] waits for playback to actually start before failing.
+  static const Duration playStartTimeout = Duration(seconds: 10);
+
+  /// How long [setTrack] waits for the platform to load a source.
+  static const Duration loadTimeout = Duration(seconds: 15);
 
   @override
   Future<void> pause() => _player.pause();
@@ -333,8 +342,11 @@ class JustAudioPlaybackGateway implements PlaybackAudioGateway {
     await _applyVolume(player);
     requireCurrent();
     await player.play();
+    // Both paths re-check the generation after the start await: a device
+    // loss (or pause/load) during start must turn this into an explicit
+    // stale failure, never a "playing" report on a vanished output.
+    requireCurrent();
     if (_crossfadeEnabled) {
-      requireCurrent();
       _fadeTo(player, 1);
     }
   }
@@ -661,5 +673,58 @@ class JustAudioPlaybackGateway implements PlaybackAudioGateway {
     await _session.setActive(false);
     await _session.dispose();
     await _events.close();
+  }
+}
+
+/// Waits until playback has actually started.
+///
+/// [playFuture] is just_audio's `play()` future: it completes when
+/// playback finishes or pauses, so it must never be awaited as a start
+/// signal. Start is the first `true` on [playingStream] (or [isPlaying]
+/// already true). A [playFuture] that completes or errors before start,
+/// a stream error, or [timeout] elapsing all fail explicitly instead of
+/// hanging or silently succeeding.
+Future<void> waitForPlaybackStart({
+  required Stream<bool> playingStream,
+  required Future<void> playFuture,
+  required bool Function() isPlaying,
+  required Duration timeout,
+}) async {
+  if (isPlaying()) {
+    unawaited(playFuture.catchError((Object _) {}));
+    return;
+  }
+  final started = Completer<void>();
+  final subscription = playingStream.listen(
+    (playing) {
+      if (playing && !started.isCompleted) started.complete();
+    },
+    onError: (Object error, StackTrace stackTrace) {
+      if (!started.isCompleted) started.completeError(error, stackTrace);
+    },
+  );
+  unawaited(
+    playFuture.then(
+      (_) {
+        // The play future completing before any playing=true means the
+        // request ended (paused/completed) without ever starting.
+        if (!started.isCompleted && !isPlaying()) {
+          started.completeError(StateError('playback_did_not_start'));
+        } else if (!started.isCompleted) {
+          started.complete();
+        }
+      },
+      onError: (Object error, StackTrace stackTrace) {
+        if (!started.isCompleted) started.completeError(error, stackTrace);
+      },
+    ),
+  );
+  try {
+    await started.future.timeout(
+      timeout,
+      onTimeout: () => throw StateError('playback_start_timeout'),
+    );
+  } finally {
+    await subscription.cancel();
   }
 }

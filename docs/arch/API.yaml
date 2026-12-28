@@ -27,8 +27,7 @@ modules:
       importSaf(request_id, uris): Future<ImportResult>
       watchTracks(query): Stream<List<Track>>
       retryFailures(request_id): Stream<ScanProgress>
-      saveGenreOverrides(trackId, changedGenreIds): Future<GenreEditResult>
-    query_fields: [search, artistId, genreIds, favoritesOnly, sort, cursor, limit]
+    query_fields: [search, artistId, albumName, favoritesOnly, sort, cursor, limit]
     rules:
       - scan is incremental; bad files do not abort committed batches
       - all audio is included in P0; no duration filter
@@ -62,10 +61,9 @@ modules:
       savePlaylist(input): Future<PlaylistResult>
 
     rules:
-      - only changed manual genres are submitted
       - duplicate playlist items have independent itemId
       - queue edits are executed through player QueueService and have scoped undo for latest operation only
-      - collections never owns a second queue/classification writer
+      - collections never owns a second queue writer
   sources:
     owner: features/library/data
     methods:

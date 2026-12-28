@@ -50,6 +50,9 @@ class _SpyRepository implements BackupRepository {
   @override
   Future<Set<String>> existingTrackIds() => inner.existingTrackIds();
   @override
+  Future<BackupPayload> resolveTrackReferences(BackupPayload payload) =>
+      inner.resolveTrackReferences(payload);
+  @override
   Future<List<String>> pendingSourceNames() async {
     if (failPendingSources) throw StateError('sources query failed');
     return inner.pendingSourceNames();
@@ -87,9 +90,6 @@ void main() {
     );
     final playlist = await database.playlistDao.createPlaylist('原歌单');
     await database.playlistDao.addTrack(playlist, 'track-fab096379bd8eb3636966d5649a975de');
-    await database.libraryDao.saveGenreOverrides('track-fab096379bd8eb3636966d5649a975de', {
-      'preset:流行',
-    });
     await database.historyDao.record(
       trackId: 'track-fab096379bd8eb3636966d5649a975de',
       playedAt: DateTime(2026, 1, 2),
@@ -102,7 +102,6 @@ void main() {
     expect(a.favorites, b.favorites);
     expect(a.playlists, b.playlists);
     expect(a.playlistItems, b.playlistItems);
-    expect(a.genreOverrides, b.genreOverrides);
     expect(a.history, b.history);
     expect(a.settings, b.settings);
   }
@@ -138,13 +137,6 @@ void main() {
           playlistId: 'new-p',
           trackId: 'track-fab096379bd8eb3636966d5649a975de',
           position: 0,
-        ),
-      ],
-      genreOverrides: const [
-        GenreOverrideBackup(
-          trackId: 'track-fab096379bd8eb3636966d5649a975de',
-          genreId: 'preset:摇滚',
-          createdAtMs: 1,
         ),
       ],
       history: const [
@@ -258,7 +250,6 @@ void main() {
       favorites: const [],
       playlists: const [],
       playlistItems: const [],
-      genreOverrides: const [],
       history: const [],
       settings: const [],
     );
@@ -281,7 +272,6 @@ void main() {
       favorites: const [],
       playlists: const [],
       playlistItems: const [],
-      genreOverrides: const [],
       history: const [],
       settings: const [
         SettingBackup(key: 'appearance', value: 'dark', schemaVersion: 4),
@@ -304,7 +294,6 @@ void main() {
       favorites: const [FavoriteBackup(trackId: 'ghost', addedAtMs: 1)],
       playlists: const [],
       playlistItems: const [],
-      genreOverrides: const [],
       history: const [],
       settings: const [],
     );

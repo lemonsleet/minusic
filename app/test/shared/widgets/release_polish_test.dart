@@ -7,15 +7,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:minusic/core/theme/app_theme.dart';
 import 'package:minusic/features/collections/data/playlist_repository.dart';
 import 'package:minusic/features/library/data/library_models.dart';
-import 'package:minusic/features/library/data/preset_genres.dart';
-import 'package:minusic/features/library/ui/genre_detail_page.dart';
 import 'package:minusic/l10n/app_localizations.dart';
 import 'package:minusic/shared/widgets/playlist_picker_sheet.dart';
 import 'package:minusic/shared/widgets/sort_sheet.dart';
 import 'package:minusic/shared/widgets/app_list_row.dart';
-
-import '../../helpers/task5_page_harness.dart';
-import '../../features/library/fixtures.dart';
 
 class _FakePlaylistRepository implements PlaylistRepository {
   final playlists = <PlaylistSummary>[
@@ -108,32 +103,6 @@ void main() {
     await tester.tap(find.text('按歌手'));
     await tester.pumpAndSettle();
     expect(chosen, TrackSort.artist);
-  });
-
-  testWidgets('genre detail hides unclassified note for a normal genre', (tester) async {
-    final db = task5TestDatabase();
-    addTearDown(db.close);
-    await db.libraryDao.upsertAudio(scannedAudio());
-    await pumpTask5Page(
-      tester,
-      database: db,
-      path: '/library/genres/preset:%E5%8F%A4%E5%85%B8',
-      page: const GenreDetailPage(genreId: 'preset:古典'),
-    );
-    expect(find.textContaining('选择「未分类」表示'), findsNothing);
-  });
-
-  testWidgets('genre detail shows unclassified note for the unclassified view', (tester) async {
-    final db = task5TestDatabase();
-    addTearDown(db.close);
-    await db.libraryDao.upsertAudio(scannedAudio());
-    await pumpTask5Page(
-      tester,
-      database: db,
-      path: '/library/genres/unclassified',
-      page: const GenreDetailPage(genreId: unclassifiedGenreId),
-    );
-    expect(find.textContaining('选择「未分类」表示'), findsOneWidget);
   });
 
   testWidgets('duplicate playlist notice is announced via a live region', (tester) async {

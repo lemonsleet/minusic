@@ -3,7 +3,7 @@ import 'package:minusic/features/library/data/library_channel_gateway.dart';
 import 'package:minusic/features/library/data/library_models.dart';
 
 void main() {
-  test('native payload prefers embedded tags and preserves all raw genres', () {
+  test('native payload prefers embedded tags and ignores legacy genre fields', () {
     final event = ScanEventCodec.decode({
       'type': 'batch',
       'requestId': 'request-native',
@@ -45,7 +45,6 @@ void main() {
     expect(audio.metadata.artistId, 'metadata-artist:内嵌歌手');
     expect(audio.metadata.artistId, isNot(contains('media-store:42')));
     expect(audio.metadata.durationMs, 2000);
-    expect(audio.metadata.genres, ['摇滚', '独立', '摇滚']);
     expect(audio.metadata.artworkRef, '/cache/artwork/42');
     expect(event.requestId, 'request-native');
   });
@@ -77,7 +76,6 @@ void main() {
     expect(audio.metadata.artistName, '未知歌手');
     expect(audio.metadata.artistId, 'metadata-artist:未知歌手');
     expect(audio.metadata.durationMs, isNull);
-    expect(audio.metadata.genres, ['录音']);
     expect(audio.source.type, SourceType.mediaStore);
   });
 

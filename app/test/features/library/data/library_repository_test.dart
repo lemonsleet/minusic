@@ -57,7 +57,7 @@ void main() {
     await database.close();
   });
 
-  test('repeat scans keep stable IDs and deduplicate tracks across sources', () async {
+  test('repeat scans keep stable IDs; same content in two sources stays two tracks', () async {
     final repository = DriftLibraryRepository(
       database: database,
       gateway: FakeGateway([
@@ -81,10 +81,11 @@ void main() {
     await repository.scanAll('request-1').last;
 
     final tracks = await repository.watchTracks(const TrackQuery()).first;
-    expect(tracks, hasLength(1));
-    expect(tracks.single.id, 'track-fab096379bd8eb3636966d5649a975de');
-    expect(tracks.single.uri, 'content://media-store/1');
-    expect(tracks.single.genres, unorderedEquals(['独立', '摇滚']));
+    // Content identity is a weak hint (review F1): two available copies
+    // are two tracks, each with its own stable id and primary file.
+    expect(tracks, hasLength(2));
+    expect(tracks.map((track) => track.id), contains('track-fab096379bd8eb3636966d5649a975de'));
+    expect(tracks.map((track) => track.uri).toSet(), hasLength(2));
     expect(await database.libraryDao.countFiles(), 2);
     expect(await database.libraryDao.countSources(), 2);
   });
