@@ -70,9 +70,12 @@ Future<void> launchPlaybackFromTracks(
 }) async {
   final container = _container(source);
   final selected = tracks.where((track) => track.id == trackId).firstOrNull;
-  if (selected?.availability == 'revoked') {
+  if (selected?.availability == 'revoked' || selected?.availability == 'removed') {
     final l10n = await AppLocalizations.delegate.load(const Locale('zh'));
-    _feedback(container, l10n.availabilityRevoked);
+    _feedback(
+      container,
+      selected!.availability == 'removed' ? l10n.availabilityRemoved : l10n.availabilityRevoked,
+    );
     return;
   }
   final request = 'launch-$reason-${DateTime.now().microsecondsSinceEpoch}';

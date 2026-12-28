@@ -50,12 +50,13 @@ tags: [drift, sqlite, migration, backup, android]
 3. 同名不同录音保留不同 file/track；未知时长不当 0 秒。
 4. 文件离线、撤权或路径失效时标为 offline/revoked；track、收藏、歌单、历史引用继续保留。
 5. 重连只自动关联可靠唯一匹配；冲突由用户选择，未找到不删除引用。
+6. **来源状态值域（授权与对账拆分）**：`sources.status` 与 `audio_files.availability` 共用词表但分属两维——授权状态 `revoked`（权限被撤）/`removed`（用户移除来源，文件同标 `removed`，不得混标 `revoked`），只能由显式重新授权、重新添加或成功的整源对账清除，单文件重扫/重试不得洗掉整源状态；对账结果 `online`（全部可用）/`partial`（部分文件 offline、其余可播）/`offline`（无可用文件）始终由文件 availability 推导，1 个文件离线只使整源 `partial`，不得判整源不可用。恢复预览的待授权来源同时包含 `revoked` 与 `removed`。
 
 ## 4. 事务边界
 
 - **扫描批次：**upsert sources/files/tracks/artists/genres/track_genres 与 scan_jobs；单个坏文件只记错误，不回滚整批；已存在的 track 显式 update，仅保留 manual 来源的标题/歌手/专辑，不改写 lyrics 列（禁止 REPLACE 重置省略列）。
 - **歌曲编辑：**`TrackEditorRepository.saveTrackEdits` 在单事务中校验非空标题、写入 `manual-artist:*` 歌手行并更新 tracks 的标题/歌手/专辑来源为 manual、写入歌词文本/来源/文件名；空白歌词清空三列。raw tag 标签仍只读保留。
-- **分类：**只提交用户实际改动的 genre_overrides，未触碰分类保持原值；保存后同步计数和详情成员。
+- **分类：**确认保存自动分类结果即落库固化为 genre_overrides（之后标签变化/重扫不再静默改类），仅重复保存同一手动选择不写库；清除全部覆盖回自动分类。`unclassified` 与预置流派互斥（同存时以明确分类为准），未分类查询/计数不得混入已明确分类的歌。保存后同步计数和详情成员。
 - **歌单：**改名、添加/移除、排序同事务提交；失败恢复数据库原顺序。
 - **播放快照：**异步独立写入，不阻塞音频线程；只接受最新 queueVersion。
 - **恢复：**先校验并生成当前安全备份，再单事务整包替换；失败回滚到替换前。

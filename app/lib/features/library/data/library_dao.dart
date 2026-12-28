@@ -19,6 +19,24 @@ class LibraryDao {
 
   final AppDatabase _database;
 
+  /// Source status value domain (sources.status / audio_files.availability).
+  ///
+  /// Two orthogonal dimensions share the single status column and must never
+  /// be conflated:
+  /// - Authorization states ([authorizationStatuses]): `revoked` (permission
+  ///   withdrawn) and `removed` (user removed the source). Only an explicit
+  ///   re-grant, re-add or a successful full reconcile clears them; a
+  ///   single-file rescan never does. The matching file availability uses
+  ///   the same word, so a removed source's files are `removed`, not
+  ///   `revoked`.
+  /// - Reconcile results ([reconcileStatuses]) for authorized sources,
+  ///   always derived from file availability: `online` (every file
+  ///   available), `partial` (some files offline, the rest playable) and
+  ///   `offline` (no file available). One offline file therefore makes the
+  ///   source `partial`, never unavailable as a whole.
+  static const Set<String> authorizationStatuses = {'revoked', 'removed'};
+  static const Set<String> reconcileStatuses = {'online', 'partial', 'offline'};
+
   Future<void> upsertAudio(ScannedAudio audio) async {
     final now = DateTime.now().millisecondsSinceEpoch;
     final source = audio.source;
@@ -27,19 +45,37 @@ class LibraryDao {
     final fileId = '${source.id}:${file.externalId}';
 
     await _database.transaction(() async {
-      await _database
-          .into(_database.sources)
-          .insertOnConflictUpdate(
-            SourcesCompanion.insert(
-              id: source.id,
-              type: source.type.name,
-              uri: source.uri,
-              displayName: source.displayName,
-              grantedAt: Value(now),
-              lastSeenAt: now,
-              status: const Value('online'),
-            ),
-          );
+      // A single-file upsert must not wash the whole source status: an
+      // existing source keeps its authorization/reconcile status (only a
+      // full scan or explicit re-grant may clear revoked/removed, see
+      // refreshSourceStatusAfterFullScan). New sources start online.
+      final existingSource = await (_database.select(
+        _database.sources,
+      )..where((row) => row.id.equals(source.id))).getSingleOrNull();
+      if (existingSource == null) {
+        await _database
+            .into(_database.sources)
+            .insert(
+              SourcesCompanion.insert(
+                id: source.id,
+                type: source.type.name,
+                uri: source.uri,
+                displayName: source.displayName,
+                grantedAt: Value(now),
+                lastSeenAt: now,
+                status: const Value('online'),
+              ),
+            );
+      } else {
+        await (_database.update(_database.sources)..where((row) => row.id.equals(source.id))).write(
+          SourcesCompanion(
+            type: Value(source.type.name),
+            uri: Value(source.uri),
+            displayName: Value(source.displayName),
+            lastSeenAt: Value(now),
+          ),
+        );
+      }
       await _database
           .into(_database.audioFiles)
           .insertOnConflictUpdate(
@@ -157,7 +193,58 @@ class LibraryDao {
             );
       }
       await _updatePrimaryFile(file.identityKey);
+      // A returning file can lift a partial/offline source, but the result
+      // is derived from every file of the source: other offline files keep
+      // it partial instead of the single rescan washing it to online.
+      if (existingSource != null &&
+          (existingSource.status == 'partial' || existingSource.status == 'offline')) {
+        await _refreshReconcileStatus(source.id);
+      }
     });
+  }
+
+  /// Derives the reconcile status (online/partial/offline) from the file
+  /// availabilities of an authorized source. Authorization states
+  /// (revoked/removed) are left untouched by single-file rescans; this
+  /// entry point is the explicit re-grant / re-add / full-reconcile path.
+  /// Files still marked revoked/removed were not seen by the full scan
+  /// and become offline.
+  Future<void> refreshSourceStatusAfterFullScan(String sourceId) =>
+      _database.transaction(() => _refreshReconcileStatus(sourceId, clearAuthorization: true));
+
+  Future<void> _refreshReconcileStatus(String sourceId, {bool clearAuthorization = false}) async {
+    final source = await (_database.select(
+      _database.sources,
+    )..where((row) => row.id.equals(sourceId))).getSingleOrNull();
+    if (source == null) return;
+    if (authorizationStatuses.contains(source.status) && !clearAuthorization) return;
+    if (clearAuthorization) {
+      final stale =
+          await (_database.select(_database.audioFiles)
+                ..where((row) => row.sourceId.equals(sourceId))
+                ..where((row) => row.availability.isIn(authorizationStatuses.toList())))
+              .get();
+      for (final row in stale) {
+        await (_database.update(_database.audioFiles)..where((item) => item.id.equals(row.id)))
+            .write(const AudioFilesCompanion(availability: Value('offline')));
+        await _updatePrimaryFile(row.identityKey);
+      }
+    }
+    final files = await (_database.select(
+      _database.audioFiles,
+    )..where((row) => row.sourceId.equals(sourceId))).get();
+    final available = files.where((row) => row.availability == 'available').length;
+    final unavailable = files.length - available;
+    final status = available == 0 && unavailable > 0
+        ? 'offline'
+        : unavailable > 0
+        ? 'partial'
+        : 'online';
+    if (status != source.status) {
+      await (_database.update(
+        _database.sources,
+      )..where((row) => row.id.equals(sourceId))).write(SourcesCompanion(status: Value(status)));
+    }
   }
 
   Future<void> _updatePrimaryFile(String identityKey) async {
@@ -173,7 +260,11 @@ class LibraryDao {
           return (
             file: file,
             source: source,
-            available: file.availability == 'available' && source.status == 'online',
+            // Partial means some other file is offline; this file stays
+            // playable and eligible as primary.
+            available:
+                file.availability == 'available' &&
+                (source.status == 'online' || source.status == 'partial'),
           );
         }).toList()..sort((a, b) {
           if (a.available != b.available) return a.available ? -1 : 1;
@@ -184,16 +275,31 @@ class LibraryDao {
         .write(TracksCompanion(primaryFileId: Value(candidates.first.file.id)));
   }
 
+  /// Applies an explicit source-level transition. [status] must be in the
+  /// documented domain: authorization states (revoked/removed) mark every
+  /// file with the same word; `offline` marks reachable files offline;
+  /// `online`/`partial` are reconcile results and are re-derived from file
+  /// availability (clearing any authorization state) instead of being
+  /// trusted blindly.
   Future<void> setSourceAvailability(String sourceId, String status) async {
+    if (!authorizationStatuses.contains(status) && !reconcileStatuses.contains(status)) {
+      throw ArgumentError.value(status, 'status', 'unknown source status');
+    }
     await _database.transaction(() async {
+      if (status == 'online' || status == 'partial') {
+        await _refreshReconcileStatus(sourceId, clearAuthorization: true);
+        return;
+      }
       await (_database.update(
         _database.sources,
       )..where((row) => row.id.equals(sourceId))).write(SourcesCompanion(status: Value(status)));
-      await (_database.update(
-        _database.audioFiles,
-      )..where((row) => row.sourceId.equals(sourceId))).write(
-        AudioFilesCompanion(availability: Value(status == 'online' ? 'available' : status)),
-      );
+      final fileUpdate = _database.update(_database.audioFiles)
+        ..where((row) => row.sourceId.equals(sourceId));
+      if (status == 'offline') {
+        // Going offline must not erase per-file authorization marks.
+        fileUpdate.where((row) => row.availability.isIn(const ['available', 'pending', 'offline']));
+      }
+      await fileUpdate.write(AudioFilesCompanion(availability: Value(status)));
       final identities =
           await (_database.selectOnly(_database.audioFiles, distinct: true)
                 ..addColumns([_database.audioFiles.identityKey])
@@ -213,9 +319,15 @@ class LibraryDao {
 
   /// Effective genre membership: manual overrides win; a track without any
   /// override is classified from its mapped raw tags (docs/arch/DATA.md 2).
+  /// `unclassified` is mutually exclusive with any explicit category: a
+  /// legacy or restored row set holding both resolves to the explicit
+  /// categories only, never to both.
   static const List<String> _cteParts = [
     'WITH effective_genres AS ('
-        ' SELECT track_id, genre_id FROM genre_overrides'
+        ' SELECT track_id, genre_id FROM genre_overrides go'
+        " WHERE go.genre_id != '$unclassifiedGenreId' OR NOT EXISTS ("
+        ' SELECT 1 FROM genre_overrides x WHERE x.track_id = go.track_id'
+        " AND x.genre_id != '$unclassifiedGenreId')"
         ' UNION ALL'
         ' SELECT tg.track_id, tg.genre_id FROM track_genres tg'
         ' WHERE NOT EXISTS ('
@@ -223,6 +335,16 @@ class LibraryDao {
   ];
 
   static String get effectiveGenresCte => _cteParts.join(' ');
+
+  /// Unclassified membership for track alias `t` (requires
+  /// [effectiveGenresCte]): no effective preset category and no explicit
+  /// manual category. Explicitly classified tracks never leak in, even if
+  /// a legacy `unclassified` override row sits next to a preset override.
+  static const String unclassifiedPredicate =
+      '(NOT EXISTS (SELECT 1 FROM effective_genres eg JOIN genres pg'
+      ' ON pg.id = eg.genre_id AND pg.is_preset = 1 WHERE eg.track_id = t.id)'
+      ' AND NOT EXISTS (SELECT 1 FROM genre_overrides go WHERE go.track_id = t.id'
+      " AND go.genre_id != '$unclassifiedGenreId'))";
 
   /// Deterministic keyset expression per sort, always ending with the stable
   /// track id, so paging never repeats or drops a row (docs/arch/DATA.md 5).
@@ -275,14 +397,7 @@ class LibraryDao {
       variables.addAll(query.genreIds.map(Variable.withString));
     }
     if (query.unclassifiedOnly) {
-      where.add(
-        [
-          '(NOT EXISTS (SELECT 1 FROM effective_genres eg JOIN genres pg',
-          ' ON pg.id = eg.genre_id AND pg.is_preset = 1 WHERE eg.track_id = t.id)',
-          'OR EXISTS (SELECT 1 FROM genre_overrides go WHERE go.track_id = t.id',
-          "AND go.genre_id = '$unclassifiedGenreId'))",
-        ].join(' '),
-      );
+      where.add(unclassifiedPredicate);
     }
     if (query.favoritesOnly) {
       where.add('EXISTS (SELECT 1 FROM favorites fav WHERE fav.track_id = t.id)');
@@ -616,13 +731,8 @@ class LibraryDao {
   /// Preset categories plus the unclassified view, each with its distinct
   /// track count (PAGES.md 4: a track in three categories counts once in each).
   Stream<List<GenreSummary>> watchBrowseGenres() {
-    final unclassifiedCount = [
-      '(SELECT COUNT(DISTINCT t.id) FROM tracks t WHERE',
-      ' EXISTS (SELECT 1 FROM genre_overrides go WHERE go.track_id = t.id',
-      " AND go.genre_id = '$unclassifiedGenreId')",
-      ' OR NOT EXISTS (SELECT 1 FROM effective_genres eg JOIN genres pg',
-      ' ON pg.id = eg.genre_id AND pg.is_preset = 1 WHERE eg.track_id = t.id))',
-    ].join(' ');
+    final unclassifiedCount =
+        '(SELECT COUNT(DISTINCT t.id) FROM tracks t WHERE $unclassifiedPredicate)';
     final sql = [
       effectiveGenresCte,
       'SELECT g.id, g.name, g.is_preset, g.sort_order,',
@@ -658,7 +768,12 @@ class LibraryDao {
     final manual = await (_database.select(
       _database.genreOverrides,
     )..where((row) => row.trackId.equals(trackId))).get();
-    if (manual.isNotEmpty) return manual.map((row) => row.genreId).toSet();
+    if (manual.isNotEmpty) {
+      final ids = manual.map((row) => row.genreId).toSet();
+      // unclassified is mutually exclusive with explicit categories.
+      if (ids.length > 1) ids.remove(unclassifiedGenreId);
+      return ids;
+    }
     final tags = await (_database.select(
       _database.trackGenres,
     )..where((row) => row.trackId.equals(trackId))).get();
@@ -667,10 +782,14 @@ class LibraryDao {
 
   /// Writes the manual category selection for one track.
   ///
-  /// Only genuinely changed rows are submitted (docs/arch/DATA.md 4): an
-  /// unchanged selection performs no write at all. Clearing every override
-  /// returns the track to automatic classification; choosing the unclassified
-  /// category is an explicit manual state and survives a rescan.
+  /// Confirming the automatic result persists it as manual overrides, so a
+  /// later tag change or rescan cannot silently reclassify a track the user
+  /// already approved; only re-saving the identical manual selection (or
+  /// clearing when nothing is stored) performs no write. Clearing every
+  /// override returns the track to automatic classification; choosing the
+  /// unclassified category is an explicit manual state and survives a
+  /// rescan. `unclassified` is mutually exclusive with preset categories:
+  /// a selection holding both keeps the explicit categories only.
   Future<GenreEditResult> saveGenreOverrides(
     String trackId,
     Set<String> desiredGenreIds, {
@@ -682,13 +801,8 @@ class LibraryDao {
       )..where((row) => row.trackId.equals(trackId))).get();
       final current = existing.map((row) => row.genreId).toSet();
       final desired = desiredGenreIds.where(editableManualGenreIds.contains).toSet();
-      if (current.isNotEmpty || desired.isNotEmpty) {
-        final effective = current.isEmpty ? await effectiveGenreIds(trackId) : current;
-        if (desired.containsAll(effective) && effective.containsAll(desired)) {
-          return GenreEditResult(trackId: trackId, changed: false, genreIds: effective.toList());
-        }
-      }
-      if (current.isEmpty && desired.isEmpty) {
+      if (desired.length > 1) desired.remove(unclassifiedGenreId);
+      if (desired.length == current.length && desired.containsAll(current)) {
         return GenreEditResult(
           trackId: trackId,
           changed: false,
@@ -896,11 +1010,9 @@ class LibraryDao {
         await _updatePrimaryFile(row.identityKey);
       }
       if (isCancelled?.call() == true) throw StateError('scan_cancelled');
-      if (changed.isNotEmpty) {
-        await (_database.update(_database.sources)..where((row) => row.id.equals(sourceId))).write(
-          const SourcesCompanion(status: Value('partial')),
-        );
-      }
+      // Derived, not assumed: some files left playable means partial,
+      // none left means offline, and an authorization state is preserved.
+      await _refreshReconcileStatus(sourceId);
     });
     return changed;
   }
@@ -917,23 +1029,25 @@ class LibraryDao {
             .write(const AudioFilesCompanion(availability: Value('available')));
         await _updatePrimaryFile(row.identityKey);
       }
+      // Restoring some files must not wash the source to online while
+      // other files are still offline, nor clear an authorization state.
       for (final sourceId in rows.map((row) => row.sourceId).toSet()) {
-        await (_database.update(_database.sources)..where((row) => row.id.equals(sourceId))).write(
-          const SourcesCompanion(status: Value('online')),
-        );
+        await _refreshReconcileStatus(sourceId);
       }
     });
   }
 
   /// Removing a source never deletes audio or user references; the references
   /// stay and are shown as unavailable until the source is added again.
+  /// Source and files share the `removed` word (never `revoked`, which is
+  /// reserved for withdrawn permission).
   Future<void> removeSource(String sourceId) async {
     await _database.transaction(() async {
       await (_database.update(_database.sources)..where((row) => row.id.equals(sourceId))).write(
         const SourcesCompanion(status: Value('removed')),
       );
       await (_database.update(_database.audioFiles)..where((row) => row.sourceId.equals(sourceId)))
-          .write(const AudioFilesCompanion(availability: Value('revoked')));
+          .write(const AudioFilesCompanion(availability: Value('removed')));
       final identities =
           await (_database.selectOnly(_database.audioFiles, distinct: true)
                 ..addColumns([_database.audioFiles.identityKey])
@@ -987,13 +1101,15 @@ class LibraryDao {
               ..where((row) => row.availability.equals('pending'))
               ..where((row) => row.id.isNotIn(exceptFileIds)))
             .get();
-    if (pending.isEmpty) return const [];
     await _database.transaction(() async {
       for (final row in pending) {
         await (_database.update(_database.audioFiles)..where((item) => item.id.equals(row.id)))
             .write(const AudioFilesCompanion(availability: Value('offline')));
         await _updatePrimaryFile(row.identityKey);
       }
+      // The reconcile result is derived even when nothing disappeared, so
+      // a recovered source does not stay partial/offline forever.
+      await _refreshReconcileStatus(sourceId);
     });
     return pending.map((row) => row.identityKey).toList();
   }
@@ -1006,13 +1122,13 @@ class LibraryDao {
               ..where((row) => row.sourceId.equals(sourceId))
               ..where((row) => row.availability.equals('pending')))
             .get();
-    if (pending.isEmpty) return;
     await _database.transaction(() async {
       for (final row in pending) {
         await (_database.update(_database.audioFiles)..where((item) => item.id.equals(row.id)))
             .write(const AudioFilesCompanion(availability: Value('available')));
         await _updatePrimaryFile(row.identityKey);
       }
+      await _refreshReconcileStatus(sourceId);
     });
   }
 }

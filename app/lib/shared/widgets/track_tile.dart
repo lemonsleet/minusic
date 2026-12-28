@@ -30,7 +30,7 @@ class TrackTileData {
   final List<String> genres;
   final String? trailingText;
 
-  bool get isPlayable => availability != 'revoked';
+  bool get isPlayable => availability != 'revoked' && availability != 'removed';
 
   TrackTileData copyWith({String? trailingText}) => TrackTileData(
     trackId: trackId,

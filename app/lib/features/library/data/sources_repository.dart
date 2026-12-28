@@ -53,7 +53,7 @@ class DriftSourcesRepository implements SourcesRepository {
       ScanProgress? last;
       final events = source.type == 'mediaStore'
           ? _library.scanAllForReconcile(requestId)
-          : _library.importSaf(requestId, [source.uri]);
+          : _library.importSafForReconcile(requestId, [source.uri]);
       await for (final progress in events) {
         last = progress;
         yield progress;
@@ -70,6 +70,10 @@ class DriftSourcesRepository implements SourcesRepository {
       // Failures are preserved, not treated as disappeared: restore their
       // pre-reconcile availability rather than leaving them pending forever.
       await _database.libraryDao.restorePendingFiles(sourceId);
+      // A successful full reconcile proves authorization again: clear any
+      // revoked/removed state and derive online/partial/offline from the
+      // files actually seen. Single-file rescans never reach this path.
+      await _database.libraryDao.refreshSourceStatusAfterFullScan(sourceId);
       finalized = true;
       if (lost.isEmpty) return;
       yield ScanProgress(

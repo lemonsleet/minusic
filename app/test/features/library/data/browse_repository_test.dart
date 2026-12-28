@@ -221,11 +221,50 @@ void main() {
     expect(tagRows, hasLength(2));
   });
 
-  test('saving an unchanged selection writes nothing', () async {
+  test('confirming the automatic selection persists it as manual overrides', () async {
     await seedLibrary();
-    await classification.saveGenreOverrides('t1', {'preset:古典', 'preset:爵士'});
+    final result = await classification.saveGenreOverrides('t1', {'preset:古典', 'preset:爵士'});
+    expect(result.changed, isTrue);
     final overrides = await database.select(database.genreOverrides).get();
-    expect(overrides, isEmpty);
+    expect(overrides.map((row) => row.genreId), unorderedEquals(['preset:古典', 'preset:爵士']));
+
+    // A later rescan with different tags must not reclassify the confirmed track.
+    await database.libraryDao.upsertAudio(
+      scannedAudio(externalId: '1', identityKey: 't1', title: 'A', artist: '甲', genres: ['Pop']),
+    );
+    expect(await classification.effectiveGenreIds('t1'), {'preset:古典', 'preset:爵士'});
+
+    // Re-saving the identical manual selection is the only no-write case.
+    final again = await classification.saveGenreOverrides('t1', {'preset:古典', 'preset:爵士'});
+    expect(again.changed, isFalse);
+  });
+
+  test('unclassified is mutually exclusive with preset categories', () async {
+    await seedLibrary();
+    await classification.saveGenreOverrides('t1', {unclassifiedGenreId, 'preset:电子'});
+    final overrides = await (database.select(
+      database.genreOverrides,
+    )..where((row) => row.trackId.equals('t1'))).get();
+    expect(overrides.map((row) => row.genreId), ['preset:电子']);
+    expect(await classification.effectiveGenreIds('t1'), {'preset:电子'});
+
+    // Legacy/restored rows holding both must not leak the explicitly
+    // classified track into the unclassified view or its count.
+    await database
+        .into(database.genreOverrides)
+        .insert(
+          GenreOverridesCompanion.insert(trackId: 't1', genreId: unclassifiedGenreId, createdAt: 1),
+        );
+    expect(await classification.effectiveGenreIds('t1'), {'preset:电子'});
+    final unclassified = await database.libraryDao.loadTracks(
+      const TrackQuery(unclassifiedOnly: true),
+    );
+    expect(unclassified.map((track) => track.id), isNot(contains('t1')));
+    final genres = await classification.watchGenres().first;
+    expect(
+      genres.firstWhere((genre) => genre.id == unclassifiedGenreId).trackCount,
+      unclassified.length,
+    );
   });
 
   test('clearing every override returns the track to automatic mapping', () async {
@@ -334,8 +373,89 @@ void main() {
 
     final snapshots = await sources.watchSources().first;
     expect(snapshots.single.status, 'removed');
-    expect(await database.libraryDao.loadTracks(const TrackQuery()), hasLength(3));
+    final tracks = await database.libraryDao.loadTracks(const TrackQuery());
+    expect(tracks, hasLength(3));
+    // Removed source and files share one word; revoked is permission-only.
+    expect(tracks.map((track) => track.availability), everyElement('removed'));
     expect(await database.favoriteDao.count(), 1);
+  });
+
+  test('one offline file makes the source partial, not unavailable', () async {
+    await seedLibrary();
+    final library = DriftLibraryRepository(database: database, gateway: FakeGateway(const []));
+    final sources = DriftSourcesRepository(database: database, library: library);
+
+    await database.libraryDao.markUnseenFilesOffline('media-store', {
+      'media-store:1',
+      'media-store:2',
+    });
+
+    expect((await sources.watchSources().first).single.status, 'partial');
+    final tracks = await database.libraryDao.loadTracks(const TrackQuery());
+    expect(tracks.firstWhere((track) => track.id == 't1').availability, 'available');
+    expect(tracks.firstWhere((track) => track.id == 't3').availability, 'offline');
+  });
+
+  test('all files offline makes the source offline', () async {
+    await seedLibrary();
+    final library = DriftLibraryRepository(database: database, gateway: FakeGateway(const []));
+    final sources = DriftSourcesRepository(database: database, library: library);
+
+    await database.libraryDao.markUnseenFilesOffline('media-store', const {});
+
+    expect((await sources.watchSources().first).single.status, 'offline');
+  });
+
+  test('a single-file rescan never washes the whole source status', () async {
+    await seedLibrary();
+    final library = DriftLibraryRepository(database: database, gateway: FakeGateway(const []));
+    final sources = DriftSourcesRepository(database: database, library: library);
+    await database.libraryDao.markUnseenFilesOffline('media-store', {'media-store:1'});
+    expect((await sources.watchSources().first).single.status, 'partial');
+
+    // Rescanning one available file keeps partial while others are offline...
+    await database.libraryDao.upsertAudio(
+      scannedAudio(externalId: '1', identityKey: 't1', title: 'A', artist: '甲'),
+    );
+    expect((await sources.watchSources().first).single.status, 'partial');
+
+    // ...restoring only some files keeps partial too...
+    await database.libraryDao.restoreFilesAvailable(const ['media-store:2']);
+    expect((await sources.watchSources().first).single.status, 'partial');
+    await database.libraryDao.restoreFilesAvailable(const ['media-store:3']);
+    expect((await sources.watchSources().first).single.status, 'online');
+
+    // ...and a single file cannot clear a revoked authorization state.
+    await database.libraryDao.setSourceAvailability('media-store', 'revoked');
+    await database.libraryDao.upsertAudio(
+      scannedAudio(externalId: '1', identityKey: 't1', title: 'A', artist: '甲'),
+    );
+    expect((await sources.watchSources().first).single.status, 'revoked');
+  });
+
+  test('a successful full reconcile clears revoked and derives partial', () async {
+    await seedLibrary();
+    await database.libraryDao.setSourceAvailability('media-store', 'revoked');
+    final library = DriftLibraryRepository(
+      database: database,
+      gateway: FakeGateway([
+        ScanEvent.batch(
+          items: [scannedAudio(externalId: '1', identityKey: 't1', title: 'A', artist: '甲')],
+          processedCount: 1,
+        ),
+        const ScanEvent.complete(processedCount: 1, totalCount: 1),
+      ]),
+    );
+    final sources = DriftSourcesRepository(database: database, library: library);
+
+    await sources.reconcile('reconcile-revoked', 'media-store').last;
+
+    expect((await sources.watchSources().first).single.status, 'partial');
+    final tracks = await database.libraryDao.loadTracks(const TrackQuery());
+    expect(tracks.firstWhere((track) => track.id == 't1').availability, 'available');
+    // Files not seen by the full scan are offline, not stuck at revoked.
+    expect(tracks.firstWhere((track) => track.id == 't2').availability, 'offline');
+    expect(tracks.firstWhere((track) => track.id == 't3').availability, 'offline');
   });
 
   test('a fatal reconcile error restores pending files instead of marking them offline', () async {

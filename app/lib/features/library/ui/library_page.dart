@@ -575,7 +575,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
   }
 
   void _onTrackTap(Track track, TrackListParams params, List<Track> tracks) {
-    if (track.availability == 'revoked') {
+    if (track.availability == 'revoked' || track.availability == 'removed') {
       final l10n = AppLocalizations.of(context)!;
       setState(() {
         _noticeText = browseAvailabilityLabel(l10n, track.availability);
@@ -818,10 +818,9 @@ class _BatchGenreSheetState extends ConsumerState<_BatchGenreSheet> {
           desired.add(unclassifiedGenreId);
         }
       }
-      if (desired.length == base.length && desired.containsAll(base)) {
-        skipped += 1;
-        continue;
-      }
+      // No equality skip here: confirming the automatic result must reach
+      // the service so it is persisted as manual overrides. The service
+      // itself reports changed=false for an identical manual selection.
       try {
         final result = await service.saveGenreOverrides(widget.trackIds[i], desired);
         if (result.changed) {

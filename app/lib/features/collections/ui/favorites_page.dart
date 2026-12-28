@@ -84,7 +84,7 @@ class _FavoritesPageState extends ConsumerState<FavoritesPage> {
 
   Future<void> _play(FavoriteEntry entry) async {
     final l10n = AppLocalizations.of(context)!;
-    if (entry.availability == 'revoked') {
+    if (entry.availability == 'revoked' || entry.availability == 'removed') {
       ref
           .read(undoControllerProvider.notifier)
           .pushMessage(_availabilityText(l10n, entry.availability), tone: UndoTone.warning);

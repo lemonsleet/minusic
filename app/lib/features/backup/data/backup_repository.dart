@@ -257,7 +257,10 @@ class DriftBackupRepository implements BackupRepository {
   Future<List<String>> pendingSourceNames() async {
     final rows = await _database
         .customSelect(
-          "SELECT display_name FROM sources WHERE status = 'revoked' ORDER BY display_name ASC",
+          // 待授权来源 includes both authorization states: revoked
+          // (permission withdrawn) and removed (needs re-adding).
+          "SELECT display_name FROM sources WHERE status IN ('revoked', 'removed')"
+          ' ORDER BY display_name ASC',
           readsFrom: {_database.sources},
         )
         .get();

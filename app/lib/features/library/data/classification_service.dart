@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:minusic/core/database/app_database.dart';
 import 'package:minusic/core/di/providers.dart';
 import 'package:minusic/features/library/data/library_models.dart';
+import 'package:minusic/features/library/data/preset_genres.dart';
 
 /// The single writer for manual genre classification.
 ///
@@ -16,8 +17,10 @@ abstract interface class ClassificationService {
 
   Stream<Set<String>> watchEffectiveGenreIds(String trackId);
 
-  /// Persists the manual selection. Returns changed=false, without writing, when
-  /// the selection already matches what is stored.
+  /// Persists the manual selection, including confirming the automatic
+  /// result (which is then frozen as manual overrides). Returns changed=false,
+  /// without writing, only when the identical manual selection is stored.
+  /// `unclassified` is mutually exclusive with preset categories.
   Future<GenreEditResult> saveGenreOverrides(String trackId, Set<String> genreIds);
 }
 
@@ -36,7 +39,11 @@ class DriftClassificationService implements ClassificationService {
   @override
   Stream<Set<String>> watchEffectiveGenreIds(String trackId) => _database
       .customSelect(
-        'SELECT genre_id FROM genre_overrides WHERE track_id = ?'
+        // unclassified never coexists with an explicit category.
+        'SELECT genre_id FROM genre_overrides go WHERE go.track_id = ?'
+        " AND (go.genre_id != '$unclassifiedGenreId' OR NOT EXISTS"
+        ' (SELECT 1 FROM genre_overrides x WHERE x.track_id = go.track_id'
+        " AND x.genre_id != '$unclassifiedGenreId'))"
         ' UNION ALL'
         ' SELECT tg.genre_id FROM track_genres tg'
         ' WHERE tg.track_id = ? AND NOT EXISTS'

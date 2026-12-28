@@ -28,6 +28,8 @@
 - Task 2 完成：真实 SAF 导入、跨来源去重与冷启动通过；修复 SAF 恢复误取消（BUG-004）。
 - 文档体系重组为 product/adr/design/arch/eng/qa/release。
 - 设计系统深化稿（待审批）。
+### Fixed
+- main 健康修复批次 C（本地分支 `batch-c-library`，未推送/未合并）：来源状态拆分授权（revoked/removed）与对账结果（online/partial/offline 由文件可用性推导），单文件离线不再判整源不可用、单文件重扫不洗整源状态，removed/revoked 口径统一且恢复预览待授权不漏 removed；手动分类确认自动结果落库固化，unclassified 与预置流派互斥且未分类查询不混入已明确分类；原生 LibraryBridge 空 requestId 只回复一次、cancelled 集合任务结束清理、MediaStore RELATIVE_PATH 按 SDK>=29 分支（API 26–28 回退 _data 解析）。新增 Dart 回归测试与 LibraryBridgeRules 原生单测；工具链未就绪，自动验证待补跑（见 docs/HANDOFF.md）。
 ### Decided
 - M0：Android 单平台/Flutter/签名APK/自动扫歌/时长过滤/浮动胶囊导航。
 

@@ -5,6 +5,7 @@ import 'package:minusic/features/backup/data/backup_file_gateway.dart';
 import 'package:minusic/features/backup/data/backup_repository.dart';
 import 'package:minusic/features/backup/domain/backup_codec.dart';
 import 'package:minusic/features/backup/domain/backup_models.dart';
+import 'package:minusic/features/library/data/library_models.dart';
 
 import '../../library/fixtures.dart';
 
@@ -89,5 +90,33 @@ void main() {
     expect(preview.unresolvedTrackIds, isEmpty);
     expect(preview.canReplace, isTrue);
     expect(preview.backupCounts.favorites, 1);
+  });
+
+  test('pending authorization sources include revoked and removed, not partial', () async {
+    await database.libraryDao.upsertAudio(scannedAudio());
+    await database.libraryDao.upsertAudio(
+      scannedAudio(
+        sourceId: 'saf-source',
+        sourceType: SourceType.saf,
+        externalId: 'document-1',
+        identityKey: 'saf-track',
+      ),
+    );
+    await database.libraryDao.upsertAudio(
+      scannedAudio(
+        sourceId: 'saf-partial',
+        sourceType: SourceType.saf,
+        externalId: 'document-2',
+        identityKey: 'partial-track',
+      ),
+    );
+    await database.libraryDao.setSourceAvailability('media-store', 'revoked');
+    await database.libraryDao.removeSource('saf-source');
+    await database.libraryDao.markUnseenFilesOffline('saf-partial', const {});
+
+    // 设备音频 (revoked) and 手动来源 (removed) both need re-authorization;
+    // the offline/partial source does not.
+    expect(await repository.pendingSourceNames(), containsAll(<String>['设备音频', '手动来源']));
+    expect(await repository.pendingSourceNames(), hasLength(2));
   });
 }
