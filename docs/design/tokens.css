@@ -23,6 +23,14 @@
   --radius-dialog: 24px;
   --radius-toast: 24px;
   --radius-alert: 20px;
+  --radius-sheet: 28px;
+  --radius-action: 14px;
+  --radius-cover-lg: 20px;
+  --accent-soft: rgba(71, 117, 133, .11);
+  --accent-fg: #2E5D6B;
+  --track-bg: rgba(71, 117, 133, .16);
+  --sheet-handle: #CCD7DC;
+  --shadow-sheet: 0 -16px 44px rgba(18, 34, 42, .18);
   --overlay-scrim: rgba(23, 32, 39, .32);
   --shadow-nav: 0 12px 34px rgba(25, 43, 51, .20);
   --shadow-card: 0 5px 16px rgba(30, 50, 60, .07);
