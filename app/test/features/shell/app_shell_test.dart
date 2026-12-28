@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' show Tristate;
 
 import 'package:drift/native.dart';
 // ignore: deprecated_member_use — 待设计重做迁移 material_ui
@@ -10,6 +11,7 @@ import 'package:go_router/go_router.dart';
 import 'package:minusic/app.dart';
 import 'package:minusic/core/database/app_database.dart';
 import 'package:minusic/core/di/providers.dart';
+import 'package:minusic/core/theme/app_theme.dart';
 import 'package:minusic/features/collections/data/favorite_repository.dart';
 import 'package:minusic/features/collections/data/playlist_repository.dart';
 import 'package:minusic/features/library/data/library_models.dart';
@@ -19,6 +21,7 @@ import 'package:minusic/features/onboarding/data/permission_repository.dart';
 import 'package:minusic/features/player/data/playback_providers.dart';
 import 'package:minusic/features/player/domain/playback_engine.dart';
 import 'package:minusic/features/player/domain/playback_models.dart';
+import 'package:minusic/features/player/ui/player_disc_flight.dart';
 import 'package:minusic/features/player/ui/player_page.dart';
 import 'package:minusic/features/player/ui/vinyl_disc.dart';
 import 'package:minusic/features/library/ui/track_edit_page.dart';
@@ -220,6 +223,7 @@ class FakePlaybackEngine implements PlaybackEngine {
   @override
   Future<PlaybackSnapshot> play(String requestId, String trackId, TrackQuery sourceQuery) async {
     commands.add('play:$trackId');
+    playedStartIds.add(trackId);
     return snapshot;
   }
 
@@ -232,11 +236,15 @@ class FakePlaybackEngine implements PlaybackEngine {
     String? selectedEntryId,
   }) async {
     commands.add('playTracks:$trackId:${tracks.length}');
+    playedStartIds.add(trackId);
+    playedTrackLists.add(List<Track>.unmodifiable(tracks));
     return snapshot;
   }
 
   final _events = StreamController<PlaybackSnapshot>.broadcast(sync: true);
   final List<String> commands = [];
+  final List<String> playedStartIds = [];
+  final List<List<Track>> playedTrackLists = [];
   @override
   PlaybackSnapshot snapshot;
   @override
@@ -394,7 +402,9 @@ void main() {
     expect(find.byType(FilterChip), findsNothing);
   });
 
-  testWidgets('library and mine share one fixed three-slot anchor', (tester) async {
+  testWidgets('tabbar matches prototype shell, half-exposed disc and icon-only slots', (
+    tester,
+  ) async {
     await pumpShell(
       tester,
       engine: FakePlaybackEngine(
@@ -403,49 +413,152 @@ void main() {
       ),
     );
 
-    expect(find.text('音乐'), findsOneWidget);
-    expect(find.text('我的'), findsOneWidget);
-    expect(find.byKey(navActiveDotKey), findsOneWidget);
+    expect(find.text('音乐'), findsNothing);
+    expect(find.text('我的'), findsNothing);
     final libraryCenter = tester.getRect(find.byKey(navCenterKey));
     final libraryShell = tester.getRect(find.byKey(navShellKey));
     expect(libraryShell.width, 208);
     expect(libraryShell.height, 62);
     expect(libraryCenter.width, 56);
     expect(libraryCenter.height, 56);
-    expect(libraryCenter.top, libraryShell.top - 8);
+    expect(libraryCenter.top, libraryShell.top - 28);
+    expect(libraryCenter.center.dx, libraryShell.center.dx);
+
+    final left = tester.getRect(find.byKey(navLeftKey));
+    final right = tester.getRect(find.byKey(navRightKey));
+    expect(left.left - libraryShell.left, 8);
+    expect(left.top - libraryShell.top, 7);
+    expect(left.width, 56);
+    expect(left.height, 48);
+    expect(libraryShell.right - right.right, 8);
+    expect(right.top - libraryShell.top, 7);
+    expect(tester.getRect(find.byKey(navLeftCapsuleKey)).size, const Size(44, 34));
+    expect(tester.getRect(find.byKey(navRightCapsuleKey)).size, const Size(44, 34));
+
+    BoxDecoration capsule(Key key) =>
+        tester.widget<AnimatedContainer>(find.byKey(key)).decoration! as BoxDecoration;
+    expect(capsule(navLeftCapsuleKey).color, AppColors.light.accent);
+    expect(capsule(navRightCapsuleKey).color, Colors.transparent);
+    expect(tester.getSemantics(find.byKey(navLeftKey)).label, '音乐');
+    expect(tester.getSemantics(find.byKey(navRightKey)).label, '我的');
 
     await goTo(tester, '/mine');
     expect(tester.getRect(find.byKey(navCenterKey)), libraryCenter);
     expect(tester.getRect(find.byKey(navShellKey)), libraryShell);
+    expect(capsule(navLeftCapsuleKey).color, Colors.transparent);
+    expect(capsule(navRightCapsuleKey).color, AppColors.light.accent);
   });
 
-  testWidgets('opening the player preserves the anchor and replaces side slots with transport', (
-    tester,
-  ) async {
+  testWidgets(
+    'paused mini disc starts playback, enters player and becomes a solid play/pause button',
+    (tester) async {
+      final engine = FakePlaybackEngine(
+        PlaybackSnapshot(currentTrackId: 'track-1', status: PlaybackStatus.paused),
+        currentTrack: testTrack(),
+      );
+      await pumpShell(tester, engine: engine);
+      final before = tester.getRect(find.byKey(navCenterKey));
+
+      await tester.tap(find.byKey(navCenterKey));
+      await settle(tester);
+
+      expect(find.byType(PlayerPage), findsOneWidget);
+      expect(tester.getRect(find.byKey(navCenterKey)), before);
+      expect(tester.widget<AnimatedOpacity>(find.byKey(navTabbarLayerKey)).opacity, 0);
+      expect(find.bySemanticsLabel('音乐'), findsNothing);
+      expect(find.bySemanticsLabel('我的'), findsNothing);
+      expect(engine.commands.where((command) => command.startsWith('toggle:')), hasLength(1));
+      expect(engine.snapshot.status, PlaybackStatus.playing);
+
+      // Player mode has no mini vinyl: only a solid accent play/pause button.
+      expect(find.byKey(navPlayerButtonKey), findsOneWidget);
+      expect(find.byKey(navDiscSurfaceKey), findsNothing);
+      expect(find.byKey(navDiscProgressKey), findsNothing);
+      expect(find.byKey(navDiscCoverKey), findsNothing);
+      final button = tester.widget<AnimatedContainer>(find.byKey(navPlayerButtonKey));
+      expect((button.decoration! as BoxDecoration).color, AppColors.light.accent);
+      expect(tester.getSize(find.byKey(navPlayerButtonKey)), const Size(56, 56));
+      expect(tester.getSemantics(find.byKey(navCenterKey)).label, '暂停测试歌曲');
+    },
+  );
+
+  testWidgets('the protruding upper half of the mini disc is tappable', (tester) async {
     final engine = FakePlaybackEngine(
-      PlaybackSnapshot(currentTrackId: 'track-1', status: PlaybackStatus.paused),
+      PlaybackSnapshot(currentTrackId: 'track-1', status: PlaybackStatus.playing),
       currentTrack: testTrack(),
     );
     await pumpShell(tester, engine: engine);
-    final before = tester.getRect(find.byKey(navCenterKey));
+    final center = tester.getCenter(find.byKey(navCenterKey));
 
-    await tester.tap(find.byKey(navCenterKey));
+    await tester.tapAt(center + const Offset(0, -20));
     await settle(tester);
 
-    expect(find.text('正在播放'), findsOneWidget);
-    expect(tester.getRect(find.byKey(navCenterKey)), before);
-    expect(find.text('音乐'), findsNothing);
-    expect(find.text('我的'), findsNothing);
-    expect(engine.commands, isEmpty, reason: 'opening the player must not toggle playback');
-    final left = tester.getRect(find.byKey(navLeftKey));
-    final right = tester.getRect(find.byKey(navRightKey));
-    final center = tester.getRect(find.byKey(navCenterKey));
-    expect(left.width, 48);
-    expect(left.height, 48);
-    expect(right.width, 48);
-    expect(right.height, 48);
-    expect(left.center.dy, center.center.dy);
-    expect(right.center.dy, center.center.dy);
+    expect(find.byType(PlayerPage), findsOneWidget);
+    expect(find.byKey(navPlayerButtonKey), findsOneWidget);
+    expect(engine.commands, isEmpty);
+  });
+
+  testWidgets('tapping a playing mini disc flies and enlarges it into the player big disc', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final engine = FakePlaybackEngine(
+      PlaybackSnapshot(currentTrackId: 'track-1', status: PlaybackStatus.playing),
+      currentTrack: testTrack(),
+    );
+    await pumpShell(tester, engine: engine);
+    final source = tester.getRect(find.byKey(navCenterKey));
+
+    await tester.tap(find.byKey(navCenterKey));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 16));
+    await tester.pump(const Duration(milliseconds: 80));
+    await tester.pump(const Duration(milliseconds: 80));
+
+    expect(find.byKey(navDiscFlightKey), findsOneWidget);
+    final early = tester.getRect(find.byKey(navDiscFlightKey));
+    expect(early.width, greaterThan(source.width));
+    expect(find.byKey(navPlayerButtonKey), findsOneWidget);
+    expect(find.byKey(navDiscSurfaceKey), findsNothing);
+    expect(engine.commands, isEmpty);
+
+    await tester.pump(const Duration(milliseconds: 120));
+    final mid = tester.getRect(find.byKey(navDiscFlightKey));
+    expect(mid.width, greaterThan(early.width));
+    expect(mid.center.dy, lessThan(early.center.dy));
+
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump();
+    expect(find.byKey(navDiscFlightKey), findsNothing);
+    expect(find.byType(PlayerPage), findsOneWidget);
+    final bigDisc = tester.getRect(find.byKey(vinylDiscKey));
+    expect(mid.width, lessThan(bigDisc.width));
+    expect(find.byKey(navPlayerButtonKey), findsOneWidget);
+    expect(find.byKey(navDiscSurfaceKey), findsNothing);
+  });
+
+  testWidgets('reduced motion skips the disc flight and reveals the big disc immediately', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final engine = FakePlaybackEngine(
+      PlaybackSnapshot(currentTrackId: 'track-1', status: PlaybackStatus.playing),
+      currentTrack: testTrack(),
+    );
+    await pumpShell(tester, engine: engine, reducedMotion: true);
+
+    await tester.tap(find.byKey(navCenterKey));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 120));
+
+    expect(find.byKey(navDiscFlightKey), findsNothing);
+    expect(find.byType(PlayerPage), findsOneWidget);
+    expect(find.byKey(vinylDiscKey), findsOneWidget);
+    expect(find.byKey(navPlayerButtonKey), findsOneWidget);
   });
 
   testWidgets('player controls and progress use the approved spacing', (tester) async {
@@ -469,8 +582,8 @@ void main() {
         tester.getRect(find.byKey(navCenterKey)).top -
         tester.getRect(find.byKey(playerTimeRowKey)).bottom;
     expect(progressToMiniVinyl, inInclusiveRange(8, 32));
-    expect(find.byKey(plusTenKey), findsNothing);
-    expect(find.byKey(minusTenKey), findsNothing);
+    expect(find.byKey(const Key('plus-ten')), findsNothing);
+    expect(find.byKey(const Key('minus-ten')), findsNothing);
   });
 
   testWidgets('the single mode button cycles all four approved modes', (tester) async {
@@ -545,11 +658,13 @@ void main() {
     expect(find.text('已撤销上一项操作'), findsOneWidget);
   });
 
-  testWidgets('detail routes use mode-fab without base or side slots', (tester) async {
+  testWidgets('detail routes show only the floating disc and tapping it opens the player', (
+    tester,
+  ) async {
     final engine = FakePlaybackEngine(
       PlaybackSnapshot(
         currentTrackId: 'track-1',
-        status: PlaybackStatus.paused,
+        status: PlaybackStatus.playing,
         durationMs: 10000,
         positionMs: 2500,
       ),
@@ -558,15 +673,21 @@ void main() {
     await pumpShell(tester, engine: engine);
     await goTo(tester, '/library/tracks/track-1');
 
-    expect(find.text('首页'), findsNothing);
-    expect(find.text('我的'), findsNothing);
-    expect(find.byKey(navShellKey), findsNothing);
-    expect(find.byKey(navLeftKey), findsNothing);
-    expect(find.byKey(navRightKey), findsNothing);
+    expect(tester.widget<AnimatedOpacity>(find.byKey(navTabbarLayerKey)).opacity, 0);
+    expect(find.bySemanticsLabel('音乐'), findsNothing);
+    expect(find.bySemanticsLabel('我的'), findsNothing);
     expect(find.byKey(navCenterKey), findsOneWidget);
+    expect(tester.widget<AnimatedOpacity>(find.byKey(navDiscCoverKey)).opacity, 1);
+    expect(
+      (tester.widget<AnimatedContainer>(find.byKey(navDiscSurfaceKey)).decoration! as BoxDecoration)
+          .color,
+      AppColors.light.vinyl,
+    );
+
     await tester.tap(find.byKey(navCenterKey));
     await settle(tester);
-    expect(engine.commands.where((c) => c.startsWith('toggle:')), hasLength(1));
+    expect(find.byType(PlayerPage), findsOneWidget);
+    expect(engine.commands, isEmpty);
   });
 
   testWidgets('playback errors and device loss use inline recovery instead of a toast', (
@@ -608,10 +729,11 @@ void main() {
     );
     await goTo(tester, '/library/player');
 
-    final first = tester.getRect(find.byKey(vinylRotationKey));
+    final first = tester.widget<Transform>(find.byKey(vinylDiscRotorKey)).transform;
     await tester.pump(const Duration(seconds: 1));
-    expect(tester.getRect(find.byKey(vinylRotationKey)), first);
+    expect(tester.widget<Transform>(find.byKey(vinylDiscRotorKey)).transform, first);
     expect(find.byKey(navCenterKey), findsOneWidget);
+    expect(find.byKey(navPlayerButtonKey), findsOneWidget);
   });
 
   testWidgets('branch state survives navigating to the player and back', (tester) async {
@@ -702,12 +824,22 @@ void main() {
       ),
     );
     expect(tester.getSemantics(find.byKey(navCenterKey)).label, contains('当前播放'));
-    expect(tester.getSemantics(find.byKey(navLeftKey)).label, contains('音乐，已选中'));
-    expect(tester.getSemantics(find.byKey(navRightKey)).label, contains('我的，未选中'));
+    expect(tester.getSemantics(find.byKey(navLeftKey)).label, '音乐');
+    expect(tester.getSemantics(find.byKey(navRightKey)).label, '我的');
+    expect(
+      tester.getSemantics(find.byKey(navLeftKey)).getSemanticsData().flagsCollection.isSelected,
+      Tristate.isTrue,
+    );
+    expect(
+      tester.getSemantics(find.byKey(navRightKey)).getSemanticsData().flagsCollection.isSelected,
+      Tristate.isFalse,
+    );
 
     await goTo(tester, '/library/player');
-    expect(tester.getSemantics(find.byKey(navLeftKey)).label, '上一首');
-    expect(tester.getSemantics(find.byKey(navRightKey)).label, '下一首');
+    expect(find.bySemanticsLabel('音乐'), findsNothing);
+    expect(find.bySemanticsLabel('我的'), findsNothing);
+    expect(find.bySemanticsLabel('上一首'), findsNothing);
+    expect(find.bySemanticsLabel('下一首'), findsNothing);
     expect(tester.getSemantics(find.byKey(navCenterKey)).label, '暂停测试歌曲');
   });
 
@@ -784,12 +916,148 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('root center opens the player even when nothing is loaded', (tester) async {
-    await pumpShell(tester, tracks: const [], engine: FakePlaybackEngine(const PlaybackSnapshot()));
+  testWidgets('empty library opens the empty player without starting playback', (tester) async {
+    final engine = FakePlaybackEngine(const PlaybackSnapshot());
+    await pumpShell(tester, tracks: const [], engine: engine);
+    expect(tester.getSemantics(find.byKey(navCenterKey)).label, '播放全部音乐');
     await tester.tap(find.byKey(navCenterKey));
     await settle(tester);
     expect(find.text('正在播放'), findsOneWidget);
     expect(find.text('尚未选择歌曲，点按打开正在播放'), findsOneWidget);
+    expect(engine.commands, isEmpty);
+  });
+
+  testWidgets('cold disc starts all music in library order and opens the player', (tester) async {
+    final tracks = [
+      testTrack(id: 'track-1', title: '第一首'),
+      testTrack(id: 'track-2', title: '第二首'),
+      testTrack(id: 'track-3', title: '第三首'),
+    ];
+    final engine = FakePlaybackEngine(const PlaybackSnapshot());
+    await pumpShell(tester, engine: engine, tracks: tracks);
+
+    expect(tester.getSemantics(find.byKey(navCenterKey)).label, '播放全部音乐');
+    await tester.tap(find.byKey(navCenterKey));
+    await settle(tester);
+
+    expect(engine.playedStartIds, ['track-1']);
+    expect(engine.playedTrackLists.single.map((track) => track.id).toList(), [
+      'track-1',
+      'track-2',
+      'track-3',
+    ]);
+    expect(find.byType(PlayerPage), findsOneWidget);
+  });
+
+  testWidgets('cold disc in shuffle mode leads with a random track and keeps every track', (
+    tester,
+  ) async {
+    final tracks = [for (var i = 0; i < 6; i++) testTrack(id: 'track-$i', title: '歌曲 $i')];
+    final engine = FakePlaybackEngine(const PlaybackSnapshot(mode: PlaybackMode.shuffle));
+    await pumpShell(tester, engine: engine, tracks: tracks);
+
+    await tester.tap(find.byKey(navCenterKey));
+    await settle(tester);
+
+    final queued = engine.playedTrackLists.single;
+    expect(queued, hasLength(tracks.length));
+    expect(queued.map((track) => track.id).toSet(), tracks.map((track) => track.id).toSet());
+    expect(engine.playedStartIds.single, queued.first.id);
+    expect(find.byType(PlayerPage), findsOneWidget);
+  });
+
+  testWidgets('cold disc on a detail page starts all music and opens the player', (tester) async {
+    final tracks = [for (var i = 0; i < 3; i++) testTrack(id: 'track-$i', title: '歌曲 $i')];
+    final engine = FakePlaybackEngine(const PlaybackSnapshot());
+    await pumpShell(tester, engine: engine, tracks: tracks);
+    await goTo(tester, '/library/tracks/track-0');
+
+    await tester.tap(find.byKey(navCenterKey));
+    await settle(tester);
+
+    expect(engine.playedTrackLists.single, hasLength(3));
+    expect(engine.playedStartIds, ['track-0']);
+    expect(find.byType(PlayerPage), findsOneWidget);
+  });
+
+  testWidgets('playing session opens the player from library, mine and detail without pausing', (
+    tester,
+  ) async {
+    final engine = FakePlaybackEngine(
+      PlaybackSnapshot(currentTrackId: 'track-1', status: PlaybackStatus.playing),
+      currentTrack: testTrack(),
+    );
+    await pumpShell(tester, engine: engine);
+
+    await tester.tap(find.byKey(navCenterKey));
+    await settle(tester);
+    expect(find.byType(PlayerPage), findsOneWidget);
+    expect(engine.commands, isEmpty);
+
+    GoRouter.of(tester.element(find.byType(PlayerPage))).pop();
+    await settle(tester);
+    await goTo(tester, '/mine');
+    await tester.tap(find.byKey(navCenterKey));
+    await settle(tester);
+    expect(find.byType(PlayerPage), findsOneWidget);
+    expect(engine.commands, isEmpty);
+
+    GoRouter.of(tester.element(find.byType(PlayerPage))).pop();
+    await settle(tester);
+    await goTo(tester, '/library/tracks/track-1');
+    await tester.tap(find.byKey(navCenterKey));
+    await settle(tester);
+    expect(find.byType(PlayerPage), findsOneWidget);
+    expect(engine.commands, isEmpty);
+  });
+
+  testWidgets('paused current track resumes playing while the player opens', (tester) async {
+    final engine = FakePlaybackEngine(
+      PlaybackSnapshot(currentTrackId: 'track-1', status: PlaybackStatus.paused),
+      currentTrack: testTrack(),
+    );
+    await pumpShell(tester, engine: engine);
+    await goTo(tester, '/library/tracks/track-1');
+
+    await tester.tap(find.byKey(navCenterKey));
+    await settle(tester);
+
+    expect(find.byType(PlayerPage), findsOneWidget);
+    expect(engine.commands.where((command) => command.startsWith('toggle:')), hasLength(1));
+    expect(engine.snapshot.status, PlaybackStatus.playing);
+    expect(tester.getSemantics(find.byKey(navCenterKey)).label, '暂停测试歌曲');
+  });
+
+  testWidgets('disc on the player page toggles play and pause', (tester) async {
+    final engine = FakePlaybackEngine(
+      PlaybackSnapshot(currentTrackId: 'track-1', status: PlaybackStatus.playing),
+      currentTrack: testTrack(),
+    );
+    await pumpShell(tester, engine: engine);
+    await goTo(tester, '/library/player');
+
+    await tester.tap(find.byKey(navCenterKey));
+    await settle(tester);
+
+    expect(engine.commands.where((command) => command.startsWith('toggle:')), hasLength(1));
+    expect(engine.snapshot.status, PlaybackStatus.paused);
+    expect(find.byType(PlayerPage), findsOneWidget);
+    expect(find.byKey(navPlayerButtonKey), findsOneWidget);
+    expect(tester.getSemantics(find.byKey(navCenterKey)).label, '播放测试歌曲');
+  });
+
+  testWidgets('double tapping the cold disc starts playback only once', (tester) async {
+    final tracks = [for (var i = 0; i < 3; i++) testTrack(id: 'track-$i', title: '歌曲 $i')];
+    final engine = FakePlaybackEngine(const PlaybackSnapshot());
+    await pumpShell(tester, engine: engine, tracks: tracks);
+
+    await tester.tap(find.byKey(navCenterKey));
+    await tester.pump();
+    await tester.tap(find.byKey(navCenterKey));
+    await settle(tester);
+
+    expect(engine.playedTrackLists, hasLength(1));
+    expect(find.byType(PlayerPage), findsOneWidget);
   });
 
   testWidgets('center semantics expose a tap action', (tester) async {
@@ -804,19 +1072,30 @@ void main() {
     expect(data.hasAction(SemanticsAction.tap), isTrue);
   });
 
-  testWidgets('paused vinyl keeps rotating', (tester) async {
-    await pumpShell(
-      tester,
-      engine: FakePlaybackEngine(
-        PlaybackSnapshot(currentTrackId: 'track-1', status: PlaybackStatus.paused),
-        currentTrack: testTrack(),
-      ),
+  testWidgets('vinyl spins only while playing and freezes at its angle when paused', (
+    tester,
+  ) async {
+    final engine = FakePlaybackEngine(
+      PlaybackSnapshot(currentTrackId: 'track-1', status: PlaybackStatus.playing),
+      currentTrack: testTrack(),
     );
-    await goTo(tester, '/library/player');
-    final before = tester.widget<Transform>(find.byKey(vinylRotationKey)).transform;
+    await pumpShell(tester, engine: engine);
+    Matrix4 rotation() => tester.widget<Transform>(find.byKey(vinylRotationKey)).transform;
+
+    final playingAt = rotation();
     await tester.pump(const Duration(milliseconds: 500));
-    final after = tester.widget<Transform>(find.byKey(vinylRotationKey)).transform;
-    expect(after, isNot(equals(before)));
+    expect(rotation(), isNot(equals(playingAt)));
+
+    engine.emit(engine.snapshot.copyWith(status: PlaybackStatus.paused));
+    await settle(tester);
+    final pausedAt = rotation();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(rotation(), pausedAt);
+
+    engine.emit(engine.snapshot.copyWith(status: PlaybackStatus.playing));
+    await settle(tester);
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(rotation(), isNot(equals(pausedAt)));
   });
 
   testWidgets('slider preview updates the visible and semantic time', (tester) async {

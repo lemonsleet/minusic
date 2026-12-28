@@ -2,6 +2,7 @@
 格式 Keep-a-Changelog；版本 SemVer。
 ## [Unreleased]
 ### Added
+- 分支 `feat/tabbar-prototype-parity`（独立 worktree，未提交/未合并，仅 Tab 栏与播放页底部控件/入场过渡）：按原型重写底栏三态——208×62dp R34 凹槽与三次贝塞尔肩弧底座、纯图标 24dp 线稿侧 Tab + 44×34 accent 胶囊、56dp 半圆外露小唱片（top -28dp）、r30.5 进度环（轨道 3.6 / 进度 2.6）、默认/拟态/玻璃明暗配色、仅播放时 24s 旋转、暂停/后台/减少动态冻结。首版实机反馈后修订：非播放页点小唱片——播放中只打开播放页不暂停；暂停/错误且已有当前歌曲先恢复播放再打开；无当前歌曲按当前模式从全部音乐起播再打开；播放页不再显示小唱片，改为 56dp 纯色 accent 播放/暂停按钮（无封面、无进度环）；新增 420ms 小唱片移动放大成为播放页大唱片的飞入过渡，原锚点同时变为纯色按钮，飞行期间真实大唱片隐藏，减少动态跳过飞行；返回暂不反向飞回。本地 `flutter analyze` 0 issues、`flutter test` 359/359、`validate_design.py` exit 0；首版 versionCode 5 已于 2026-12-27 20:06 在 Xiaomi 2201122C 安装并由维护者反馈；最终修订版 `0.2.0+7`（含小唱片上半圆命中区修复）已于 20:48 覆盖安装，真机验证暂停态点小唱片后 `AudioTrack state:started` 并进入播放页，底部原锚点为纯色 accent 按钮（截图 02）；飞入动画中间帧/减少动态/TalkBack 未逐项真机验证。
 - 分支 `design/sheet-song-edit-player`：全应用 BottomSheet 支持面板内容内下拉关闭并统一左图标右文字定制行；所有歌曲菜单与歌曲详情页新增「编辑歌曲」（Drift v8 持久化标题/歌手/专辑/歌词，重扫保留，支持粘贴歌词与 SAF 导入 `.lrc`/`.txt`）；重做歌曲详情页；播放页升级 305dp 级大黑胶与唱臂、歌名常规字重第一行/歌手第二行、进度区下沉贴近小唱片。通过 335 项 Flutter 测试、25 项原生单测、正式 release 构建及 Android 15 真机验收（详见 `docs/qa/reports/2026-12-27-sheet-song-edit-player.md`）。
 - 弹窗系统设计 v1.12.0（仅设计包与原型，Flutter 未编码）：确认重要 Toast 顶部悬浮与消息 Toast 底部悬浮双通道（亮白暗深、零文档流占位），Dialog 明暗四套模板与焦点/键盘/异步失败契约；同步 `DESIGN.md`、`PAGES.md`、`MOTION.md`、`A11Y.md`、PRD/REQUIREMENTS 与 `validate_design.py`。原 2026-12-23 零 Toast 条款在设计层废止。
 - v1.11.0「我的 + 设置」组实现与审查修复（原 `design/mine-settings-v111` 分支，已合并 `main`）：

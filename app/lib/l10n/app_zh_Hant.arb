@@ -33,6 +33,7 @@
   "openPlayerForState": "目前播放，{title}，{state}，點按開啟正在播放",
   "pausedState": "已暫停",
   "openPlayerEmpty": "尚未選擇歌曲，點按開啟正在播放",
+  "playAllMusic": "播放全部音樂",
   "playTrack": "播放{title}",
   "pauseTrack": "暫停{title}",
   "loadingTrack": "正在載入{title}",

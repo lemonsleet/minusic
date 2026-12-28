@@ -289,6 +289,12 @@ abstract class AppLocalizations {
   /// **'尚未选择歌曲，点按打开正在播放'**
   String get openPlayerEmpty;
 
+  /// No description provided for @playAllMusic.
+  ///
+  /// In zh, this message translates to:
+  /// **'播放全部音乐'**
+  String get playAllMusic;
+
   /// No description provided for @playTrack.
   ///
   /// In zh, this message translates to:

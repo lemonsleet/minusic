@@ -33,6 +33,7 @@
   "openPlayerForState": "Now playing, {title}, {state}. Tap to open Now Playing",
   "pausedState": "Paused",
   "openPlayerEmpty": "No song selected. Tap to open Now Playing",
+  "playAllMusic": "Play all music",
   "playTrack": "Play {title}",
   "pauseTrack": "Pause {title}",
   "loadingTrack": "Loading {title}",

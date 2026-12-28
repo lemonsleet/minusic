@@ -80,6 +80,7 @@
   },
   "pausedState": "已暂停",
   "openPlayerEmpty": "尚未选择歌曲，点按打开正在播放",
+  "playAllMusic": "播放全部音乐",
   "playTrack": "播放{title}",
   "@playTrack": {
     "placeholders": {

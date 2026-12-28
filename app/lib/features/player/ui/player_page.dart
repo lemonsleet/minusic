@@ -8,6 +8,7 @@ import 'package:minusic/core/theme/app_theme.dart';
 import 'package:minusic/features/collections/data/playlist_repository.dart';
 import 'package:minusic/features/library/ui/library_controller.dart';
 import 'package:minusic/features/player/domain/playback_models.dart';
+import 'package:minusic/features/player/ui/player_disc_flight.dart';
 import 'package:minusic/features/player/ui/player_providers.dart';
 import 'package:minusic/features/player/ui/vinyl_disc.dart';
 import 'package:minusic/l10n/app_localizations.dart';
@@ -29,6 +30,7 @@ class PlayerPage extends ConsumerStatefulWidget {
 }
 
 class _PlayerPageState extends ConsumerState<PlayerPage> {
+  final _discKey = GlobalKey();
   double? _dragPosition;
 
   @override
@@ -36,6 +38,8 @@ class _PlayerPageState extends ConsumerState<PlayerPage> {
     final l10n = AppLocalizations.of(context)!;
     final colors = Theme.of(context).extension<AppColors>()!;
     final state = ref.watch(playerUiControllerProvider);
+    final discFlight = ref.watch(playerDiscFlightProvider);
+    final hideDiscForFlight = discFlight.active;
     final baseTrack = state.track;
     final liveTrack = baseTrack == null ? null : ref.watch(liveTrackProvider(baseTrack.id)).value;
     final track = liveTrack ?? baseTrack;
@@ -50,6 +54,17 @@ class _PlayerPageState extends ConsumerState<PlayerPage> {
       _formatTime(previewPositionMs),
       _formatTime(durationMs),
     );
+    if (hideDiscForFlight) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        final box = _discKey.currentContext?.findRenderObject() as RenderBox?;
+        if (box != null && box.hasSize) {
+          ref
+              .read(playerDiscFlightProvider.notifier)
+              .updateDestination(box.localToGlobal(Offset.zero) & box.size);
+        }
+      });
+    }
 
     return DecoratedBox(
       decoration: BoxDecoration(
@@ -76,7 +91,7 @@ class _PlayerPageState extends ConsumerState<PlayerPage> {
                     22,
                     10,
                     22,
-                    100 + MediaQuery.viewPaddingOf(context).bottom,
+                    122 + MediaQuery.viewPaddingOf(context).bottom,
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -84,23 +99,37 @@ class _PlayerPageState extends ConsumerState<PlayerPage> {
                       _PlayerHeader(l10n: l10n),
                       const SizedBox(height: 20),
                       Center(
-                        child: VinylDisc(
-                          size: constraints.maxWidth > 480
-                              ? math.min(
-                                  math.min(constraints.maxWidth * 0.80, 324.0),
-                                  math.max(168.0, constraints.maxHeight - 500),
-                                )
-                              : math.min(constraints.maxWidth * 0.80, 324.0),
-                          playing: isPlaying,
-                          artworkPath: track?.artworkRef,
-                          semanticsLabel: track == null
-                              ? l10n.openPlayerEmpty
-                              : (isPlaying
-                                    ? l10n.pauseTrack(track.title)
-                                    : l10n.playTrack(track.title)),
-                          onTap: track == null
-                              ? null
-                              : () => ref.read(playerUiControllerProvider.notifier).togglePlay(),
+                        child: KeyedSubtree(
+                          key: _discKey,
+                          child: IgnorePointer(
+                            ignoring: hideDiscForFlight,
+                            child: ExcludeSemantics(
+                              excluding: hideDiscForFlight,
+                              child: Opacity(
+                                opacity: hideDiscForFlight ? 0 : 1,
+                                child: VinylDisc(
+                                  size: constraints.maxWidth > 480
+                                      ? math.min(
+                                          math.min(constraints.maxWidth * 0.80, 324.0),
+                                          math.max(168.0, constraints.maxHeight - 500),
+                                        )
+                                      : math.min(constraints.maxWidth * 0.80, 324.0),
+                                  playing: isPlaying,
+                                  artworkPath: track?.artworkRef,
+                                  semanticsLabel: track == null
+                                      ? l10n.openPlayerEmpty
+                                      : (isPlaying
+                                            ? l10n.pauseTrack(track.title)
+                                            : l10n.playTrack(track.title)),
+                                  onTap: track == null
+                                      ? null
+                                      : () => ref
+                                            .read(playerUiControllerProvider.notifier)
+                                            .togglePlay(),
+                                ),
+                              ),
+                            ),
+                          ),
                         ),
                       ),
                       const SizedBox(height: 24),

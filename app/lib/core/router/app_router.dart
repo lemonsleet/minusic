@@ -23,6 +23,7 @@ import 'package:minusic/features/library/ui/track_info_page.dart';
 import 'package:minusic/features/onboarding/ui/onboarding_page.dart';
 import 'package:minusic/features/backup/ui/backup_page.dart';
 import 'package:minusic/features/backup/ui/restore_page.dart';
+import 'package:minusic/features/player/ui/player_disc_flight.dart';
 import 'package:minusic/features/player/ui/player_page.dart';
 import 'package:minusic/features/settings/ui/about_page.dart';
 import 'package:minusic/features/settings/ui/appearance_page.dart';
@@ -32,6 +33,7 @@ GoRouter createAppRouter({required Ref ref, required Listenable refreshListenabl
   Page<void> buildPlayerPage(GoRouterState state) {
     final reduceMotion =
         WidgetsBinding.instance.platformDispatcher.accessibilityFeatures.disableAnimations;
+    final discFlight = ref.read(playerDiscFlightProvider).active;
     return CustomTransitionPage<void>(
       key: state.pageKey,
       transitionDuration: Duration(milliseconds: reduceMotion ? 100 : 260),
@@ -45,7 +47,7 @@ GoRouter createAppRouter({required Ref ref, required Listenable refreshListenabl
           builder: (context, inner) => Opacity(
             opacity: curved.value.clamp(0, 1),
             child: Transform.translate(
-              offset: Offset(0, reduced ? 0 : 16 * (1 - curved.value)),
+              offset: Offset(0, (reduced || discFlight) ? 0 : 16 * (1 - curved.value)),
               child: inner,
             ),
           ),

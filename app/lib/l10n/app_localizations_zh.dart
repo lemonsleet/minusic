@@ -119,6 +119,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get openPlayerEmpty => '尚未选择歌曲，点按打开正在播放';
 
   @override
+  String get playAllMusic => '播放全部音乐';
+
+  @override
   String playTrack(String title) {
     return '播放$title';
   }
@@ -1140,6 +1143,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get openPlayerEmpty => '尚未選擇歌曲，點按開啟正在播放';
+
+  @override
+  String get playAllMusic => '播放全部音樂';
 
   @override
   String playTrack(String title) {

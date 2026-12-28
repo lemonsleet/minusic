@@ -122,6 +122,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get openPlayerEmpty => 'No song selected. Tap to open Now Playing';
 
   @override
+  String get playAllMusic => 'Play all music';
+
+  @override
   String playTrack(String title) {
     return 'Play $title';
   }

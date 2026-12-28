@@ -4,10 +4,16 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:minusic/features/player/data/playback_providers.dart';
-import 'package:minusic/features/player/domain/playback_models.dart';
-import 'package:minusic/shared/widgets/floating_nav_bar.dart';
+import 'package:minusic/features/library/data/library_models.dart';
 import 'package:minusic/features/library/ui/library_controller.dart';
+import 'package:minusic/features/player/data/playback_providers.dart';
+import 'package:minusic/features/player/domain/playback_engine.dart';
+import 'package:minusic/features/player/domain/playback_models.dart';
+import 'package:minusic/features/player/domain/playback_start_order.dart';
+import 'package:minusic/features/player/ui/player_disc_flight.dart';
+import 'package:minusic/shared/widgets/floating_nav_bar.dart';
+
+const _playerEntryCurve = Cubic(0.23, 1, 0.32, 1);
 
 class AppShell extends ConsumerStatefulWidget {
   const AppShell({super.key, required this.shell, required this.location});
@@ -19,17 +25,126 @@ class AppShell extends ConsumerStatefulWidget {
   ConsumerState<AppShell> createState() => _AppShellState();
 }
 
-class _AppShellState extends ConsumerState<AppShell> {
+class _AppShellState extends ConsumerState<AppShell> with SingleTickerProviderStateMixin {
+  final _stackKey = GlobalKey();
+  late final AnimationController _discFlightController;
   var _serial = 0;
   var _openingPlayer = false;
+  var _startingAllMusic = false;
+  var _discFlying = false;
+  var _flightStarted = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _discFlightController = AnimationController(vsync: this, duration: playerDiscFlightDuration)
+      ..addStatusListener(_onFlightStatus);
+  }
+
+  @override
+  void dispose() {
+    _discFlightController.dispose();
+    super.dispose();
+  }
 
   String _request(String prefix) => 'shell-$prefix-${++_serial}';
+
+  void _onFlightStatus(AnimationStatus status) {
+    if (status != AnimationStatus.completed) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _finishDiscFlight();
+    });
+  }
+
+  void _beginDiscFlight() {
+    _discFlightController.stop();
+    _discFlightController.value = 0;
+    _flightStarted = false;
+    ref.read(playerDiscFlightProvider.notifier).begin();
+    setState(() => _discFlying = true);
+  }
+
+  void _finishDiscFlight() {
+    _discFlightController.stop();
+    if (mounted && _discFlying) setState(() => _discFlying = false);
+    ref.read(playerDiscFlightProvider.notifier).end();
+    _discFlightController.value = 0;
+    _flightStarted = false;
+  }
+
+  /// Cold start from the mini vinyl: all music in library order, with a
+  /// random lead track for shuffle so every track stays reachable.
+  Future<void> _startAllMusic(PlaybackEngine engine) async {
+    if (_startingAllMusic) return;
+    _startingAllMusic = true;
+    try {
+      final tracks = await ref
+          .read(libraryRepositoryProvider)
+          .loadTracks(const TrackQuery(limit: 100000));
+      if (!mounted || tracks.isEmpty) return;
+      final ordered = orderAllMusicForMode(tracks, engine.snapshot.mode);
+      if (ordered.isEmpty) return;
+      await engine.playTracks(_request('play-all'), ordered, ordered.first.id);
+    } finally {
+      _startingAllMusic = false;
+    }
+  }
+
+  /// Non-player tap must actually start music when it is not playing:
+  /// paused/error with a current track resumes it; no current track starts all
+  /// music in the active playback mode; already playing/loading is left alone.
+  Future<void> _ensurePlaybackStarted() async {
+    try {
+      final engine = await ref.read(playbackEngineProvider.future);
+      final snapshot = engine.snapshot;
+      if (snapshot.status == PlaybackStatus.playing ||
+          snapshot.status == PlaybackStatus.loading ||
+          snapshot.status == PlaybackStatus.seeking) {
+        return;
+      }
+      if (snapshot.currentTrackId != null) {
+        await engine.togglePlayPause(_request('resume'));
+      } else {
+        await _startAllMusic(engine);
+      }
+    } catch (_) {
+      // PlaybackController reports decode/load failures through its snapshot;
+      // a provider/plugin failure must not crash navigation.
+    }
+  }
+
+  /// Any page other than the player opens Now Playing without pausing a
+  /// playing track. When not playing, playback starts/resumes concurrently.
+  void _openPlayerFromNav() {
+    if (_openingPlayer) return;
+    _openingPlayer = true;
+    final prefix = widget.location.startsWith('/mine') ? '/mine' : '/library';
+    final animate = !MediaQuery.disableAnimationsOf(context);
+    if (animate) _beginDiscFlight();
+    Future<void> open() async {
+      try {
+        unawaited(_ensurePlaybackStarted());
+        if (!mounted) return;
+        await context.push('$prefix/player');
+      } catch (_) {
+        // A failed push or disposed route must not leave the guard latched.
+      } finally {
+        if (mounted) {
+          _openingPlayer = false;
+          if (_discFlying) _finishDiscFlight();
+        }
+      }
+    }
+
+    unawaited(open());
+  }
 
   @override
   Widget build(BuildContext context) {
     final engine = ref.watch(playbackEngineProvider).value;
     final snapshot =
         ref.watch(playbackSnapshotProvider).value ?? engine?.snapshot ?? const PlaybackSnapshot();
+    final flight = ref.watch(playerDiscFlightProvider);
     final engineTrack = engine?.currentTrack;
     final track = engineTrack == null
         ? null
@@ -37,12 +152,30 @@ class _AppShellState extends ConsumerState<AppShell> {
     final location = widget.location;
     final inPlayer = location.endsWith('/player');
     final root = location == '/library' || location == '/mine';
-    final mode = inPlayer ? NavMode.player : (root ? NavMode.root : NavMode.fab);
+    final mode = inPlayer ? NavMode.player : (root ? NavMode.tabbar : NavMode.fab);
     final inSettings = location.endsWith('/settings');
+    final hasTrack = snapshot.currentTrackId != null;
+    final isPlaying = snapshot.status == PlaybackStatus.playing;
+    final isLoading =
+        snapshot.status == PlaybackStatus.loading || snapshot.status == PlaybackStatus.seeking;
+    final isUnavailable =
+        snapshot.status == PlaybackStatus.error || snapshot.status == PlaybackStatus.deviceLost;
+    if (_discFlying &&
+        !_flightStarted &&
+        flight.destinationRect != null &&
+        !_discFlightController.isAnimating) {
+      _flightStarted = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _discFlying && !_discFlightController.isAnimating) {
+          _discFlightController.forward(from: 0);
+        }
+      });
+    }
 
     return Scaffold(
       extendBody: true,
       body: Stack(
+        key: _stackKey,
         children: [
           Positioned.fill(child: widget.shell),
           if (!inSettings)
@@ -54,38 +187,68 @@ class _AppShellState extends ConsumerState<AppShell> {
                 mode: mode,
                 libraryActive: location == '/library',
                 mineActive: location == '/mine',
-                hasTrack: snapshot.currentTrackId != null,
-                isPlaying: snapshot.status == PlaybackStatus.playing,
-                isLoading:
-                    snapshot.status == PlaybackStatus.loading ||
-                    snapshot.status == PlaybackStatus.seeking,
-                isUnavailable:
-                    snapshot.status == PlaybackStatus.error ||
-                    snapshot.status == PlaybackStatus.deviceLost,
+                hasTrack: hasTrack,
+                isPlaying: isPlaying,
+                isLoading: isLoading,
+                isUnavailable: isUnavailable,
                 onLibrary: () => widget.shell.goBranch(0, initialLocation: true),
                 onMine: () => widget.shell.goBranch(1, initialLocation: true),
-                onHome: () => context.go('/library'),
-                onPrevious: () => unawaited(engine?.previous(_request('previous'))),
-                onNext: () => unawaited(engine?.next(_request('next'))),
                 onCenter: () {
-                  if (mode == NavMode.root) {
-                    if (_openingPlayer) return;
-                    _openingPlayer = true;
-                    final prefix = location.startsWith('/mine') ? '/mine' : '/library';
-                    unawaited(
-                      context.push('$prefix/player').whenComplete(() {
-                        if (mounted) _openingPlayer = false;
-                      }),
-                    );
-                  } else {
+                  if (mode == NavMode.player) {
+                    if (!hasTrack || isLoading || isUnavailable) return;
                     unawaited(engine?.togglePlayPause(_request('center')));
+                    return;
                   }
+                  _openPlayerFromNav();
                 },
                 trackTitle: track?.title ?? '',
                 artworkPath: track?.artworkRef,
                 progress: snapshot.durationMs > 0
                     ? (snapshot.positionMs / snapshot.durationMs).clamp(0.0, 1.0).toDouble()
                     : 0.0,
+              ),
+            ),
+          if (_discFlying && flight.destinationRect != null)
+            Positioned.fill(
+              child: IgnorePointer(
+                child: AnimatedBuilder(
+                  animation: _discFlightController,
+                  builder: (context, _) {
+                    final stackBox = _stackKey.currentContext?.findRenderObject() as RenderBox?;
+                    if (stackBox == null || !stackBox.hasSize) {
+                      return const SizedBox.shrink();
+                    }
+                    final t = _playerEntryCurve.transform(_discFlightController.value);
+                    final destinationGlobal = flight.destinationRect!;
+                    final destinationTopLeft = stackBox.globalToLocal(destinationGlobal.topLeft);
+                    final destination = destinationTopLeft & destinationGlobal.size;
+                    final media = MediaQuery.of(context);
+                    final source = Rect.fromLTWH(
+                      stackBox.size.width / 2 - navDiscSize / 2,
+                      stackBox.size.height -
+                          (navBottomGap + media.viewPadding.bottom) -
+                          navShellHeight +
+                          navDiscTop,
+                      navDiscSize,
+                      navDiscSize,
+                    );
+                    final rect = Rect.lerp(source, destination, t)!;
+                    return Stack(
+                      children: [
+                        Positioned.fromRect(
+                          rect: rect,
+                          child: PlayerDiscFlightVisual(
+                            key: navDiscFlightKey,
+                            size: rect.width,
+                            progress: t,
+                            playing: isPlaying,
+                            artworkPath: track?.artworkRef,
+                          ),
+                        ),
+                      ],
+                    );
+                  },
+                ),
               ),
             ),
         ],
