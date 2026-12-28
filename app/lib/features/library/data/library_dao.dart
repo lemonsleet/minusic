@@ -626,7 +626,10 @@ class LibraryDao {
       variables.add(Variable.withString(_likePattern(search.trim().toLowerCase())));
     }
     final sql = [
-      'SELECT a.id, a.name, COUNT(DISTINCT t.id) AS track_count FROM artists a',
+      'SELECT a.id, a.name, COUNT(DISTINCT t.id) AS track_count,',
+      '(SELECT t2.artwork_ref FROM tracks t2 WHERE t2.artist_id = a.id',
+      " AND t2.artwork_ref IS NOT NULL AND t2.artwork_ref != ''",
+      ' ORDER BY LOWER(t2.title) ASC, t2.id ASC LIMIT 1) AS artwork_ref FROM artists a',
       'INNER JOIN tracks t ON t.artist_id = a.id',
       if (where.isNotEmpty) 'WHERE ${where.join(' AND ')}',
       'GROUP BY a.id',
@@ -642,6 +645,7 @@ class LibraryDao {
                   id: row.read<String>('id'),
                   name: row.read<String>('name'),
                   trackCount: row.read<int>('track_count'),
+                  artworkRef: row.read<String?>('artwork_ref'),
                 ),
               )
               .toList(),
@@ -731,17 +735,29 @@ class LibraryDao {
   /// Preset categories plus the unclassified view, each with its distinct
   /// track count (PAGES.md 4: a track in three categories counts once in each).
   Stream<List<GenreSummary>> watchBrowseGenres() {
-    final unclassifiedCount =
-        '(SELECT COUNT(DISTINCT t.id) FROM tracks t WHERE $unclassifiedPredicate)';
+    // Batch C predicate: explicitly classified tracks never leak into the
+    // unclassified view, even with legacy mixed override rows.
+    const unclassifiedMatch = unclassifiedPredicate;
+    final presetRows = [
+      'SELECT g.id AS genre_id, g.name AS genre_name, g.is_preset, g.sort_order,',
+      't.id AS track_id, t.title AS title, t.artwork_ref AS artwork_ref',
+      'FROM genres g LEFT JOIN effective_genres eg ON eg.genre_id = g.id',
+      'LEFT JOIN tracks t ON t.id = eg.track_id WHERE g.is_preset = 1',
+    ].join(' ');
+    final unclassifiedRows = [
+      'SELECT g.id AS genre_id, g.name AS genre_name, g.is_preset, g.sort_order,',
+      't.id AS track_id, t.title AS title, t.artwork_ref AS artwork_ref',
+      'FROM genres g LEFT JOIN tracks t ON ($unclassifiedMatch)',
+      "WHERE g.id = '$unclassifiedGenreId'",
+    ].join(' ');
     final sql = [
       effectiveGenresCte,
-      'SELECT g.id, g.name, g.is_preset, g.sort_order,',
-      " CASE WHEN g.id = '$unclassifiedGenreId' THEN $unclassifiedCount",
-      ' ELSE COUNT(DISTINCT eg.track_id) END AS track_count',
-      'FROM genres g LEFT JOIN effective_genres eg ON eg.genre_id = g.id',
-      "WHERE g.is_preset = 1 OR g.id = '$unclassifiedGenreId'",
-      'GROUP BY g.id',
-      'ORDER BY g.is_preset DESC, g.sort_order ASC, LOWER(g.name) ASC',
+      'SELECT * FROM (',
+      presetRows,
+      'UNION ALL',
+      unclassifiedRows,
+      ') ORDER BY is_preset DESC, sort_order ASC, LOWER(genre_name) ASC,',
+      'LOWER(title) ASC, track_id ASC',
     ].join(' ');
     return _database
         .customSelect(
@@ -754,15 +770,27 @@ class LibraryDao {
           },
         )
         .watch()
-        .map((rows) => rows.map(_readGenre).toList());
+        .map((rows) {
+          final order = <String>[];
+          final byId = <String, _GenreAccumulator>{};
+          for (final row in rows) {
+            final id = row.read<String>('genre_id');
+            final acc = byId.putIfAbsent(id, () {
+              order.add(id);
+              return _GenreAccumulator(
+                id: id,
+                name: row.read<String>('genre_name'),
+                isPreset: row.read<int>('is_preset') == 1,
+              );
+            });
+            final trackId = row.read<String?>('track_id');
+            if (trackId != null) {
+              acc.addTrack(trackId, row.read<String>('title'), row.read<String?>('artwork_ref'));
+            }
+          }
+          return [for (final id in order) byId[id]!.build()];
+        });
   }
-
-  GenreSummary _readGenre(QueryRow row) => GenreSummary(
-    id: row.read<String>('id'),
-    name: row.read<String>('name'),
-    trackCount: row.read<int>('track_count'),
-    isPreset: row.read<int>('is_preset') == 1,
-  );
 
   Future<Set<String>> effectiveGenreIds(String trackId) async {
     final manual = await (_database.select(
@@ -1181,5 +1209,31 @@ class _AlbumAccumulator {
     trackCount: _trackIds.length,
     artistNames: List.unmodifiable(_artistNames),
     artworkRef: _artworkRef,
+  );
+}
+
+class _GenreAccumulator {
+  _GenreAccumulator({required this.id, required this.name, required this.isPreset});
+
+  final String id;
+  final String name;
+  final bool isPreset;
+  final Set<String> _trackIds = {};
+  final List<String> _titles = [];
+  final List<String?> _artworkRefs = [];
+
+  void addTrack(String trackId, String title, String? artworkRef) {
+    if (!_trackIds.add(trackId)) return;
+    if (_artworkRefs.length < 4) _artworkRefs.add(artworkRef);
+    if (_titles.length < 2 && !_titles.contains(title)) _titles.add(title);
+  }
+
+  GenreSummary build() => GenreSummary(
+    id: id,
+    name: name,
+    trackCount: _trackIds.length,
+    isPreset: isPreset,
+    representativeTitles: List<String>.unmodifiable(_titles),
+    artworkRefs: List<String?>.unmodifiable(_artworkRefs),
   );
 }

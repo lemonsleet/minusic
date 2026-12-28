@@ -164,7 +164,7 @@ class CircleBrowseItem extends StatelessWidget {
 
   static double itemExtentFor(BuildContext context) {
     final textScaler = MediaQuery.textScalerOf(context);
-    final textLineHeight = textScaler.scale(14) * 1.4;
+    final textLineHeight = textScaler.scale(14) * 1.5 + 4;
     return 120 + 12 + (textLineHeight > 20 ? textLineHeight : 20);
   }
 

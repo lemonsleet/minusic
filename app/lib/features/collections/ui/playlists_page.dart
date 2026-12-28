@@ -6,7 +6,7 @@ import 'package:minusic/core/theme/app_theme.dart';
 import 'package:minusic/features/collections/data/collections_failure.dart';
 import 'package:minusic/features/collections/data/playlist_repository.dart';
 import 'package:minusic/l10n/app_localizations.dart';
-import 'package:minusic/shared/widgets/inline_feedback.dart';
+import 'package:minusic/shared/widgets/app_dialog.dart';
 
 /// Formats [PlaylistSummary.lastUsedAt] for the `playlistLastUsed` copy.
 String formatPlaylistLastUsed(DateTime when, {DateTime? now}) {
@@ -46,9 +46,8 @@ Future<T?> showPlaylistNameDialog<T>(
   String initialName = '',
   required Future<T> Function(String name) onSubmit,
 }) {
-  return showDialog<T>(
+  return showAppDialog<T>(
     context: context,
-    useRootNavigator: true,
     builder: (dialogContext) => _PlaylistNameDialog<T>(
       title: title,
       confirmLabel: confirmLabel,
@@ -125,27 +124,35 @@ class _PlaylistNameDialogState<T> extends State<_PlaylistNameDialog<T>> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    return AlertDialog(
-      title: Text(widget.title),
-      content: TextField(
-        controller: _controller,
-        autofocus: true,
-        textInputAction: TextInputAction.done,
-        onChanged: (_) => setState(() {}),
-        onSubmitted: (_) => _submit(),
-        decoration: InputDecoration(
-          labelText: l10n.playlistName,
-          errorText: _errorText,
-          border: const OutlineInputBorder(),
+    return PopScope(
+      canPop: !_submitting,
+      child: AppDialog(
+        title: widget.title,
+        content: TextField(
+          controller: _controller,
+          autofocus: true,
+          enabled: !_submitting,
+          textInputAction: TextInputAction.done,
+          onChanged: (_) => setState(() {}),
+          onSubmitted: (_) => _submit(),
+          decoration: InputDecoration(
+            labelText: l10n.playlistName,
+            errorText: _errorText,
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+          ),
         ),
+        actions: [
+          AppDialogAction(
+            label: l10n.cancel,
+            onPressed: _submitting ? null : () => Navigator.of(context).pop(),
+          ),
+          AppDialogAction(
+            label: widget.confirmLabel,
+            primary: true,
+            onPressed: _canSubmit ? _submit : null,
+          ),
+        ],
       ),
-      actions: [
-        TextButton(
-          onPressed: _submitting ? null : () => Navigator.of(context).pop(),
-          child: Text(l10n.cancel),
-        ),
-        FilledButton(onPressed: _canSubmit ? _submit : null, child: Text(widget.confirmLabel)),
-      ],
     );
   }
 }
@@ -191,7 +198,6 @@ class PlaylistsPage extends ConsumerWidget {
                     )
                   : null,
             ),
-            const Padding(padding: EdgeInsets.symmetric(horizontal: 18), child: UndoFeedback()),
             Expanded(
               child: playlists.when(
                 loading: () => const Center(child: CircularProgressIndicator()),

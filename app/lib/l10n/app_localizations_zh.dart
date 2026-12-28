@@ -1029,6 +1029,40 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get editShort => '编辑';
+
+  @override
+  String get searchScopeAll => '全部';
+
+  @override
+  String get multiSelectChip => '多选';
+
+  @override
+  String searchNoResultsFor(String query) {
+    return '没有找到「$query」';
+  }
+
+  @override
+  String get searchNoResultsHint => '试试歌名、歌手、分类或歌单的其他写法。';
+
+  @override
+  String get clearSearch => '清除搜索';
+
+  @override
+  String get backToLibrary => '返回音乐库';
+
+  @override
+  String artistsNote(int count) {
+    return '共 $count 位歌手 · 按名称排列，未知歌手置后';
+  }
+
+  @override
+  String get libraryTitle => '所有音乐';
+
+  @override
+  String get genresNote => '预置与手动归类 · 一首歌曲可归属多个分类，每类显示去重歌曲数';
+
+  @override
+  String get unclassifiedShortNote => '保留文件原始空标签';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -2055,4 +2089,38 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get editShort => '編輯';
+
+  @override
+  String get searchScopeAll => '全部';
+
+  @override
+  String get multiSelectChip => '多選';
+
+  @override
+  String searchNoResultsFor(String query) {
+    return '沒有找到「$query」';
+  }
+
+  @override
+  String get searchNoResultsHint => '試試歌名、歌手、分類或歌單的其他寫法。';
+
+  @override
+  String get clearSearch => '清除搜尋';
+
+  @override
+  String get backToLibrary => '返回音樂庫';
+
+  @override
+  String artistsNote(int count) {
+    return '共 $count 位歌手 · 按名稱排列，未知歌手置後';
+  }
+
+  @override
+  String get libraryTitle => '所有音樂';
+
+  @override
+  String get genresNote => '預置與手動歸類 · 一首歌曲可歸屬多個分類，每類顯示去重歌曲數';
+
+  @override
+  String get unclassifiedShortNote => '保留檔案原始空標籤';
 }

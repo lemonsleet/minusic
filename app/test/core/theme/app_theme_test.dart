@@ -13,6 +13,9 @@ void main() {
     expect(colors!.background, const Color(0xFFF4F6F7));
     expect(colors.surface, const Color(0xFFFFFFFF));
     expect(colors.accent, const Color(0xFF477585));
+    expect(colors.danger, const Color(0xFFB4483C));
+    expect(AppColors.dark.danger, const Color(0xFFD97568));
+    expect(AppColors.dark.accentFg, const Color(0xFF8CCBDC));
   });
 
   test('copyWith overrides only requested semantic colors', () {

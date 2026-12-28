@@ -7,7 +7,6 @@ import 'package:minusic/features/collections/data/playlist_repository.dart';
 import 'package:minusic/l10n/app_localizations.dart';
 import 'package:minusic/shared/feedback/undo_controller.dart';
 import 'package:minusic/shared/widgets/app_bottom_sheet.dart';
-import 'package:minusic/shared/widgets/inline_feedback.dart';
 
 /// Adds one or more tracks to a playlist (docs/design/PAGES.md 3).
 ///
@@ -40,7 +39,6 @@ class _PlaylistPickerSheetState extends ConsumerState<_PlaylistPickerSheet> {
   String? _nameError;
   String? _duplicateNoticeFor;
   var _busy = false;
-  var _showFeedback = false;
 
   @override
   void dispose() {
@@ -85,8 +83,6 @@ class _PlaylistPickerSheetState extends ConsumerState<_PlaylistPickerSheet> {
                   ],
                 ),
               ),
-              if (_showFeedback)
-                const Padding(padding: EdgeInsets.fromLTRB(18, 0, 18, 8), child: UndoFeedback()),
               Padding(
                 padding: const EdgeInsets.fromLTRB(18, 4, 18, 8),
                 child: TextField(
@@ -269,7 +265,6 @@ class _PlaylistPickerSheetState extends ConsumerState<_PlaylistPickerSheet> {
       if (mounted) {
         setState(() {
           _busy = false;
-          _showFeedback = true;
         });
       }
       return;
@@ -331,7 +326,6 @@ class _PlaylistPickerSheetState extends ConsumerState<_PlaylistPickerSheet> {
 
   void _warn(String message) {
     ref.read(undoControllerProvider.notifier).pushMessage(message);
-    if (mounted) setState(() => _showFeedback = true);
   }
 }
 

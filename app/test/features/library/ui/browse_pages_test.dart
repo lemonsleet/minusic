@@ -31,7 +31,8 @@ void main() {
     );
 
     expect(find.text('林一'), findsOneWidget);
-    expect(find.text('2 首'), findsOneWidget);
+    // 120dp circle grid: no track-count subline (DESIGN list-card contract).
+    expect(find.text('2 首'), findsNothing);
     expect(find.text('另一位'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
@@ -49,29 +50,37 @@ void main() {
     await pumpTask5Page(tester, database: db, path: '/library/genres', page: const GenresPage());
 
     expect(find.text('古典'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('爵士'), 200);
     expect(find.text('爵士'), findsOneWidget);
+    expect(find.text('2 首去重歌曲'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('未分类'), 200);
     expect(find.text('未分类'), findsOneWidget);
-    expect(find.text('2 首'), findsOneWidget);
-    expect(find.text('1 首'), findsNWidgets(2));
+    expect(find.text('1 首去重歌曲'), findsWidgets);
   });
 
   testWidgets('search keeps initial state then groups matching tracks', (tester) async {
     final db = task5TestDatabase();
     addTearDown(db.close);
     await db.libraryDao.upsertAudio(scannedAudio(title: '夜航', genres: ['Classical']));
+    await db.playlistDao.createPlaylist('夜航歌单');
     await pumpTask5Page(tester, database: db, path: '/library/search', page: const SearchPage());
-    expect(find.text('输入关键词开始搜索'), findsOneWidget);
+    // Six scope chips: 全部/歌曲/歌手/分类/歌单/多选.
+    for (final chip in ['全部', '歌曲', '歌手', '分类', '歌单', '多选']) {
+      expect(find.text(chip), findsWidgets, reason: chip);
+    }
 
     await tester.enterText(find.byType(TextField), '夜');
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 150));
-    expect(find.text('歌曲'), findsOneWidget);
     expect(find.text('夜航'), findsOneWidget);
+    expect(find.text('夜航歌单'), findsOneWidget);
+    expect(find.byTooltip('清除搜索'), findsOneWidget);
+    expect(find.byTooltip('关闭'), findsNothing);
 
     await tester.enterText(find.byType(TextField), '不存在的歌曲');
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 150));
-    expect(find.textContaining('没有找到匹配'), findsOneWidget);
+    expect(find.textContaining('没有找到「不存在的歌曲」'), findsOneWidget);
   });
 
   testWidgets('sources keeps revoked tracks visible and offers recovery', (tester) async {
@@ -102,13 +111,13 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 150));
 
-    await tester.fling(find.byType(ListView).first, const Offset(0, -10000), 10000);
+    await tester.fling(find.byType(CustomScrollView).first, const Offset(0, -10000), 10000);
     await tester.pumpAndSettle();
     expect(find.text('加载更多'), findsOneWidget);
     await tester.tap(find.text('加载更多'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 150));
-    await tester.fling(find.byType(ListView).first, const Offset(0, -10000), 10000);
+    await tester.fling(find.byType(CustomScrollView).first, const Offset(0, -10000), 10000);
     await tester.pumpAndSettle();
     expect(find.text('Song 61'), findsOneWidget);
   });

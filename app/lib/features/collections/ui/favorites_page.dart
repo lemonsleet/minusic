@@ -165,7 +165,6 @@ class _FavoritesPageState extends ConsumerState<FavoritesPage> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               _header(context, l10n, entries),
-              const Padding(padding: EdgeInsets.symmetric(horizontal: 18), child: UndoFeedback()),
               Expanded(
                 child: favorites.when(
                   loading: () => const Center(child: CircularProgressIndicator()),

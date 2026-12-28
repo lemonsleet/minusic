@@ -1,9 +1,11 @@
 // ignore: deprecated_member_use — 待设计重做迁移 material_ui
 import 'package:flutter/material.dart';
 import 'package:minusic/l10n/app_localizations.dart';
+import 'package:minusic/shared/widgets/app_dialog.dart';
 
-/// Confirmation for destructive actions. The safe choice is focused by default
-/// (docs/design/PAGES.md 3), and the copy names the object and its impact.
+/// Confirmation for destructive actions. Contract Dialog (DESIGN.md v1.12):
+/// safe choice autofocused, confirm names the consequence, danger uses the
+/// danger token fill. No native AlertDialog.
 Future<bool> showConfirmDialog(
   BuildContext context, {
   required String title,
@@ -12,24 +14,22 @@ Future<bool> showConfirmDialog(
   bool danger = false,
 }) async {
   final l10n = AppLocalizations.of(context)!;
-  final result = await showDialog<bool>(
+  final result = await showAppDialog<bool>(
     context: context,
-    useRootNavigator: true,
-    builder: (dialogContext) => AlertDialog(
-      title: Text(title),
+    builder: (dialogContext) => AppDialog(
+      title: title,
       content: Text(message),
       actions: [
-        TextButton(
+        AppDialogAction(
+          label: l10n.cancel,
           autofocus: true,
           onPressed: () => Navigator.of(dialogContext).pop(false),
-          child: Text(l10n.cancel),
         ),
-        TextButton(
-          style: danger
-              ? TextButton.styleFrom(foregroundColor: Theme.of(dialogContext).colorScheme.error)
-              : null,
+        AppDialogAction(
+          label: confirmLabel,
+          primary: !danger,
+          danger: danger,
           onPressed: () => Navigator.of(dialogContext).pop(true),
-          child: Text(confirmLabel),
         ),
       ],
     ),

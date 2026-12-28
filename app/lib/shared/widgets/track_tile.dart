@@ -8,6 +8,7 @@ import 'package:minusic/features/collections/data/history_repository.dart';
 import 'package:minusic/features/collections/data/playlist_repository.dart';
 import 'package:minusic/features/library/data/library_models.dart';
 import 'package:minusic/l10n/app_localizations.dart';
+import 'package:minusic/shared/widgets/app_list_row.dart';
 
 /// The shape every track list feeds into [TrackTile], so favorites, recent,
 /// playlists, artists, genres and search all render the same row.
@@ -129,11 +130,11 @@ class TrackTile extends StatelessWidget {
           ),
         ),
     ];
-    return ListTile(
+    return AppListRow(
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-      selected: selected,
+      selected: selected && selecting,
       leading: selecting
-          ? Checkbox(value: selected, onChanged: (_) => onSelect?.call())
+          ? AppCheckbox(value: selected, onChanged: (_) => onSelect?.call())
           : _Artwork(data.artworkRef),
       title: Text(data.title, maxLines: 2, overflow: TextOverflow.ellipsis),
       subtitle: Column(
@@ -176,19 +177,19 @@ class _Artwork extends StatelessWidget {
   Widget build(BuildContext context) {
     final ref = path;
     if (ref == null) {
-      return const SizedBox(width: 48, height: 48, child: Icon(Icons.music_note_outlined));
+      return const SizedBox(width: 44, height: 44, child: Icon(Icons.music_note_outlined));
     }
     return ClipRRect(
       borderRadius: BorderRadius.circular(8),
       child: Image.file(
         File(ref),
-        width: 48,
-        height: 48,
+        width: 44,
+        height: 44,
         cacheWidth: 144,
         cacheHeight: 144,
         fit: BoxFit.cover,
         errorBuilder: (context, error, stackTrace) =>
-            const SizedBox(width: 48, height: 48, child: Icon(Icons.music_note_outlined)),
+            const SizedBox(width: 44, height: 44, child: Icon(Icons.music_note_outlined)),
       ),
     );
   }

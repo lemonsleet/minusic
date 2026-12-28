@@ -6,8 +6,8 @@ import 'package:minusic/l10n/app_localizations.dart';
 import 'package:minusic/shared/feedback/undo_controller.dart';
 import 'package:minusic/shared/playback/queue_launcher.dart';
 import 'package:minusic/shared/widgets/confirm_dialog.dart';
-import 'package:minusic/shared/widgets/inline_feedback.dart';
 import 'package:minusic/shared/widgets/track_tile.dart';
+import 'package:minusic/shared/widgets/app_list_row.dart';
 
 class RecentPage extends ConsumerWidget {
   const RecentPage({super.key});
@@ -24,7 +24,7 @@ class RecentPage extends ConsumerWidget {
         padding: EdgeInsets.only(bottom: 122 + MediaQuery.viewPaddingOf(context).bottom),
         child: Column(
           children: [
-            ListTile(
+            AppListRow(
               leading: BackButton(onPressed: () => Navigator.maybePop(context)),
               title: Text(l10n.recentTitle, style: const TextStyle(fontWeight: FontWeight.w800)),
               trailing: entries.isEmpty
@@ -34,7 +34,6 @@ class RecentPage extends ConsumerWidget {
                       child: Text(l10n.clearHistory),
                     ),
             ),
-            const Padding(padding: EdgeInsets.symmetric(horizontal: 16), child: UndoFeedback()),
             Expanded(
               child: asyncEntries.when(
                 loading: () => const Center(child: CircularProgressIndicator()),

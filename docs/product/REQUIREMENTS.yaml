@@ -54,10 +54,10 @@ requirements:
     status: design-pending
     acceptance: 保留下一首播放/添加到队列及反馈；不提供队列查看、排序或清空页面
   - id: REQ-012
-    title: 文件夹/歌词/完整队列管理页/M3U/交叉淡化（仍后置）
+    title: 文件夹/播放页滚动歌词/完整队列管理页/M3U/交叉淡化（仍后置；歌词编辑/导入/预览已实现）
     priority: P1
     status: deferred
-    acceptance: 首发不含文件夹浏览、歌词页、完整队列管理页与 M3U；专辑与流派浏览、深色模式与多配色已按 v1.11.0 纳入 P0
+    acceptance: 首发不含文件夹浏览、播放页滚动歌词页、完整队列管理页与 M3U（歌词编辑/SAF 导入/详情预览已实现）；专辑与流派浏览、深色模式与多配色已按 v1.11.0 纳入 P0
   - id: REQ-013
     title: 我的页 2221 布局与分类/流派配对、歌手/专辑配对列表
     priority: P0

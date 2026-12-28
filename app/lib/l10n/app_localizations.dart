@@ -1944,6 +1944,66 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'编辑'**
   String get editShort;
+
+  /// No description provided for @searchScopeAll.
+  ///
+  /// In zh, this message translates to:
+  /// **'全部'**
+  String get searchScopeAll;
+
+  /// No description provided for @multiSelectChip.
+  ///
+  /// In zh, this message translates to:
+  /// **'多选'**
+  String get multiSelectChip;
+
+  /// No description provided for @searchNoResultsFor.
+  ///
+  /// In zh, this message translates to:
+  /// **'没有找到「{query}」'**
+  String searchNoResultsFor(String query);
+
+  /// No description provided for @searchNoResultsHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'试试歌名、歌手、分类或歌单的其他写法。'**
+  String get searchNoResultsHint;
+
+  /// No description provided for @clearSearch.
+  ///
+  /// In zh, this message translates to:
+  /// **'清除搜索'**
+  String get clearSearch;
+
+  /// No description provided for @backToLibrary.
+  ///
+  /// In zh, this message translates to:
+  /// **'返回音乐库'**
+  String get backToLibrary;
+
+  /// No description provided for @artistsNote.
+  ///
+  /// In zh, this message translates to:
+  /// **'共 {count} 位歌手 · 按名称排列，未知歌手置后'**
+  String artistsNote(int count);
+
+  /// No description provided for @libraryTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'所有音乐'**
+  String get libraryTitle;
+
+  /// No description provided for @genresNote.
+  ///
+  /// In zh, this message translates to:
+  /// **'预置与手动归类 · 一首歌曲可归属多个分类，每类显示去重歌曲数'**
+  String get genresNote;
+
+  /// No description provided for @unclassifiedShortNote.
+  ///
+  /// In zh, this message translates to:
+  /// **'保留文件原始空标签'**
+  String get unclassifiedShortNote;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

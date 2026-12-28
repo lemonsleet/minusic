@@ -15,6 +15,18 @@ import 'package:minusic/shared/widgets/floating_nav_bar.dart';
 
 const _playerEntryCurve = Cubic(0.23, 1, 0.32, 1);
 
+/// Last shell branch the user was on, so a bare `/player` navigation returns
+/// to that branch instead of always landing in /library (wrong-branch back).
+class LastBranchController extends Notifier<String> {
+  @override
+  String build() => '/library';
+  void update(String branch) {
+    if (state != branch) state = branch;
+  }
+}
+
+final lastBranchProvider = NotifierProvider<LastBranchController, String>(LastBranchController.new);
+
 class AppShell extends ConsumerStatefulWidget {
   const AppShell({super.key, required this.shell, required this.location});
 
@@ -62,6 +74,18 @@ class _AppShellState extends ConsumerState<AppShell> with SingleTickerProviderSt
     _flightStarted = false;
     ref.read(playerDiscFlightProvider.notifier).begin();
     setState(() => _discFlying = true);
+    // Watchdog: if the player disc anchor is never measured (route failed,
+    // disc not laid out), do not latch _discFlying/_openingPlayer forever;
+    // the real disc must reappear and the mini disc must stay tappable.
+    final epoch = ref.read(playerDiscFlightProvider).epoch;
+    Future<void>.delayed(const Duration(milliseconds: 700), () {
+      if (!mounted) return;
+      final flight = ref.read(playerDiscFlightProvider);
+      if (_discFlying && flight.epoch == epoch && flight.destinationRect == null) {
+        _finishDiscFlight();
+        _openingPlayer = false;
+      }
+    });
   }
 
   void _finishDiscFlight() {
@@ -82,7 +106,26 @@ class _AppShellState extends ConsumerState<AppShell> with SingleTickerProviderSt
           .read(libraryRepositoryProvider)
           .loadTracks(const TrackQuery(limit: 100000));
       if (!mounted || tracks.isEmpty) return;
-      final ordered = orderAllMusicForMode(tracks, engine.snapshot.mode);
+      // TOCTOU recheck: while loading, another action may have started
+      // playback or set a current track; never stomp it with all-music.
+      final now = engine.snapshot;
+      if (now.currentTrackId != null ||
+          now.status == PlaybackStatus.playing ||
+          now.status == PlaybackStatus.loading ||
+          now.status == PlaybackStatus.seeking) {
+        return;
+      }
+      // Let the disc-flight first frame render before O(n) ordering/queue
+      // building on a large library blocks the animation.
+      await WidgetsBinding.instance.endOfFrame;
+      if (!mounted) return;
+      final rechecked = engine.snapshot;
+      if (rechecked.currentTrackId != null ||
+          rechecked.status == PlaybackStatus.playing ||
+          rechecked.status == PlaybackStatus.loading) {
+        return;
+      }
+      final ordered = orderAllMusicForMode(tracks, rechecked.mode);
       if (ordered.isEmpty) return;
       await engine.playTracks(_request('play-all'), ordered, ordered.first.id);
     } finally {
@@ -103,6 +146,15 @@ class _AppShellState extends ConsumerState<AppShell> with SingleTickerProviderSt
         return;
       }
       if (snapshot.currentTrackId != null) {
+        // togglePlayPause is not idempotent: recheck after the await above
+        // so a track that started meanwhile is not paused by this tap.
+        final now = engine.snapshot;
+        if (now.status == PlaybackStatus.playing ||
+            now.status == PlaybackStatus.loading ||
+            now.status == PlaybackStatus.seeking ||
+            now.currentTrackId != snapshot.currentTrackId) {
+          return;
+        }
         await engine.togglePlayPause(_request('resume'));
       } else {
         await _startAllMusic(engine);
@@ -150,6 +202,13 @@ class _AppShellState extends ConsumerState<AppShell> with SingleTickerProviderSt
         ? null
         : (ref.watch(liveTrackProvider(engineTrack.id)).value ?? engineTrack);
     final location = widget.location;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        ref
+            .read(lastBranchProvider.notifier)
+            .update(location.startsWith('/mine') ? '/mine' : '/library');
+      }
+    });
     final inPlayer = location.endsWith('/player');
     final root = location == '/library' || location == '/mine';
     final mode = inPlayer ? NavMode.player : (root ? NavMode.tabbar : NavMode.fab);
@@ -178,36 +237,53 @@ class _AppShellState extends ConsumerState<AppShell> with SingleTickerProviderSt
         key: _stackKey,
         children: [
           Positioned.fill(child: widget.shell),
-          if (!inSettings)
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: 0,
-              child: FloatingNavBar(
-                mode: mode,
-                libraryActive: location == '/library',
-                mineActive: location == '/mine',
-                hasTrack: hasTrack,
-                isPlaying: isPlaying,
-                isLoading: isLoading,
-                isUnavailable: isUnavailable,
-                onLibrary: () => widget.shell.goBranch(0, initialLocation: true),
-                onMine: () => widget.shell.goBranch(1, initialLocation: true),
-                onCenter: () {
-                  if (mode == NavMode.player) {
-                    if (!hasTrack || isLoading || isUnavailable) return;
-                    unawaited(engine?.togglePlayPause(_request('center')));
-                    return;
-                  }
-                  _openPlayerFromNav();
-                },
-                trackTitle: track?.title ?? '',
-                artworkPath: track?.artworkRef,
-                progress: snapshot.durationMs > 0
-                    ? (snapshot.positionMs / snapshot.durationMs).clamp(0.0, 1.0).toDouble()
-                    : 0.0,
+          // MOTION.md 设置页小唱片显隐: 140ms opacity, hidden side is
+          // non-focusable / non-tappable / excluded from semantics at once.
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: IgnorePointer(
+              ignoring: inSettings,
+              child: ExcludeSemantics(
+                excluding: inSettings,
+                child: ExcludeFocus(
+                  excluding: inSettings,
+                  child: AnimatedOpacity(
+                    opacity: inSettings ? 0 : 1,
+                    duration: MediaQuery.disableAnimationsOf(context)
+                        ? Duration.zero
+                        : const Duration(milliseconds: 140),
+                    curve: Curves.linear,
+                    child: FloatingNavBar(
+                      mode: mode,
+                      libraryActive: location == '/library',
+                      mineActive: location == '/mine',
+                      hasTrack: hasTrack,
+                      isPlaying: isPlaying,
+                      isLoading: isLoading,
+                      isUnavailable: isUnavailable,
+                      onLibrary: () => widget.shell.goBranch(0, initialLocation: true),
+                      onMine: () => widget.shell.goBranch(1, initialLocation: true),
+                      onCenter: () {
+                        if (mode == NavMode.player) {
+                          if (!hasTrack || isLoading || isUnavailable) return;
+                          unawaited(engine?.togglePlayPause(_request('center')));
+                          return;
+                        }
+                        _openPlayerFromNav();
+                      },
+                      trackTitle: track?.title ?? '',
+                      artworkPath: track?.artworkRef,
+                      progress: snapshot.durationMs > 0
+                          ? (snapshot.positionMs / snapshot.durationMs).clamp(0.0, 1.0).toDouble()
+                          : 0.0,
+                    ),
+                  ),
+                ),
               ),
             ),
+          ),
           if (_discFlying && flight.destinationRect != null)
             Positioned.fill(
               child: IgnorePointer(

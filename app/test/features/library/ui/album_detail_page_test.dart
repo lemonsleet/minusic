@@ -13,7 +13,7 @@ import 'package:minusic/features/player/data/playback_providers.dart';
 import 'package:minusic/features/player/domain/playback_engine.dart';
 import 'package:minusic/features/player/domain/playback_models.dart';
 import 'package:minusic/l10n/app_localizations.dart';
-import 'package:minusic/shared/widgets/inline_feedback.dart';
+import 'package:minusic/shared/widgets/app_message_overlay.dart';
 
 import '../../../helpers/task5_page_harness.dart' show task5TestDatabase;
 import '../fixtures.dart' show scannedAudio;
@@ -179,7 +179,7 @@ void main() {
     final db = await seed();
     await _pumpAlbum(tester, db);
     expect(find.byIcon(Icons.sort), findsNothing);
-    expect(find.byType(UndoFeedback), findsNothing);
+    expect(find.byType(AppMessageOverlay), findsNothing);
 
     await tester.tap(find.byKey(albumBatchButtonKey));
     await tester.pump();

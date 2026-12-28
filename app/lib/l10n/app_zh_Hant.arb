@@ -308,5 +308,29 @@
   "sheetDragHandleLabel": "向下拖動或點按關閉面板",
   "processing": "處理中…",
   "trackEditSaveFailed": "儲存失敗，請檢查輸入後重試",
-  "editShort": "編輯"
+  "editShort": "編輯",
+  "searchScopeAll": "全部",
+  "multiSelectChip": "多選",
+  "searchNoResultsFor": "沒有找到「{query}」",
+  "@searchNoResultsFor": {
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "searchNoResultsHint": "試試歌名、歌手、分類或歌單的其他寫法。",
+  "clearSearch": "清除搜尋",
+  "backToLibrary": "返回音樂庫",
+  "artistsNote": "共 {count} 位歌手 · 按名稱排列，未知歌手置後",
+  "@artistsNote": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "libraryTitle": "所有音樂",
+  "genresNote": "預置與手動歸類 · 一首歌曲可歸屬多個分類，每類顯示去重歌曲數",
+  "unclassifiedShortNote": "保留檔案原始空標籤"
 }

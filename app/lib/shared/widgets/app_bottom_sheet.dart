@@ -3,6 +3,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:minusic/core/theme/app_theme.dart';
 import 'package:minusic/l10n/app_localizations.dart';
+import 'package:minusic/shared/widgets/app_list_row.dart';
 
 /// Single modal entry for every bottom sheet in the app.
 Future<T?> showAppBottomSheet<T>({
@@ -561,44 +562,13 @@ Widget appSheetCheckboxTile({
   bool tristate = false,
   ValueChanged<bool?>? onChanged,
 }) {
-  return Builder(
-    builder: (context) {
-      final colors = appColorsOf(context);
-      final checked = value == true;
-      return CheckboxListTile(
-        key: key,
-        value: value,
-        tristate: tristate,
-        onChanged: onChanged,
-        controlAffinity: ListTileControlAffinity.leading,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        tileColor: checked ? colors.accentSoft.withValues(alpha: 0.42) : Colors.transparent,
-        activeColor: colors.accent,
-        checkColor: Theme.of(context).colorScheme.onPrimary,
-        title: Row(
-          children: [
-            ExcludeSemantics(
-              child: Icon(Icons.category_outlined, size: 18, color: colors.accentFg),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                label,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(color: colors.text, fontSize: 15, fontWeight: FontWeight.w500),
-              ),
-            ),
-          ],
-        ),
-        subtitle: subtitle == null
-            ? null
-            : Padding(
-                padding: const EdgeInsets.only(left: 26, top: 2),
-                child: Text(subtitle, style: TextStyle(color: colors.muted, fontSize: 12)),
-              ),
-      );
-    },
+  return AppCheckRow(
+    key: key,
+    label: label,
+    subtitle: subtitle,
+    value: value,
+    tristate: tristate,
+    onChanged: onChanged,
+    leadingIcon: Icons.category_outlined,
   );
 }

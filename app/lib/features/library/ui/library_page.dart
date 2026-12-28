@@ -22,6 +22,8 @@ import 'package:minusic/shared/widgets/sort_sheet.dart';
 import 'package:minusic/shared/widgets/track_actions_sheet.dart';
 import 'package:minusic/shared/widgets/track_tile.dart';
 import 'package:minusic/shared/widgets/app_bottom_sheet.dart';
+import 'package:minusic/shared/widgets/app_list_row.dart';
+import 'package:minusic/shared/widgets/app_dialog.dart';
 
 const librarySearchKey = Key('library-search');
 const libraryArtistsKey = Key('library-artists');
@@ -36,6 +38,16 @@ const libraryLoadingKey = Key('library-loading');
 
 /// Task 5 pages are registered under both /library and /mine. Every in-page
 /// jump keeps the branch prefix so the fixed three-slot shell stays in place.
+/// Height of the scrollable title block above the pinned search box, shared
+/// with SearchPage so opening search keeps the search box at the same viewport Y.
+double libraryTitleBlockHeight(BuildContext context) {
+  final scale = MediaQuery.textScalerOf(context).scale(1);
+  return scale > 1.3 ? 84 : 62;
+}
+
+double browseHorizontalInset(BuildContext context) =>
+    MediaQuery.sizeOf(context).width < 375 ? 16 : 18;
+
 String browseBranchPrefix(BuildContext context) {
   final path = GoRouterState.of(context).uri.path;
   return path.startsWith('/mine') ? '/mine' : '/library';
@@ -147,8 +159,8 @@ class BrowseSkeletonTile extends StatelessWidget {
         child: Row(
           children: [
             Container(
-              width: 48,
-              height: 48,
+              width: 44,
+              height: 44,
               decoration: BoxDecoration(color: colors.line, borderRadius: BorderRadius.circular(8)),
             ),
             const SizedBox(width: 14),
@@ -167,6 +179,52 @@ class BrowseSkeletonTile extends StatelessWidget {
 
 /// The library filter lives in a provider so leaving the page (player, search,
 /// a detail page) and coming back restores the same chips and sort (PAGES.md 1).
+
+/// Shared SliverPersistentHeader delegate for the pinned search box
+/// (DESIGN.md §6: opaque background, 1dp line once stuck).
+class SearchWrapHeaderDelegate extends SliverPersistentHeaderDelegate {
+  SearchWrapHeaderDelegate({
+    required this.extent,
+    required this.boxHeight,
+    required this.childBuilder,
+  });
+
+  final double extent;
+  final double boxHeight;
+  final Widget Function(BuildContext context, bool stuck) childBuilder;
+
+  @override
+  double get minExtent => extent;
+
+  @override
+  double get maxExtent => extent;
+
+  @override
+  bool shouldRebuild(covariant SearchWrapHeaderDelegate oldDelegate) =>
+      oldDelegate.extent != extent || oldDelegate.boxHeight != boxHeight;
+
+  @override
+  Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) {
+    final stuck = shrinkOffset > 0.5;
+    final colors = Theme.of(context).extension<AppColors>()!;
+    final inset = browseHorizontalInset(context);
+    final bottomPad = 12.0 - (stuck ? 1.0 : 0.0);
+    return ColoredBox(
+      color: colors.background,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: EdgeInsets.fromLTRB(inset, 10, inset, bottomPad),
+            child: childBuilder(context, stuck),
+          ),
+          if (stuck) Container(height: 1, color: colors.line),
+        ],
+      ),
+    );
+  }
+}
+
 class LibraryFilterController extends Notifier<TrackListParams> {
   @override
   TrackListParams build() => const TrackListParams();
@@ -262,7 +320,6 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
 
     final header = <Widget>[
       _titleRow(context, l10n, prefix),
-      const Padding(padding: EdgeInsets.fromLTRB(16, 0, 16, 4), child: UndoFeedback()),
       SizedBox(
         height: 48,
         child: state.isScanning && progress != null
@@ -298,7 +355,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
       if (progress != null && progress.failures.isNotEmpty) ...[
         Semantics(
           liveRegion: true,
-          child: ListTile(
+          child: AppListRow(
             leading: const Icon(Icons.error_outline),
             title: Text(l10n.partialFailureSummary(progress.failures.length)),
             trailing: TextButton(
@@ -321,7 +378,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
         ),
       ],
       if (state.error != null)
-        ListTile(
+        AppListRow(
           leading: const Icon(Icons.error_outline),
           title: Text(l10n.scanFailed),
           subtitle: Text(state.error!),
@@ -670,35 +727,49 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
 
   Future<void> _showFailures(BuildContext context, List<ScanFailure> failures, String prefix) {
     final l10n = AppLocalizations.of(context)!;
-    return showDialog<void>(
+    return showAppDialog<void>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(l10n.failureDetailsTitle),
-        content: SizedBox(
-          width: double.maxFinite,
-          child: ListView.builder(
-            shrinkWrap: true,
-            itemCount: failures.length,
-            itemBuilder: (context, index) =>
-                ListTile(title: Text(failures[index].reason), subtitle: Text(failures[index].uri)),
-          ),
+      builder: (dialogContext) => AppDialog(
+        title: l10n.failureDetailsTitle,
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxHeight: 320),
+              child: ListView.builder(
+                shrinkWrap: true,
+                itemCount: failures.length,
+                itemBuilder: (context, index) => AppListRow(
+                  dense: true,
+                  title: Text(failures[index].reason),
+                  subtitle: Text(failures[index].uri, maxLines: 2, overflow: TextOverflow.ellipsis),
+                ),
+              ),
+            ),
+            TextButton(
+              onPressed: () {
+                Navigator.of(dialogContext).pop();
+                context.go('$prefix/sources');
+              },
+              child: Text(l10n.trackViewSources),
+            ),
+          ],
         ),
         actions: [
-          TextButton(
-            onPressed: () {
-              Navigator.of(dialogContext).pop();
-              context.go('$prefix/sources');
-            },
-            child: Text(l10n.trackViewSources),
+          AppDialogAction(
+            label: l10n.close,
+            autofocus: true,
+            onPressed: () => Navigator.of(dialogContext).pop(),
           ),
-          FilledButton(
+          AppDialogAction(
+            label: l10n.retryFailures,
+            primary: true,
             onPressed: () {
               Navigator.of(dialogContext).pop();
               ref.read(libraryControllerProvider.notifier).retryFailures();
             },
-            child: Text(l10n.retryFailures),
           ),
-          TextButton(onPressed: () => Navigator.of(dialogContext).pop(), child: Text(l10n.close)),
         ],
       ),
     );

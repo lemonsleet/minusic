@@ -8,6 +8,7 @@ import 'package:minusic/features/collections/ui/mine_page.dart';
 import 'package:minusic/features/collections/ui/playlist_detail_page.dart';
 import 'package:minusic/features/collections/ui/playlists_page.dart';
 import 'package:minusic/features/collections/ui/recent_page.dart';
+import 'package:minusic/shared/widgets/app_dialog.dart';
 
 import '../../../helpers/task5_page_harness.dart';
 import '../../library/fixtures.dart';
@@ -90,11 +91,12 @@ void main() {
     await tester.tap(find.text('清空最近播放'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
-    expect(find.byType(AlertDialog), findsOneWidget);
+    expect(find.byType(AppDialog), findsOneWidget);
+    expect(find.byType(AlertDialog), findsNothing);
     await tester.tap(
       find.descendant(
-        of: find.byType(AlertDialog),
-        matching: find.widgetWithText(TextButton, '清空最近播放'),
+        of: find.byType(AppDialog),
+        matching: find.widgetWithText(FilledButton, '清空最近播放'),
       ),
     );
     await tester.pump();

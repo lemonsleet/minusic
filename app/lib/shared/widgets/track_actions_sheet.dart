@@ -10,7 +10,6 @@ import 'package:minusic/l10n/app_localizations.dart';
 import 'package:minusic/shared/feedback/undo_controller.dart';
 import 'package:minusic/shared/widgets/app_bottom_sheet.dart';
 import 'package:minusic/shared/widgets/genre_picker_sheet.dart';
-import 'package:minusic/shared/widgets/inline_feedback.dart';
 import 'package:minusic/shared/widgets/playlist_picker_sheet.dart';
 import 'package:minusic/shared/widgets/track_tile.dart';
 
@@ -67,7 +66,6 @@ class _TrackActionsSheet extends ConsumerStatefulWidget {
 
 class _TrackActionsSheetState extends ConsumerState<_TrackActionsSheet> {
   var _busy = false;
-  var _showFeedback = false;
 
   @override
   Widget build(BuildContext context) {
@@ -121,8 +119,6 @@ class _TrackActionsSheetState extends ConsumerState<_TrackActionsSheet> {
                   ],
                 ),
               ),
-              if (_showFeedback)
-                const Padding(padding: EdgeInsets.fromLTRB(18, 0, 18, 8), child: UndoFeedback()),
               Flexible(
                 child: ListView(
                   shrinkWrap: true,
@@ -228,10 +224,8 @@ class _TrackActionsSheetState extends ConsumerState<_TrackActionsSheet> {
           ),
         ),
       );
-      if (mounted) setState(() => _showFeedback = true);
     } catch (_) {
       notifier.pushMessage(l10n.favoriteFailed);
-      if (mounted) setState(() => _showFeedback = true);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -258,10 +252,8 @@ class _TrackActionsSheetState extends ConsumerState<_TrackActionsSheet> {
           },
         ),
       );
-      if (mounted) setState(() => _showFeedback = true);
     } catch (_) {
       notifier.pushMessage(l10n.queueEditFailed);
-      if (mounted) setState(() => _showFeedback = true);
     } finally {
       if (mounted) setState(() => _busy = false);
     }

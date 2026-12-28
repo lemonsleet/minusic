@@ -12,6 +12,7 @@ import 'package:minusic/features/library/ui/genre_detail_page.dart';
 import 'package:minusic/l10n/app_localizations.dart';
 import 'package:minusic/shared/widgets/playlist_picker_sheet.dart';
 import 'package:minusic/shared/widgets/sort_sheet.dart';
+import 'package:minusic/shared/widgets/app_list_row.dart';
 
 import '../../helpers/task5_page_harness.dart';
 import '../../features/library/fixtures.dart';
@@ -93,8 +94,8 @@ void main() {
     );
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
-    expect(find.byType(RadioGroup<TrackSort>), findsOneWidget);
-    expect(find.byType(RadioListTile<TrackSort>), findsNWidgets(TrackSort.values.length));
+    expect(find.byType(AppRadioRow<TrackSort>), findsNWidgets(TrackSort.values.length));
+    expect(find.byType(RadioListTile<TrackSort>), findsNothing);
     expect(find.byType(CheckboxListTile), findsNothing);
 
     final artistSemantics = tester.getSemantics(

@@ -15,6 +15,7 @@ import 'package:minusic/shared/widgets/inline_feedback.dart';
 import 'package:minusic/shared/widgets/track_actions_sheet.dart';
 import 'package:minusic/shared/widgets/track_tile.dart';
 import 'package:minusic/shared/widgets/app_bottom_sheet.dart';
+import 'package:minusic/shared/widgets/app_list_row.dart';
 
 final playlistItemsProvider = StreamProvider.family<List<PlaylistItemView>, String>(
   (ref, id) => ref.watch(playlistRepositoryProvider).watchItems(id),
@@ -45,7 +46,7 @@ class _PlaylistDetailPageState extends ConsumerState<PlaylistDetailPage> {
         padding: EdgeInsets.only(bottom: 122 + MediaQuery.viewPaddingOf(context).bottom),
         child: Column(
           children: [
-            ListTile(
+            AppListRow(
               leading: BackButton(onPressed: () => Navigator.maybePop(context)),
               title: Text(
                 summary?.name ?? l10n.playlistsTitle,
@@ -63,7 +64,6 @@ class _PlaylistDetailPageState extends ConsumerState<PlaylistDetailPage> {
                       ],
                     ),
             ),
-            const Padding(padding: EdgeInsets.symmetric(horizontal: 16), child: UndoFeedback()),
             if (_notice != null)
               Padding(
                 padding: const EdgeInsets.all(12),

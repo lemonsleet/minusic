@@ -59,6 +59,7 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.accent,
     required this.accentFg,
     required this.accentSoft,
+    required this.danger,
     required this.vinyl,
   });
 
@@ -77,6 +78,9 @@ class AppColors extends ThemeExtension<AppColors> {
   /// Soft accent badge background paired with [accentFg].
   final Color accentSoft;
 
+  /// Error / destructive token (DESIGN.md: light #B4483C, dark bar #D97568).
+  final Color danger;
+
   final Color vinyl;
 
   static const dark = AppColors(
@@ -86,8 +90,9 @@ class AppColors extends ThemeExtension<AppColors> {
     muted: Color(0xFFA5B2BA),
     line: Color(0xFF2D3A43),
     accent: Color(0xFF477585),
-    accentFg: Color(0xFF8BB8C9),
+    accentFg: Color(0xFF8CCBDC),
     accentSoft: Color(0xFF223740),
+    danger: Color(0xFFD97568),
     vinyl: Color(0xFF0B0F12),
   );
 
@@ -100,6 +105,7 @@ class AppColors extends ThemeExtension<AppColors> {
     accent: Color(0xFF477585),
     accentFg: Color(0xFF477585),
     accentSoft: Color(0xFFE8F0F2),
+    danger: Color(0xFFB4483C),
     vinyl: Color(0xFF101418),
   );
 
@@ -113,6 +119,7 @@ class AppColors extends ThemeExtension<AppColors> {
     Color? accent,
     Color? accentFg,
     Color? accentSoft,
+    Color? danger,
     Color? vinyl,
   }) {
     return AppColors(
@@ -124,6 +131,7 @@ class AppColors extends ThemeExtension<AppColors> {
       accent: accent ?? this.accent,
       accentFg: accentFg ?? this.accentFg,
       accentSoft: accentSoft ?? this.accentSoft,
+      danger: danger ?? this.danger,
       vinyl: vinyl ?? this.vinyl,
     );
   }
@@ -140,6 +148,7 @@ class AppColors extends ThemeExtension<AppColors> {
       accent: Color.lerp(accent, other.accent, t)!,
       accentFg: Color.lerp(accentFg, other.accentFg, t)!,
       accentSoft: Color.lerp(accentSoft, other.accentSoft, t)!,
+      danger: Color.lerp(danger, other.danger, t)!,
       vinyl: Color.lerp(vinyl, other.vinyl, t)!,
     );
   }
@@ -280,6 +289,17 @@ abstract final class AppTheme {
 
     return ThemeData(
       useMaterial3: true,
+      // MOTION.md 一级页切换: 180ms fade, no whole-page slide. Router pages
+      // set the same duration explicitly; this covers MaterialPageRoute pushes.
+      pageTransitionsTheme: const PageTransitionsTheme(
+        builders: {
+          TargetPlatform.android: AppFadePageTransitionsBuilder(),
+          TargetPlatform.iOS: AppFadePageTransitionsBuilder(),
+          TargetPlatform.linux: AppFadePageTransitionsBuilder(),
+          TargetPlatform.macOS: AppFadePageTransitionsBuilder(),
+          TargetPlatform.windows: AppFadePageTransitionsBuilder(),
+        },
+      ),
       brightness: brightness,
       scaffoldBackgroundColor: material == AppMaterial.glass
           ? Colors.transparent
@@ -300,6 +320,27 @@ abstract final class AppTheme {
           pageGradient: pageGradient,
         ),
       ],
+    );
+  }
+}
+
+/// 180ms ease-out fade page transition (MOTION.md). Reduced-motion replaces
+/// content directly (opacity pinned, route duration handled by router).
+class AppFadePageTransitionsBuilder extends PageTransitionsBuilder {
+  const AppFadePageTransitionsBuilder();
+
+  @override
+  Widget buildTransitions<T>(
+    PageRoute<T> route,
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) {
+    if (MediaQuery.disableAnimationsOf(context)) return child;
+    return FadeTransition(
+      opacity: CurvedAnimation(parent: animation, curve: Curves.easeOut),
+      child: child,
     );
   }
 }

@@ -308,5 +308,29 @@
   "sheetDragHandleLabel": "Drag down or tap to close panel",
   "processing": "Working…",
   "trackEditSaveFailed": "Could not save changes. Check your input and try again.",
-  "editShort": "Edit"
+  "editShort": "Edit",
+  "searchScopeAll": "All",
+  "multiSelectChip": "Select",
+  "searchNoResultsFor": "No results for \"{query}\"",
+  "@searchNoResultsFor": {
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "searchNoResultsHint": "Try another spelling of the song title, artist, category or playlist.",
+  "clearSearch": "Clear search",
+  "backToLibrary": "Back to music library",
+  "artistsNote": "{count} artists · Sorted by name, unknown artists last",
+  "@artistsNote": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "libraryTitle": "All Music",
+  "genresNote": "Preset and manual categories · A song can belong to multiple categories; each shows its distinct track count",
+  "unclassifiedShortNote": "Keeps original empty file tag"
 }

@@ -1,3 +1,4 @@
+import 'dart:collection';
 import 'dart:math';
 
 import 'package:minusic/features/library/data/library_models.dart';
@@ -9,7 +10,9 @@ import 'package:minusic/features/player/domain/playback_models.dart';
 /// and single-loop keep the library's stable order.
 List<Track> orderAllMusicForMode(List<Track> tracks, PlaybackMode mode, {Random? random}) {
   if (tracks.isEmpty) return const <Track>[];
-  if (mode != PlaybackMode.shuffle) return List<Track>.of(tracks);
+  // O(1) view instead of copying a potentially huge library on the UI
+  // isolate during the disc-flight animation.
+  if (mode != PlaybackMode.shuffle) return UnmodifiableListView<Track>(tracks);
   final pick = (random ?? Random()).nextInt(tracks.length);
   return <Track>[
     tracks[pick],

@@ -9,7 +9,6 @@ import 'package:minusic/features/library/ui/browse_providers.dart';
 import 'package:minusic/l10n/app_localizations.dart';
 import 'package:minusic/shared/feedback/undo_controller.dart';
 import 'package:minusic/shared/widgets/app_bottom_sheet.dart';
-import 'package:minusic/shared/widgets/inline_feedback.dart';
 
 /// Manual classification panel (docs/design/PAGES.md 3).
 ///
@@ -37,7 +36,6 @@ class _GenrePickerSheet extends ConsumerStatefulWidget {
 class _GenrePickerSheetState extends ConsumerState<_GenrePickerSheet> {
   Set<String>? _draft;
   var _saving = false;
-  var _showFeedback = false;
 
   @override
   Widget build(BuildContext context) {
@@ -85,8 +83,6 @@ class _GenrePickerSheetState extends ConsumerState<_GenrePickerSheet> {
                   ],
                 ),
               ),
-              if (_showFeedback)
-                const Padding(padding: EdgeInsets.fromLTRB(18, 0, 18, 8), child: UndoFeedback()),
               if (loading)
                 const Padding(
                   padding: EdgeInsets.symmetric(vertical: 32),
@@ -208,7 +204,6 @@ class _GenrePickerSheetState extends ConsumerState<_GenrePickerSheet> {
       if (mounted) {
         setState(() {
           _saving = false;
-          _showFeedback = true;
         });
       }
     }

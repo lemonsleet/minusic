@@ -1049,4 +1049,40 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get editShort => 'Edit';
+
+  @override
+  String get searchScopeAll => 'All';
+
+  @override
+  String get multiSelectChip => 'Select';
+
+  @override
+  String searchNoResultsFor(String query) {
+    return 'No results for \"$query\"';
+  }
+
+  @override
+  String get searchNoResultsHint =>
+      'Try another spelling of the song title, artist, category or playlist.';
+
+  @override
+  String get clearSearch => 'Clear search';
+
+  @override
+  String get backToLibrary => 'Back to music library';
+
+  @override
+  String artistsNote(int count) {
+    return '$count artists · Sorted by name, unknown artists last';
+  }
+
+  @override
+  String get libraryTitle => 'All Music';
+
+  @override
+  String get genresNote =>
+      'Preset and manual categories · A song can belong to multiple categories; each shows its distinct track count';
+
+  @override
+  String get unclassifiedShortNote => 'Keeps original empty file tag';
 }

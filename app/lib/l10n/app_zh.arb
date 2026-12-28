@@ -638,5 +638,29 @@
   },
   "processing": "处理中…",
   "trackEditSaveFailed": "保存失败，请检查输入后重试",
-  "editShort": "编辑"
+  "editShort": "编辑",
+  "searchScopeAll": "全部",
+  "multiSelectChip": "多选",
+  "searchNoResultsFor": "没有找到「{query}」",
+  "@searchNoResultsFor": {
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "searchNoResultsHint": "试试歌名、歌手、分类或歌单的其他写法。",
+  "clearSearch": "清除搜索",
+  "backToLibrary": "返回音乐库",
+  "artistsNote": "共 {count} 位歌手 · 按名称排列，未知歌手置后",
+  "@artistsNote": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "libraryTitle": "所有音乐",
+  "genresNote": "预置与手动归类 · 一首歌曲可归属多个分类，每类显示去重歌曲数",
+  "unclassifiedShortNote": "保留文件原始空标签"
 }

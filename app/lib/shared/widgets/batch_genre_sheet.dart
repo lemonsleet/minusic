@@ -7,6 +7,7 @@ import 'package:minusic/features/library/data/preset_genres.dart';
 import 'package:minusic/l10n/app_localizations.dart';
 import 'package:minusic/shared/feedback/undo_controller.dart';
 import 'package:minusic/shared/widgets/app_bottom_sheet.dart';
+import 'package:minusic/shared/widgets/app_list_row.dart';
 
 /// Batch manual classification with all / mixed / none states. Only changed
 /// tracks are submitted through ClassificationService.
@@ -67,7 +68,7 @@ class _BatchGenrePickerState extends ConsumerState<_BatchGenrePicker> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              ListTile(
+              AppListRow(
                 title: Text(l10n.batchApplyGenres),
                 trailing: IconButton(
                   onPressed: () => Navigator.pop(context),

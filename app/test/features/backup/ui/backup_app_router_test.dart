@@ -260,8 +260,12 @@ void main() {
       expect(tester.takeException(), isNull);
       expect(_path(router), '/library/settings');
       expect(find.byType(SettingsPage), findsOneWidget);
-      expect(find.byKey(navShellKey), findsNothing);
-      expect(find.byKey(navCenterKey), findsNothing);
+      // Settings hides the nav with a 140ms opacity transition: present in
+      // tree but fully transparent, non-tappable and semantics-excluded.
+      final navOpacity = tester.widget<AnimatedOpacity>(
+        find.ancestor(of: find.byKey(navCenterKey), matching: find.byType(AnimatedOpacity)).first,
+      );
+      expect(navOpacity.opacity, 0);
       expect(await db.favoriteDao.isFavorite('recording-1'), isTrue);
       expect(await container.read(favoriteCountProvider.future), 1);
 

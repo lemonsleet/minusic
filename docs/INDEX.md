@@ -40,7 +40,7 @@
 | docs/superpowers/plans/2026-12-25-multi-agent-parallel-waves.md | M2 首批候选多 Agent 并行波次计划（歌词/专辑封面/外观语言） | review(待批准范围) |
 | docs/superpowers/plans/2026-12-26-mine-settings-v111-repair-plan.md | v1.11.0「我的 + 设置」修复与补齐模块方案（口径决策与边界） | active（维护者指示「开始修吧」后按本方案实施） |
 | docs/superpowers/plans/2026-12-27-sheet-song-edit-player-redesign.md | BottomSheet 面板内下拉、歌曲编辑与歌词导入、歌曲详情与网易云式黑胶播放页改造方案 | active（维护者本轮明确指令确认） |
-| docs/superpowers/plans/2026-12-27-tabbar-prototype-parity.md | Tab 栏原型还原（三态/几何/配色/进度环）、小唱片点击续播、播放页纯色按钮与飞入变形实施契约（20:19 修订） | implemented-local（分支 feat/tabbar-prototype-parity，v7 已安装待体验验收） |
+| docs/superpowers/plans/2026-12-27-tabbar-prototype-parity.md | Tab 栏原型还原（三态/几何/配色/进度环）、小唱片点击续播、播放页纯色按钮与飞入变形实施契约（20:19 修订） | implemented（5637654 已合入 main d2f580d，v7 已安装，真机体验验收待维护者） |
 | docs/superpowers/plans/2026-12-24-flutter-task5-browse-collections.md | Task 5 浏览、收藏、最近、歌单、分类与来源恢复实现契约 | completed |
 | docs/superpowers/plans/2026-12-24-flutter-task6-settings-backup.md | Task 6 精简设置、本地备份、恢复预览、安全备份与事务回滚 | completed |
 | docs/arch/ARCHITECTURE.md | feature-first 技术架构 | approved |
@@ -78,6 +78,7 @@
 | docs/qa/reports/2026-12-24-flutter-task6-settings-backup.md | Task 6 精简设置与本地备份恢复、两轮独立复核修复与 255 项自动验证 | current |
 | docs/release/ | 发布/隐私/许可 | draft |
 | scripts/validate_design.py | 设计 Tokens/页面/流程/原型/弹窗契约/链接检查 | active |
+| docs/qa/reports/2026-12-28-main-health-batch-d.md | main 健康修复批次 D（UI/设计契约/P2）：698e21f 差异冻结清单、搜索恢复、契约组件、P2 与残余 | current（本地 batch-d-ui，未推送/未合并，真机未测） |
 | docs/qa/reports/2026-12-27-toast-dialog-design.md | v1.12.0 弹窗系统设计原型与契约验证报告 | current |
 | .dsh/skills/README.md | 项目级 Skills 清单、使用约定与来源（22 个，Flutter 3.35.7/Dart 3.9.2 口径） | current |
 规则：新文档登记本索引；superseded 保留并链接替代者。
