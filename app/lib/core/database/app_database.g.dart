@@ -652,580 +652,6 @@ class SourcesCompanion extends UpdateCompanion<Source> {
   }
 }
 
-class $AudioFilesTable extends AudioFiles with TableInfo<$AudioFilesTable, AudioFile> {
-  @override
-  final GeneratedDatabase attachedDatabase;
-  final String? _alias;
-  $AudioFilesTable(this.attachedDatabase, [this._alias]);
-  static const VerificationMeta _idMeta = const VerificationMeta('id');
-  @override
-  late final GeneratedColumn<String> id = GeneratedColumn<String>(
-    'id',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _sourceIdMeta = const VerificationMeta('sourceId');
-  @override
-  late final GeneratedColumn<String> sourceId = GeneratedColumn<String>(
-    'source_id',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    defaultConstraints: GeneratedColumn.constraintIsAlways('REFERENCES sources (id)'),
-  );
-  static const VerificationMeta _externalIdMeta = const VerificationMeta('externalId');
-  @override
-  late final GeneratedColumn<String> externalId = GeneratedColumn<String>(
-    'external_id',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _uriMeta = const VerificationMeta('uri');
-  @override
-  late final GeneratedColumn<String> uri = GeneratedColumn<String>(
-    'uri',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _relativePathMeta = const VerificationMeta('relativePath');
-  @override
-  late final GeneratedColumn<String> relativePath = GeneratedColumn<String>(
-    'relative_path',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _sizeBytesMeta = const VerificationMeta('sizeBytes');
-  @override
-  late final GeneratedColumn<int> sizeBytes = GeneratedColumn<int>(
-    'size_bytes',
-    aliasedName,
-    true,
-    type: DriftSqlType.int,
-    requiredDuringInsert: false,
-  );
-  static const VerificationMeta _mtimeMsMeta = const VerificationMeta('mtimeMs');
-  @override
-  late final GeneratedColumn<int> mtimeMs = GeneratedColumn<int>(
-    'mtime_ms',
-    aliasedName,
-    true,
-    type: DriftSqlType.int,
-    requiredDuringInsert: false,
-  );
-  static const VerificationMeta _contentHashMeta = const VerificationMeta('contentHash');
-  @override
-  late final GeneratedColumn<String> contentHash = GeneratedColumn<String>(
-    'content_hash',
-    aliasedName,
-    true,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-  );
-  static const VerificationMeta _identityKeyMeta = const VerificationMeta('identityKey');
-  @override
-  late final GeneratedColumn<String> identityKey = GeneratedColumn<String>(
-    'identity_key',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _availabilityMeta = const VerificationMeta('availability');
-  @override
-  late final GeneratedColumn<String> availability = GeneratedColumn<String>(
-    'availability',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-    defaultValue: const Constant('available'),
-  );
-  @override
-  List<GeneratedColumn> get $columns => [
-    id,
-    sourceId,
-    externalId,
-    uri,
-    relativePath,
-    sizeBytes,
-    mtimeMs,
-    contentHash,
-    identityKey,
-    availability,
-  ];
-  @override
-  String get aliasedName => _alias ?? actualTableName;
-  @override
-  String get actualTableName => $name;
-  static const String $name = 'audio_files';
-  @override
-  VerificationContext validateIntegrity(
-    Insertable<AudioFile> instance, {
-    bool isInserting = false,
-  }) {
-    final context = VerificationContext();
-    final data = instance.toColumns(true);
-    if (data.containsKey('id')) {
-      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
-    } else if (isInserting) {
-      context.missing(_idMeta);
-    }
-    if (data.containsKey('source_id')) {
-      context.handle(
-        _sourceIdMeta,
-        sourceId.isAcceptableOrUnknown(data['source_id']!, _sourceIdMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_sourceIdMeta);
-    }
-    if (data.containsKey('external_id')) {
-      context.handle(
-        _externalIdMeta,
-        externalId.isAcceptableOrUnknown(data['external_id']!, _externalIdMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_externalIdMeta);
-    }
-    if (data.containsKey('uri')) {
-      context.handle(_uriMeta, uri.isAcceptableOrUnknown(data['uri']!, _uriMeta));
-    } else if (isInserting) {
-      context.missing(_uriMeta);
-    }
-    if (data.containsKey('relative_path')) {
-      context.handle(
-        _relativePathMeta,
-        relativePath.isAcceptableOrUnknown(data['relative_path']!, _relativePathMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_relativePathMeta);
-    }
-    if (data.containsKey('size_bytes')) {
-      context.handle(
-        _sizeBytesMeta,
-        sizeBytes.isAcceptableOrUnknown(data['size_bytes']!, _sizeBytesMeta),
-      );
-    }
-    if (data.containsKey('mtime_ms')) {
-      context.handle(_mtimeMsMeta, mtimeMs.isAcceptableOrUnknown(data['mtime_ms']!, _mtimeMsMeta));
-    }
-    if (data.containsKey('content_hash')) {
-      context.handle(
-        _contentHashMeta,
-        contentHash.isAcceptableOrUnknown(data['content_hash']!, _contentHashMeta),
-      );
-    }
-    if (data.containsKey('identity_key')) {
-      context.handle(
-        _identityKeyMeta,
-        identityKey.isAcceptableOrUnknown(data['identity_key']!, _identityKeyMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_identityKeyMeta);
-    }
-    if (data.containsKey('availability')) {
-      context.handle(
-        _availabilityMeta,
-        availability.isAcceptableOrUnknown(data['availability']!, _availabilityMeta),
-      );
-    }
-    return context;
-  }
-
-  @override
-  Set<GeneratedColumn> get $primaryKey => {id};
-  @override
-  List<Set<GeneratedColumn>> get uniqueKeys => [
-    {sourceId, externalId},
-  ];
-  @override
-  AudioFile map(Map<String, dynamic> data, {String? tablePrefix}) {
-    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
-    return AudioFile(
-      id: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}id'])!,
-      sourceId: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}source_id'],
-      )!,
-      externalId: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}external_id'],
-      )!,
-      uri: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}uri'])!,
-      relativePath: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}relative_path'],
-      )!,
-      sizeBytes: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}size_bytes'],
-      ),
-      mtimeMs: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}mtime_ms'],
-      ),
-      contentHash: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}content_hash'],
-      ),
-      identityKey: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}identity_key'],
-      )!,
-      availability: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}availability'],
-      )!,
-    );
-  }
-
-  @override
-  $AudioFilesTable createAlias(String alias) {
-    return $AudioFilesTable(attachedDatabase, alias);
-  }
-}
-
-class AudioFile extends DataClass implements Insertable<AudioFile> {
-  final String id;
-  final String sourceId;
-  final String externalId;
-  final String uri;
-  final String relativePath;
-  final int? sizeBytes;
-  final int? mtimeMs;
-  final String? contentHash;
-  final String identityKey;
-  final String availability;
-  const AudioFile({
-    required this.id,
-    required this.sourceId,
-    required this.externalId,
-    required this.uri,
-    required this.relativePath,
-    this.sizeBytes,
-    this.mtimeMs,
-    this.contentHash,
-    required this.identityKey,
-    required this.availability,
-  });
-  @override
-  Map<String, Expression> toColumns(bool nullToAbsent) {
-    final map = <String, Expression>{};
-    map['id'] = Variable<String>(id);
-    map['source_id'] = Variable<String>(sourceId);
-    map['external_id'] = Variable<String>(externalId);
-    map['uri'] = Variable<String>(uri);
-    map['relative_path'] = Variable<String>(relativePath);
-    if (!nullToAbsent || sizeBytes != null) {
-      map['size_bytes'] = Variable<int>(sizeBytes);
-    }
-    if (!nullToAbsent || mtimeMs != null) {
-      map['mtime_ms'] = Variable<int>(mtimeMs);
-    }
-    if (!nullToAbsent || contentHash != null) {
-      map['content_hash'] = Variable<String>(contentHash);
-    }
-    map['identity_key'] = Variable<String>(identityKey);
-    map['availability'] = Variable<String>(availability);
-    return map;
-  }
-
-  AudioFilesCompanion toCompanion(bool nullToAbsent) {
-    return AudioFilesCompanion(
-      id: Value(id),
-      sourceId: Value(sourceId),
-      externalId: Value(externalId),
-      uri: Value(uri),
-      relativePath: Value(relativePath),
-      sizeBytes: sizeBytes == null && nullToAbsent ? const Value.absent() : Value(sizeBytes),
-      mtimeMs: mtimeMs == null && nullToAbsent ? const Value.absent() : Value(mtimeMs),
-      contentHash: contentHash == null && nullToAbsent ? const Value.absent() : Value(contentHash),
-      identityKey: Value(identityKey),
-      availability: Value(availability),
-    );
-  }
-
-  factory AudioFile.fromJson(Map<String, dynamic> json, {ValueSerializer? serializer}) {
-    serializer ??= driftRuntimeOptions.defaultSerializer;
-    return AudioFile(
-      id: serializer.fromJson<String>(json['id']),
-      sourceId: serializer.fromJson<String>(json['sourceId']),
-      externalId: serializer.fromJson<String>(json['externalId']),
-      uri: serializer.fromJson<String>(json['uri']),
-      relativePath: serializer.fromJson<String>(json['relativePath']),
-      sizeBytes: serializer.fromJson<int?>(json['sizeBytes']),
-      mtimeMs: serializer.fromJson<int?>(json['mtimeMs']),
-      contentHash: serializer.fromJson<String?>(json['contentHash']),
-      identityKey: serializer.fromJson<String>(json['identityKey']),
-      availability: serializer.fromJson<String>(json['availability']),
-    );
-  }
-  @override
-  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
-    serializer ??= driftRuntimeOptions.defaultSerializer;
-    return <String, dynamic>{
-      'id': serializer.toJson<String>(id),
-      'sourceId': serializer.toJson<String>(sourceId),
-      'externalId': serializer.toJson<String>(externalId),
-      'uri': serializer.toJson<String>(uri),
-      'relativePath': serializer.toJson<String>(relativePath),
-      'sizeBytes': serializer.toJson<int?>(sizeBytes),
-      'mtimeMs': serializer.toJson<int?>(mtimeMs),
-      'contentHash': serializer.toJson<String?>(contentHash),
-      'identityKey': serializer.toJson<String>(identityKey),
-      'availability': serializer.toJson<String>(availability),
-    };
-  }
-
-  AudioFile copyWith({
-    String? id,
-    String? sourceId,
-    String? externalId,
-    String? uri,
-    String? relativePath,
-    Value<int?> sizeBytes = const Value.absent(),
-    Value<int?> mtimeMs = const Value.absent(),
-    Value<String?> contentHash = const Value.absent(),
-    String? identityKey,
-    String? availability,
-  }) => AudioFile(
-    id: id ?? this.id,
-    sourceId: sourceId ?? this.sourceId,
-    externalId: externalId ?? this.externalId,
-    uri: uri ?? this.uri,
-    relativePath: relativePath ?? this.relativePath,
-    sizeBytes: sizeBytes.present ? sizeBytes.value : this.sizeBytes,
-    mtimeMs: mtimeMs.present ? mtimeMs.value : this.mtimeMs,
-    contentHash: contentHash.present ? contentHash.value : this.contentHash,
-    identityKey: identityKey ?? this.identityKey,
-    availability: availability ?? this.availability,
-  );
-  AudioFile copyWithCompanion(AudioFilesCompanion data) {
-    return AudioFile(
-      id: data.id.present ? data.id.value : this.id,
-      sourceId: data.sourceId.present ? data.sourceId.value : this.sourceId,
-      externalId: data.externalId.present ? data.externalId.value : this.externalId,
-      uri: data.uri.present ? data.uri.value : this.uri,
-      relativePath: data.relativePath.present ? data.relativePath.value : this.relativePath,
-      sizeBytes: data.sizeBytes.present ? data.sizeBytes.value : this.sizeBytes,
-      mtimeMs: data.mtimeMs.present ? data.mtimeMs.value : this.mtimeMs,
-      contentHash: data.contentHash.present ? data.contentHash.value : this.contentHash,
-      identityKey: data.identityKey.present ? data.identityKey.value : this.identityKey,
-      availability: data.availability.present ? data.availability.value : this.availability,
-    );
-  }
-
-  @override
-  String toString() {
-    return (StringBuffer('AudioFile(')
-          ..write('id: $id, ')
-          ..write('sourceId: $sourceId, ')
-          ..write('externalId: $externalId, ')
-          ..write('uri: $uri, ')
-          ..write('relativePath: $relativePath, ')
-          ..write('sizeBytes: $sizeBytes, ')
-          ..write('mtimeMs: $mtimeMs, ')
-          ..write('contentHash: $contentHash, ')
-          ..write('identityKey: $identityKey, ')
-          ..write('availability: $availability')
-          ..write(')'))
-        .toString();
-  }
-
-  @override
-  int get hashCode => Object.hash(
-    id,
-    sourceId,
-    externalId,
-    uri,
-    relativePath,
-    sizeBytes,
-    mtimeMs,
-    contentHash,
-    identityKey,
-    availability,
-  );
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      (other is AudioFile &&
-          other.id == this.id &&
-          other.sourceId == this.sourceId &&
-          other.externalId == this.externalId &&
-          other.uri == this.uri &&
-          other.relativePath == this.relativePath &&
-          other.sizeBytes == this.sizeBytes &&
-          other.mtimeMs == this.mtimeMs &&
-          other.contentHash == this.contentHash &&
-          other.identityKey == this.identityKey &&
-          other.availability == this.availability);
-}
-
-class AudioFilesCompanion extends UpdateCompanion<AudioFile> {
-  final Value<String> id;
-  final Value<String> sourceId;
-  final Value<String> externalId;
-  final Value<String> uri;
-  final Value<String> relativePath;
-  final Value<int?> sizeBytes;
-  final Value<int?> mtimeMs;
-  final Value<String?> contentHash;
-  final Value<String> identityKey;
-  final Value<String> availability;
-  final Value<int> rowid;
-  const AudioFilesCompanion({
-    this.id = const Value.absent(),
-    this.sourceId = const Value.absent(),
-    this.externalId = const Value.absent(),
-    this.uri = const Value.absent(),
-    this.relativePath = const Value.absent(),
-    this.sizeBytes = const Value.absent(),
-    this.mtimeMs = const Value.absent(),
-    this.contentHash = const Value.absent(),
-    this.identityKey = const Value.absent(),
-    this.availability = const Value.absent(),
-    this.rowid = const Value.absent(),
-  });
-  AudioFilesCompanion.insert({
-    required String id,
-    required String sourceId,
-    required String externalId,
-    required String uri,
-    required String relativePath,
-    this.sizeBytes = const Value.absent(),
-    this.mtimeMs = const Value.absent(),
-    this.contentHash = const Value.absent(),
-    required String identityKey,
-    this.availability = const Value.absent(),
-    this.rowid = const Value.absent(),
-  }) : id = Value(id),
-       sourceId = Value(sourceId),
-       externalId = Value(externalId),
-       uri = Value(uri),
-       relativePath = Value(relativePath),
-       identityKey = Value(identityKey);
-  static Insertable<AudioFile> custom({
-    Expression<String>? id,
-    Expression<String>? sourceId,
-    Expression<String>? externalId,
-    Expression<String>? uri,
-    Expression<String>? relativePath,
-    Expression<int>? sizeBytes,
-    Expression<int>? mtimeMs,
-    Expression<String>? contentHash,
-    Expression<String>? identityKey,
-    Expression<String>? availability,
-    Expression<int>? rowid,
-  }) {
-    return RawValuesInsertable({
-      if (id != null) 'id': id,
-      if (sourceId != null) 'source_id': sourceId,
-      if (externalId != null) 'external_id': externalId,
-      if (uri != null) 'uri': uri,
-      if (relativePath != null) 'relative_path': relativePath,
-      if (sizeBytes != null) 'size_bytes': sizeBytes,
-      if (mtimeMs != null) 'mtime_ms': mtimeMs,
-      if (contentHash != null) 'content_hash': contentHash,
-      if (identityKey != null) 'identity_key': identityKey,
-      if (availability != null) 'availability': availability,
-      if (rowid != null) 'rowid': rowid,
-    });
-  }
-
-  AudioFilesCompanion copyWith({
-    Value<String>? id,
-    Value<String>? sourceId,
-    Value<String>? externalId,
-    Value<String>? uri,
-    Value<String>? relativePath,
-    Value<int?>? sizeBytes,
-    Value<int?>? mtimeMs,
-    Value<String?>? contentHash,
-    Value<String>? identityKey,
-    Value<String>? availability,
-    Value<int>? rowid,
-  }) {
-    return AudioFilesCompanion(
-      id: id ?? this.id,
-      sourceId: sourceId ?? this.sourceId,
-      externalId: externalId ?? this.externalId,
-      uri: uri ?? this.uri,
-      relativePath: relativePath ?? this.relativePath,
-      sizeBytes: sizeBytes ?? this.sizeBytes,
-      mtimeMs: mtimeMs ?? this.mtimeMs,
-      contentHash: contentHash ?? this.contentHash,
-      identityKey: identityKey ?? this.identityKey,
-      availability: availability ?? this.availability,
-      rowid: rowid ?? this.rowid,
-    );
-  }
-
-  @override
-  Map<String, Expression> toColumns(bool nullToAbsent) {
-    final map = <String, Expression>{};
-    if (id.present) {
-      map['id'] = Variable<String>(id.value);
-    }
-    if (sourceId.present) {
-      map['source_id'] = Variable<String>(sourceId.value);
-    }
-    if (externalId.present) {
-      map['external_id'] = Variable<String>(externalId.value);
-    }
-    if (uri.present) {
-      map['uri'] = Variable<String>(uri.value);
-    }
-    if (relativePath.present) {
-      map['relative_path'] = Variable<String>(relativePath.value);
-    }
-    if (sizeBytes.present) {
-      map['size_bytes'] = Variable<int>(sizeBytes.value);
-    }
-    if (mtimeMs.present) {
-      map['mtime_ms'] = Variable<int>(mtimeMs.value);
-    }
-    if (contentHash.present) {
-      map['content_hash'] = Variable<String>(contentHash.value);
-    }
-    if (identityKey.present) {
-      map['identity_key'] = Variable<String>(identityKey.value);
-    }
-    if (availability.present) {
-      map['availability'] = Variable<String>(availability.value);
-    }
-    if (rowid.present) {
-      map['rowid'] = Variable<int>(rowid.value);
-    }
-    return map;
-  }
-
-  @override
-  String toString() {
-    return (StringBuffer('AudioFilesCompanion(')
-          ..write('id: $id, ')
-          ..write('sourceId: $sourceId, ')
-          ..write('externalId: $externalId, ')
-          ..write('uri: $uri, ')
-          ..write('relativePath: $relativePath, ')
-          ..write('sizeBytes: $sizeBytes, ')
-          ..write('mtimeMs: $mtimeMs, ')
-          ..write('contentHash: $contentHash, ')
-          ..write('identityKey: $identityKey, ')
-          ..write('availability: $availability, ')
-          ..write('rowid: $rowid')
-          ..write(')'))
-        .toString();
-  }
-}
-
 class $ArtistsTable extends Artists with TableInfo<$ArtistsTable, Artist> {
   @override
   final GeneratedDatabase attachedDatabase;
@@ -1677,6 +1103,35 @@ class $TracksTable extends Tracks with TableInfo<$TracksTable, TrackRow> {
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _scannedTitleMeta = const VerificationMeta('scannedTitle');
+  @override
+  late final GeneratedColumn<String> scannedTitle = GeneratedColumn<String>(
+    'scanned_title',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _scannedArtistNameMeta = const VerificationMeta(
+    'scannedArtistName',
+  );
+  @override
+  late final GeneratedColumn<String> scannedArtistName = GeneratedColumn<String>(
+    'scanned_artist_name',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _scannedAlbumNameMeta = const VerificationMeta('scannedAlbumName');
+  @override
+  late final GeneratedColumn<String> scannedAlbumName = GeneratedColumn<String>(
+    'scanned_album_name',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -1696,6 +1151,9 @@ class $TracksTable extends Tracks with TableInfo<$TracksTable, TrackRow> {
     lyricsText,
     lyricsSource,
     lyricsFileName,
+    scannedTitle,
+    scannedArtistName,
+    scannedAlbumName,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -1807,6 +1265,27 @@ class $TracksTable extends Tracks with TableInfo<$TracksTable, TrackRow> {
         lyricsFileName.isAcceptableOrUnknown(data['lyrics_file_name']!, _lyricsFileNameMeta),
       );
     }
+    if (data.containsKey('scanned_title')) {
+      context.handle(
+        _scannedTitleMeta,
+        scannedTitle.isAcceptableOrUnknown(data['scanned_title']!, _scannedTitleMeta),
+      );
+    }
+    if (data.containsKey('scanned_artist_name')) {
+      context.handle(
+        _scannedArtistNameMeta,
+        scannedArtistName.isAcceptableOrUnknown(
+          data['scanned_artist_name']!,
+          _scannedArtistNameMeta,
+        ),
+      );
+    }
+    if (data.containsKey('scanned_album_name')) {
+      context.handle(
+        _scannedAlbumNameMeta,
+        scannedAlbumName.isAcceptableOrUnknown(data['scanned_album_name']!, _scannedAlbumNameMeta),
+      );
+    }
     return context;
   }
 
@@ -1881,6 +1360,18 @@ class $TracksTable extends Tracks with TableInfo<$TracksTable, TrackRow> {
         DriftSqlType.string,
         data['${effectivePrefix}lyrics_file_name'],
       ),
+      scannedTitle: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}scanned_title'],
+      ),
+      scannedArtistName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}scanned_artist_name'],
+      ),
+      scannedAlbumName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}scanned_album_name'],
+      ),
     );
   }
 
@@ -1908,6 +1399,12 @@ class TrackRow extends DataClass implements Insertable<TrackRow> {
   final String? lyricsText;
   final String? lyricsSource;
   final String? lyricsFileName;
+
+  /// Latest scanned tag values (v9), updated on every rescan even while a
+  /// manual edit is displayed, so edits can be reverted to the tag value.
+  final String? scannedTitle;
+  final String? scannedArtistName;
+  final String? scannedAlbumName;
   const TrackRow({
     required this.id,
     required this.identityKey,
@@ -1926,6 +1423,9 @@ class TrackRow extends DataClass implements Insertable<TrackRow> {
     this.lyricsText,
     this.lyricsSource,
     this.lyricsFileName,
+    this.scannedTitle,
+    this.scannedArtistName,
+    this.scannedAlbumName,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -1967,6 +1467,15 @@ class TrackRow extends DataClass implements Insertable<TrackRow> {
     if (!nullToAbsent || lyricsFileName != null) {
       map['lyrics_file_name'] = Variable<String>(lyricsFileName);
     }
+    if (!nullToAbsent || scannedTitle != null) {
+      map['scanned_title'] = Variable<String>(scannedTitle);
+    }
+    if (!nullToAbsent || scannedArtistName != null) {
+      map['scanned_artist_name'] = Variable<String>(scannedArtistName);
+    }
+    if (!nullToAbsent || scannedAlbumName != null) {
+      map['scanned_album_name'] = Variable<String>(scannedAlbumName);
+    }
     return map;
   }
 
@@ -1993,6 +1502,15 @@ class TrackRow extends DataClass implements Insertable<TrackRow> {
       lyricsFileName: lyricsFileName == null && nullToAbsent
           ? const Value.absent()
           : Value(lyricsFileName),
+      scannedTitle: scannedTitle == null && nullToAbsent
+          ? const Value.absent()
+          : Value(scannedTitle),
+      scannedArtistName: scannedArtistName == null && nullToAbsent
+          ? const Value.absent()
+          : Value(scannedArtistName),
+      scannedAlbumName: scannedAlbumName == null && nullToAbsent
+          ? const Value.absent()
+          : Value(scannedAlbumName),
     );
   }
 
@@ -2016,6 +1534,9 @@ class TrackRow extends DataClass implements Insertable<TrackRow> {
       lyricsText: serializer.fromJson<String?>(json['lyricsText']),
       lyricsSource: serializer.fromJson<String?>(json['lyricsSource']),
       lyricsFileName: serializer.fromJson<String?>(json['lyricsFileName']),
+      scannedTitle: serializer.fromJson<String?>(json['scannedTitle']),
+      scannedArtistName: serializer.fromJson<String?>(json['scannedArtistName']),
+      scannedAlbumName: serializer.fromJson<String?>(json['scannedAlbumName']),
     );
   }
   @override
@@ -2039,6 +1560,9 @@ class TrackRow extends DataClass implements Insertable<TrackRow> {
       'lyricsText': serializer.toJson<String?>(lyricsText),
       'lyricsSource': serializer.toJson<String?>(lyricsSource),
       'lyricsFileName': serializer.toJson<String?>(lyricsFileName),
+      'scannedTitle': serializer.toJson<String?>(scannedTitle),
+      'scannedArtistName': serializer.toJson<String?>(scannedArtistName),
+      'scannedAlbumName': serializer.toJson<String?>(scannedAlbumName),
     };
   }
 
@@ -2060,6 +1584,9 @@ class TrackRow extends DataClass implements Insertable<TrackRow> {
     Value<String?> lyricsText = const Value.absent(),
     Value<String?> lyricsSource = const Value.absent(),
     Value<String?> lyricsFileName = const Value.absent(),
+    Value<String?> scannedTitle = const Value.absent(),
+    Value<String?> scannedArtistName = const Value.absent(),
+    Value<String?> scannedAlbumName = const Value.absent(),
   }) => TrackRow(
     id: id ?? this.id,
     identityKey: identityKey ?? this.identityKey,
@@ -2078,6 +1605,9 @@ class TrackRow extends DataClass implements Insertable<TrackRow> {
     lyricsText: lyricsText.present ? lyricsText.value : this.lyricsText,
     lyricsSource: lyricsSource.present ? lyricsSource.value : this.lyricsSource,
     lyricsFileName: lyricsFileName.present ? lyricsFileName.value : this.lyricsFileName,
+    scannedTitle: scannedTitle.present ? scannedTitle.value : this.scannedTitle,
+    scannedArtistName: scannedArtistName.present ? scannedArtistName.value : this.scannedArtistName,
+    scannedAlbumName: scannedAlbumName.present ? scannedAlbumName.value : this.scannedAlbumName,
   );
   TrackRow copyWithCompanion(TracksCompanion data) {
     return TrackRow(
@@ -2098,6 +1628,13 @@ class TrackRow extends DataClass implements Insertable<TrackRow> {
       lyricsText: data.lyricsText.present ? data.lyricsText.value : this.lyricsText,
       lyricsSource: data.lyricsSource.present ? data.lyricsSource.value : this.lyricsSource,
       lyricsFileName: data.lyricsFileName.present ? data.lyricsFileName.value : this.lyricsFileName,
+      scannedTitle: data.scannedTitle.present ? data.scannedTitle.value : this.scannedTitle,
+      scannedArtistName: data.scannedArtistName.present
+          ? data.scannedArtistName.value
+          : this.scannedArtistName,
+      scannedAlbumName: data.scannedAlbumName.present
+          ? data.scannedAlbumName.value
+          : this.scannedAlbumName,
     );
   }
 
@@ -2120,7 +1657,10 @@ class TrackRow extends DataClass implements Insertable<TrackRow> {
           ..write('albumSource: $albumSource, ')
           ..write('lyricsText: $lyricsText, ')
           ..write('lyricsSource: $lyricsSource, ')
-          ..write('lyricsFileName: $lyricsFileName')
+          ..write('lyricsFileName: $lyricsFileName, ')
+          ..write('scannedTitle: $scannedTitle, ')
+          ..write('scannedArtistName: $scannedArtistName, ')
+          ..write('scannedAlbumName: $scannedAlbumName')
           ..write(')'))
         .toString();
   }
@@ -2144,6 +1684,9 @@ class TrackRow extends DataClass implements Insertable<TrackRow> {
     lyricsText,
     lyricsSource,
     lyricsFileName,
+    scannedTitle,
+    scannedArtistName,
+    scannedAlbumName,
   );
   @override
   bool operator ==(Object other) =>
@@ -2165,7 +1708,10 @@ class TrackRow extends DataClass implements Insertable<TrackRow> {
           other.albumSource == this.albumSource &&
           other.lyricsText == this.lyricsText &&
           other.lyricsSource == this.lyricsSource &&
-          other.lyricsFileName == this.lyricsFileName);
+          other.lyricsFileName == this.lyricsFileName &&
+          other.scannedTitle == this.scannedTitle &&
+          other.scannedArtistName == this.scannedArtistName &&
+          other.scannedAlbumName == this.scannedAlbumName);
 }
 
 class TracksCompanion extends UpdateCompanion<TrackRow> {
@@ -2186,6 +1732,9 @@ class TracksCompanion extends UpdateCompanion<TrackRow> {
   final Value<String?> lyricsText;
   final Value<String?> lyricsSource;
   final Value<String?> lyricsFileName;
+  final Value<String?> scannedTitle;
+  final Value<String?> scannedArtistName;
+  final Value<String?> scannedAlbumName;
   final Value<int> rowid;
   const TracksCompanion({
     this.id = const Value.absent(),
@@ -2205,6 +1754,9 @@ class TracksCompanion extends UpdateCompanion<TrackRow> {
     this.lyricsText = const Value.absent(),
     this.lyricsSource = const Value.absent(),
     this.lyricsFileName = const Value.absent(),
+    this.scannedTitle = const Value.absent(),
+    this.scannedArtistName = const Value.absent(),
+    this.scannedAlbumName = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   TracksCompanion.insert({
@@ -2225,6 +1777,9 @@ class TracksCompanion extends UpdateCompanion<TrackRow> {
     this.lyricsText = const Value.absent(),
     this.lyricsSource = const Value.absent(),
     this.lyricsFileName = const Value.absent(),
+    this.scannedTitle = const Value.absent(),
+    this.scannedArtistName = const Value.absent(),
+    this.scannedAlbumName = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        identityKey = Value(identityKey),
@@ -2248,6 +1803,9 @@ class TracksCompanion extends UpdateCompanion<TrackRow> {
     Expression<String>? lyricsText,
     Expression<String>? lyricsSource,
     Expression<String>? lyricsFileName,
+    Expression<String>? scannedTitle,
+    Expression<String>? scannedArtistName,
+    Expression<String>? scannedAlbumName,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -2268,6 +1826,9 @@ class TracksCompanion extends UpdateCompanion<TrackRow> {
       if (lyricsText != null) 'lyrics_text': lyricsText,
       if (lyricsSource != null) 'lyrics_source': lyricsSource,
       if (lyricsFileName != null) 'lyrics_file_name': lyricsFileName,
+      if (scannedTitle != null) 'scanned_title': scannedTitle,
+      if (scannedArtistName != null) 'scanned_artist_name': scannedArtistName,
+      if (scannedAlbumName != null) 'scanned_album_name': scannedAlbumName,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -2290,6 +1851,9 @@ class TracksCompanion extends UpdateCompanion<TrackRow> {
     Value<String?>? lyricsText,
     Value<String?>? lyricsSource,
     Value<String?>? lyricsFileName,
+    Value<String?>? scannedTitle,
+    Value<String?>? scannedArtistName,
+    Value<String?>? scannedAlbumName,
     Value<int>? rowid,
   }) {
     return TracksCompanion(
@@ -2310,6 +1874,9 @@ class TracksCompanion extends UpdateCompanion<TrackRow> {
       lyricsText: lyricsText ?? this.lyricsText,
       lyricsSource: lyricsSource ?? this.lyricsSource,
       lyricsFileName: lyricsFileName ?? this.lyricsFileName,
+      scannedTitle: scannedTitle ?? this.scannedTitle,
+      scannedArtistName: scannedArtistName ?? this.scannedArtistName,
+      scannedAlbumName: scannedAlbumName ?? this.scannedAlbumName,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -2368,6 +1935,15 @@ class TracksCompanion extends UpdateCompanion<TrackRow> {
     if (lyricsFileName.present) {
       map['lyrics_file_name'] = Variable<String>(lyricsFileName.value);
     }
+    if (scannedTitle.present) {
+      map['scanned_title'] = Variable<String>(scannedTitle.value);
+    }
+    if (scannedArtistName.present) {
+      map['scanned_artist_name'] = Variable<String>(scannedArtistName.value);
+    }
+    if (scannedAlbumName.present) {
+      map['scanned_album_name'] = Variable<String>(scannedAlbumName.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -2394,6 +1970,629 @@ class TracksCompanion extends UpdateCompanion<TrackRow> {
           ..write('lyricsText: $lyricsText, ')
           ..write('lyricsSource: $lyricsSource, ')
           ..write('lyricsFileName: $lyricsFileName, ')
+          ..write('scannedTitle: $scannedTitle, ')
+          ..write('scannedArtistName: $scannedArtistName, ')
+          ..write('scannedAlbumName: $scannedAlbumName, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $AudioFilesTable extends AudioFiles with TableInfo<$AudioFilesTable, AudioFile> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $AudioFilesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _sourceIdMeta = const VerificationMeta('sourceId');
+  @override
+  late final GeneratedColumn<String> sourceId = GeneratedColumn<String>(
+    'source_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways('REFERENCES sources (id)'),
+  );
+  static const VerificationMeta _externalIdMeta = const VerificationMeta('externalId');
+  @override
+  late final GeneratedColumn<String> externalId = GeneratedColumn<String>(
+    'external_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _uriMeta = const VerificationMeta('uri');
+  @override
+  late final GeneratedColumn<String> uri = GeneratedColumn<String>(
+    'uri',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _relativePathMeta = const VerificationMeta('relativePath');
+  @override
+  late final GeneratedColumn<String> relativePath = GeneratedColumn<String>(
+    'relative_path',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _sizeBytesMeta = const VerificationMeta('sizeBytes');
+  @override
+  late final GeneratedColumn<int> sizeBytes = GeneratedColumn<int>(
+    'size_bytes',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _mtimeMsMeta = const VerificationMeta('mtimeMs');
+  @override
+  late final GeneratedColumn<int> mtimeMs = GeneratedColumn<int>(
+    'mtime_ms',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _contentHashMeta = const VerificationMeta('contentHash');
+  @override
+  late final GeneratedColumn<String> contentHash = GeneratedColumn<String>(
+    'content_hash',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _identityKeyMeta = const VerificationMeta('identityKey');
+  @override
+  late final GeneratedColumn<String> identityKey = GeneratedColumn<String>(
+    'identity_key',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _availabilityMeta = const VerificationMeta('availability');
+  @override
+  late final GeneratedColumn<String> availability = GeneratedColumn<String>(
+    'availability',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('available'),
+  );
+  static const VerificationMeta _trackIdMeta = const VerificationMeta('trackId');
+  @override
+  late final GeneratedColumn<String> trackId = GeneratedColumn<String>(
+    'track_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways('REFERENCES tracks (id)'),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    sourceId,
+    externalId,
+    uri,
+    relativePath,
+    sizeBytes,
+    mtimeMs,
+    contentHash,
+    identityKey,
+    availability,
+    trackId,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'audio_files';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<AudioFile> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('source_id')) {
+      context.handle(
+        _sourceIdMeta,
+        sourceId.isAcceptableOrUnknown(data['source_id']!, _sourceIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_sourceIdMeta);
+    }
+    if (data.containsKey('external_id')) {
+      context.handle(
+        _externalIdMeta,
+        externalId.isAcceptableOrUnknown(data['external_id']!, _externalIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_externalIdMeta);
+    }
+    if (data.containsKey('uri')) {
+      context.handle(_uriMeta, uri.isAcceptableOrUnknown(data['uri']!, _uriMeta));
+    } else if (isInserting) {
+      context.missing(_uriMeta);
+    }
+    if (data.containsKey('relative_path')) {
+      context.handle(
+        _relativePathMeta,
+        relativePath.isAcceptableOrUnknown(data['relative_path']!, _relativePathMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_relativePathMeta);
+    }
+    if (data.containsKey('size_bytes')) {
+      context.handle(
+        _sizeBytesMeta,
+        sizeBytes.isAcceptableOrUnknown(data['size_bytes']!, _sizeBytesMeta),
+      );
+    }
+    if (data.containsKey('mtime_ms')) {
+      context.handle(_mtimeMsMeta, mtimeMs.isAcceptableOrUnknown(data['mtime_ms']!, _mtimeMsMeta));
+    }
+    if (data.containsKey('content_hash')) {
+      context.handle(
+        _contentHashMeta,
+        contentHash.isAcceptableOrUnknown(data['content_hash']!, _contentHashMeta),
+      );
+    }
+    if (data.containsKey('identity_key')) {
+      context.handle(
+        _identityKeyMeta,
+        identityKey.isAcceptableOrUnknown(data['identity_key']!, _identityKeyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_identityKeyMeta);
+    }
+    if (data.containsKey('availability')) {
+      context.handle(
+        _availabilityMeta,
+        availability.isAcceptableOrUnknown(data['availability']!, _availabilityMeta),
+      );
+    }
+    if (data.containsKey('track_id')) {
+      context.handle(_trackIdMeta, trackId.isAcceptableOrUnknown(data['track_id']!, _trackIdMeta));
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  List<Set<GeneratedColumn>> get uniqueKeys => [
+    {sourceId, externalId},
+  ];
+  @override
+  AudioFile map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return AudioFile(
+      id: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}id'])!,
+      sourceId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}source_id'],
+      )!,
+      externalId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}external_id'],
+      )!,
+      uri: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}uri'])!,
+      relativePath: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}relative_path'],
+      )!,
+      sizeBytes: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}size_bytes'],
+      ),
+      mtimeMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}mtime_ms'],
+      ),
+      contentHash: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}content_hash'],
+      ),
+      identityKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}identity_key'],
+      )!,
+      availability: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}availability'],
+      )!,
+      trackId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}track_id'],
+      ),
+    );
+  }
+
+  @override
+  $AudioFilesTable createAlias(String alias) {
+    return $AudioFilesTable(attachedDatabase, alias);
+  }
+}
+
+class AudioFile extends DataClass implements Insertable<AudioFile> {
+  final String id;
+  final String sourceId;
+  final String externalId;
+  final String uri;
+  final String relativePath;
+  final int? sizeBytes;
+  final int? mtimeMs;
+  final String? contentHash;
+  final String identityKey;
+  final String availability;
+
+  /// Owning track (v9). This link, not the content hash, is how a rescan
+  /// finds the existing track for a file whose tags were edited externally.
+  final String? trackId;
+  const AudioFile({
+    required this.id,
+    required this.sourceId,
+    required this.externalId,
+    required this.uri,
+    required this.relativePath,
+    this.sizeBytes,
+    this.mtimeMs,
+    this.contentHash,
+    required this.identityKey,
+    required this.availability,
+    this.trackId,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['source_id'] = Variable<String>(sourceId);
+    map['external_id'] = Variable<String>(externalId);
+    map['uri'] = Variable<String>(uri);
+    map['relative_path'] = Variable<String>(relativePath);
+    if (!nullToAbsent || sizeBytes != null) {
+      map['size_bytes'] = Variable<int>(sizeBytes);
+    }
+    if (!nullToAbsent || mtimeMs != null) {
+      map['mtime_ms'] = Variable<int>(mtimeMs);
+    }
+    if (!nullToAbsent || contentHash != null) {
+      map['content_hash'] = Variable<String>(contentHash);
+    }
+    map['identity_key'] = Variable<String>(identityKey);
+    map['availability'] = Variable<String>(availability);
+    if (!nullToAbsent || trackId != null) {
+      map['track_id'] = Variable<String>(trackId);
+    }
+    return map;
+  }
+
+  AudioFilesCompanion toCompanion(bool nullToAbsent) {
+    return AudioFilesCompanion(
+      id: Value(id),
+      sourceId: Value(sourceId),
+      externalId: Value(externalId),
+      uri: Value(uri),
+      relativePath: Value(relativePath),
+      sizeBytes: sizeBytes == null && nullToAbsent ? const Value.absent() : Value(sizeBytes),
+      mtimeMs: mtimeMs == null && nullToAbsent ? const Value.absent() : Value(mtimeMs),
+      contentHash: contentHash == null && nullToAbsent ? const Value.absent() : Value(contentHash),
+      identityKey: Value(identityKey),
+      availability: Value(availability),
+      trackId: trackId == null && nullToAbsent ? const Value.absent() : Value(trackId),
+    );
+  }
+
+  factory AudioFile.fromJson(Map<String, dynamic> json, {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return AudioFile(
+      id: serializer.fromJson<String>(json['id']),
+      sourceId: serializer.fromJson<String>(json['sourceId']),
+      externalId: serializer.fromJson<String>(json['externalId']),
+      uri: serializer.fromJson<String>(json['uri']),
+      relativePath: serializer.fromJson<String>(json['relativePath']),
+      sizeBytes: serializer.fromJson<int?>(json['sizeBytes']),
+      mtimeMs: serializer.fromJson<int?>(json['mtimeMs']),
+      contentHash: serializer.fromJson<String?>(json['contentHash']),
+      identityKey: serializer.fromJson<String>(json['identityKey']),
+      availability: serializer.fromJson<String>(json['availability']),
+      trackId: serializer.fromJson<String?>(json['trackId']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'sourceId': serializer.toJson<String>(sourceId),
+      'externalId': serializer.toJson<String>(externalId),
+      'uri': serializer.toJson<String>(uri),
+      'relativePath': serializer.toJson<String>(relativePath),
+      'sizeBytes': serializer.toJson<int?>(sizeBytes),
+      'mtimeMs': serializer.toJson<int?>(mtimeMs),
+      'contentHash': serializer.toJson<String?>(contentHash),
+      'identityKey': serializer.toJson<String>(identityKey),
+      'availability': serializer.toJson<String>(availability),
+      'trackId': serializer.toJson<String?>(trackId),
+    };
+  }
+
+  AudioFile copyWith({
+    String? id,
+    String? sourceId,
+    String? externalId,
+    String? uri,
+    String? relativePath,
+    Value<int?> sizeBytes = const Value.absent(),
+    Value<int?> mtimeMs = const Value.absent(),
+    Value<String?> contentHash = const Value.absent(),
+    String? identityKey,
+    String? availability,
+    Value<String?> trackId = const Value.absent(),
+  }) => AudioFile(
+    id: id ?? this.id,
+    sourceId: sourceId ?? this.sourceId,
+    externalId: externalId ?? this.externalId,
+    uri: uri ?? this.uri,
+    relativePath: relativePath ?? this.relativePath,
+    sizeBytes: sizeBytes.present ? sizeBytes.value : this.sizeBytes,
+    mtimeMs: mtimeMs.present ? mtimeMs.value : this.mtimeMs,
+    contentHash: contentHash.present ? contentHash.value : this.contentHash,
+    identityKey: identityKey ?? this.identityKey,
+    availability: availability ?? this.availability,
+    trackId: trackId.present ? trackId.value : this.trackId,
+  );
+  AudioFile copyWithCompanion(AudioFilesCompanion data) {
+    return AudioFile(
+      id: data.id.present ? data.id.value : this.id,
+      sourceId: data.sourceId.present ? data.sourceId.value : this.sourceId,
+      externalId: data.externalId.present ? data.externalId.value : this.externalId,
+      uri: data.uri.present ? data.uri.value : this.uri,
+      relativePath: data.relativePath.present ? data.relativePath.value : this.relativePath,
+      sizeBytes: data.sizeBytes.present ? data.sizeBytes.value : this.sizeBytes,
+      mtimeMs: data.mtimeMs.present ? data.mtimeMs.value : this.mtimeMs,
+      contentHash: data.contentHash.present ? data.contentHash.value : this.contentHash,
+      identityKey: data.identityKey.present ? data.identityKey.value : this.identityKey,
+      availability: data.availability.present ? data.availability.value : this.availability,
+      trackId: data.trackId.present ? data.trackId.value : this.trackId,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AudioFile(')
+          ..write('id: $id, ')
+          ..write('sourceId: $sourceId, ')
+          ..write('externalId: $externalId, ')
+          ..write('uri: $uri, ')
+          ..write('relativePath: $relativePath, ')
+          ..write('sizeBytes: $sizeBytes, ')
+          ..write('mtimeMs: $mtimeMs, ')
+          ..write('contentHash: $contentHash, ')
+          ..write('identityKey: $identityKey, ')
+          ..write('availability: $availability, ')
+          ..write('trackId: $trackId')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    sourceId,
+    externalId,
+    uri,
+    relativePath,
+    sizeBytes,
+    mtimeMs,
+    contentHash,
+    identityKey,
+    availability,
+    trackId,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is AudioFile &&
+          other.id == this.id &&
+          other.sourceId == this.sourceId &&
+          other.externalId == this.externalId &&
+          other.uri == this.uri &&
+          other.relativePath == this.relativePath &&
+          other.sizeBytes == this.sizeBytes &&
+          other.mtimeMs == this.mtimeMs &&
+          other.contentHash == this.contentHash &&
+          other.identityKey == this.identityKey &&
+          other.availability == this.availability &&
+          other.trackId == this.trackId);
+}
+
+class AudioFilesCompanion extends UpdateCompanion<AudioFile> {
+  final Value<String> id;
+  final Value<String> sourceId;
+  final Value<String> externalId;
+  final Value<String> uri;
+  final Value<String> relativePath;
+  final Value<int?> sizeBytes;
+  final Value<int?> mtimeMs;
+  final Value<String?> contentHash;
+  final Value<String> identityKey;
+  final Value<String> availability;
+  final Value<String?> trackId;
+  final Value<int> rowid;
+  const AudioFilesCompanion({
+    this.id = const Value.absent(),
+    this.sourceId = const Value.absent(),
+    this.externalId = const Value.absent(),
+    this.uri = const Value.absent(),
+    this.relativePath = const Value.absent(),
+    this.sizeBytes = const Value.absent(),
+    this.mtimeMs = const Value.absent(),
+    this.contentHash = const Value.absent(),
+    this.identityKey = const Value.absent(),
+    this.availability = const Value.absent(),
+    this.trackId = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  AudioFilesCompanion.insert({
+    required String id,
+    required String sourceId,
+    required String externalId,
+    required String uri,
+    required String relativePath,
+    this.sizeBytes = const Value.absent(),
+    this.mtimeMs = const Value.absent(),
+    this.contentHash = const Value.absent(),
+    required String identityKey,
+    this.availability = const Value.absent(),
+    this.trackId = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       sourceId = Value(sourceId),
+       externalId = Value(externalId),
+       uri = Value(uri),
+       relativePath = Value(relativePath),
+       identityKey = Value(identityKey);
+  static Insertable<AudioFile> custom({
+    Expression<String>? id,
+    Expression<String>? sourceId,
+    Expression<String>? externalId,
+    Expression<String>? uri,
+    Expression<String>? relativePath,
+    Expression<int>? sizeBytes,
+    Expression<int>? mtimeMs,
+    Expression<String>? contentHash,
+    Expression<String>? identityKey,
+    Expression<String>? availability,
+    Expression<String>? trackId,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (sourceId != null) 'source_id': sourceId,
+      if (externalId != null) 'external_id': externalId,
+      if (uri != null) 'uri': uri,
+      if (relativePath != null) 'relative_path': relativePath,
+      if (sizeBytes != null) 'size_bytes': sizeBytes,
+      if (mtimeMs != null) 'mtime_ms': mtimeMs,
+      if (contentHash != null) 'content_hash': contentHash,
+      if (identityKey != null) 'identity_key': identityKey,
+      if (availability != null) 'availability': availability,
+      if (trackId != null) 'track_id': trackId,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  AudioFilesCompanion copyWith({
+    Value<String>? id,
+    Value<String>? sourceId,
+    Value<String>? externalId,
+    Value<String>? uri,
+    Value<String>? relativePath,
+    Value<int?>? sizeBytes,
+    Value<int?>? mtimeMs,
+    Value<String?>? contentHash,
+    Value<String>? identityKey,
+    Value<String>? availability,
+    Value<String?>? trackId,
+    Value<int>? rowid,
+  }) {
+    return AudioFilesCompanion(
+      id: id ?? this.id,
+      sourceId: sourceId ?? this.sourceId,
+      externalId: externalId ?? this.externalId,
+      uri: uri ?? this.uri,
+      relativePath: relativePath ?? this.relativePath,
+      sizeBytes: sizeBytes ?? this.sizeBytes,
+      mtimeMs: mtimeMs ?? this.mtimeMs,
+      contentHash: contentHash ?? this.contentHash,
+      identityKey: identityKey ?? this.identityKey,
+      availability: availability ?? this.availability,
+      trackId: trackId ?? this.trackId,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (sourceId.present) {
+      map['source_id'] = Variable<String>(sourceId.value);
+    }
+    if (externalId.present) {
+      map['external_id'] = Variable<String>(externalId.value);
+    }
+    if (uri.present) {
+      map['uri'] = Variable<String>(uri.value);
+    }
+    if (relativePath.present) {
+      map['relative_path'] = Variable<String>(relativePath.value);
+    }
+    if (sizeBytes.present) {
+      map['size_bytes'] = Variable<int>(sizeBytes.value);
+    }
+    if (mtimeMs.present) {
+      map['mtime_ms'] = Variable<int>(mtimeMs.value);
+    }
+    if (contentHash.present) {
+      map['content_hash'] = Variable<String>(contentHash.value);
+    }
+    if (identityKey.present) {
+      map['identity_key'] = Variable<String>(identityKey.value);
+    }
+    if (availability.present) {
+      map['availability'] = Variable<String>(availability.value);
+    }
+    if (trackId.present) {
+      map['track_id'] = Variable<String>(trackId.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AudioFilesCompanion(')
+          ..write('id: $id, ')
+          ..write('sourceId: $sourceId, ')
+          ..write('externalId: $externalId, ')
+          ..write('uri: $uri, ')
+          ..write('relativePath: $relativePath, ')
+          ..write('sizeBytes: $sizeBytes, ')
+          ..write('mtimeMs: $mtimeMs, ')
+          ..write('contentHash: $contentHash, ')
+          ..write('identityKey: $identityKey, ')
+          ..write('availability: $availability, ')
+          ..write('trackId: $trackId, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -5690,9 +5889,9 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
   late final $SettingsEntriesTable settingsEntries = $SettingsEntriesTable(this);
   late final $SourcesTable sources = $SourcesTable(this);
-  late final $AudioFilesTable audioFiles = $AudioFilesTable(this);
   late final $ArtistsTable artists = $ArtistsTable(this);
   late final $TracksTable tracks = $TracksTable(this);
+  late final $AudioFilesTable audioFiles = $AudioFilesTable(this);
   late final $GenresTable genres = $GenresTable(this);
   late final $TrackGenresTable trackGenres = $TrackGenresTable(this);
   late final $TrackGenreTagsTable trackGenreTags = $TrackGenreTagsTable(this);
@@ -5711,9 +5910,9 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   List<DatabaseSchemaEntity> get allSchemaEntities => [
     settingsEntries,
     sources,
-    audioFiles,
     artists,
     tracks,
+    audioFiles,
     genres,
     trackGenres,
     trackGenreTags,
@@ -6231,423 +6430,6 @@ typedef $$SourcesTableProcessedTableManager =
       Source,
       PrefetchHooks Function({bool audioFilesRefs, bool scanJobsRefs})
     >;
-typedef $$AudioFilesTableCreateCompanionBuilder = AudioFilesCompanion Function({
-  required String id,
-  required String sourceId,
-  required String externalId,
-  required String uri,
-  required String relativePath,
-  Value<int?> sizeBytes,
-  Value<int?> mtimeMs,
-  Value<String?> contentHash,
-  required String identityKey,
-  Value<String> availability,
-  Value<int> rowid,
-});
-typedef $$AudioFilesTableUpdateCompanionBuilder = AudioFilesCompanion Function({
-  Value<String> id,
-  Value<String> sourceId,
-  Value<String> externalId,
-  Value<String> uri,
-  Value<String> relativePath,
-  Value<int?> sizeBytes,
-  Value<int?> mtimeMs,
-  Value<String?> contentHash,
-  Value<String> identityKey,
-  Value<String> availability,
-  Value<int> rowid,
-});
-
-final class $$AudioFilesTableReferences
-    extends BaseReferences<_$AppDatabase, $AudioFilesTable, AudioFile> {
-  $$AudioFilesTableReferences(super.$_db, super.$_table, super.$_typedResult);
-
-  static $SourcesTable _sourceIdTable(_$AppDatabase db) =>
-      db.sources.createAlias('audio_files__source_id__sources__id');
-
-  $$SourcesTableProcessedTableManager get sourceId {
-    final $_column = $_itemColumn<String>('source_id')!;
-
-    final manager = $$SourcesTableTableManager(
-      $_db,
-      $_db.sources,
-    ).filter((f) => f.id.sqlEquals($_column));
-    final item = $_typedResult.readTableOrNull(_sourceIdTable($_db));
-    if (item == null) return manager;
-    return ProcessedTableManager(manager.$state.copyWith(prefetchedData: [item]));
-  }
-
-  static MultiTypedResultKey<$TracksTable, List<TrackRow>> _tracksRefsTable(_$AppDatabase db) =>
-      MultiTypedResultKey.fromTable(
-        db.tracks,
-        aliasName: 'audio_files__id__tracks__primary_file_id',
-      );
-
-  $$TracksTableProcessedTableManager get tracksRefs {
-    final manager = $$TracksTableTableManager(
-      $_db,
-      $_db.tracks,
-    ).filter((f) => f.primaryFileId.id.sqlEquals($_itemColumn<String>('id')!));
-
-    final cache = $_typedResult.readTableOrNull(_tracksRefsTable($_db));
-    return ProcessedTableManager(manager.$state.copyWith(prefetchedData: cache));
-  }
-}
-
-class $$AudioFilesTableFilterComposer extends Composer<_$AppDatabase, $AudioFilesTable> {
-  $$AudioFilesTableFilterComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnFilters<String> get id =>
-      $composableBuilder(column: $table.id, builder: (column) => ColumnFilters(column));
-
-  ColumnFilters<String> get externalId =>
-      $composableBuilder(column: $table.externalId, builder: (column) => ColumnFilters(column));
-
-  ColumnFilters<String> get uri =>
-      $composableBuilder(column: $table.uri, builder: (column) => ColumnFilters(column));
-
-  ColumnFilters<String> get relativePath =>
-      $composableBuilder(column: $table.relativePath, builder: (column) => ColumnFilters(column));
-
-  ColumnFilters<int> get sizeBytes =>
-      $composableBuilder(column: $table.sizeBytes, builder: (column) => ColumnFilters(column));
-
-  ColumnFilters<int> get mtimeMs =>
-      $composableBuilder(column: $table.mtimeMs, builder: (column) => ColumnFilters(column));
-
-  ColumnFilters<String> get contentHash =>
-      $composableBuilder(column: $table.contentHash, builder: (column) => ColumnFilters(column));
-
-  ColumnFilters<String> get identityKey =>
-      $composableBuilder(column: $table.identityKey, builder: (column) => ColumnFilters(column));
-
-  ColumnFilters<String> get availability =>
-      $composableBuilder(column: $table.availability, builder: (column) => ColumnFilters(column));
-
-  $$SourcesTableFilterComposer get sourceId {
-    final $$SourcesTableFilterComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.sourceId,
-      referencedTable: $db.sources,
-      getReferencedColumn: (t) => t.id,
-      builder: (joinBuilder, {$addJoinBuilderToRootComposer, $removeJoinBuilderFromRootComposer}) =>
-          $$SourcesTableFilterComposer(
-            $db: $db,
-            $table: $db.sources,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer: $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return composer;
-  }
-
-  Expression<bool> tracksRefs(Expression<bool> Function($$TracksTableFilterComposer f) f) {
-    final $$TracksTableFilterComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.id,
-      referencedTable: $db.tracks,
-      getReferencedColumn: (t) => t.primaryFileId,
-      builder: (joinBuilder, {$addJoinBuilderToRootComposer, $removeJoinBuilderFromRootComposer}) =>
-          $$TracksTableFilterComposer(
-            $db: $db,
-            $table: $db.tracks,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer: $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return f(composer);
-  }
-}
-
-class $$AudioFilesTableOrderingComposer extends Composer<_$AppDatabase, $AudioFilesTable> {
-  $$AudioFilesTableOrderingComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnOrderings<String> get id =>
-      $composableBuilder(column: $table.id, builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<String> get externalId =>
-      $composableBuilder(column: $table.externalId, builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<String> get uri =>
-      $composableBuilder(column: $table.uri, builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<String> get relativePath =>
-      $composableBuilder(column: $table.relativePath, builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<int> get sizeBytes =>
-      $composableBuilder(column: $table.sizeBytes, builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<int> get mtimeMs =>
-      $composableBuilder(column: $table.mtimeMs, builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<String> get contentHash =>
-      $composableBuilder(column: $table.contentHash, builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<String> get identityKey =>
-      $composableBuilder(column: $table.identityKey, builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<String> get availability =>
-      $composableBuilder(column: $table.availability, builder: (column) => ColumnOrderings(column));
-
-  $$SourcesTableOrderingComposer get sourceId {
-    final $$SourcesTableOrderingComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.sourceId,
-      referencedTable: $db.sources,
-      getReferencedColumn: (t) => t.id,
-      builder: (joinBuilder, {$addJoinBuilderToRootComposer, $removeJoinBuilderFromRootComposer}) =>
-          $$SourcesTableOrderingComposer(
-            $db: $db,
-            $table: $db.sources,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer: $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return composer;
-  }
-}
-
-class $$AudioFilesTableAnnotationComposer extends Composer<_$AppDatabase, $AudioFilesTable> {
-  $$AudioFilesTableAnnotationComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  GeneratedColumn<String> get id =>
-      $composableBuilder(column: $table.id, builder: (column) => column);
-
-  GeneratedColumn<String> get externalId =>
-      $composableBuilder(column: $table.externalId, builder: (column) => column);
-
-  GeneratedColumn<String> get uri =>
-      $composableBuilder(column: $table.uri, builder: (column) => column);
-
-  GeneratedColumn<String> get relativePath =>
-      $composableBuilder(column: $table.relativePath, builder: (column) => column);
-
-  GeneratedColumn<int> get sizeBytes =>
-      $composableBuilder(column: $table.sizeBytes, builder: (column) => column);
-
-  GeneratedColumn<int> get mtimeMs =>
-      $composableBuilder(column: $table.mtimeMs, builder: (column) => column);
-
-  GeneratedColumn<String> get contentHash =>
-      $composableBuilder(column: $table.contentHash, builder: (column) => column);
-
-  GeneratedColumn<String> get identityKey =>
-      $composableBuilder(column: $table.identityKey, builder: (column) => column);
-
-  GeneratedColumn<String> get availability =>
-      $composableBuilder(column: $table.availability, builder: (column) => column);
-
-  $$SourcesTableAnnotationComposer get sourceId {
-    final $$SourcesTableAnnotationComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.sourceId,
-      referencedTable: $db.sources,
-      getReferencedColumn: (t) => t.id,
-      builder: (joinBuilder, {$addJoinBuilderToRootComposer, $removeJoinBuilderFromRootComposer}) =>
-          $$SourcesTableAnnotationComposer(
-            $db: $db,
-            $table: $db.sources,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer: $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return composer;
-  }
-
-  Expression<T> tracksRefs<T extends Object>(
-    Expression<T> Function($$TracksTableAnnotationComposer a) f,
-  ) {
-    final $$TracksTableAnnotationComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.id,
-      referencedTable: $db.tracks,
-      getReferencedColumn: (t) => t.primaryFileId,
-      builder: (joinBuilder, {$addJoinBuilderToRootComposer, $removeJoinBuilderFromRootComposer}) =>
-          $$TracksTableAnnotationComposer(
-            $db: $db,
-            $table: $db.tracks,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer: $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return f(composer);
-  }
-}
-
-class $$AudioFilesTableTableManager
-    extends
-        RootTableManager<
-          _$AppDatabase,
-          $AudioFilesTable,
-          AudioFile,
-          $$AudioFilesTableFilterComposer,
-          $$AudioFilesTableOrderingComposer,
-          $$AudioFilesTableAnnotationComposer,
-          $$AudioFilesTableCreateCompanionBuilder,
-          $$AudioFilesTableUpdateCompanionBuilder,
-          (AudioFile, $$AudioFilesTableReferences),
-          AudioFile,
-          PrefetchHooks Function({bool sourceId, bool tracksRefs})
-        > {
-  $$AudioFilesTableTableManager(_$AppDatabase db, $AudioFilesTable table)
-    : super(
-        TableManagerState(
-          db: db,
-          table: table,
-          createFilteringComposer: () => $$AudioFilesTableFilterComposer($db: db, $table: table),
-          createOrderingComposer: () => $$AudioFilesTableOrderingComposer($db: db, $table: table),
-          createComputedFieldComposer: () =>
-              $$AudioFilesTableAnnotationComposer($db: db, $table: table),
-          updateCompanionCallback:
-              ({
-                Value<String> id = const Value.absent(),
-                Value<String> sourceId = const Value.absent(),
-                Value<String> externalId = const Value.absent(),
-                Value<String> uri = const Value.absent(),
-                Value<String> relativePath = const Value.absent(),
-                Value<int?> sizeBytes = const Value.absent(),
-                Value<int?> mtimeMs = const Value.absent(),
-                Value<String?> contentHash = const Value.absent(),
-                Value<String> identityKey = const Value.absent(),
-                Value<String> availability = const Value.absent(),
-                Value<int> rowid = const Value.absent(),
-              }) => AudioFilesCompanion(
-                id: id,
-                sourceId: sourceId,
-                externalId: externalId,
-                uri: uri,
-                relativePath: relativePath,
-                sizeBytes: sizeBytes,
-                mtimeMs: mtimeMs,
-                contentHash: contentHash,
-                identityKey: identityKey,
-                availability: availability,
-                rowid: rowid,
-              ),
-          createCompanionCallback:
-              ({
-                required String id,
-                required String sourceId,
-                required String externalId,
-                required String uri,
-                required String relativePath,
-                Value<int?> sizeBytes = const Value.absent(),
-                Value<int?> mtimeMs = const Value.absent(),
-                Value<String?> contentHash = const Value.absent(),
-                required String identityKey,
-                Value<String> availability = const Value.absent(),
-                Value<int> rowid = const Value.absent(),
-              }) => AudioFilesCompanion.insert(
-                id: id,
-                sourceId: sourceId,
-                externalId: externalId,
-                uri: uri,
-                relativePath: relativePath,
-                sizeBytes: sizeBytes,
-                mtimeMs: mtimeMs,
-                contentHash: contentHash,
-                identityKey: identityKey,
-                availability: availability,
-                rowid: rowid,
-              ),
-          withReferenceMapper: (p0) => p0
-              .map(
-                (e) => (
-                  e.readTable<$AudioFilesTable, AudioFile>(table),
-                  $$AudioFilesTableReferences(db, table, e),
-                ),
-              )
-              .toList(),
-          prefetchHooksCallback: ({sourceId = false, tracksRefs = false}) {
-            return PrefetchHooks(
-              db: db,
-              explicitlyWatchedTables: [if (tracksRefs) db.tracks],
-              addJoins:
-                  <
-                    T extends TableManagerState<
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic
-                    >
-                  >(state) {
-                    if (sourceId) {
-                      state = state.withJoin(
-                        currentTable: table,
-                        currentColumn: table.sourceId,
-                        referencedTable: $$AudioFilesTableReferences._sourceIdTable(db),
-                        referencedColumn: $$AudioFilesTableReferences._sourceIdTable(db).id,
-                      ) as T;
-                    }
-
-                    return state;
-                  },
-              getPrefetchedDataCallback: (items) async {
-                return [
-                  if (tracksRefs)
-                    await $_getPrefetchedDataByColumns<
-                      AudioFile,
-                      $AudioFilesTable,
-                      TrackRow,
-                      $TracksTable
-                    >(
-                      currentTable: table,
-                      referencedTable: $$AudioFilesTableReferences._tracksRefsTable(db),
-                      managerFromTypedResult: (p0) =>
-                          $$AudioFilesTableReferences(db, table, p0).tracksRefs,
-                      currentColumn: 'id',
-                      referencedColumn: 'primary_file_id',
-                      typedResults: items,
-                    ),
-                ];
-              },
-            );
-          },
-        ),
-      );
-}
-
-typedef $$AudioFilesTableProcessedTableManager =
-    ProcessedTableManager<
-      _$AppDatabase,
-      $AudioFilesTable,
-      AudioFile,
-      $$AudioFilesTableFilterComposer,
-      $$AudioFilesTableOrderingComposer,
-      $$AudioFilesTableAnnotationComposer,
-      $$AudioFilesTableCreateCompanionBuilder,
-      $$AudioFilesTableUpdateCompanionBuilder,
-      (AudioFile, $$AudioFilesTableReferences),
-      AudioFile,
-      PrefetchHooks Function({bool sourceId, bool tracksRefs})
-    >;
 typedef $$ArtistsTableCreateCompanionBuilder = ArtistsCompanion Function({
   required String id,
   required String name,
@@ -6905,6 +6687,9 @@ typedef $$TracksTableCreateCompanionBuilder = TracksCompanion Function({
   Value<String?> lyricsText,
   Value<String?> lyricsSource,
   Value<String?> lyricsFileName,
+  Value<String?> scannedTitle,
+  Value<String?> scannedArtistName,
+  Value<String?> scannedAlbumName,
   Value<int> rowid,
 });
 typedef $$TracksTableUpdateCompanionBuilder = TracksCompanion Function({
@@ -6925,6 +6710,9 @@ typedef $$TracksTableUpdateCompanionBuilder = TracksCompanion Function({
   Value<String?> lyricsText,
   Value<String?> lyricsSource,
   Value<String?> lyricsFileName,
+  Value<String?> scannedTitle,
+  Value<String?> scannedArtistName,
+  Value<String?> scannedAlbumName,
   Value<int> rowid,
 });
 
@@ -6959,6 +6747,20 @@ final class $$TracksTableReferences extends BaseReferences<_$AppDatabase, $Track
     final item = $_typedResult.readTableOrNull(_artistIdTable($_db));
     if (item == null) return manager;
     return ProcessedTableManager(manager.$state.copyWith(prefetchedData: [item]));
+  }
+
+  static MultiTypedResultKey<$AudioFilesTable, List<AudioFile>> _audioFilesRefsTable(
+    _$AppDatabase db,
+  ) => MultiTypedResultKey.fromTable(db.audioFiles, aliasName: 'tracks__id__audio_files__track_id');
+
+  $$AudioFilesTableProcessedTableManager get audioFilesRefs {
+    final manager = $$AudioFilesTableTableManager(
+      $_db,
+      $_db.audioFiles,
+    ).filter((f) => f.trackId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_audioFilesRefsTable($_db));
+    return ProcessedTableManager(manager.$state.copyWith(prefetchedData: cache));
   }
 
   static MultiTypedResultKey<$TrackGenresTable, List<TrackGenre>> _trackGenresRefsTable(
@@ -7130,6 +6932,19 @@ class $$TracksTableFilterComposer extends Composer<_$AppDatabase, $TracksTable> 
   ColumnFilters<String> get lyricsFileName =>
       $composableBuilder(column: $table.lyricsFileName, builder: (column) => ColumnFilters(column));
 
+  ColumnFilters<String> get scannedTitle =>
+      $composableBuilder(column: $table.scannedTitle, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get scannedArtistName => $composableBuilder(
+    column: $table.scannedArtistName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get scannedAlbumName => $composableBuilder(
+    column: $table.scannedAlbumName,
+    builder: (column) => ColumnFilters(column),
+  );
+
   $$AudioFilesTableFilterComposer get primaryFileId {
     final $$AudioFilesTableFilterComposer composer = $composerBuilder(
       composer: this,
@@ -7164,6 +6979,24 @@ class $$TracksTableFilterComposer extends Composer<_$AppDatabase, $TracksTable> 
           ),
     );
     return composer;
+  }
+
+  Expression<bool> audioFilesRefs(Expression<bool> Function($$AudioFilesTableFilterComposer f) f) {
+    final $$AudioFilesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.audioFiles,
+      getReferencedColumn: (t) => t.trackId,
+      builder: (joinBuilder, {$addJoinBuilderToRootComposer, $removeJoinBuilderFromRootComposer}) =>
+          $$AudioFilesTableFilterComposer(
+            $db: $db,
+            $table: $db.audioFiles,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer: $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
   }
 
   Expression<bool> trackGenresRefs(
@@ -7360,6 +7193,19 @@ class $$TracksTableOrderingComposer extends Composer<_$AppDatabase, $TracksTable
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get scannedTitle =>
+      $composableBuilder(column: $table.scannedTitle, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get scannedArtistName => $composableBuilder(
+    column: $table.scannedArtistName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get scannedAlbumName => $composableBuilder(
+    column: $table.scannedAlbumName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$AudioFilesTableOrderingComposer get primaryFileId {
     final $$AudioFilesTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -7450,6 +7296,15 @@ class $$TracksTableAnnotationComposer extends Composer<_$AppDatabase, $TracksTab
   GeneratedColumn<String> get lyricsFileName =>
       $composableBuilder(column: $table.lyricsFileName, builder: (column) => column);
 
+  GeneratedColumn<String> get scannedTitle =>
+      $composableBuilder(column: $table.scannedTitle, builder: (column) => column);
+
+  GeneratedColumn<String> get scannedArtistName =>
+      $composableBuilder(column: $table.scannedArtistName, builder: (column) => column);
+
+  GeneratedColumn<String> get scannedAlbumName =>
+      $composableBuilder(column: $table.scannedAlbumName, builder: (column) => column);
+
   $$AudioFilesTableAnnotationComposer get primaryFileId {
     final $$AudioFilesTableAnnotationComposer composer = $composerBuilder(
       composer: this,
@@ -7484,6 +7339,26 @@ class $$TracksTableAnnotationComposer extends Composer<_$AppDatabase, $TracksTab
           ),
     );
     return composer;
+  }
+
+  Expression<T> audioFilesRefs<T extends Object>(
+    Expression<T> Function($$AudioFilesTableAnnotationComposer a) f,
+  ) {
+    final $$AudioFilesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.audioFiles,
+      getReferencedColumn: (t) => t.trackId,
+      builder: (joinBuilder, {$addJoinBuilderToRootComposer, $removeJoinBuilderFromRootComposer}) =>
+          $$AudioFilesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.audioFiles,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer: $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
   }
 
   Expression<T> trackGenresRefs<T extends Object>(
@@ -7643,6 +7518,7 @@ class $$TracksTableTableManager
           PrefetchHooks Function({
             bool primaryFileId,
             bool artistId,
+            bool audioFilesRefs,
             bool trackGenresRefs,
             bool trackGenreTagsRefs,
             bool playbackSnapshotsRefs,
@@ -7680,6 +7556,9 @@ class $$TracksTableTableManager
                 Value<String?> lyricsText = const Value.absent(),
                 Value<String?> lyricsSource = const Value.absent(),
                 Value<String?> lyricsFileName = const Value.absent(),
+                Value<String?> scannedTitle = const Value.absent(),
+                Value<String?> scannedArtistName = const Value.absent(),
+                Value<String?> scannedAlbumName = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => TracksCompanion(
                 id: id,
@@ -7699,6 +7578,9 @@ class $$TracksTableTableManager
                 lyricsText: lyricsText,
                 lyricsSource: lyricsSource,
                 lyricsFileName: lyricsFileName,
+                scannedTitle: scannedTitle,
+                scannedArtistName: scannedArtistName,
+                scannedAlbumName: scannedAlbumName,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -7720,6 +7602,9 @@ class $$TracksTableTableManager
                 Value<String?> lyricsText = const Value.absent(),
                 Value<String?> lyricsSource = const Value.absent(),
                 Value<String?> lyricsFileName = const Value.absent(),
+                Value<String?> scannedTitle = const Value.absent(),
+                Value<String?> scannedArtistName = const Value.absent(),
+                Value<String?> scannedAlbumName = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => TracksCompanion.insert(
                 id: id,
@@ -7739,6 +7624,9 @@ class $$TracksTableTableManager
                 lyricsText: lyricsText,
                 lyricsSource: lyricsSource,
                 lyricsFileName: lyricsFileName,
+                scannedTitle: scannedTitle,
+                scannedArtistName: scannedArtistName,
+                scannedAlbumName: scannedAlbumName,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -7753,6 +7641,7 @@ class $$TracksTableTableManager
               ({
                 primaryFileId = false,
                 artistId = false,
+                audioFilesRefs = false,
                 trackGenresRefs = false,
                 trackGenreTagsRefs = false,
                 playbackSnapshotsRefs = false,
@@ -7764,6 +7653,7 @@ class $$TracksTableTableManager
                 return PrefetchHooks(
                   db: db,
                   explicitlyWatchedTables: [
+                    if (audioFilesRefs) db.audioFiles,
                     if (trackGenresRefs) db.trackGenres,
                     if (trackGenreTagsRefs) db.trackGenreTags,
                     if (playbackSnapshotsRefs) db.playbackSnapshots,
@@ -7809,6 +7699,21 @@ class $$TracksTableTableManager
                       },
                   getPrefetchedDataCallback: (items) async {
                     return [
+                      if (audioFilesRefs)
+                        await $_getPrefetchedDataByColumns<
+                          TrackRow,
+                          $TracksTable,
+                          AudioFile,
+                          $AudioFilesTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$TracksTableReferences._audioFilesRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$TracksTableReferences(db, table, p0).audioFilesRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'track_id',
+                          typedResults: items,
+                        ),
                       if (trackGenresRefs)
                         await $_getPrefetchedDataByColumns<
                           TrackRow,
@@ -7937,6 +7842,7 @@ typedef $$TracksTableProcessedTableManager =
       PrefetchHooks Function({
         bool primaryFileId,
         bool artistId,
+        bool audioFilesRefs,
         bool trackGenresRefs,
         bool trackGenreTagsRefs,
         bool playbackSnapshotsRefs,
@@ -7945,6 +7851,506 @@ typedef $$TracksTableProcessedTableManager =
         bool playHistoryRefs,
         bool genreOverridesRefs,
       })
+    >;
+typedef $$AudioFilesTableCreateCompanionBuilder = AudioFilesCompanion Function({
+  required String id,
+  required String sourceId,
+  required String externalId,
+  required String uri,
+  required String relativePath,
+  Value<int?> sizeBytes,
+  Value<int?> mtimeMs,
+  Value<String?> contentHash,
+  required String identityKey,
+  Value<String> availability,
+  Value<String?> trackId,
+  Value<int> rowid,
+});
+typedef $$AudioFilesTableUpdateCompanionBuilder = AudioFilesCompanion Function({
+  Value<String> id,
+  Value<String> sourceId,
+  Value<String> externalId,
+  Value<String> uri,
+  Value<String> relativePath,
+  Value<int?> sizeBytes,
+  Value<int?> mtimeMs,
+  Value<String?> contentHash,
+  Value<String> identityKey,
+  Value<String> availability,
+  Value<String?> trackId,
+  Value<int> rowid,
+});
+
+final class $$AudioFilesTableReferences
+    extends BaseReferences<_$AppDatabase, $AudioFilesTable, AudioFile> {
+  $$AudioFilesTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $SourcesTable _sourceIdTable(_$AppDatabase db) =>
+      db.sources.createAlias('audio_files__source_id__sources__id');
+
+  $$SourcesTableProcessedTableManager get sourceId {
+    final $_column = $_itemColumn<String>('source_id')!;
+
+    final manager = $$SourcesTableTableManager(
+      $_db,
+      $_db.sources,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_sourceIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(manager.$state.copyWith(prefetchedData: [item]));
+  }
+
+  static $TracksTable _trackIdTable(_$AppDatabase db) =>
+      db.tracks.createAlias('audio_files__track_id__tracks__id');
+
+  $$TracksTableProcessedTableManager? get trackId {
+    final $_column = $_itemColumn<String>('track_id');
+    if ($_column == null) return null;
+    final manager = $$TracksTableTableManager(
+      $_db,
+      $_db.tracks,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_trackIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(manager.$state.copyWith(prefetchedData: [item]));
+  }
+
+  static MultiTypedResultKey<$TracksTable, List<TrackRow>> _tracksRefsTable(_$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.tracks,
+        aliasName: 'audio_files__id__tracks__primary_file_id',
+      );
+
+  $$TracksTableProcessedTableManager get tracksRefs {
+    final manager = $$TracksTableTableManager(
+      $_db,
+      $_db.tracks,
+    ).filter((f) => f.primaryFileId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_tracksRefsTable($_db));
+    return ProcessedTableManager(manager.$state.copyWith(prefetchedData: cache));
+  }
+}
+
+class $$AudioFilesTableFilterComposer extends Composer<_$AppDatabase, $AudioFilesTable> {
+  $$AudioFilesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get externalId =>
+      $composableBuilder(column: $table.externalId, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get uri =>
+      $composableBuilder(column: $table.uri, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get relativePath =>
+      $composableBuilder(column: $table.relativePath, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get sizeBytes =>
+      $composableBuilder(column: $table.sizeBytes, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get mtimeMs =>
+      $composableBuilder(column: $table.mtimeMs, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get contentHash =>
+      $composableBuilder(column: $table.contentHash, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get identityKey =>
+      $composableBuilder(column: $table.identityKey, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get availability =>
+      $composableBuilder(column: $table.availability, builder: (column) => ColumnFilters(column));
+
+  $$SourcesTableFilterComposer get sourceId {
+    final $$SourcesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.sourceId,
+      referencedTable: $db.sources,
+      getReferencedColumn: (t) => t.id,
+      builder: (joinBuilder, {$addJoinBuilderToRootComposer, $removeJoinBuilderFromRootComposer}) =>
+          $$SourcesTableFilterComposer(
+            $db: $db,
+            $table: $db.sources,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer: $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$TracksTableFilterComposer get trackId {
+    final $$TracksTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.trackId,
+      referencedTable: $db.tracks,
+      getReferencedColumn: (t) => t.id,
+      builder: (joinBuilder, {$addJoinBuilderToRootComposer, $removeJoinBuilderFromRootComposer}) =>
+          $$TracksTableFilterComposer(
+            $db: $db,
+            $table: $db.tracks,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer: $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  Expression<bool> tracksRefs(Expression<bool> Function($$TracksTableFilterComposer f) f) {
+    final $$TracksTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.tracks,
+      getReferencedColumn: (t) => t.primaryFileId,
+      builder: (joinBuilder, {$addJoinBuilderToRootComposer, $removeJoinBuilderFromRootComposer}) =>
+          $$TracksTableFilterComposer(
+            $db: $db,
+            $table: $db.tracks,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer: $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$AudioFilesTableOrderingComposer extends Composer<_$AppDatabase, $AudioFilesTable> {
+  $$AudioFilesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get externalId =>
+      $composableBuilder(column: $table.externalId, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get uri =>
+      $composableBuilder(column: $table.uri, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get relativePath =>
+      $composableBuilder(column: $table.relativePath, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get sizeBytes =>
+      $composableBuilder(column: $table.sizeBytes, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get mtimeMs =>
+      $composableBuilder(column: $table.mtimeMs, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get contentHash =>
+      $composableBuilder(column: $table.contentHash, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get identityKey =>
+      $composableBuilder(column: $table.identityKey, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get availability =>
+      $composableBuilder(column: $table.availability, builder: (column) => ColumnOrderings(column));
+
+  $$SourcesTableOrderingComposer get sourceId {
+    final $$SourcesTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.sourceId,
+      referencedTable: $db.sources,
+      getReferencedColumn: (t) => t.id,
+      builder: (joinBuilder, {$addJoinBuilderToRootComposer, $removeJoinBuilderFromRootComposer}) =>
+          $$SourcesTableOrderingComposer(
+            $db: $db,
+            $table: $db.sources,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer: $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$TracksTableOrderingComposer get trackId {
+    final $$TracksTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.trackId,
+      referencedTable: $db.tracks,
+      getReferencedColumn: (t) => t.id,
+      builder: (joinBuilder, {$addJoinBuilderToRootComposer, $removeJoinBuilderFromRootComposer}) =>
+          $$TracksTableOrderingComposer(
+            $db: $db,
+            $table: $db.tracks,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer: $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$AudioFilesTableAnnotationComposer extends Composer<_$AppDatabase, $AudioFilesTable> {
+  $$AudioFilesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get externalId =>
+      $composableBuilder(column: $table.externalId, builder: (column) => column);
+
+  GeneratedColumn<String> get uri =>
+      $composableBuilder(column: $table.uri, builder: (column) => column);
+
+  GeneratedColumn<String> get relativePath =>
+      $composableBuilder(column: $table.relativePath, builder: (column) => column);
+
+  GeneratedColumn<int> get sizeBytes =>
+      $composableBuilder(column: $table.sizeBytes, builder: (column) => column);
+
+  GeneratedColumn<int> get mtimeMs =>
+      $composableBuilder(column: $table.mtimeMs, builder: (column) => column);
+
+  GeneratedColumn<String> get contentHash =>
+      $composableBuilder(column: $table.contentHash, builder: (column) => column);
+
+  GeneratedColumn<String> get identityKey =>
+      $composableBuilder(column: $table.identityKey, builder: (column) => column);
+
+  GeneratedColumn<String> get availability =>
+      $composableBuilder(column: $table.availability, builder: (column) => column);
+
+  $$SourcesTableAnnotationComposer get sourceId {
+    final $$SourcesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.sourceId,
+      referencedTable: $db.sources,
+      getReferencedColumn: (t) => t.id,
+      builder: (joinBuilder, {$addJoinBuilderToRootComposer, $removeJoinBuilderFromRootComposer}) =>
+          $$SourcesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.sources,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer: $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$TracksTableAnnotationComposer get trackId {
+    final $$TracksTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.trackId,
+      referencedTable: $db.tracks,
+      getReferencedColumn: (t) => t.id,
+      builder: (joinBuilder, {$addJoinBuilderToRootComposer, $removeJoinBuilderFromRootComposer}) =>
+          $$TracksTableAnnotationComposer(
+            $db: $db,
+            $table: $db.tracks,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer: $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  Expression<T> tracksRefs<T extends Object>(
+    Expression<T> Function($$TracksTableAnnotationComposer a) f,
+  ) {
+    final $$TracksTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.tracks,
+      getReferencedColumn: (t) => t.primaryFileId,
+      builder: (joinBuilder, {$addJoinBuilderToRootComposer, $removeJoinBuilderFromRootComposer}) =>
+          $$TracksTableAnnotationComposer(
+            $db: $db,
+            $table: $db.tracks,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer: $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$AudioFilesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $AudioFilesTable,
+          AudioFile,
+          $$AudioFilesTableFilterComposer,
+          $$AudioFilesTableOrderingComposer,
+          $$AudioFilesTableAnnotationComposer,
+          $$AudioFilesTableCreateCompanionBuilder,
+          $$AudioFilesTableUpdateCompanionBuilder,
+          (AudioFile, $$AudioFilesTableReferences),
+          AudioFile,
+          PrefetchHooks Function({bool sourceId, bool trackId, bool tracksRefs})
+        > {
+  $$AudioFilesTableTableManager(_$AppDatabase db, $AudioFilesTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () => $$AudioFilesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () => $$AudioFilesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$AudioFilesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> sourceId = const Value.absent(),
+                Value<String> externalId = const Value.absent(),
+                Value<String> uri = const Value.absent(),
+                Value<String> relativePath = const Value.absent(),
+                Value<int?> sizeBytes = const Value.absent(),
+                Value<int?> mtimeMs = const Value.absent(),
+                Value<String?> contentHash = const Value.absent(),
+                Value<String> identityKey = const Value.absent(),
+                Value<String> availability = const Value.absent(),
+                Value<String?> trackId = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => AudioFilesCompanion(
+                id: id,
+                sourceId: sourceId,
+                externalId: externalId,
+                uri: uri,
+                relativePath: relativePath,
+                sizeBytes: sizeBytes,
+                mtimeMs: mtimeMs,
+                contentHash: contentHash,
+                identityKey: identityKey,
+                availability: availability,
+                trackId: trackId,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String sourceId,
+                required String externalId,
+                required String uri,
+                required String relativePath,
+                Value<int?> sizeBytes = const Value.absent(),
+                Value<int?> mtimeMs = const Value.absent(),
+                Value<String?> contentHash = const Value.absent(),
+                required String identityKey,
+                Value<String> availability = const Value.absent(),
+                Value<String?> trackId = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => AudioFilesCompanion.insert(
+                id: id,
+                sourceId: sourceId,
+                externalId: externalId,
+                uri: uri,
+                relativePath: relativePath,
+                sizeBytes: sizeBytes,
+                mtimeMs: mtimeMs,
+                contentHash: contentHash,
+                identityKey: identityKey,
+                availability: availability,
+                trackId: trackId,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$AudioFilesTable, AudioFile>(table),
+                  $$AudioFilesTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({sourceId = false, trackId = false, tracksRefs = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [if (tracksRefs) db.tracks],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (sourceId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.sourceId,
+                        referencedTable: $$AudioFilesTableReferences._sourceIdTable(db),
+                        referencedColumn: $$AudioFilesTableReferences._sourceIdTable(db).id,
+                      ) as T;
+                    }
+                    if (trackId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.trackId,
+                        referencedTable: $$AudioFilesTableReferences._trackIdTable(db),
+                        referencedColumn: $$AudioFilesTableReferences._trackIdTable(db).id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [
+                  if (tracksRefs)
+                    await $_getPrefetchedDataByColumns<
+                      AudioFile,
+                      $AudioFilesTable,
+                      TrackRow,
+                      $TracksTable
+                    >(
+                      currentTable: table,
+                      referencedTable: $$AudioFilesTableReferences._tracksRefsTable(db),
+                      managerFromTypedResult: (p0) =>
+                          $$AudioFilesTableReferences(db, table, p0).tracksRefs,
+                      currentColumn: 'id',
+                      referencedColumn: 'primary_file_id',
+                      typedResults: items,
+                    ),
+                ];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$AudioFilesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $AudioFilesTable,
+      AudioFile,
+      $$AudioFilesTableFilterComposer,
+      $$AudioFilesTableOrderingComposer,
+      $$AudioFilesTableAnnotationComposer,
+      $$AudioFilesTableCreateCompanionBuilder,
+      $$AudioFilesTableUpdateCompanionBuilder,
+      (AudioFile, $$AudioFilesTableReferences),
+      AudioFile,
+      PrefetchHooks Function({bool sourceId, bool trackId, bool tracksRefs})
     >;
 typedef $$GenresTableCreateCompanionBuilder = GenresCompanion Function({
   required String id,
@@ -11284,10 +11690,10 @@ class $AppDatabaseManager {
   $$SettingsEntriesTableTableManager get settingsEntries =>
       $$SettingsEntriesTableTableManager(_db, _db.settingsEntries);
   $$SourcesTableTableManager get sources => $$SourcesTableTableManager(_db, _db.sources);
-  $$AudioFilesTableTableManager get audioFiles =>
-      $$AudioFilesTableTableManager(_db, _db.audioFiles);
   $$ArtistsTableTableManager get artists => $$ArtistsTableTableManager(_db, _db.artists);
   $$TracksTableTableManager get tracks => $$TracksTableTableManager(_db, _db.tracks);
+  $$AudioFilesTableTableManager get audioFiles =>
+      $$AudioFilesTableTableManager(_db, _db.audioFiles);
   $$GenresTableTableManager get genres => $$GenresTableTableManager(_db, _db.genres);
   $$TrackGenresTableTableManager get trackGenres =>
       $$TrackGenresTableTableManager(_db, _db.trackGenres);

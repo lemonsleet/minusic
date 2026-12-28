@@ -15,6 +15,7 @@ import 'generated/schema_v5.dart' as v5;
 import 'generated/schema_v6.dart' as v6;
 import 'generated/schema_v7.dart' as v7;
 import 'generated/schema_v8.dart' as v8;
+import 'generated/schema_v9.dart' as v9;
 
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
@@ -325,12 +326,12 @@ void main() {
     );
   });
 
-  test('migration from v7 to v8 preserves tracks and initializes metadata edit columns', () async {
+  test('migration from v7 to v9 preserves tracks and initializes metadata edit columns', () async {
     await verifier.testWithDataIntegrity(
       oldVersion: 7,
-      newVersion: 8,
+      newVersion: 9,
       createOld: v7.DatabaseAtV7.new,
-      createNew: v8.DatabaseAtV8.new,
+      createNew: v9.DatabaseAtV9.new,
       openTestedDatabase: AppDatabase.new,
       createItems: (batch, oldDb) {
         batch.insertAll(oldDb.sources, [
@@ -377,4 +378,251 @@ void main() {
       },
     );
   });
+
+  test(
+    'migration from v8 to v9 merges split artists and split tracks',
+    () async {
+      await verifier.testWithDataIntegrity(
+        oldVersion: 8,
+        newVersion: 9,
+        createOld: v8.DatabaseAtV8.new,
+        createNew: v9.DatabaseAtV9.new,
+        openTestedDatabase: AppDatabase.new,
+        createItems: (batch, oldDb) {
+          batch.insertAll(oldDb.sources, [
+            const v8.SourcesData(
+              id: 'media-store',
+              type: 'mediaStore',
+              uri: 'content://media',
+              displayName: 'Device',
+              lastSeenAt: 1,
+              status: 'online',
+            ),
+          ]);
+          // File 1 was tag-edited externally: its current identity is the
+          // new hash, shared by the fresh duplicate track.
+          batch.insertAll(oldDb.audioFiles, [
+            const v8.AudioFilesData(
+              id: 'media-store:1',
+              sourceId: 'media-store',
+              externalId: '1',
+              uri: 'content://audio/1',
+              relativePath: '1.mp3',
+              identityKey: 'content-sha256:new',
+              availability: 'available',
+            ),
+            const v8.AudioFilesData(
+              id: 'media-store:2',
+              sourceId: 'media-store',
+              externalId: '2',
+              uri: 'content://audio/2',
+              relativePath: '2.mp3',
+              identityKey: 'content-sha256:two',
+              availability: 'available',
+            ),
+            const v8.AudioFilesData(
+              id: 'media-store:3',
+              sourceId: 'media-store',
+              externalId: '3',
+              uri: 'content://audio/3',
+              relativePath: '3.mp3',
+              identityKey: 'content-sha256:three',
+              availability: 'available',
+            ),
+          ]);
+          // One singer split into per-song artist rows by the hash bug,
+          // plus a manual unknown artist pinned by the editor trap.
+          batch.insertAll(oldDb.artists, [
+            const v8.ArtistsData(
+              id: 'metadata-artist:content-sha256:old',
+              name: '林一',
+              normalizedName: '林一',
+            ),
+            const v8.ArtistsData(
+              id: 'metadata-artist:content-sha256:new',
+              name: '林一',
+              normalizedName: '林一',
+            ),
+            const v8.ArtistsData(
+              id: 'metadata-artist:content-sha256:two',
+              name: '林一',
+              normalizedName: '林一',
+            ),
+            const v8.ArtistsData(
+              id: 'manual-artist:未知歌手',
+              name: '未知歌手',
+              normalizedName: '未知歌手',
+            ),
+          ]);
+          batch.insertAll(oldDb.tracks, [
+            // Old track: holds every user reference and the manual edits.
+            const v8.TracksData(
+              id: 'content-sha256:old',
+              identityKey: 'content-sha256:old',
+              primaryFileId: 'media-store:1',
+              title: '手动标题',
+              artistId: 'metadata-artist:content-sha256:old',
+              albumName: '旧专辑',
+              titleSource: 'manual',
+              artistSource: 'embedded',
+              albumSource: 'embedded',
+              lyricsText: '[00:01.00]歌词',
+              lyricsSource: 'paste',
+            ),
+            // Fresh duplicate created by the rescan after the tag edit.
+            const v8.TracksData(
+              id: 'content-sha256:new',
+              identityKey: 'content-sha256:new',
+              primaryFileId: 'media-store:1',
+              title: '新标签标题',
+              artistId: 'metadata-artist:content-sha256:new',
+              albumName: '新专辑',
+              titleSource: 'embedded',
+              artistSource: 'embedded',
+              albumSource: 'embedded',
+            ),
+            const v8.TracksData(
+              id: 'content-sha256:two',
+              identityKey: 'content-sha256:two',
+              primaryFileId: 'media-store:2',
+              title: '第二首',
+              artistId: 'metadata-artist:content-sha256:two',
+              titleSource: 'embedded',
+              artistSource: 'embedded',
+              albumSource: 'embedded',
+            ),
+            const v8.TracksData(
+              id: 'content-sha256:three',
+              identityKey: 'content-sha256:three',
+              primaryFileId: 'media-store:3',
+              title: '第三首',
+              artistId: 'manual-artist:未知歌手',
+              titleSource: 'embedded',
+              artistSource: 'manual',
+              albumSource: 'embedded',
+            ),
+          ]);
+          batch.insertAll(oldDb.genres, [
+            const v8.GenresData(
+              id: 'preset:流行',
+              name: '流行',
+              isPreset: 1,
+              sortOrder: 1,
+            ),
+          ]);
+          batch.insertAll(oldDb.favorites, [
+            const v8.FavoritesData(trackId: 'content-sha256:old', addedAt: 10),
+          ]);
+          batch.insertAll(oldDb.playlists, [
+            const v8.PlaylistsData(
+              id: 'playlist-1',
+              name: '通勤',
+              createdAt: 1,
+              updatedAt: 1,
+            ),
+          ]);
+          batch.insertAll(oldDb.playlistItems, [
+            const v8.PlaylistItemsData(
+              itemId: 'item-1',
+              playlistId: 'playlist-1',
+              trackId: 'content-sha256:old',
+              position: 0,
+            ),
+            const v8.PlaylistItemsData(
+              itemId: 'item-2',
+              playlistId: 'playlist-1',
+              trackId: 'content-sha256:new',
+              position: 1,
+            ),
+          ]);
+          batch.insertAll(oldDb.genreOverrides, [
+            const v8.GenreOverridesData(
+              trackId: 'content-sha256:old',
+              genreId: 'preset:流行',
+              createdAt: 5,
+            ),
+          ]);
+          batch.insertAll(oldDb.playHistory, [
+            const v8.PlayHistoryData(
+              id: 1,
+              trackId: 'content-sha256:old',
+              playedAt: 100,
+              listenedMs: 40000,
+            ),
+          ]);
+          batch.insertAll(oldDb.playbackSnapshot, [
+            const v8.PlaybackSnapshotData(
+              id: 1,
+              currentTrackId: 'content-sha256:new',
+              positionMs: 0,
+              queueJson: '{"source":[{"entryId":"e1","track":{"id":"content-sha256:new"}}]}',
+              mode: 'sequence',
+              queueVersion: 1,
+              updatedAt: 1,
+            ),
+          ]);
+        },
+        validateItems: (newDb) async {
+          final tracks = await newDb.select(newDb.tracks).get();
+          // Split pair merged; the other two songs remain.
+          expect(tracks, hasLength(3));
+          final survivor = tracks.singleWhere(
+            (track) => track.id == 'content-sha256:old',
+          );
+          expect(survivor.identityKey, 'content-sha256:new');
+          expect(survivor.title, '手动标题');
+          expect(survivor.lyricsText, '[00:01.00]歌词');
+          expect(survivor.artistId, 'metadata-artist:林一');
+          expect(survivor.scannedArtistName, '林一');
+
+          final artists = await newDb.select(newDb.artists).get();
+          expect(artists.map((artist) => artist.id).toSet(), {
+            'metadata-artist:林一',
+            'metadata-artist:未知歌手',
+          });
+          final second = tracks.singleWhere(
+            (track) => track.id == 'content-sha256:two',
+          );
+          expect(second.artistId, 'metadata-artist:林一');
+          // Manual unknown artist unpinned back to embedded.
+          final third = tracks.singleWhere(
+            (track) => track.id == 'content-sha256:three',
+          );
+          expect(third.artistId, 'metadata-artist:未知歌手');
+          expect(third.artistSource, 'embedded');
+
+          expect(
+            (await newDb.select(newDb.favorites).get()).single.trackId,
+            'content-sha256:old',
+          );
+          final items = await newDb.select(newDb.playlistItems).get();
+          expect(items.map((item) => item.trackId).toSet(), {
+            'content-sha256:old',
+          });
+          expect(items, hasLength(2));
+          expect(
+            (await newDb.select(newDb.genreOverrides).get()).single.trackId,
+            'content-sha256:old',
+          );
+          expect(
+            (await newDb.select(newDb.playHistory).get()).single.trackId,
+            'content-sha256:old',
+          );
+          final snapshot =
+              (await newDb.select(newDb.playbackSnapshot).get()).single;
+          expect(snapshot.currentTrackId, 'content-sha256:old');
+          expect(snapshot.queueJson, contains('"id":"content-sha256:old"'));
+          final files = await newDb.select(newDb.audioFiles).get();
+          expect(
+            files.singleWhere((file) => file.id == 'media-store:1').trackId,
+            'content-sha256:old',
+          );
+          expect(
+            files.singleWhere((file) => file.id == 'media-store:2').trackId,
+            'content-sha256:two',
+          );
+        },
+      );
+    },
+  );
 }

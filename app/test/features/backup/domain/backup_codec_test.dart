@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:minusic/features/backup/domain/backup_codec.dart';
+import 'package:minusic/core/database/app_database.dart';
 import 'package:minusic/features/backup/domain/backup_models.dart';
 
 void main() {
@@ -129,5 +130,55 @@ void main() {
       {'key': 'legacy', 'value': 'x'},
     ];
     expect(BackupCodec.decode(jsonEncode(legacy)).settings.single.schemaVersion, 1);
+  });
+
+  test('appSchemaVersion matches the database and accepts the legacy range', () {
+    expect(backupAppSchemaVersion, AppDatabase.currentSchemaVersion);
+    final encoded = jsonDecode(BackupCodec.encode(sample())) as Map<String, dynamic>;
+    expect(encoded['appSchemaVersion'], AppDatabase.currentSchemaVersion);
+    // Genuine v7 backups and v8 backups mis-stamped as 7 by the old
+    // hardcoded constant must both restore; future versions are refused.
+    for (final accepted in [7, 8, backupAppSchemaVersion]) {
+      final doc = jsonDecode(BackupCodec.encode(sample())) as Map<String, dynamic>;
+      doc['appSchemaVersion'] = accepted;
+      expect(BackupCodec.decode(jsonEncode(doc)).favorites, hasLength(1));
+    }
+    for (final rejected in [6, backupAppSchemaVersion + 1, '9', null]) {
+      final doc = jsonDecode(BackupCodec.encode(sample())) as Map<String, dynamic>;
+      doc['appSchemaVersion'] = rejected;
+      expect(() => BackupCodec.decode(jsonEncode(doc)), throwsA(isA<BackupFormatException>()));
+    }
+  });
+
+  test('manual metadata and lyrics round-trip; legacy documents decode as null', () {
+    final payload = BackupPayload(
+      createdAt: DateTime.utc(2026, 12, 28),
+      favorites: const [],
+      playlists: const [],
+      playlistItems: const [],
+      genreOverrides: const [],
+      history: const [],
+      settings: const [],
+      trackMetadata: const [
+        TrackMetadataBackup(
+          trackId: 't1',
+          title: '手动标题',
+          artistName: '手动歌手',
+          albumSource: 'manual',
+          lyricsText: '[00:01.00]歌词',
+          lyricsSource: 'file',
+          lyricsFileName: 'a.lrc',
+        ),
+        TrackMetadataBackup(trackId: 't2', lyricsText: '只有歌词', lyricsSource: 'paste'),
+      ],
+    );
+    final decoded = BackupCodec.decode(BackupCodec.encode(payload));
+    expect(decoded.trackMetadata, payload.trackMetadata);
+    expect(decoded.counts.trackMetadata, 2);
+
+    final legacy = jsonDecode(BackupCodec.encode(payload)) as Map<String, dynamic>;
+    legacy.remove('trackMetadata');
+    legacy['appSchemaVersion'] = 7;
+    expect(BackupCodec.decode(jsonEncode(legacy)).trackMetadata, isNull);
   });
 }

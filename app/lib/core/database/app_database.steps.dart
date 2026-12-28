@@ -2692,6 +2692,367 @@ i1.GeneratedColumn<String> _column_125(String aliasedName) =>
       type: i1.DriftSqlType.string,
       $customConstraints: 'NOT NULL',
     );
+
+final class Schema9 extends i0.VersionedSchema {
+  Schema9({required super.database}) : super(version: 9);
+  @override
+  late final List<i1.DatabaseSchemaEntity> entities = [
+    settingsEntries,
+    sources,
+    artists,
+    tracks,
+    audioFiles,
+    genres,
+    trackGenres,
+    trackGenreTags,
+    scanJobs,
+    playbackSnapshot,
+    favorites,
+    playlists,
+    playlistItems,
+    playHistory,
+    genreOverrides,
+    genreAliases,
+  ];
+  late final Shape0 settingsEntries = Shape0(
+    source: i0.VersionedTable(
+      entityName: 'settings_entries',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY ("key")'],
+      columns: [_column_61, _column_62, _column_63],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape1 sources = Shape1(
+    source: i0.VersionedTable(
+      entityName: 'sources',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY (id)'],
+      columns: [
+        _column_64,
+        _column_65,
+        _column_66,
+        _column_67,
+        _column_68,
+        _column_69,
+        _column_70,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape3 artists = Shape3(
+    source: i0.VersionedTable(
+      entityName: 'artists',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY (id)'],
+      columns: [_column_64, _column_79, _column_80, _column_81],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape18 tracks = Shape18(
+    source: i0.VersionedTable(
+      entityName: 'tracks',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY (id)'],
+      columns: [
+        _column_64,
+        _column_82,
+        _column_83,
+        _column_84,
+        _column_85,
+        _column_86,
+        _column_87,
+        _column_88,
+        _column_89,
+        _column_90,
+        _column_91,
+        _column_92,
+        _column_81,
+        _column_93,
+        _column_94,
+        _column_95,
+        _column_96,
+        _column_126,
+        _column_127,
+        _column_128,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape19 audioFiles = Shape19(
+    source: i0.VersionedTable(
+      entityName: 'audio_files',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY (id)', 'UNIQUE (source_id, external_id)'],
+      columns: [
+        _column_64,
+        _column_71,
+        _column_72,
+        _column_66,
+        _column_73,
+        _column_74,
+        _column_75,
+        _column_76,
+        _column_77,
+        _column_78,
+        _column_129,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape17 genres = Shape17(
+    source: i0.VersionedTable(
+      entityName: 'genres',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY (id)'],
+      columns: [_column_64, _column_79, _column_97, _column_98],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape6 trackGenres = Shape6(
+    source: i0.VersionedTable(
+      entityName: 'track_genres',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY (track_id, genre_id, origin)'],
+      columns: [_column_99, _column_100, _column_101, _column_102],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape8 trackGenreTags = Shape8(
+    source: i0.VersionedTable(
+      entityName: 'track_genre_tags',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: [],
+      columns: [_column_103, _column_99, _column_100, _column_102, _column_104],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape7 scanJobs = Shape7(
+    source: i0.VersionedTable(
+      entityName: 'scan_jobs',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY (id)'],
+      columns: [
+        _column_64,
+        _column_105,
+        _column_106,
+        _column_107,
+        _column_108,
+        _column_109,
+        _column_110,
+        _column_111,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape9 playbackSnapshot = Shape9(
+    source: i0.VersionedTable(
+      entityName: 'playback_snapshot',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY (id)'],
+      columns: [
+        _column_112,
+        _column_113,
+        _column_114,
+        _column_115,
+        _column_116,
+        _column_117,
+        _column_118,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape10 favorites = Shape10(
+    source: i0.VersionedTable(
+      entityName: 'favorites',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY (track_id)'],
+      columns: [_column_99, _column_119],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape11 playlists = Shape11(
+    source: i0.VersionedTable(
+      entityName: 'playlists',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY (id)'],
+      columns: [_column_64, _column_79, _column_120, _column_118],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape12 playlistItems = Shape12(
+    source: i0.VersionedTable(
+      entityName: 'playlist_items',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY (item_id)'],
+      columns: [_column_121, _column_122, _column_99, _column_104],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape13 playHistory = Shape13(
+    source: i0.VersionedTable(
+      entityName: 'play_history',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: [],
+      columns: [_column_103, _column_99, _column_123, _column_124],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape14 genreOverrides = Shape14(
+    source: i0.VersionedTable(
+      entityName: 'genre_overrides',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY (track_id, genre_id)'],
+      columns: [_column_99, _column_100, _column_120],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape15 genreAliases = Shape15(
+    source: i0.VersionedTable(
+      entityName: 'genre_aliases',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY (alias)'],
+      columns: [_column_125, _column_100],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+}
+
+class Shape18 extends i0.VersionedTable {
+  Shape18({required super.source, required super.alias}) : super.aliased();
+  i1.GeneratedColumn<String> get id =>
+      columnsByName['id']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get identityKey =>
+      columnsByName['identity_key']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get primaryFileId =>
+      columnsByName['primary_file_id']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get title =>
+      columnsByName['title']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get artistId =>
+      columnsByName['artist_id']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get albumName =>
+      columnsByName['album_name']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<int> get durationMs =>
+      columnsByName['duration_ms']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<String> get mimeType =>
+      columnsByName['mime_type']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get container =>
+      columnsByName['container']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get codec =>
+      columnsByName['codec']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get titleSource =>
+      columnsByName['title_source']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get artistSource =>
+      columnsByName['artist_source']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get artworkRef =>
+      columnsByName['artwork_ref']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get albumSource =>
+      columnsByName['album_source']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get lyricsText =>
+      columnsByName['lyrics_text']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get lyricsSource =>
+      columnsByName['lyrics_source']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get lyricsFileName =>
+      columnsByName['lyrics_file_name']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get scannedTitle =>
+      columnsByName['scanned_title']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get scannedArtistName =>
+      columnsByName['scanned_artist_name']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get scannedAlbumName =>
+      columnsByName['scanned_album_name']! as i1.GeneratedColumn<String>;
+}
+
+i1.GeneratedColumn<String> _column_126(String aliasedName) =>
+    i1.GeneratedColumn<String>(
+      'scanned_title',
+      aliasedName,
+      true,
+      type: i1.DriftSqlType.string,
+      $customConstraints: 'NULL',
+    );
+i1.GeneratedColumn<String> _column_127(String aliasedName) =>
+    i1.GeneratedColumn<String>(
+      'scanned_artist_name',
+      aliasedName,
+      true,
+      type: i1.DriftSqlType.string,
+      $customConstraints: 'NULL',
+    );
+i1.GeneratedColumn<String> _column_128(String aliasedName) =>
+    i1.GeneratedColumn<String>(
+      'scanned_album_name',
+      aliasedName,
+      true,
+      type: i1.DriftSqlType.string,
+      $customConstraints: 'NULL',
+    );
+
+class Shape19 extends i0.VersionedTable {
+  Shape19({required super.source, required super.alias}) : super.aliased();
+  i1.GeneratedColumn<String> get id =>
+      columnsByName['id']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get sourceId =>
+      columnsByName['source_id']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get externalId =>
+      columnsByName['external_id']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get uri =>
+      columnsByName['uri']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get relativePath =>
+      columnsByName['relative_path']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<int> get sizeBytes =>
+      columnsByName['size_bytes']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<int> get mtimeMs =>
+      columnsByName['mtime_ms']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<String> get contentHash =>
+      columnsByName['content_hash']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get identityKey =>
+      columnsByName['identity_key']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get availability =>
+      columnsByName['availability']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get trackId =>
+      columnsByName['track_id']! as i1.GeneratedColumn<String>;
+}
+
+i1.GeneratedColumn<String> _column_129(String aliasedName) =>
+    i1.GeneratedColumn<String>(
+      'track_id',
+      aliasedName,
+      true,
+      type: i1.DriftSqlType.string,
+      $customConstraints: 'NULL REFERENCES tracks(id)',
+    );
 i0.MigrationStepWithVersion migrationSteps({
   required Future<void> Function(i1.Migrator m, Schema2 schema) from1To2,
   required Future<void> Function(i1.Migrator m, Schema3 schema) from2To3,
@@ -2700,6 +3061,7 @@ i0.MigrationStepWithVersion migrationSteps({
   required Future<void> Function(i1.Migrator m, Schema6 schema) from5To6,
   required Future<void> Function(i1.Migrator m, Schema7 schema) from6To7,
   required Future<void> Function(i1.Migrator m, Schema8 schema) from7To8,
+  required Future<void> Function(i1.Migrator m, Schema9 schema) from8To9,
 }) {
   return (currentVersion, database) async {
     switch (currentVersion) {
@@ -2738,6 +3100,11 @@ i0.MigrationStepWithVersion migrationSteps({
         final migrator = i1.Migrator(database, schema);
         await from7To8(migrator, schema);
         return 8;
+      case 8:
+        final schema = Schema9(database: database);
+        final migrator = i1.Migrator(database, schema);
+        await from8To9(migrator, schema);
+        return 9;
       default:
         throw ArgumentError.value('Unknown migration from $currentVersion');
     }
@@ -2752,6 +3119,7 @@ i1.OnUpgrade stepByStep({
   required Future<void> Function(i1.Migrator m, Schema6 schema) from5To6,
   required Future<void> Function(i1.Migrator m, Schema7 schema) from6To7,
   required Future<void> Function(i1.Migrator m, Schema8 schema) from7To8,
+  required Future<void> Function(i1.Migrator m, Schema9 schema) from8To9,
 }) => i0.VersionedSchema.stepByStepHelper(
   step: migrationSteps(
     from1To2: from1To2,
@@ -2761,5 +3129,6 @@ i1.OnUpgrade stepByStep({
     from5To6: from5To6,
     from6To7: from6To7,
     from7To8: from7To8,
+    from8To9: from8To9,
   ),
 );

@@ -167,13 +167,13 @@ void main() {
     'restore previews all categories and returns to Settings with safety URI and refreshed providers',
     (tester) async {
       await db.libraryDao.upsertAudio(scannedAudio());
-      await db.favoriteDao.setFavorite('recording-1', true);
+      await db.favoriteDao.setFavorite('track-fab096379bd8eb3636966d5649a975de', true);
       await db.libraryDao.setSourceAvailability('media-store', 'revoked');
       final artifact = await dbIntoArtifact(db);
       gateway.docs['good.json'] = artifact;
 
       await db.delete(db.favorites).go();
-      expect(await db.favoriteDao.isFavorite('recording-1'), isFalse);
+      expect(await db.favoriteDao.isFavorite('track-fab096379bd8eb3636966d5649a975de'), isFalse);
 
       final container = await _pumpRoute(tester, db, gateway, '/mine/settings/restore');
       // Warm cached future providers before restore so we prove invalidation works.
@@ -203,7 +203,7 @@ void main() {
       expect(find.textContaining('已恢复，原数据已安全备份'), findsOneWidget);
       expect(find.textContaining('.safety.json'), findsOneWidget);
       expect(find.textContaining('部分来源需要重新授权'), findsOneWidget);
-      expect(await db.favoriteDao.isFavorite('recording-1'), isTrue);
+      expect(await db.favoriteDao.isFavorite('track-fab096379bd8eb3636966d5649a975de'), isTrue);
       await tester.runAsync(() => pumpEventQueue());
       expect(await container.read(favoriteCountProvider.future), 1);
     },
@@ -280,7 +280,7 @@ void main() {
       );
       gateway.docs['empty.json'] = emptyPayload;
       gateway.pickedUri = 'empty.json';
-      await db.favoriteDao.setFavorite('recording-1', true);
+      await db.favoriteDao.setFavorite('track-fab096379bd8eb3636966d5649a975de', true);
       await _pumpRoute(tester, db, gateway, '/mine/settings/restore');
       await tester.tap(find.text('选择备份文件'));
       await tester.pumpAndSettle();
@@ -289,19 +289,19 @@ void main() {
       await tester.tap(find.text('先备份当前数据并继续'));
       await tester.pumpAndSettle();
       expect(find.text('已取消安全备份，未修改任何数据'), findsOneWidget);
-      expect(await db.favoriteDao.isFavorite('recording-1'), isTrue);
+      expect(await db.favoriteDao.isFavorite('track-fab096379bd8eb3636966d5649a975de'), isTrue);
 
       gateway.cancelCreate = false;
       gateway.createError = const BackupDocumentFailure('picker_active', 'busy');
       await tester.tap(find.text('先备份当前数据并继续'));
       await tester.pumpAndSettle();
       expect(find.text('已有文件选择器打开，请先完成或关闭它；当前数据未改动'), findsOneWidget);
-      expect(await db.favoriteDao.isFavorite('recording-1'), isTrue);
+      expect(await db.favoriteDao.isFavorite('track-fab096379bd8eb3636966d5649a975de'), isTrue);
       gateway.createError = null;
 
       gateway.onCreate = () async {
         await db.historyDao.record(
-          trackId: 'recording-1',
+          trackId: 'track-fab096379bd8eb3636966d5649a975de',
           playedAt: DateTime(2026, 1, 1),
           listenedMs: 30000,
         );
@@ -309,7 +309,7 @@ void main() {
       await tester.tap(find.text('先备份当前数据并继续'));
       await tester.pumpAndSettle();
       expect(find.text('恢复期间当前数据发生变化，已取消替换以保护新数据'), findsOneWidget);
-      expect(await db.favoriteDao.isFavorite('recording-1'), isTrue);
+      expect(await db.favoriteDao.isFavorite('track-fab096379bd8eb3636966d5649a975de'), isTrue);
       expect(await db.select(db.playHistory).get(), hasLength(1));
     },
   );
@@ -352,7 +352,7 @@ void main() {
     'commit finishing after RestorePage is unmounted still refreshes providers and records result',
     (tester) async {
       await db.libraryDao.upsertAudio(scannedAudio());
-      await db.favoriteDao.setFavorite('recording-1', true);
+      await db.favoriteDao.setFavorite('track-fab096379bd8eb3636966d5649a975de', true);
       gateway.docs['good.json'] = await dbIntoArtifact(db);
       await db.delete(db.favorites).go();
 
@@ -401,7 +401,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(tester.takeException(), isNull);
-      expect(await db.favoriteDao.isFavorite('recording-1'), isTrue);
+      expect(await db.favoriteDao.isFavorite('track-fab096379bd8eb3636966d5649a975de'), isTrue);
       expect(container.read(lastRestoreResultProvider), isNull);
       expect(find.textContaining('已恢复，原数据已安全备份'), findsOneWidget);
       await tester.runAsync(() => pumpEventQueue());
@@ -414,7 +414,7 @@ void main() {
     tester,
   ) async {
     await db.libraryDao.upsertAudio(scannedAudio());
-    await db.favoriteDao.setFavorite('recording-1', true);
+    await db.favoriteDao.setFavorite('track-fab096379bd8eb3636966d5649a975de', true);
     gateway.docs['good.json'] = await dbIntoArtifact(db);
     await db.delete(db.favorites).go();
 
@@ -455,7 +455,7 @@ void main() {
         tester,
       ) async {
         await db.libraryDao.upsertAudio(scannedAudio());
-        await db.favoriteDao.setFavorite('recording-1', true);
+        await db.favoriteDao.setFavorite('track-fab096379bd8eb3636966d5649a975de', true);
         gateway.docs['good.json'] = await dbIntoArtifact(db);
         await _pumpRoute(
           tester,

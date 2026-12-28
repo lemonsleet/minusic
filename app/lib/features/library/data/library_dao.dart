@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:drift/drift.dart';
 import 'package:minusic/core/database/app_database.dart';
+import 'package:minusic/core/database/data_repair.dart';
 import 'package:minusic/features/library/data/library_models.dart';
 import 'package:minusic/features/library/data/preset_genres.dart';
 
@@ -37,12 +38,30 @@ class LibraryDao {
   static const Set<String> authorizationStatuses = {'revoked', 'removed'};
   static const Set<String> reconcileStatuses = {'online', 'partial', 'offline'};
 
+  /// Scanned artist ids must aggregate by singer name only. Legacy gateway
+  /// forms embedded the per-file hash or the MediaStore artist id; rewrite
+  /// those to the canonical name key even if an old payload reaches here.
+  static String _canonicalScannedArtistId(AudioMetadata metadata) {
+    final id = metadata.artistId;
+    if (id.startsWith('media-store-artist:') ||
+        (id.startsWith('metadata-artist:') && id != scannedArtistId(metadata.artistName))) {
+      return scannedArtistId(metadata.artistName);
+    }
+    return id;
+  }
+
   Future<void> upsertAudio(ScannedAudio audio) async {
     final now = DateTime.now().millisecondsSinceEpoch;
     final source = audio.source;
     final file = audio.file;
     final metadata = audio.metadata;
     final fileId = '${source.id}:${file.externalId}';
+    final artistName = metadata.artistName.trim().isEmpty
+        ? unknownArtistName
+        : displayArtistName(metadata.artistName);
+    final artistId = _canonicalScannedArtistId(
+      AudioMetadata(title: metadata.title, artistName: artistName, artistId: metadata.artistId),
+    );
 
     await _database.transaction(() async {
       // A single-file upsert must not wash the whole source status: an
@@ -76,6 +95,47 @@ class LibraryDao {
           ),
         );
       }
+      // Locate the existing track for this file BEFORE overwriting the
+      // file row: audio_files.id (via its track link) is the stable
+      // locator, so an external tag edit that changes the content hash
+      // updates identity_key on the same track instead of splitting it.
+      // The hash remains only a de-duplication hint for a file seen for
+      // the first time whose content already exists under another source.
+      final existingFile = await (_database.select(
+        _database.audioFiles,
+      )..where((row) => row.id.equals(fileId))).getSingleOrNull();
+      Future<TrackRow?> trackById(String? id) async => id == null
+          ? null
+          : (_database.select(
+              _database.tracks,
+            )..where((row) => row.id.equals(id))).getSingleOrNull();
+      Future<TrackRow?> trackByIdentity(String identityKey) => (_database.select(
+        _database.tracks,
+      )..where((row) => row.identityKey.equals(identityKey))).getSingleOrNull();
+
+      final byFileLink = await trackById(existingFile?.trackId);
+      final byPrimaryFile = byFileLink == null
+          ? await (_database.select(
+              _database.tracks,
+            )..where((row) => row.primaryFileId.equals(fileId))).getSingleOrNull()
+          : null;
+      final byOldIdentity = existingFile != null && existingFile.identityKey != file.identityKey
+          ? await trackByIdentity(existingFile.identityKey)
+          : null;
+      final byIdentity = await trackByIdentity(file.identityKey);
+
+      var existing = byFileLink ?? byPrimaryFile ?? byOldIdentity ?? byIdentity;
+      // A split pair (old track holding the user references plus a fresh
+      // duplicate created by the hash change) heals by merging the other
+      // candidate into the located track.
+      for (final candidate in [byFileLink, byPrimaryFile, byOldIdentity, byIdentity]) {
+        if (existing != null && candidate != null && candidate.id != existing.id) {
+          await mergeTrackInto(_database, existing.id, candidate.id);
+        }
+      }
+      if (existing != null) existing = await trackById(existing.id);
+      final trackId = existing?.id ?? await _newTrackId(fileId);
+
       await _database
           .into(_database.audioFiles)
           .insertOnConflictUpdate(
@@ -90,19 +150,19 @@ class LibraryDao {
               contentHash: Value(file.contentHash),
               identityKey: file.identityKey,
               availability: const Value('available'),
+              // A brand-new track does not exist yet and tracks.primary_file_id
+              // references this file, so link after inserting the track.
+              trackId: Value(existing == null ? null : trackId),
             ),
           );
-      final existing = await (_database.select(
-        _database.tracks,
-      )..where((row) => row.id.equals(file.identityKey))).getSingleOrNull();
       if (existing?.artistSource != 'manual') {
         await _database
             .into(_database.artists)
             .insertOnConflictUpdate(
               ArtistsCompanion.insert(
-                id: metadata.artistId,
-                name: metadata.artistName,
-                normalizedName: metadata.artistName.trim().toLowerCase(),
+                id: artistId,
+                name: artistName,
+                normalizedName: normalizeArtistName(artistName),
               ),
             );
       }
@@ -111,31 +171,36 @@ class LibraryDao {
             .into(_database.tracks)
             .insert(
               TracksCompanion.insert(
-                id: file.identityKey,
+                // Independent stable id: derived from the first file that
+                // introduced the track, never from the content hash, and
+                // never changed afterwards.
+                id: trackId,
                 identityKey: file.identityKey,
                 primaryFileId: fileId,
                 title: metadata.title,
-                artistId: Value(metadata.artistId),
+                artistId: Value(artistId),
                 albumName: Value(metadata.albumName),
                 durationMs: Value(metadata.durationMs),
                 mimeType: Value(metadata.mimeType),
                 container: Value(metadata.container),
                 codec: Value(metadata.codec),
                 artworkRef: Value(metadata.artworkRef),
+                scannedTitle: Value(metadata.title),
+                scannedArtistName: Value(artistName),
+                scannedAlbumName: Value(metadata.albumName),
               ),
             );
       } else {
         final manualTitle = existing.titleSource == 'manual';
         final manualArtist = existing.artistSource == 'manual';
         final manualAlbum = existing.albumSource == 'manual';
-        await (_database.update(
-          _database.tracks,
-        )..where((row) => row.id.equals(file.identityKey))).write(
+        await (_database.update(_database.tracks)..where((row) => row.id.equals(trackId))).write(
           TracksCompanion(
+            identityKey: Value(file.identityKey),
             primaryFileId: Value(fileId),
             title: Value(manualTitle ? existing.title : metadata.title),
             titleSource: Value(manualTitle ? 'manual' : 'embedded'),
-            artistId: Value(manualArtist ? existing.artistId : metadata.artistId),
+            artistId: Value(manualArtist ? existing.artistId : artistId),
             artistSource: Value(manualArtist ? 'manual' : 'embedded'),
             albumName: Value(manualAlbum ? existing.albumName : metadata.albumName),
             albumSource: Value(manualAlbum ? 'manual' : 'embedded'),
@@ -144,18 +209,25 @@ class LibraryDao {
             container: Value(metadata.container),
             codec: Value(metadata.codec),
             artworkRef: Value(metadata.artworkRef),
+            scannedTitle: Value(metadata.title),
+            scannedArtistName: Value(artistName),
+            scannedAlbumName: Value(metadata.albumName),
             // Lyrics columns are intentionally untouched on rescan.
           ),
         );
       }
 
+      await (_database.update(
+        _database.audioFiles,
+      )..where((row) => row.id.equals(fileId))).write(AudioFilesCompanion(trackId: Value(trackId)));
+
       await (_database.delete(_database.trackGenres)
-            ..where((row) => row.trackId.equals(file.identityKey))
+            ..where((row) => row.trackId.equals(trackId))
             ..where((row) => row.origin.equals('tag')))
           .go();
       await (_database.delete(
         _database.trackGenreTags,
-      )..where((row) => row.trackId.equals(file.identityKey))).go();
+      )..where((row) => row.trackId.equals(trackId))).go();
       for (final (index, rawTag) in metadata.genres.indexed) {
         final normalized = rawTag.trim();
         if (normalized.isEmpty) continue;
@@ -175,7 +247,7 @@ class LibraryDao {
             .into(_database.trackGenres)
             .insertOnConflictUpdate(
               TrackGenresCompanion.insert(
-                trackId: file.identityKey,
+                trackId: trackId,
                 genreId: genreId,
                 origin: 'tag',
                 rawTagValue: rawTag,
@@ -185,14 +257,14 @@ class LibraryDao {
             .into(_database.trackGenreTags)
             .insert(
               TrackGenreTagsCompanion.insert(
-                trackId: file.identityKey,
+                trackId: trackId,
                 genreId: genreId,
                 rawTagValue: rawTag,
                 position: index,
               ),
             );
       }
-      await _updatePrimaryFile(file.identityKey);
+      await _updatePrimaryFileForTrack(trackId);
       // A returning file can lift a partial/offline source, but the result
       // is derived from every file of the source: other offline files keep
       // it partial instead of the single rescan washing it to online.
@@ -247,10 +319,23 @@ class LibraryDao {
     }
   }
 
-  Future<void> _updatePrimaryFile(String identityKey) async {
+  Future<String> _newTrackId(String fileId) async {
+    final base = stableTrackIdForFile(fileId);
+    var candidate = base;
+    var suffix = 2;
+    while (await (_database.select(
+          _database.tracks,
+        )..where((row) => row.id.equals(candidate))).getSingleOrNull() !=
+        null) {
+      candidate = '$base-${suffix++}';
+    }
+    return candidate;
+  }
+
+  Future<void> _updatePrimaryFileForTrack(String trackId) async {
     final query = _database.select(_database.audioFiles).join([
       innerJoin(_database.sources, _database.sources.id.equalsExp(_database.audioFiles.sourceId)),
-    ])..where(_database.audioFiles.identityKey.equals(identityKey));
+    ])..where(_database.audioFiles.trackId.equals(trackId));
     final rows = await query.get();
     if (rows.isEmpty) return;
     final candidates =
@@ -271,8 +356,27 @@ class LibraryDao {
           if (a.source.type != b.source.type) return a.source.type == 'mediaStore' ? -1 : 1;
           return a.file.id.compareTo(b.file.id);
         });
-    await (_database.update(_database.tracks)..where((row) => row.identityKey.equals(identityKey)))
-        .write(TracksCompanion(primaryFileId: Value(candidates.first.file.id)));
+    await (_database.update(_database.tracks)..where((row) => row.id.equals(trackId))).write(
+      TracksCompanion(primaryFileId: Value(candidates.first.file.id)),
+    );
+  }
+
+  /// Legacy entry point keyed by content identity; resolves through the
+  /// file->track link first so stale identities still find their track.
+  Future<void> _updatePrimaryFile(String identityKey) async {
+    final files = await (_database.select(
+      _database.audioFiles,
+    )..where((row) => row.identityKey.equals(identityKey))).get();
+    final trackIds = files.map((file) => file.trackId).whereType<String>().toSet();
+    if (trackIds.isEmpty) {
+      final track = await (_database.select(
+        _database.tracks,
+      )..where((row) => row.identityKey.equals(identityKey))).getSingleOrNull();
+      if (track != null) trackIds.add(track.id);
+    }
+    for (final trackId in trackIds) {
+      await _updatePrimaryFileForTrack(trackId);
+    }
   }
 
   /// Applies an explicit source-level transition. [status] must be in the
@@ -888,7 +992,9 @@ class LibraryDao {
   Future<TrackDetail?> findTrackDetail(String trackId) async {
     final sql = [
       'SELECT t.id, t.title, t.album_name, t.duration_ms, t.artwork_ref,',
-      ' t.mime_type, t.container, t.codec, t.title_source,',
+      ' t.mime_type, t.container, t.codec, t.title_source, t.artist_source,',
+      ' t.album_source, t.scanned_title, t.scanned_artist_name,',
+      ' t.scanned_album_name,',
       ' t.lyrics_text, t.lyrics_source, t.lyrics_file_name,',
       ' a.name AS artist_name, f.uri, f.relative_path, f.availability,',
       ' s.id AS source_id, s.display_name, s.type AS source_type,',
@@ -946,6 +1052,12 @@ class LibraryDao {
       lyricsText: row.read<String?>('lyrics_text'),
       lyricsSource: row.read<String?>('lyrics_source'),
       lyricsFileName: row.read<String?>('lyrics_file_name'),
+      titleSource: row.read<String>('title_source'),
+      artistSource: row.read<String>('artist_source'),
+      albumSource: row.read<String>('album_source'),
+      tagTitle: row.read<String?>('scanned_title'),
+      tagArtistName: row.read<String?>('scanned_artist_name'),
+      tagAlbumName: row.read<String?>('scanned_album_name'),
     );
   }
 

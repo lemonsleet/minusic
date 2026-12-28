@@ -96,6 +96,54 @@ class HistoryBackup {
   int get hashCode => Object.hash(id, trackId, playedAtMs, listenedMs);
 }
 
+/// Manual metadata override and/or lyrics for one track. A field is only
+/// present when the user actually overrode it: [title] when the title is
+/// manual, [artistName] when the artist is manual, [albumSource] manual
+/// (with [albumName] possibly null for a deliberately cleared album), and
+/// the lyrics triple when lyrics are stored.
+class TrackMetadataBackup {
+  const TrackMetadataBackup({
+    required this.trackId,
+    this.title,
+    this.artistName,
+    this.albumName,
+    this.albumSource,
+    this.lyricsText,
+    this.lyricsSource,
+    this.lyricsFileName,
+  });
+  final String trackId;
+  final String? title;
+  final String? artistName;
+  final String? albumName;
+  final String? albumSource;
+  final String? lyricsText;
+  final String? lyricsSource;
+  final String? lyricsFileName;
+  @override
+  bool operator ==(Object other) =>
+      other is TrackMetadataBackup &&
+      other.trackId == trackId &&
+      other.title == title &&
+      other.artistName == artistName &&
+      other.albumName == albumName &&
+      other.albumSource == albumSource &&
+      other.lyricsText == lyricsText &&
+      other.lyricsSource == lyricsSource &&
+      other.lyricsFileName == lyricsFileName;
+  @override
+  int get hashCode => Object.hash(
+    trackId,
+    title,
+    artistName,
+    albumName,
+    albumSource,
+    lyricsText,
+    lyricsSource,
+    lyricsFileName,
+  );
+}
+
 class SettingBackup {
   const SettingBackup({required this.key, required this.value, this.schemaVersion = 1});
   final String key;
@@ -119,6 +167,7 @@ class BackupCounts {
     required this.genreOverrides,
     required this.playHistory,
     required this.settings,
+    this.trackMetadata = 0,
   });
   final int favorites;
   final int playlists;
@@ -126,11 +175,12 @@ class BackupCounts {
   final int genreOverrides;
   final int playHistory;
   final int settings;
+  final int trackMetadata;
 }
 
-/// A decoded/validated backup document: only the five restorable user-data
-/// sets plus settings, never sources/files/tracks/artists, audio, caches or the
-/// playback queue/snapshot (docs/arch/DATA.md 7).
+/// A decoded/validated backup document: the restorable user-data sets plus
+/// settings and manual track metadata/lyrics, never sources/files, audio,
+/// caches or the playback queue/snapshot (docs/arch/DATA.md 7).
 class BackupPayload {
   const BackupPayload({
     required this.createdAt,
@@ -140,6 +190,7 @@ class BackupPayload {
     required this.genreOverrides,
     required this.history,
     required this.settings,
+    this.trackMetadata,
   });
   final DateTime createdAt;
   final List<FavoriteBackup> favorites;
@@ -149,6 +200,12 @@ class BackupPayload {
   final List<HistoryBackup> history;
   final List<SettingBackup> settings;
 
+  /// Manual title/artist/album overrides and lyrics. Null means the backup
+  /// predates this section (legacy document): restoring it must preserve
+  /// the current manual metadata instead of wiping it. A present list
+  /// (even empty) replaces the current overrides wholesale.
+  final List<TrackMetadataBackup>? trackMetadata;
+
   BackupCounts get counts => BackupCounts(
     favorites: favorites.length,
     playlists: playlists.length,
@@ -156,6 +213,7 @@ class BackupPayload {
     genreOverrides: genreOverrides.length,
     playHistory: history.length,
     settings: settings.length,
+    trackMetadata: trackMetadata?.length ?? 0,
   );
 }
 

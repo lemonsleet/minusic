@@ -1534,7 +1534,7 @@ abstract class AppLocalizations {
   /// No description provided for @restoreCounts.
   ///
   /// In zh, this message translates to:
-  /// **'将替换：收藏、歌单、手动分类、最近播放、设置'**
+  /// **'将替换：收藏、歌单、手动分类、最近播放、设置、手动编辑与歌词'**
   String get restoreCounts;
 
   /// No description provided for @restoreBackupCount.
@@ -1818,6 +1818,12 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'歌手'**
   String get trackArtistLabel;
+
+  /// No description provided for @restoreTagArtist.
+  ///
+  /// In zh, this message translates to:
+  /// **'恢复标签歌手'**
+  String get restoreTagArtist;
 
   /// No description provided for @trackAlbumLabel.
   ///

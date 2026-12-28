@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:minusic/core/database/app_database.dart';
@@ -13,10 +15,38 @@ void main() {
     await database.close();
   });
 
-  test('opens schema version 8 and persists a setting', () async {
-    expect(database.schemaVersion, 8);
+  test('opens schema version 9 and persists a setting', () async {
+    expect(database.schemaVersion, 9);
+    expect(AppDatabase.currentSchemaVersion, 9);
 
     await database.saveSetting('locale', 'zh');
     expect(await database.readSetting('locale'), 'zh');
+  });
+
+  test('opening a newer database refuses with a downgrade exception', () async {
+    final dir = await Directory.systemTemp.createTemp('minusic-downgrade-');
+    addTearDown(() => dir.delete(recursive: true));
+    final file = File('${dir.path}/minusic.sqlite');
+
+    final current = AppDatabase.forTest(NativeDatabase(file));
+    await current.saveSetting('locale', 'zh');
+    // Simulate a database written by a future app version.
+    await current.customStatement('PRAGMA user_version = 99');
+    await current.close();
+
+    final bytesBefore = await file.readAsBytes();
+    final downgraded = AppDatabase.forTest(NativeDatabase(file));
+    await expectLater(
+      downgraded.ensureOpen(),
+      throwsA(
+        isA<DatabaseDowngradeException>()
+            .having((error) => error.databaseVersion, 'databaseVersion', 99)
+            .having((error) => error.appVersion, 'appVersion', 9),
+      ),
+    );
+    await downgraded.close();
+
+    // The refusal must not have rewritten or wiped the database file.
+    expect(await file.readAsBytes(), bytesBefore);
   });
 }

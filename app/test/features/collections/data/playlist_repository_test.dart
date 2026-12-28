@@ -21,8 +21,8 @@ void main() {
 
   test('playlists can be created and receive duplicate tracks with stable item ids', () async {
     final id = await repository.createPlaylist('通勤');
-    await repository.addTrack(id, 'recording-1');
-    await repository.addTrack(id, 'recording-1');
+    await repository.addTrack(id, 'track-fab096379bd8eb3636966d5649a975de');
+    await repository.addTrack(id, 'track-fab096379bd8eb3636966d5649a975de');
 
     final playlists = await repository.watchPlaylists().first;
     expect(playlists.single.name, '通勤');
@@ -58,7 +58,7 @@ void main() {
 
   test('deleting a playlist never touches the tracks themselves', () async {
     final id = await repository.createPlaylist('通勤');
-    await repository.addTrack(id, 'recording-1');
+    await repository.addTrack(id, 'track-fab096379bd8eb3636966d5649a975de');
     await repository.deletePlaylist(id);
     expect(await repository.count(), 0);
     expect(await database.libraryDao.loadTracks(const TrackQuery()), hasLength(1));
@@ -66,9 +66,9 @@ void main() {
 
   test('moving an item rewrites one contiguous position range', () async {
     final id = await repository.createPlaylist('通勤');
-    final first = await repository.addTrack(id, 'recording-1');
-    await repository.addTrack(id, 'recording-1');
-    await repository.addTrack(id, 'recording-1');
+    final first = await repository.addTrack(id, 'track-fab096379bd8eb3636966d5649a975de');
+    await repository.addTrack(id, 'track-fab096379bd8eb3636966d5649a975de');
+    await repository.addTrack(id, 'track-fab096379bd8eb3636966d5649a975de');
     final before = await repository.watchItems(id).first;
     expect(before.map((item) => item.position), [0, 1, 2]);
 
@@ -80,9 +80,9 @@ void main() {
 
   test('removing an item can be undone at its original position', () async {
     final id = await repository.createPlaylist('通勤');
-    await repository.addTrack(id, 'recording-1');
-    final second = await repository.addTrack(id, 'recording-1');
-    await repository.addTrack(id, 'recording-1');
+    await repository.addTrack(id, 'track-fab096379bd8eb3636966d5649a975de');
+    final second = await repository.addTrack(id, 'track-fab096379bd8eb3636966d5649a975de');
+    await repository.addTrack(id, 'track-fab096379bd8eb3636966d5649a975de');
 
     final removed = await repository.removeItem(second);
     expect(removed.position, 1);
@@ -97,10 +97,10 @@ void main() {
 
   test('moveItemBefore resolves the target by stable id after a removal', () async {
     final id = await repository.createPlaylist('通勤');
-    final first = await repository.addTrack(id, 'recording-1');
-    final removed = await repository.addTrack(id, 'recording-1');
-    await repository.addTrack(id, 'recording-1');
-    final target = await repository.addTrack(id, 'recording-1');
+    final first = await repository.addTrack(id, 'track-fab096379bd8eb3636966d5649a975de');
+    final removed = await repository.addTrack(id, 'track-fab096379bd8eb3636966d5649a975de');
+    await repository.addTrack(id, 'track-fab096379bd8eb3636966d5649a975de');
+    final target = await repository.addTrack(id, 'track-fab096379bd8eb3636966d5649a975de');
     await repository.removeItem(removed);
 
     await repository.moveItemBefore(first, target);
@@ -113,11 +113,11 @@ void main() {
 
   test('last used time is derived from play history, not from edits', () async {
     final id = await repository.createPlaylist('通勤');
-    await repository.addTrack(id, 'recording-1');
+    await repository.addTrack(id, 'track-fab096379bd8eb3636966d5649a975de');
     expect((await repository.watchPlaylists().first).single.lastUsedAt, isNull);
 
     await database.historyDao.record(
-      trackId: 'recording-1',
+      trackId: 'track-fab096379bd8eb3636966d5649a975de',
       playedAt: DateTime(2026, 12, 24, 9),
       listenedMs: 30000,
     );

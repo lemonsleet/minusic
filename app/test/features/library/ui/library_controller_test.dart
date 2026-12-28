@@ -99,7 +99,7 @@ void main() {
     final tracks = container.read(tracksProvider).value!;
     expect(tracks, hasLength(106));
     expect(tracks.map((track) => track.id).toSet(), hasLength(106));
-    expect(tracks.first.id, 'track-first');
+    expect(tracks.first.id, stableTrackIdForFile('media-store:first'));
   });
 
   test('a duplicate scan request coalesces instead of cancelling active work', () async {

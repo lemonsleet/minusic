@@ -8,8 +8,25 @@ import 'package:minusic/features/library/data/library_dao.dart';
 import 'package:minusic/features/library/data/preset_genres.dart';
 
 import 'app_database.steps.dart';
+import 'data_repair.dart';
 
 part 'app_database.g.dart';
+
+/// Thrown when the on-disk database was written by a newer app version
+/// than this build understands. Opening must stop with a clear prompt
+/// instead of crashing or, worse, letting an old schema write into a
+/// newer database. The database file is left untouched.
+class DatabaseDowngradeException implements Exception {
+  const DatabaseDowngradeException({required this.databaseVersion, required this.appVersion});
+
+  final int databaseVersion;
+  final int appVersion;
+
+  @override
+  String toString() =>
+      'DatabaseDowngradeException: database schema v$databaseVersion '
+      'is newer than this app supports (v$appVersion)';
+}
 
 class SettingsEntries extends Table {
   TextColumn get key => text()();
@@ -44,6 +61,10 @@ class AudioFiles extends Table {
   TextColumn get contentHash => text().nullable()();
   TextColumn get identityKey => text()();
   TextColumn get availability => text().withDefault(const Constant('available'))();
+
+  /// Owning track (v9). This link, not the content hash, is how a rescan
+  /// finds the existing track for a file whose tags were edited externally.
+  TextColumn get trackId => text().nullable().references(Tracks, #id)();
 
   @override
   Set<Column<Object>> get primaryKey => {id};
@@ -83,6 +104,12 @@ class Tracks extends Table {
   TextColumn get lyricsText => text().nullable()();
   TextColumn get lyricsSource => text().nullable()();
   TextColumn get lyricsFileName => text().nullable()();
+
+  /// Latest scanned tag values (v9), updated on every rescan even while a
+  /// manual edit is displayed, so edits can be reverted to the tag value.
+  TextColumn get scannedTitle => text().nullable()();
+  TextColumn get scannedArtistName => text().nullable()();
+  TextColumn get scannedAlbumName => text().nullable()();
 
   @override
   Set<Column<Object>> get primaryKey => {id};
@@ -237,61 +264,92 @@ class AppDatabase extends _$AppDatabase {
     );
   }
 
+  /// Current Drift schema version. Backup documents stamp this value as
+  /// `appSchemaVersion`; keep the two in sync through this constant.
+  static const int currentSchemaVersion = 9;
+
   @override
-  int get schemaVersion => 8;
+  int get schemaVersion => currentSchemaVersion;
+
+  /// Forces the database open (running migrations) so startup can surface
+  /// a [DatabaseDowngradeException] as a prompt instead of failing later
+  /// inside unrelated providers.
+  Future<void> ensureOpen() async {
+    await customSelect('SELECT 1').get();
+  }
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
     onCreate: (migrator) async {
       await migrator.createAll();
       await _createLibraryIndexes();
+      await _createFileTrackIndex();
       await _createRawTagIndex();
       await _createCollectionIndexes();
       await _createBrowseIndexes();
       await seedBrowseDefaults();
     },
-    onUpgrade: stepByStep(
-      from1To2: (migrator, schema) async {
-        await migrator.createTable(schema.sources);
-        await migrator.createTable(schema.audioFiles);
-        await migrator.createTable(schema.artists);
-        await migrator.createTable(schema.tracks);
-        await migrator.createTable(schema.genres);
-        await migrator.createTable(schema.trackGenres);
-        await migrator.createTable(schema.scanJobs);
-        await _createLibraryIndexes();
-      },
-      from2To3: (migrator, schema) async {
-        await migrator.createTable(schema.trackGenreTags);
-        await _createRawTagIndex();
-      },
-      from3To4: (migrator, schema) async {
-        await migrator.createTable(schema.playbackSnapshot);
-      },
-      from4To5: (migrator, schema) async {
-        await migrator.createTable(schema.favorites);
-      },
-      from5To6: (migrator, schema) async {
-        await migrator.createTable(schema.playlists);
-        await migrator.createTable(schema.playlistItems);
-        await _createCollectionIndexes();
-      },
-      from6To7: (migrator, schema) async {
-        await migrator.createTable(schema.playHistory);
-        await migrator.createTable(schema.genreOverrides);
-        await migrator.createTable(schema.genreAliases);
-        await _createBrowseIndexes();
-        await seedBrowseDefaults();
-      },
-      from7To8: (migrator, schema) async {
-        await migrator.addColumn(schema.tracks, schema.tracks.albumSource);
-        await migrator.addColumn(schema.tracks, schema.tracks.lyricsText);
-        await migrator.addColumn(schema.tracks, schema.tracks.lyricsSource);
-        await migrator.addColumn(schema.tracks, schema.tracks.lyricsFileName);
-      },
-    ),
+    onUpgrade: (migrator, from, to) async {
+      // Drift routes downgrades through onUpgrade as well. Refuse to open
+      // a newer database with an older schema: no writes, no crash loop,
+      // the caller shows a "please update the app" prompt instead.
+      if (from > to) {
+        throw DatabaseDowngradeException(databaseVersion: from, appVersion: to);
+      }
+      await _upgradeStepByStep(migrator, from, to);
+    },
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON');
+    },
+  );
+
+  late final OnUpgrade _upgradeStepByStep = stepByStep(
+    from1To2: (migrator, schema) async {
+      await migrator.createTable(schema.sources);
+      await migrator.createTable(schema.audioFiles);
+      await migrator.createTable(schema.artists);
+      await migrator.createTable(schema.tracks);
+      await migrator.createTable(schema.genres);
+      await migrator.createTable(schema.trackGenres);
+      await migrator.createTable(schema.scanJobs);
+      await _createLibraryIndexes();
+    },
+    from2To3: (migrator, schema) async {
+      await migrator.createTable(schema.trackGenreTags);
+      await _createRawTagIndex();
+    },
+    from3To4: (migrator, schema) async {
+      await migrator.createTable(schema.playbackSnapshot);
+    },
+    from4To5: (migrator, schema) async {
+      await migrator.createTable(schema.favorites);
+    },
+    from5To6: (migrator, schema) async {
+      await migrator.createTable(schema.playlists);
+      await migrator.createTable(schema.playlistItems);
+      await _createCollectionIndexes();
+    },
+    from6To7: (migrator, schema) async {
+      await migrator.createTable(schema.playHistory);
+      await migrator.createTable(schema.genreOverrides);
+      await migrator.createTable(schema.genreAliases);
+      await _createBrowseIndexes();
+      await seedBrowseDefaults();
+    },
+    from7To8: (migrator, schema) async {
+      await migrator.addColumn(schema.tracks, schema.tracks.albumSource);
+      await migrator.addColumn(schema.tracks, schema.tracks.lyricsText);
+      await migrator.addColumn(schema.tracks, schema.tracks.lyricsSource);
+      await migrator.addColumn(schema.tracks, schema.tracks.lyricsFileName);
+    },
+    from8To9: (migrator, schema) async {
+      await migrator.addColumn(schema.audioFiles, schema.audioFiles.trackId);
+      await migrator.addColumn(schema.tracks, schema.tracks.scannedTitle);
+      await migrator.addColumn(schema.tracks, schema.tracks.scannedArtistName);
+      await migrator.addColumn(schema.tracks, schema.tracks.scannedAlbumName);
+      await _createFileTrackIndex();
+      // Merge split artists/tracks and backfill file->track links.
+      await repairLegacyLibraryData(this);
     },
   );
 
@@ -305,6 +363,12 @@ class AppDatabase extends _$AppDatabase {
     await customStatement('CREATE INDEX IF NOT EXISTS idx_tracks_artist ON tracks(artist_id)');
     await customStatement(
       'CREATE INDEX IF NOT EXISTS idx_track_genres_track ON track_genres(track_id, genre_id)',
+    );
+  }
+
+  Future<void> _createFileTrackIndex() async {
+    await customStatement(
+      'CREATE INDEX IF NOT EXISTS idx_audio_files_track ON audio_files(track_id)',
     );
   }
 

@@ -4,6 +4,7 @@ import 'package:minusic/core/database/app_database.dart';
 import 'package:minusic/features/backup/data/backup_file_gateway.dart';
 import 'package:minusic/features/backup/domain/backup_codec.dart';
 import 'package:minusic/features/backup/domain/backup_models.dart';
+import 'package:minusic/features/library/data/library_models.dart';
 
 /// Reads the restorable user-data sets, validates a backup against the current
 /// library, and performs the single safe replace transaction. This is the only
@@ -144,6 +145,38 @@ class DriftBackupRepository implements BackupRepository {
                     SettingBackup(key: row.key, value: row.value, schemaVersion: row.schemaVersion),
               )
               .toList();
+      final metadataRows = await _database
+          .customSelect(
+            'SELECT t.id, t.title, t.title_source, t.artist_source, '
+            't.album_name, t.album_source, t.lyrics_text, t.lyrics_source, '
+            't.lyrics_file_name, a.name AS artist_name FROM tracks t '
+            'LEFT JOIN artists a ON a.id = t.artist_id '
+            "WHERE t.title_source = 'manual' OR t.artist_source = 'manual' "
+            "OR t.album_source = 'manual' OR t.lyrics_text IS NOT NULL "
+            'ORDER BY t.id ASC',
+            readsFrom: {_database.tracks, _database.artists},
+          )
+          .get();
+      final trackMetadata = metadataRows
+          .map(
+            (row) => TrackMetadataBackup(
+              trackId: row.read<String>('id'),
+              title: row.read<String>('title_source') == 'manual'
+                  ? row.read<String>('title')
+                  : null,
+              artistName: row.read<String>('artist_source') == 'manual'
+                  ? row.read<String?>('artist_name')
+                  : null,
+              albumName: row.read<String>('album_source') == 'manual'
+                  ? row.read<String?>('album_name')
+                  : null,
+              albumSource: row.read<String>('album_source') == 'manual' ? 'manual' : null,
+              lyricsText: row.read<String?>('lyrics_text'),
+              lyricsSource: row.read<String?>('lyrics_source'),
+              lyricsFileName: row.read<String?>('lyrics_file_name'),
+            ),
+          )
+          .toList();
       return BackupPayload(
         createdAt: DateTime.now().toUtc(),
         favorites: favorites,
@@ -152,6 +185,7 @@ class DriftBackupRepository implements BackupRepository {
         genreOverrides: overrides,
         history: history,
         settings: settings,
+        trackMetadata: trackMetadata,
       );
     });
   }
@@ -242,7 +276,91 @@ class DriftBackupRepository implements BackupRepository {
               ),
             );
       }
+      // Legacy backups carry no trackMetadata section: preserve the
+      // current manual edits/lyrics rather than wiping data the backup
+      // never captured. A present section replaces them wholesale.
+      final trackMetadata = payload.trackMetadata;
+      if (trackMetadata != null) {
+        await _replaceTrackMetadata(trackMetadata);
+      }
     });
+  }
+
+  Future<void> _replaceTrackMetadata(List<TrackMetadataBackup> metadata) async {
+    // First revert every manual override to the scanned tag value and
+    // clear stored lyrics, then apply the backup's overrides.
+    final tracks = await _database.select(_database.tracks).get();
+    for (final track in tracks.where(
+      (track) =>
+          track.titleSource == 'manual' ||
+          track.artistSource == 'manual' ||
+          track.albumSource == 'manual' ||
+          track.lyricsText != null,
+    )) {
+      final scannedArtist = track.scannedArtistName;
+      String? artistId = track.artistId;
+      if (track.artistSource == 'manual' && scannedArtist != null) {
+        artistId = await _ensureArtist(scannedArtistId(scannedArtist), scannedArtist);
+      }
+      await (_database.update(_database.tracks)..where((row) => row.id.equals(track.id))).write(
+        TracksCompanion(
+          title: track.titleSource == 'manual'
+              ? Value(track.scannedTitle ?? track.title)
+              : const Value.absent(),
+          titleSource: const Value('embedded'),
+          artistId: Value(artistId),
+          artistSource: const Value('embedded'),
+          albumName: track.albumSource == 'manual'
+              ? Value(track.scannedAlbumName)
+              : const Value.absent(),
+          albumSource: const Value('embedded'),
+          lyricsText: const Value(null),
+          lyricsSource: const Value(null),
+          lyricsFileName: const Value(null),
+        ),
+      );
+    }
+    for (final entry in metadata) {
+      final companion = TracksCompanion(
+        title: entry.title == null ? const Value.absent() : Value(entry.title!),
+        titleSource: entry.title == null ? const Value.absent() : const Value('manual'),
+        artistId: entry.artistName == null
+            ? const Value.absent()
+            : Value(await _ensureArtist(manualArtistId(entry.artistName!), entry.artistName!)),
+        artistSource: entry.artistName == null ? const Value.absent() : const Value('manual'),
+        albumName: entry.albumSource == 'manual' ? Value(entry.albumName) : const Value.absent(),
+        albumSource: entry.albumSource == 'manual' ? const Value('manual') : const Value.absent(),
+        lyricsText: entry.lyricsText == null ? const Value.absent() : Value(entry.lyricsText),
+        lyricsSource: entry.lyricsText == null
+            ? const Value.absent()
+            : Value(entry.lyricsSource ?? 'paste'),
+        lyricsFileName: entry.lyricsText == null
+            ? const Value.absent()
+            : Value(entry.lyricsFileName),
+      );
+      await (_database.update(
+        _database.tracks,
+      )..where((row) => row.id.equals(entry.trackId))).write(companion);
+    }
+    await _database.customStatement(
+      'DELETE FROM artists WHERE id NOT IN '
+      '(SELECT DISTINCT artist_id FROM tracks WHERE artist_id IS NOT NULL)',
+    );
+  }
+
+  Future<String> _ensureArtist(String artistId, String name) async {
+    final displayName = displayArtistName(name);
+    await _database
+        .into(_database.artists)
+        .insert(
+          ArtistsCompanion.insert(
+            id: artistId,
+            name: displayName,
+            normalizedName: normalizeArtistName(displayName),
+          ),
+          mode: InsertMode.insertOrIgnore,
+        );
+    return artistId;
   }
 
   @override
@@ -275,7 +393,8 @@ class DriftBackupRepository implements BackupRepository {
         listEquals(a.playlistItems, b.playlistItems) &&
         listEquals(a.genreOverrides, b.genreOverrides) &&
         listEquals(a.history, b.history) &&
-        listEquals(a.settings, b.settings);
+        listEquals(a.settings, b.settings) &&
+        listEquals(a.trackMetadata, b.trackMetadata);
   }
 
   Set<String> _referencedTracks(BackupPayload payload) => <String>{
@@ -283,6 +402,7 @@ class DriftBackupRepository implements BackupRepository {
     ...payload.playlistItems.map((i) => i.trackId),
     ...payload.genreOverrides.map((g) => g.trackId),
     ...payload.history.map((h) => h.trackId),
+    ...?payload.trackMetadata?.map((m) => m.trackId),
   };
 
   DateTime? _edgePlayedAt(BackupPayload payload, {required bool newest}) {

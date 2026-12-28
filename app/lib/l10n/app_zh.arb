@@ -519,7 +519,7 @@
   "restoreUnresolved": "备份引用了当前曲库没有的歌曲，请先扫描或重新连接来源。",
   "restorePendingSources": "部分来源需要重新授权",
   "restoreHistoryRange": "最近播放时间范围",
-  "restoreCounts": "将替换：收藏、歌单、手动分类、最近播放、设置",
+  "restoreCounts": "将替换：收藏、歌单、手动分类、最近播放、设置、手动编辑与歌词",
   "restoreBackupCount": "备份 {backup} / 当前 {current}",
   "@restoreBackupCount": {
     "placeholders": {
@@ -608,6 +608,7 @@
   "trackTitleLabel": "歌曲名称",
   "trackTitleRequired": "请输入歌曲名称",
   "trackArtistLabel": "歌手",
+  "restoreTagArtist": "恢复标签歌手",
   "trackAlbumLabel": "专辑",
   "trackEditNote": "修改仅保存在本机曲库，重扫后依然保留，不会改写原始音频文件。",
   "lyricsSection": "歌词",

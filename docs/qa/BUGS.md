@@ -33,3 +33,8 @@
 | BUG-031 | 原生异常/query null 曾被当权威成功，单文件失败被误当消失；对账取消可在检查与写入之间发生 | 独立复核；补原生 isSuccessful、MediaStore/SAF fileId、目录/文件 null 与空 Cursor 测试、事务内取消与提交后补偿 | 严重 | closed（M1.1：真实成功协议、失败文件保留 available、对账事务回滚/按 ID 补偿恢复并恢复 source online） |
 | BUG-032 | picker 旧操作可在新扫描后返回并覆盖；代次校验初版曾使合法 import 自我失效 | 独立复核队列交错场景；正反 generation 测试 | 高 | closed（M1.1：picker generation 入队与执行后复核，仅无显式 generation 时自增；合法 import 与取消前次扫描后导入均正向通过） |
 | BUG-033 | 点歌跨 await 读 WidgetRef，页面卸载后可能 StateError；搜索页无内嵌反馈 | 独立复核生命周期路径 | 高 | closed（M1.1：同步捕获 BuildContext 的 ProviderContainer，_feedback 捕获容器销毁 StateError；搜索页补 UndoFeedback） |
+| BUG-034 | 扫描歌手 id 拼入单曲全文哈希（`metadata-artist:<identityKey>`），同一歌手拆成 N 个同名歌手 | gateway 解码两首同歌手不同哈希 + DAO 聚合测试 | 严重 | closed（批次 A：歌手 id 改规范化名 `metadata-artist:<规范化名>`，v9 迁移合并存量拆分行） |
+| BUG-035 | tracks.id 等于全文哈希，外部改标签重扫裂成两条，收藏/歌单/分类/历史/歌词引用丢失 | 同 externalId 改 identityKey 重扫真实链路测试 | 严重 | closed（批次 A：独立稳定 track id + audio_files.track_id 链接定位，identity_key 随重扫更新；v9 合并存量裂曲并迁移引用） |
+| BUG-036 | 清空歌手永久钉死手动「未知歌手」；只改标题/专辑误清歌词 | 编辑器三态与恢复标签测试 | 高 | closed（批次 A：清空/恢复入口回退标签原值并标记 embedded；lyricsText 未传不改、空串清空、文本更新） |
+| BUG-037 | 备份不含手动标题/歌手/专辑与歌词；appSchemaVersion 硬编码 7 与 DB 8 不符 | 编解码区间与仓库导出/恢复测试 | 高 | closed（批次 A：新增 trackMetadata 段，版本对齐 DB 9 且接受 7–9，旧备份恢复保留当前编辑） |
+| BUG-038 | 旧包打开更新的数据库直接崩溃/报错 | user_version=99 降级打开测试 + 提示页 Widget 测试 | 高 | closed（批次 A：防降级守卫抛 DatabaseDowngradeException，启动探针展示提示页不写库；已发布旧包无法回溯，见 DATA.md/RUNBOOK） |

@@ -65,7 +65,8 @@ Future<AppDatabase> _pumpEditor(
               child: TextButton(
                 onPressed: () => Navigator.of(context).push(
                   MaterialPageRoute<void>(
-                    builder: (_) => const TrackEditPage(trackId: 'recording-1'),
+                    builder: (_) =>
+                        const TrackEditPage(trackId: 'track-fab096379bd8eb3636966d5649a975de'),
                   ),
                 ),
                 child: const Text('打开编辑器'),
@@ -117,7 +118,7 @@ void main() {
     await tester.tap(find.byKey(const Key('track-edit-save')));
     await tester.pumpAndSettle();
 
-    final detail = (await db.libraryDao.findTrackDetail('recording-1'))!;
+    final detail = (await db.libraryDao.findTrackDetail('track-fab096379bd8eb3636966d5649a975de'))!;
     expect(detail.title, '晚风新章');
     expect(detail.artistName, '周野');
     expect(detail.albumName, '海边电台');
@@ -144,7 +145,10 @@ void main() {
     expect(find.byKey(const Key('track-edit-title-field')), findsOneWidget);
     final artistField = tester.widget<TextField>(find.byKey(const Key('track-edit-artist-field')));
     expect(artistField.controller!.text, '不应丢失');
-    expect((await db.libraryDao.findTrackDetail('recording-1'))!.title, '夜航');
+    expect(
+      (await db.libraryDao.findTrackDetail('track-fab096379bd8eb3636966d5649a975de'))!.title,
+      '夜航',
+    );
   });
 
   testWidgets('360x640 at 2x text survives editor fields and actions without overflow', (
@@ -179,7 +183,7 @@ void main() {
       await tester.tap(artistFinder);
       await tester.pump();
       final container = ProviderScope.containerOf(tester.element(find.byType(TrackEditPage)));
-      container.invalidate(trackDetailProvider('recording-1'));
+      container.invalidate(trackDetailProvider('track-fab096379bd8eb3636966d5649a975de'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 120));
       expect(find.byKey(const Key('track-edit-title-field')), findsOneWidget);

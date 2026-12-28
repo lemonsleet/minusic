@@ -825,7 +825,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get restoreCounts =>
-      'Will replace: favorites, playlists, manual categories, history, settings';
+      'Will replace: favorites, playlists, manual categories, history, settings, manual edits and lyrics';
 
   @override
   String restoreBackupCount(int backup, int current) {
@@ -981,6 +981,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get trackArtistLabel => 'Artist';
+
+  @override
+  String get restoreTagArtist => 'Restore tag artist';
 
   @override
   String get trackAlbumLabel => 'Album';

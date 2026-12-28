@@ -812,7 +812,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get restoreHistoryRange => '最近播放时间范围';
 
   @override
-  String get restoreCounts => '将替换：收藏、歌单、手动分类、最近播放、设置';
+  String get restoreCounts => '将替换：收藏、歌单、手动分类、最近播放、设置、手动编辑与歌词';
 
   @override
   String restoreBackupCount(int backup, int current) {
@@ -964,6 +964,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get trackArtistLabel => '歌手';
+
+  @override
+  String get restoreTagArtist => '恢复标签歌手';
 
   @override
   String get trackAlbumLabel => '专辑';
@@ -1872,7 +1875,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get restoreHistoryRange => '最近播放時間範圍';
 
   @override
-  String get restoreCounts => '將取代：收藏、播放清單、手動分類、最近播放、設定';
+  String get restoreCounts => '將取代：收藏、播放清單、手動分類、最近播放、設定、手動編輯與歌詞';
 
   @override
   String restoreBackupCount(int backup, int current) {
@@ -2024,6 +2027,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get trackArtistLabel => '歌手';
+
+  @override
+  String get restoreTagArtist => '恢復標籤歌手';
 
   @override
   String get trackAlbumLabel => '專輯';

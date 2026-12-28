@@ -53,8 +53,7 @@ class ScanEventCodec {
         (fallbackTitle.isEmpty ? '未知歌曲' : fallbackTitle);
     final embeddedArtist = _knownValue(map['embeddedArtist']);
     final mediaArtist = _knownValue(map['mediaArtist']);
-    final artist = embeddedArtist ?? mediaArtist ?? '未知歌手';
-    final artistExternalId = _nonBlank(map['artistId']);
+    final artist = displayArtistName(embeddedArtist ?? mediaArtist ?? unknownArtistName);
     final rawGenres = (map['rawGenres'] as List<Object?>? ?? const [])
         .whereType<String>()
         .where((value) => value.trim().isNotEmpty)
@@ -80,9 +79,11 @@ class ScanEventCodec {
       metadata: AudioMetadata(
         title: title,
         artistName: artist,
-        artistId: artistExternalId == null || embeddedArtist != null
-            ? 'metadata-artist:$identityKey'
-            : 'media-store-artist:$artistExternalId',
+        // Keyed only by the normalized singer name. The previous form
+        // embedded the per-file content hash (identityKey), which split
+        // one singer into one artist row per song; the MediaStore artist
+        // id likewise split embedded-tag tracks from MediaStore tracks.
+        artistId: scannedArtistId(artist),
         albumName: _nonBlank(map['embeddedAlbum']) ?? _nonBlank(map['albumName']),
         durationMs: duration,
         mimeType: _nonBlank(map['mimeType']),

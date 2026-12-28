@@ -21,8 +21,8 @@ import '../fixtures.dart' show scannedAudio;
 class _FakeEngine implements PlaybackEngine {
   final List<String> commands = <String>[];
   @override
-  PlaybackSnapshot snapshot = const PlaybackSnapshot(
-    currentTrackId: 't1',
+  PlaybackSnapshot snapshot = PlaybackSnapshot(
+    currentTrackId: stableTrackIdForFile('media-store:1'),
     status: PlaybackStatus.playing,
   );
   @override
@@ -168,7 +168,7 @@ void main() {
     await tester.pump();
     await tester.tap(find.text('加入播放列表'));
     await _settleFrames(tester);
-    expect(engine.commands, contains('append:t1'));
+    expect(engine.commands, contains('append:${stableTrackIdForFile("media-store:1")}'));
     expect(find.text('已选择 1 首'), findsNothing);
     expect(find.text('1 首歌曲已加入当前播放队列'), findsOneWidget);
   });

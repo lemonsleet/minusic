@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:minusic/features/library/data/library_models.dart';
 import 'package:minusic/core/database/app_database.dart';
 import 'package:minusic/features/backup/data/backup_file_gateway.dart';
 import 'package:minusic/features/backup/data/backup_repository.dart';
@@ -79,12 +80,18 @@ void main() {
   tearDown(() async => database.close());
 
   Future<void> seedAllCategories() async {
-    await database.favoriteDao.setFavorite('recording-1', true, now: DateTime(2026, 1, 1));
+    await database.favoriteDao.setFavorite(
+      'track-fab096379bd8eb3636966d5649a975de',
+      true,
+      now: DateTime(2026, 1, 1),
+    );
     final playlist = await database.playlistDao.createPlaylist('原歌单');
-    await database.playlistDao.addTrack(playlist, 'recording-1');
-    await database.libraryDao.saveGenreOverrides('recording-1', {'preset:流行'});
+    await database.playlistDao.addTrack(playlist, 'track-fab096379bd8eb3636966d5649a975de');
+    await database.libraryDao.saveGenreOverrides('track-fab096379bd8eb3636966d5649a975de', {
+      'preset:流行',
+    });
     await database.historyDao.record(
-      trackId: 'recording-1',
+      trackId: 'track-fab096379bd8eb3636966d5649a975de',
       playedAt: DateTime(2026, 1, 2),
       listenedMs: 31000,
     );
@@ -129,15 +136,24 @@ void main() {
         PlaylistItemBackup(
           itemId: 'new-i',
           playlistId: 'new-p',
-          trackId: 'recording-1',
+          trackId: 'track-fab096379bd8eb3636966d5649a975de',
           position: 0,
         ),
       ],
       genreOverrides: const [
-        GenreOverrideBackup(trackId: 'recording-1', genreId: 'preset:摇滚', createdAtMs: 1),
+        GenreOverrideBackup(
+          trackId: 'track-fab096379bd8eb3636966d5649a975de',
+          genreId: 'preset:摇滚',
+          createdAtMs: 1,
+        ),
       ],
       history: const [
-        HistoryBackup(id: 999, trackId: 'recording-1', playedAtMs: 5, listenedMs: 40000),
+        HistoryBackup(
+          id: 999,
+          trackId: 'track-fab096379bd8eb3636966d5649a975de',
+          playedAtMs: 5,
+          listenedMs: 40000,
+        ),
       ],
       // Duplicate setting keys fail on the last write stage, after every other set was inserted.
       settings: const [
@@ -156,7 +172,7 @@ void main() {
         .insert(
           PlaybackSnapshotsCompanion.insert(
             id: const Value(1),
-            currentTrackId: const Value('recording-1'),
+            currentTrackId: const Value('track-fab096379bd8eb3636966d5649a975de'),
             positionMs: const Value(12345),
             queueJson: '{"queue":"original"}',
             mode: const Value('sequence'),
@@ -165,7 +181,7 @@ void main() {
           ),
         );
     final playlist = (await database.select(database.playlists).get()).single.id;
-    await database.playlistDao.addTrack(playlist, 'recording-1');
+    await database.playlistDao.addTrack(playlist, 'track-fab096379bd8eb3636966d5649a975de');
     final payload = await repository.readCurrentPayload();
     expect(BackupCodec.encode(payload), isNot(contains('queueJson')));
     expect(BackupCodec.encode(payload), isNot(contains('original')));
@@ -181,7 +197,7 @@ void main() {
       payload.playlistItems.map((i) => i.itemId).toList(),
     );
     expect(items.map((i) => i.position).toList(), [0, 1]);
-    expect(await database.favoriteDao.isFavorite('recording-1'), isTrue);
+    expect(await database.favoriteDao.isFavorite('track-fab096379bd8eb3636966d5649a975de'), isTrue);
     final snapshots = await database.select(database.playbackSnapshots).get();
     expect(snapshots, hasLength(1));
     expect(snapshots.single.queueJson, '{"queue":"original"}');
@@ -193,12 +209,12 @@ void main() {
       scannedAudio(externalId: '2', identityKey: 'track-2', title: 'B'),
     );
     await database.historyDao.record(
-      trackId: 'recording-1',
+      trackId: 'track-fab096379bd8eb3636966d5649a975de',
       playedAt: DateTime.fromMillisecondsSinceEpoch(1000),
       listenedMs: 30000,
     );
     await database.historyDao.record(
-      trackId: 'track-2',
+      trackId: stableTrackIdForFile('media-store:2'),
       playedAt: DateTime.fromMillisecondsSinceEpoch(1000),
       listenedMs: 30000,
     );
@@ -206,7 +222,10 @@ void main() {
     await database.historyDao.clearAll();
     await service.replaceAll('r1', payload);
     final recent = await database.historyDao.watchRecent().first;
-    expect(recent.map((e) => e.trackId).toList(), ['track-2', 'recording-1']);
+    expect(recent.map((e) => e.trackId).toList(), [
+      stableTrackIdForFile('media-store:2'),
+      'track-fab096379bd8eb3636966d5649a975de',
+    ]);
   });
 
   test(
@@ -223,11 +242,11 @@ void main() {
   );
 
   test('a write committed after the safety snapshot aborts restore and keeps that write', () async {
-    await database.favoriteDao.setFavorite('recording-1', true);
+    await database.favoriteDao.setFavorite('track-fab096379bd8eb3636966d5649a975de', true);
     final gateway = _StubGateway()
       ..onCreate = () async {
         await database.historyDao.record(
-          trackId: 'recording-1',
+          trackId: 'track-fab096379bd8eb3636966d5649a975de',
           playedAt: DateTime(2026, 1, 1),
           listenedMs: 30000,
         );
@@ -248,7 +267,7 @@ void main() {
       throwsA(isA<RestoreConcurrentModification>()),
     );
     expect(await database.select(database.playHistory).get(), hasLength(1));
-    expect(await database.favoriteDao.isFavorite('recording-1'), isTrue);
+    expect(await database.favoriteDao.isFavorite('track-fab096379bd8eb3636966d5649a975de'), isTrue);
   });
 
   test('permission request markers are excluded from backup and survive restore', () async {

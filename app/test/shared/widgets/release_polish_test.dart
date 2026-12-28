@@ -31,7 +31,7 @@ class _FakePlaylistRepository implements PlaylistRepository {
       itemId: 'i1',
       playlistId: 'p1',
       position: 0,
-      trackId: 'recording-1',
+      trackId: 'track-fab096379bd8eb3636966d5649a975de',
       title: '夜航',
       artistName: '林一',
       uri: 'content://media-store/1',
@@ -148,7 +148,10 @@ void main() {
           home: Builder(
             builder: (context) => Scaffold(
               body: TextButton(
-                onPressed: () => showPlaylistPicker(context, trackIds: const ['recording-1']),
+                onPressed: () => showPlaylistPicker(
+                  context,
+                  trackIds: const ['track-fab096379bd8eb3636966d5649a975de'],
+                ),
                 child: const Text('open'),
               ),
             ),

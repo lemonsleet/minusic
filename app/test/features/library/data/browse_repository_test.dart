@@ -57,7 +57,7 @@ void main() {
 
   test('raw tags map onto presets by the alias table while originals survive', () async {
     await seedLibrary();
-    final detail = await browse.findTrackDetail('t1');
+    final detail = await browse.findTrackDetail(stableTrackIdForFile('media-store:1'));
     expect(detail, isNotNull);
     expect(detail!.effectiveGenreIds, containsAll(<String>['preset:古典', 'preset:爵士']));
     expect(detail.rawGenreTags, unorderedEquals(['Classical', 'Jazz']));
@@ -66,7 +66,7 @@ void main() {
 
   test('an unmapped tag is neither a preset nor classified by guesswork', () async {
     await seedLibrary();
-    final detail = await browse.findTrackDetail('t3');
+    final detail = await browse.findTrackDetail(stableTrackIdForFile('media-store:3'));
     expect(detail!.effectiveGenreIds, [tagGenreId('Trip Hop')]);
     final genres = await classification.watchGenres().first;
     expect(genres.map((genre) => genre.id), isNot(contains(tagGenreId('Trip Hop'))));
@@ -108,13 +108,16 @@ void main() {
     expect(tagGenres.last.trackCount, 1);
 
     // Raw-tag detail ignores manual classification overrides.
-    await classification.saveGenreOverrides('t2', {'preset:电子'});
+    await classification.saveGenreOverrides(stableTrackIdForFile('media-store:2'), {'preset:电子'});
     final jazzTracks = await database.libraryDao.loadTracks(
       const TrackQuery(tagGenreRawTag: 'Jazz'),
     );
-    expect(jazzTracks.map((track) => track.id), ['t1', 't2']);
+    expect(jazzTracks.map((track) => track.id), [
+      stableTrackIdForFile('media-store:1'),
+      stableTrackIdForFile('media-store:2'),
+    ]);
     final untagged = await database.libraryDao.loadTracks(const TrackQuery(untaggedOnly: true));
-    expect(untagged.map((track) => track.id), ['t4']);
+    expect(untagged.map((track) => track.id), [stableTrackIdForFile('media-store:4')]);
   });
 
   test('raw tag buckets stay separate from preset mapping and keep artwork slots', () async {
@@ -137,16 +140,22 @@ void main() {
           genres: [entry.$4],
         ),
       );
-      await (database.update(database.tracks)..where((row) => row.id.equals(entry.$2))).write(
-        TracksCompanion(artworkRef: Value(entry.$5)),
-      );
+      await (database.update(database.tracks)
+            ..where((row) => row.id.equals(stableTrackIdForFile('media-store:${entry.$1}'))))
+          .write(TracksCompanion(artworkRef: Value(entry.$5)));
     }
 
     final tagGenres = await browse.watchTagGenres().first;
     TagGenreSummary byId(String id) => tagGenres.firstWhere((genre) => genre.id == id);
     // Both raw tags map to preset:流行 but remain separate raw-tag buckets.
-    expect((await browse.findTrackDetail('t5'))!.effectiveGenreIds, contains('preset:流行'));
-    expect((await browse.findTrackDetail('t6'))!.effectiveGenreIds, contains('preset:流行'));
+    expect(
+      (await browse.findTrackDetail(stableTrackIdForFile('media-store:5')))!.effectiveGenreIds,
+      contains('preset:流行'),
+    );
+    expect(
+      (await browse.findTrackDetail(stableTrackIdForFile('media-store:6')))!.effectiveGenreIds,
+      contains('preset:流行'),
+    );
     expect(byId('raw:pop').name, 'pop');
     expect(byId('raw:pop').rawTag, 'pop');
     expect(byId('raw:pop').trackCount, 1);
@@ -186,9 +195,19 @@ void main() {
     expect(albums.last.trackCount, 3);
 
     final albumTracks = await database.libraryDao.loadTracks(const TrackQuery(albumName: '乙专辑'));
-    expect(albumTracks.map((track) => track.id), containsAll(<String>['t1', 't2']));
+    expect(
+      albumTracks.map((track) => track.id),
+      containsAll(<String>[
+        stableTrackIdForFile('media-store:1'),
+        stableTrackIdForFile('media-store:2'),
+      ]),
+    );
     final unknown = await database.libraryDao.loadTracks(const TrackQuery(unknownAlbumOnly: true));
-    expect(unknown.map((track) => track.id), ['t3', 't4', 't5']);
+    expect(unknown.map((track) => track.id), [
+      stableTrackIdForFile('media-store:3'),
+      stableTrackIdForFile('media-store:4'),
+      stableTrackIdForFile('media-store:5'),
+    ]);
   });
 
   test('filtering by genre returns tracks in any selected category', () async {
@@ -196,34 +215,54 @@ void main() {
     final tracks = await database.libraryDao.loadTracks(
       TrackQuery(genreIds: ['preset:古典', 'preset:民谣']),
     );
-    expect(tracks.map((track) => track.id), ['t1']);
+    expect(tracks.map((track) => track.id), [stableTrackIdForFile('media-store:1')]);
   });
 
   test('the unclassified view also holds explicitly unclassified tracks', () async {
     await seedLibrary();
-    await classification.saveGenreOverrides('t2', {unclassifiedGenreId});
+    await classification.saveGenreOverrides(stableTrackIdForFile('media-store:2'), {
+      unclassifiedGenreId,
+    });
     final unclassified = await database.libraryDao.loadTracks(
       const TrackQuery(unclassifiedOnly: true),
     );
-    expect(unclassified.map((track) => track.id), containsAll(<String>['t2', 't3']));
-    expect(unclassified.map((track) => track.id), isNot(contains('t1')));
+    expect(
+      unclassified.map((track) => track.id),
+      containsAll(<String>[
+        stableTrackIdForFile('media-store:2'),
+        stableTrackIdForFile('media-store:3'),
+      ]),
+    );
+    expect(
+      unclassified.map((track) => track.id),
+      isNot(contains(stableTrackIdForFile('media-store:1'))),
+    );
   });
 
   test('manual classification overrides tags and keeps them for a later reset', () async {
     await seedLibrary();
-    final result = await classification.saveGenreOverrides('t1', {'preset:电子', 'preset:流行'});
+    final result = await classification.saveGenreOverrides(stableTrackIdForFile('media-store:1'), {
+      'preset:电子',
+      'preset:流行',
+    });
     expect(result.changed, isTrue);
-    expect(await classification.effectiveGenreIds('t1'), {'preset:电子', 'preset:流行'});
+    expect(await classification.effectiveGenreIds(stableTrackIdForFile('media-store:1')), {
+      'preset:电子',
+      'preset:流行',
+    });
 
     final tagRows = await (database.select(
       database.trackGenres,
-    )..where((row) => row.trackId.equals('t1'))).get();
+    )..where((row) => row.trackId.equals(stableTrackIdForFile('media-store:1')))).get();
     expect(tagRows, hasLength(2));
   });
 
   test('confirming the automatic selection persists it as manual overrides', () async {
     await seedLibrary();
-    final result = await classification.saveGenreOverrides('t1', {'preset:古典', 'preset:爵士'});
+    final result = await classification.saveGenreOverrides(stableTrackIdForFile('media-store:1'), {
+      'preset:古典',
+      'preset:爵士',
+    });
     expect(result.changed, isTrue);
     final overrides = await database.select(database.genreOverrides).get();
     expect(overrides.map((row) => row.genreId), unorderedEquals(['preset:古典', 'preset:爵士']));
@@ -232,34 +271,54 @@ void main() {
     await database.libraryDao.upsertAudio(
       scannedAudio(externalId: '1', identityKey: 't1', title: 'A', artist: '甲', genres: ['Pop']),
     );
-    expect(await classification.effectiveGenreIds('t1'), {'preset:古典', 'preset:爵士'});
+    expect(await classification.effectiveGenreIds(stableTrackIdForFile('media-store:1')), {
+      'preset:古典',
+      'preset:爵士',
+    });
 
     // Re-saving the identical manual selection is the only no-write case.
-    final again = await classification.saveGenreOverrides('t1', {'preset:古典', 'preset:爵士'});
+    final again = await classification.saveGenreOverrides(stableTrackIdForFile('media-store:1'), {
+      'preset:古典',
+      'preset:爵士',
+    });
     expect(again.changed, isFalse);
   });
 
   test('unclassified is mutually exclusive with preset categories', () async {
     await seedLibrary();
-    await classification.saveGenreOverrides('t1', {unclassifiedGenreId, 'preset:电子'});
+    await classification.saveGenreOverrides(stableTrackIdForFile('media-store:1'), {
+      unclassifiedGenreId,
+      'preset:电子',
+    });
     final overrides = await (database.select(
       database.genreOverrides,
-    )..where((row) => row.trackId.equals('t1'))).get();
+    )..where((row) => row.trackId.equals(stableTrackIdForFile('media-store:1')))).get();
     expect(overrides.map((row) => row.genreId), ['preset:电子']);
-    expect(await classification.effectiveGenreIds('t1'), {'preset:电子'});
+    expect(await classification.effectiveGenreIds(stableTrackIdForFile('media-store:1')), {
+      'preset:电子',
+    });
 
     // Legacy/restored rows holding both must not leak the explicitly
     // classified track into the unclassified view or its count.
     await database
         .into(database.genreOverrides)
         .insert(
-          GenreOverridesCompanion.insert(trackId: 't1', genreId: unclassifiedGenreId, createdAt: 1),
+          GenreOverridesCompanion.insert(
+            trackId: stableTrackIdForFile('media-store:1'),
+            genreId: unclassifiedGenreId,
+            createdAt: 1,
+          ),
         );
-    expect(await classification.effectiveGenreIds('t1'), {'preset:电子'});
+    expect(await classification.effectiveGenreIds(stableTrackIdForFile('media-store:1')), {
+      'preset:电子',
+    });
     final unclassified = await database.libraryDao.loadTracks(
       const TrackQuery(unclassifiedOnly: true),
     );
-    expect(unclassified.map((track) => track.id), isNot(contains('t1')));
+    expect(
+      unclassified.map((track) => track.id),
+      isNot(contains(stableTrackIdForFile('media-store:1'))),
+    );
     final genres = await classification.watchGenres().first;
     expect(
       genres.firstWhere((genre) => genre.id == unclassifiedGenreId).trackCount,
@@ -269,37 +328,55 @@ void main() {
 
   test('clearing every override returns the track to automatic mapping', () async {
     await seedLibrary();
-    await classification.saveGenreOverrides('t1', {'preset:电子'});
-    final cleared = await classification.saveGenreOverrides('t1', const <String>{});
+    await classification.saveGenreOverrides(stableTrackIdForFile('media-store:1'), {'preset:电子'});
+    final cleared = await classification.saveGenreOverrides(
+      stableTrackIdForFile('media-store:1'),
+      const <String>{},
+    );
     expect(cleared.changed, isTrue);
-    expect(await classification.effectiveGenreIds('t1'), {'preset:古典', 'preset:爵士'});
+    expect(await classification.effectiveGenreIds(stableTrackIdForFile('media-store:1')), {
+      'preset:古典',
+      'preset:爵士',
+    });
   });
 
   test('undoing an automatic classification follows later tag changes', () async {
     await seedLibrary();
-    final before = await browse.findTrackDetail('t1');
+    final before = await browse.findTrackDetail(stableTrackIdForFile('media-store:1'));
     expect(before!.hasManualOverride, isFalse);
     expect(before.manualGenreIds, isEmpty);
 
-    await classification.saveGenreOverrides('t1', {'preset:电子'});
-    expect((await browse.findTrackDetail('t1'))!.manualGenreIds, ['preset:电子']);
-    await classification.saveGenreOverrides('t1', before.manualGenreIds.toSet());
+    await classification.saveGenreOverrides(stableTrackIdForFile('media-store:1'), {'preset:电子'});
+    expect((await browse.findTrackDetail(stableTrackIdForFile('media-store:1')))!.manualGenreIds, [
+      'preset:电子',
+    ]);
+    await classification.saveGenreOverrides(
+      stableTrackIdForFile('media-store:1'),
+      before.manualGenreIds.toSet(),
+    );
     await database.libraryDao.upsertAudio(
       scannedAudio(externalId: '1', identityKey: 't1', title: 'A', artist: '甲', genres: ['Pop']),
     );
 
-    expect(await classification.effectiveGenreIds('t1'), {'preset:流行'});
+    expect(await classification.effectiveGenreIds(stableTrackIdForFile('media-store:1')), {
+      'preset:流行',
+    });
   });
 
   test('manual classification never stores an invisible raw tag genre', () async {
     await seedLibrary();
-    await classification.saveGenreOverrides('t3', {tagGenreId('Trip Hop'), 'preset:电子'});
+    await classification.saveGenreOverrides(stableTrackIdForFile('media-store:3'), {
+      tagGenreId('Trip Hop'),
+      'preset:电子',
+    });
 
     final overrides = await (database.select(
       database.genreOverrides,
-    )..where((row) => row.trackId.equals('t3'))).get();
+    )..where((row) => row.trackId.equals(stableTrackIdForFile('media-store:3')))).get();
     expect(overrides.map((row) => row.genreId), ['preset:电子']);
-    expect(await database.libraryDao.rawGenreTags('t3'), ['Trip Hop']);
+    expect(await database.libraryDao.rawGenreTags(stableTrackIdForFile('media-store:3')), [
+      'Trip Hop',
+    ]);
   });
 
   test('artists list reports distinct track counts and puts unknown last', () async {
@@ -322,11 +399,11 @@ void main() {
     'reconcile marks files the platform no longer reports offline and keeps user data',
     () async {
       await seedLibrary();
-      await database.favoriteDao.setFavorite('t2', true);
+      await database.favoriteDao.setFavorite(stableTrackIdForFile('media-store:2'), true);
       final playlistId = await database.playlistDao.createPlaylist('通勤');
-      await database.playlistDao.addTrack(playlistId, 't2');
+      await database.playlistDao.addTrack(playlistId, stableTrackIdForFile('media-store:2'));
       await database.historyDao.record(
-        trackId: 't2',
+        trackId: stableTrackIdForFile('media-store:2'),
         playedAt: DateTime(2026, 12, 24),
         listenedMs: 30000,
       );
@@ -354,10 +431,21 @@ void main() {
       await sources.reconcile('reconcile-1', 'media-store').last;
 
       final remaining = await database.libraryDao.loadTracks(const TrackQuery());
-      expect(remaining.map((track) => track.id), containsAll(<String>['t1', 't2']));
-      final t2 = remaining.firstWhere((track) => track.id == 't2');
+      expect(
+        remaining.map((track) => track.id),
+        containsAll(<String>[
+          stableTrackIdForFile('media-store:1'),
+          stableTrackIdForFile('media-store:2'),
+        ]),
+      );
+      final t2 = remaining.firstWhere((track) => track.id == stableTrackIdForFile('media-store:2'));
       expect(t2.availability, isNot('available'));
-      expect(await DriftFavoriteRepository(database).watchFavorite('t2').first, isTrue);
+      expect(
+        await DriftFavoriteRepository(database)
+            .watchFavorite(stableTrackIdForFile('media-store:2'))
+            .first,
+        isTrue,
+      );
       expect(await DriftPlaylistRepository(database).watchItems(playlistId).first, hasLength(1));
       expect(await DriftHistoryRepository(database).watchRecent().first, hasLength(1));
     },
@@ -365,7 +453,7 @@ void main() {
 
   test('removing a source keeps tracks and user references', () async {
     await seedLibrary();
-    await database.favoriteDao.setFavorite('t1', true);
+    await database.favoriteDao.setFavorite(stableTrackIdForFile('media-store:1'), true);
     final library = DriftLibraryRepository(database: database, gateway: FakeGateway(const []));
     final sources = DriftSourcesRepository(database: database, library: library);
 
@@ -392,8 +480,14 @@ void main() {
 
     expect((await sources.watchSources().first).single.status, 'partial');
     final tracks = await database.libraryDao.loadTracks(const TrackQuery());
-    expect(tracks.firstWhere((track) => track.id == 't1').availability, 'available');
-    expect(tracks.firstWhere((track) => track.id == 't3').availability, 'offline');
+    expect(
+      tracks.firstWhere((track) => track.id == stableTrackIdForFile('media-store:1')).availability,
+      'available',
+    );
+    expect(
+      tracks.firstWhere((track) => track.id == stableTrackIdForFile('media-store:3')).availability,
+      'offline',
+    );
   });
 
   test('all files offline makes the source offline', () async {
@@ -452,10 +546,19 @@ void main() {
 
     expect((await sources.watchSources().first).single.status, 'partial');
     final tracks = await database.libraryDao.loadTracks(const TrackQuery());
-    expect(tracks.firstWhere((track) => track.id == 't1').availability, 'available');
+    expect(
+      tracks.firstWhere((track) => track.id == stableTrackIdForFile('media-store:1')).availability,
+      'available',
+    );
     // Files not seen by the full scan are offline, not stuck at revoked.
-    expect(tracks.firstWhere((track) => track.id == 't2').availability, 'offline');
-    expect(tracks.firstWhere((track) => track.id == 't3').availability, 'offline');
+    expect(
+      tracks.firstWhere((track) => track.id == stableTrackIdForFile('media-store:2')).availability,
+      'offline',
+    );
+    expect(
+      tracks.firstWhere((track) => track.id == stableTrackIdForFile('media-store:3')).availability,
+      'offline',
+    );
   });
 
   test('a fatal reconcile error restores pending files instead of marking them offline', () async {
@@ -522,8 +625,16 @@ void main() {
     ]);
     expect(refreshGateway.scanAllCalls, isEmpty);
     final tracks = await database.libraryDao.loadTracks(const TrackQuery());
-    expect(tracks.firstWhere((track) => track.id == 't1').availability, 'available');
-    expect(tracks.firstWhere((track) => track.id == 'saf-track').availability, 'available');
+    expect(
+      tracks.firstWhere((track) => track.id == stableTrackIdForFile('media-store:1')).availability,
+      'available',
+    );
+    expect(
+      tracks
+          .firstWhere((track) => track.id == stableTrackIdForFile('saf-source:document-1'))
+          .availability,
+      'available',
+    );
   });
 
   test('scan failures are readable again for the sources page', () async {
@@ -591,6 +702,10 @@ void main() {
     );
     final sources = DriftSourcesRepository(database: database, library: library);
     await sources.reconcile('saf-failure', 'saf-source').last;
-    expect((await database.libraryDao.findTrackById('saf-track'))!.availability, 'available');
+    expect(
+      (await database.libraryDao.findTrackById(stableTrackIdForFile('saf-source:document-1')))!
+          .availability,
+      'available',
+    );
   });
 }

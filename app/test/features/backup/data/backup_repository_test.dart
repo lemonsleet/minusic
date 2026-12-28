@@ -1,3 +1,4 @@
+import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:minusic/core/database/app_database.dart';
@@ -42,12 +43,12 @@ void main() {
 
   test('export captures all five user-data sets plus settings', () async {
     await database.libraryDao.upsertAudio(scannedAudio());
-    await database.favoriteDao.setFavorite('recording-1', true);
+    await database.favoriteDao.setFavorite('track-fab096379bd8eb3636966d5649a975de', true);
     final playlist = await database.playlistDao.createPlaylist('通勤');
-    await database.playlistDao.addTrack(playlist, 'recording-1');
-    await database.playlistDao.addTrack(playlist, 'recording-1');
+    await database.playlistDao.addTrack(playlist, 'track-fab096379bd8eb3636966d5649a975de');
+    await database.playlistDao.addTrack(playlist, 'track-fab096379bd8eb3636966d5649a975de');
     await database.historyDao.record(
-      trackId: 'recording-1',
+      trackId: 'track-fab096379bd8eb3636966d5649a975de',
       playedAt: DateTime.now(),
       listenedMs: 30000,
     );
@@ -83,7 +84,7 @@ void main() {
 
   test('preview allows replace when every reference resolves', () async {
     await database.libraryDao.upsertAudio(scannedAudio());
-    await database.favoriteDao.setFavorite('recording-1', true);
+    await database.favoriteDao.setFavorite('track-fab096379bd8eb3636966d5649a975de', true);
     final artifact = await repository.exportBackup('req-4');
     final uri = await gateway.createDocument('same.json', artifact.content);
     final preview = await repository.inspectBackup('req-5', uri!);
@@ -118,5 +119,91 @@ void main() {
     // the offline/partial source does not.
     expect(await repository.pendingSourceNames(), containsAll(<String>['设备音频', '手动来源']));
     expect(await repository.pendingSourceNames(), hasLength(2));
+  });
+
+  test('export and restore carry manual title artist album and lyrics', () async {
+    await database.libraryDao.upsertAudio(scannedAudio());
+    final trackId = stableTrackIdForFile('media-store:1');
+    await (database.update(database.tracks)..where((row) => row.id.equals(trackId))).write(
+      const TracksCompanion(
+        title: Value('手动标题'),
+        titleSource: Value('manual'),
+        albumName: Value(null),
+        albumSource: Value('manual'),
+        lyricsText: Value('[00:01.00]歌词'),
+        lyricsSource: Value('file'),
+        lyricsFileName: Value('night.lrc'),
+      ),
+    );
+    await database
+        .into(database.artists)
+        .insert(
+          ArtistsCompanion.insert(id: 'manual-artist:手动歌手', name: '手动歌手', normalizedName: '手动歌手'),
+        );
+    await (database.update(database.tracks)..where((row) => row.id.equals(trackId))).write(
+      const TracksCompanion(artistId: Value('manual-artist:手动歌手'), artistSource: Value('manual')),
+    );
+
+    final artifact = await repository.exportBackup('req-meta');
+    final payload = BackupCodec.decode(artifact.content);
+    expect(payload.trackMetadata, hasLength(1));
+    expect(payload.trackMetadata!.single.title, '手动标题');
+    expect(payload.trackMetadata!.single.artistName, '手动歌手');
+    expect(payload.trackMetadata!.single.albumSource, 'manual');
+    expect(payload.trackMetadata!.single.albumName, isNull);
+    expect(payload.trackMetadata!.single.lyricsText, '[00:01.00]歌词');
+
+    // Simulate a fresh library state: overrides gone, then restore.
+    final current = await repository.readCurrentPayload();
+    await (database.update(database.tracks)..where((row) => row.id.equals(trackId))).write(
+      const TracksCompanion(
+        title: Value('夜航'),
+        titleSource: Value('embedded'),
+        artistId: Value('artist-林一'),
+        artistSource: Value('embedded'),
+        albumName: Value('测试专辑'),
+        albumSource: Value('embedded'),
+        lyricsText: Value(null),
+        lyricsSource: Value(null),
+        lyricsFileName: Value(null),
+      ),
+    );
+    final expected = await repository.readCurrentPayload();
+    expect(expected.trackMetadata, isEmpty);
+    await repository.replaceUserData(payload, expectedCurrent: expected);
+    final detail = (await database.libraryDao.findTrackDetail(trackId))!;
+    expect(detail.title, '手动标题');
+    expect(detail.artistName, '手动歌手');
+    expect(detail.albumName, isNull);
+    expect(detail.lyricsText, '[00:01.00]歌词');
+    expect(detail.lyricsFileName, 'night.lrc');
+    expect(current.trackMetadata, hasLength(1));
+  });
+
+  test('restoring a legacy backup without metadata preserves manual edits', () async {
+    await database.libraryDao.upsertAudio(scannedAudio());
+    final trackId = stableTrackIdForFile('media-store:1');
+    await (database.update(database.tracks)..where((row) => row.id.equals(trackId))).write(
+      const TracksCompanion(
+        title: Value('手动标题'),
+        titleSource: Value('manual'),
+        lyricsText: Value('歌词'),
+        lyricsSource: Value('paste'),
+      ),
+    );
+    final legacy = BackupPayload(
+      createdAt: DateTime.utc(2026, 12, 24),
+      favorites: const [],
+      playlists: const [],
+      playlistItems: const [],
+      genreOverrides: const [],
+      history: const [],
+      settings: const [],
+    );
+    final expected = await repository.readCurrentPayload();
+    await repository.replaceUserData(legacy, expectedCurrent: expected);
+    final detail = (await database.libraryDao.findTrackDetail(trackId))!;
+    expect(detail.title, '手动标题');
+    expect(detail.lyricsText, '歌词');
   });
 }

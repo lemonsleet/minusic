@@ -40,6 +40,9 @@ class _TrackEditPageState extends ConsumerState<TrackEditPage> {
   var _genreNames = const <String>[];
   String? _artworkRef;
   bool _programmaticLyricsChange = false;
+  String? _tagArtistName;
+  var _artistIsManual = false;
+  var _restoreArtist = false;
 
   @override
   void initState() {
@@ -68,6 +71,9 @@ class _TrackEditPageState extends ConsumerState<TrackEditPage> {
     _lyricsFileName = detail.lyricsFileName;
     _genreNames = detail.effectiveGenreNames;
     _artworkRef = detail.artworkRef;
+    _tagArtistName = detail.tagArtistName;
+    _artistIsManual = detail.artistSource == 'manual';
+    _restoreArtist = false;
     _hydrated = true;
   }
 
@@ -138,6 +144,7 @@ class _TrackEditPageState extends ConsumerState<TrackEditPage> {
             lyricsText: _lyrics.text,
             lyricsSource: _lyricsSource,
             lyricsFileName: _lyricsFileName,
+            restoreArtist: _restoreArtist,
           );
       container.invalidate(trackDetailProvider(widget.trackId));
       if (!mounted) return;
@@ -246,9 +253,31 @@ class _TrackEditPageState extends ConsumerState<TrackEditPage> {
                                 textInputAction: TextInputAction.next,
                                 maxLength: 120,
                                 decoration: appInputDecoration(context: context),
-                                onChanged: (_) => setState(() {}),
+                                onChanged: (_) => setState(() => _restoreArtist = false),
                               ),
                             ),
+                            if (_tagArtistName != null &&
+                                !_restoreArtist &&
+                                (_artistIsManual || _artist.text.trim() != _tagArtistName)) ...[
+                              Align(
+                                alignment: Alignment.centerLeft,
+                                child: TextButton.icon(
+                                  key: const Key('track-edit-restore-artist'),
+                                  onPressed: _saving
+                                      ? null
+                                      : () => setState(() {
+                                          _artist.text = _tagArtistName!;
+                                          _restoreArtist = true;
+                                        }),
+                                  style: TextButton.styleFrom(
+                                    minimumSize: const Size(48, 48),
+                                    foregroundColor: colors.accentFg,
+                                  ),
+                                  icon: const Icon(Icons.restart_alt_rounded, size: 18),
+                                  label: Text('${l10n.restoreTagArtist}（$_tagArtistName）'),
+                                ),
+                              ),
+                            ],
                             const SizedBox(height: 16),
                             _LabeledField(
                               label: l10n.trackAlbumLabel,

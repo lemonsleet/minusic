@@ -129,8 +129,8 @@ void main() {
     await pumpTask5Page(
       tester,
       database: db,
-      path: '/library/tracks/recording-1',
-      page: const TrackInfoPage(trackId: 'recording-1'),
+      path: '/library/tracks/track-fab096379bd8eb3636966d5649a975de',
+      page: const TrackInfoPage(trackId: 'track-fab096379bd8eb3636966d5649a975de'),
     );
 
     expect(find.text('夜航'), findsOneWidget);

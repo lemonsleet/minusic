@@ -1,5 +1,50 @@
 enum SourceType { mediaStore, saf }
 
+/// Display name used when a file carries no usable artist tag.
+const String unknownArtistName = '未知歌手';
+
+/// Canonical artist-name normalization: trim, collapse internal whitespace
+/// runs to one space and lower-case. This is the stable aggregation key for
+/// scanned artists; it must never contain per-track data such as the file
+/// content hash (that split one singer into one artist row per song).
+String normalizeArtistName(String name) =>
+    name.trim().replaceAll(RegExp(r'\s+'), ' ').toLowerCase();
+
+/// Artist name as stored for display: trimmed with collapsed whitespace,
+/// original casing preserved.
+String displayArtistName(String name) => name.trim().replaceAll(RegExp(r'\s+'), ' ');
+
+/// Stable id for a scanned (tag/MediaStore) artist, keyed only by the
+/// normalized name so every song by the same singer aggregates together.
+String scannedArtistId(String name) => 'metadata-artist:${normalizeArtistName(name)}';
+
+/// Stable id for a manually edited artist. Kept in its own namespace so a
+/// rescan of other tracks can never rename a manual artist row.
+String manualArtistId(String name) => 'manual-artist:${normalizeArtistName(name)}';
+
+/// Independent stable track id for a track first introduced by [fileId].
+///
+/// Derived only from the file locator (source + external id), never from
+/// the file content: editing tags externally changes the content hash but
+/// must not change the track id. The double FNV-1a digest keeps the id
+/// URL-safe even when a SAF document id contains slashes or colons.
+String stableTrackIdForFile(String fileId) {
+  final bytes = fileId.codeUnits;
+  String digest(String offsetHex, Iterable<int> input) {
+    var hash = BigInt.parse(offsetHex, radix: 16);
+    final prime = BigInt.parse('100000001b3', radix: 16);
+    final mask = (BigInt.one << 64) - BigInt.one;
+    for (final byte in input) {
+      hash = ((hash ^ BigInt.from(byte)) * prime) & mask;
+    }
+    return hash.toRadixString(16).padLeft(16, '0');
+  }
+
+  final first = digest('cbf29ce484222325', bytes);
+  final second = digest('9e3779b97f4a7c15', bytes.reversed);
+  return 'track-$first$second';
+}
+
 class AudioSource {
   const AudioSource({
     required this.id,
@@ -289,6 +334,12 @@ class TrackDetail {
     this.lyricsText,
     this.lyricsSource,
     this.lyricsFileName,
+    this.titleSource = 'embedded',
+    this.artistSource = 'embedded',
+    this.albumSource = 'embedded',
+    this.tagTitle,
+    this.tagArtistName,
+    this.tagAlbumName,
   });
 
   final String trackId;
@@ -315,6 +366,19 @@ class TrackDetail {
   final String? lyricsText;
   final String? lyricsSource;
   final String? lyricsFileName;
+
+  /// Where the displayed title/artist/album came from: 'embedded' (tag) or
+  /// 'manual' (user edit that survives rescans).
+  final String titleSource;
+  final String artistSource;
+  final String albumSource;
+
+  /// Latest scanned tag values, kept even while a manual edit is displayed
+  /// so the editor can offer "restore tag value". Null when never scanned
+  /// with the current schema (legacy rows) or when the tag has no value.
+  final String? tagTitle;
+  final String? tagArtistName;
+  final String? tagAlbumName;
 }
 
 /// Outcome of a manual classification save.
