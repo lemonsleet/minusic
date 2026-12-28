@@ -9,6 +9,8 @@ enum PlaybackAudioEventType {
   deviceLost,
   focusLost,
   focusRegained,
+  duckStart,
+  duckEnd,
   failure,
 }
 

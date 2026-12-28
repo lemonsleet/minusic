@@ -127,4 +127,34 @@ void main() {
     expect(engine.snapshot.source.take(2).map((entry) => entry.track.id), ['a', 'b']);
     expect(engine.snapshot.source.skip(2).map((entry) => entry.track.id), containsAll(['c', 'd']));
   });
+  test('leaving shuffle with a manual current remaps the source cursor', () {
+    // Seed 1 shuffles [a,b,c,d,e] (current a) to [a,d,c,e,b].
+    final engine = QueueEngine(random: Random(1))
+      ..replaceSource([track('a'), track('b'), track('c'), track('d'), track('e')], 'a')
+      ..setMode(PlaybackMode.shuffle);
+    expect(engine.next()!.entry.track.id, 'd');
+    engine.appendQueue(track('x'));
+    expect(engine.next()!.entry.track.id, 'x');
+
+    engine.setMode(PlaybackMode.sequence);
+
+    // Playback resumes after d in the original order, not after whatever
+    // happens to sit at the shuffled cursor index.
+    expect(engine.next()!.entry.track.id, 'e');
+  });
+
+  test('removeManual only undoes the most recent manual edit', () {
+    final engine = QueueEngine()..replaceSource([track('a')], 'a');
+    final first = engine.appendQueue(track('x'));
+    final second = engine.appendQueue(track('y'));
+
+    expect(engine.removeManual(first.entryId), isNull);
+    expect(engine.snapshot.manual, hasLength(2));
+    expect(engine.removeManual(second.entryId), isNotNull);
+    expect(engine.removeManual(second.entryId), isNull);
+    expect(engine.snapshot.manual.single.track.id, 'x');
+    // The scoped-undo marker survives a snapshot round trip.
+    final restored = QueueEngine.fromSnapshot(QueueSnapshot.decode(engine.snapshot.encode()));
+    expect(restored.removeManual(first.entryId), isNull);
+  });
 }

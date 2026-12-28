@@ -108,6 +108,7 @@ class QueueSnapshot {
     required this.manualSerial,
     required this.mode,
     required this.version,
+    this.lastManualEditId,
   }) : source = List.unmodifiable(source),
        originalSource = List.unmodifiable(originalSource),
        manual = List.unmodifiable(manual);
@@ -133,6 +134,10 @@ class QueueSnapshot {
   final PlaybackMode mode;
   final int version;
 
+  /// Entry id of the most recent manual queue edit, the only edit
+  /// `undoQueueEdit` may revert. Null when there is nothing to undo.
+  final String? lastManualEditId;
+
   Map<String, Object?> toJson() => {
     'schemaVersion': 1,
     'source': source.map((entry) => entry.toJson()).toList(),
@@ -143,6 +148,7 @@ class QueueSnapshot {
     'manualSerial': manualSerial,
     'mode': mode.name,
     'version': version,
+    'lastManualEditId': lastManualEditId,
   };
 
   String encode() => jsonEncode(toJson());
@@ -163,6 +169,8 @@ class QueueSnapshot {
       manualSerial: json['manualSerial']! as int,
       mode: PlaybackMode.values.byName(json['mode']! as String),
       version: json['version']! as int,
+      // Snapshots written before scoped undo existed have no such field.
+      lastManualEditId: json['lastManualEditId'] as String?,
     );
   }
 

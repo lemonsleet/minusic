@@ -15,7 +15,8 @@ class QueueEngine {
       _sourceCursor = snapshot.sourceCursor,
       _manualSerial = snapshot.manualSerial,
       _mode = snapshot.mode,
-      _version = snapshot.version;
+      _version = snapshot.version,
+      _lastManualEditId = snapshot.lastManualEditId;
 
   final Random _random;
   List<QueueEntry> _source;
@@ -26,6 +27,7 @@ class QueueEngine {
   int _manualSerial;
   PlaybackMode _mode;
   int _version;
+  String? _lastManualEditId;
 
   QueueEntry? get current => _current;
 
@@ -38,6 +40,7 @@ class QueueEngine {
     manualSerial: _manualSerial,
     mode: _mode,
     version: _version,
+    lastManualEditId: _lastManualEditId,
   );
 
   void replaceSource(
@@ -74,6 +77,7 @@ class QueueEngine {
   QueueEditResult playNext(Track track) {
     final entry = QueueEntry(entryId: 'manual:${++_manualSerial}', track: track);
     _manual.insert(0, entry);
+    _lastManualEditId = entry.entryId;
     _version += 1;
     return QueueEditResult(entryId: entry.entryId, queueVersion: _version);
   }
@@ -81,48 +85,66 @@ class QueueEngine {
   QueueEditResult appendQueue(Track track) {
     final entry = QueueEntry(entryId: 'manual:${++_manualSerial}', track: track);
     _manual.add(entry);
+    _lastManualEditId = entry.entryId;
     _version += 1;
     return QueueEditResult(entryId: entry.entryId, queueVersion: _version);
   }
 
-  /// Removes one manually queued entry, used by the scoped undo of the last
-  /// queue edit. Returns null when the entry is already gone.
+  /// Scoped undo: removes a manually queued entry only when it is still the
+  /// most recent queue edit. Any other entry (an older edit, an already
+  /// consumed or already undone one) returns null and changes nothing, so a
+  /// stale undo can never delete a different queued track.
   QueueEditResult? removeManual(String entryId) {
+    if (entryId != _lastManualEditId) return null;
     final index = _manual.indexWhere((entry) => entry.entryId == entryId);
-    if (index < 0) return null;
+    if (index < 0) {
+      _lastManualEditId = null;
+      return null;
+    }
     _manual.removeAt(index);
+    _lastManualEditId = null;
     _version += 1;
     return QueueEditResult(entryId: entryId, queueVersion: _version);
   }
 
   void setMode(PlaybackMode mode) {
     if (_mode == mode) return;
-    final currentSourceId = _currentSourceId;
+    // The cursor identifies the source position playback resumes from after
+    // any manual entries. When the current entry is manual, that is the
+    // entry under the cursor, not the current entry, so capture it before
+    // the source order changes and remap it into the new order.
+    final cursorEntryId = _cursorEntryId;
     _mode = mode;
     if (mode == PlaybackMode.shuffle) {
       _shuffleSource();
     } else {
       _source = List.of(_originalSource);
     }
-    if (currentSourceId != null) {
-      _sourceCursor = _source.indexWhere((entry) => entry.entryId == currentSourceId);
+    if (cursorEntryId != null) {
+      _sourceCursor = _source.indexWhere((entry) => entry.entryId == cursorEntryId);
     }
     _version += 1;
   }
 
   void rebasePendingFrom(QueueSnapshot latest) {
-    if (latest.version == _version) return;
+    // No version-equality shortcut: the candidate and the live queue can
+    // reach the same version number through different changes (a source
+    // replacement vs. a mode change during loading).
     _manual
       ..clear()
       ..addAll(latest.manual);
     if (latest.manualSerial > _manualSerial) _manualSerial = latest.manualSerial;
+    _lastManualEditId = latest.lastManualEditId;
     if (latest.mode != _mode) {
+      final cursorEntryId = _cursorEntryId;
       _mode = latest.mode;
       if (_mode == PlaybackMode.shuffle) {
         _shuffleSource();
       } else {
         _source = List.of(_originalSource);
-        _sourceCursor = _source.indexWhere((entry) => entry.entryId == _current?.entryId);
+        if (cursorEntryId != null) {
+          _sourceCursor = _source.indexWhere((entry) => entry.entryId == cursorEntryId);
+        }
       }
     }
     _version = (latest.version > _version ? latest.version : _version) + 1;
@@ -133,6 +155,7 @@ class QueueEngine {
     if (naturalEnd && _mode == PlaybackMode.one) return QueueNavigation(_current!, restart: true);
     if (_manual.isNotEmpty) {
       _current = _manual.removeAt(0);
+      if (_current!.entryId == _lastManualEditId) _lastManualEditId = null;
       _version += 1;
       return QueueNavigation(_current!);
     }
@@ -172,6 +195,13 @@ class QueueEngine {
     _current = _source[target];
     _version += 1;
     return QueueNavigation(_current!);
+  }
+
+  /// Entry id under the source cursor, whether or not it is the current
+  /// (possibly manual) entry.
+  String? get _cursorEntryId {
+    if (_sourceCursor < 0 || _sourceCursor >= _source.length) return null;
+    return _source[_sourceCursor].entryId;
   }
 
   String? get _currentSourceId {

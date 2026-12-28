@@ -128,9 +128,10 @@ Drift DAO / MethodChannel / Plugin / SAF
 - just_audio 负责解码、队列输出与定位；just_audio_background 负责通知栏/锁屏；audio_session 负责焦点和输出设备变化。
 - AndroidManifest 声明 `POST_NOTIFICATIONS`、`FOREGROUND_SERVICE` 与 `foregroundServiceType="mediaPlayback"`；Android 13+ 首次播放前请求通知权限，拒绝时在播放页内嵌说明，不能把无通知当作后台媒体控制通过。权限映射另见 [SECURITY](SECURITY.md)。
 - PlaybackController 暴露单一 PlaybackSnapshot：currentTrackId、status、positionMs、durationMs、queueVersion、mode、error。
-- 新曲成功后才替换当前曲；每个命令带 requestId，过期加载/扫描/播放回调丢弃。
-- QueueEngine 实现来源段+手动段；下一首播放插入手动段头，添加到队列追加手动段尾；单曲循环只作用自然结束；上一首 >3 秒先回开头。
-- 输出断连默认暂停防外放；用户主动暂停后焦点恢复不自动外放。最近任务划掉续播为可选能力，不冒充首发硬门禁。
+- 新曲成功后才替换当前曲；每个命令带 requestId，过期加载/扫描/播放回调丢弃。播放意图代次与已提交 requestId 分离：点歌来源/加载/起播失败不污染当前曲的 requestId，旧曲 position/completed 事件继续送达；seek 与模式切换不占用加载/切歌代次，loading 中的 seek 作用于新曲起播前。底层 `play()` 必须等真正起播，代次过期为显式失败而非静默成功；单播放器音源切换串行化，过期加载由 discard 恢复被替换的旧源。
+- QueueEngine 实现来源段+手动段；下一首播放插入手动段头，添加到队列追加手动段尾；队列编辑按调用顺序串行执行，连点不因异步查询颠倒；撤销只撤销最近一次队列编辑。手动曲为当前曲时切回非随机模式，来源游标按游标条目重映射。单曲循环只作用自然结束；上一首 >3 秒先回开头。
+- 输出断连默认暂停防外放：断连事件不按曲目过滤（切歌 loading 中拔耳机同样生效），起播前复查断连/焦点丢失，加载完成只提交暂停态不外放；`AudioInterruptionType.duck` 只降音量不暂停，pause 型中断才暂停。用户主动暂停后焦点恢复不自动外放。最近任务划掉续播为可选能力，不冒充首发硬门禁。
+- 重启恢复默认暂停并预载当前音源（写 MediaItem 供系统媒体会话），恢复位置在片尾归零；预载/起播成功前不清除待加载标记，失败可重试。
 
 ## 8. 数据、备份与恢复
 

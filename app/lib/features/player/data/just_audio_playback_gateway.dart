@@ -114,11 +114,16 @@ class JustAudioPlayer implements PlaybackPlayer {
 
   @override
   Future<void> play() async {
-    unawaited(
-      _player.play().catchError((Object error) {
-        _emit(PlaybackPlayerEvent(type: PlaybackAudioEventType.failure, error: error));
-      }),
-    );
+    // Await the platform play request instead of firing and forgetting:
+    // callers must only report "playing" once playback really started, and
+    // a start failure must reach them as an error, not vanish into an
+    // event that a newer request may already have superseded. The pinned
+    // just_audio completes this future when the platform accepts the play
+    // request (or errors), not when the track ends.
+    await _player.play();
+    if (!_player.playing) {
+      throw StateError('playback_did_not_start');
+    }
   }
 
   @override
@@ -163,11 +168,17 @@ class AndroidAudioSessionDriver implements AudioSessionDriver {
       session.becomingNoisyEventStream.listen(
         (_) => driver._events.add(PlaybackAudioEventType.deviceLost),
       ),
-      session.interruptionEventStream.listen(
-        (event) => driver._events.add(
-          event.begin ? PlaybackAudioEventType.focusLost : PlaybackAudioEventType.focusRegained,
-        ),
-      ),
+      session.interruptionEventStream.listen((event) {
+        // Duck interruptions (e.g. a navigation prompt) only lower the
+        // volume; they must not pause playback like a phone call does.
+        final type = switch ((event.begin, event.type)) {
+          (true, AudioInterruptionType.duck) => PlaybackAudioEventType.duckStart,
+          (false, AudioInterruptionType.duck) => PlaybackAudioEventType.duckEnd,
+          (true, _) => PlaybackAudioEventType.focusLost,
+          (false, _) => PlaybackAudioEventType.focusRegained,
+        };
+        driver._events.add(type);
+      }),
     ]);
     return driver;
   }
@@ -214,6 +225,15 @@ class JustAudioPlaybackGateway implements PlaybackAudioGateway {
   var _queueVersion = 0;
   var _loadSerial = 0;
   var _disposed = false;
+  var _ducked = false;
+  Future<void> _loadChain = Future.value();
+  // Source replaced by the latest successful load, kept so discard() can
+  // put it back when that load turns out to belong to a stale request.
+  Track? _previousTrack;
+  var _previousPositionMs = 0;
+  var _previousRequestId = '';
+  var _previousQueueVersion = 0;
+  var _previousWasPlaying = false;
 
   // 歌曲淡入淡出 (PAGE-SETTINGS): start fade-in / pause fade-out volume
   // envelope, not dual-track crossfade mixing (docs/design DESIGN.md).
@@ -224,6 +244,10 @@ class JustAudioPlaybackGateway implements PlaybackAudioGateway {
   var _fadeSerial = 0;
   var _transportSerial = 0;
   var _pauseFadePending = false;
+
+  double get _effectiveVolume => _ducked ? _volume * 0.2 : _volume;
+
+  Future<void> _applyVolume(PlaybackPlayer player) => player.setVolume(_effectiveVolume);
 
   void updateCrossfade({required bool enabled, required double seconds}) {
     _crossfadeEnabled = enabled;
@@ -238,7 +262,7 @@ class JustAudioPlaybackGateway implements PlaybackAudioGateway {
     if (pausePending || !_playing) {
       unawaited(_finishPauseAfterFade(player));
     } else {
-      unawaited(player.setVolume(1));
+      unawaited(_applyVolume(player));
     }
   }
 
@@ -266,7 +290,7 @@ class JustAudioPlaybackGateway implements PlaybackAudioGateway {
       final elapsed = stopwatch.elapsedMilliseconds;
       final progress = (elapsed / totalMs).clamp(0.0, 1.0);
       _volume = from + (target - from) * progress;
-      unawaited(player.setVolume(_volume));
+      unawaited(_applyVolume(player));
       if (progress >= 1) {
         timer.cancel();
         stopwatch.stop();
@@ -286,7 +310,7 @@ class JustAudioPlaybackGateway implements PlaybackAudioGateway {
       if (!_playing && !_disposed) {
         _volume = 1;
         try {
-          await player.setVolume(1);
+          await _applyVolume(player);
         } catch (_) {
           // Volume restoration is best-effort on a torn-down player/session.
         }
@@ -294,25 +318,25 @@ class JustAudioPlaybackGateway implements PlaybackAudioGateway {
     }
   }
 
+  /// Starts playback or throws: a play superseded by a newer transport
+  /// command (pause, load, device loss) is an explicit stale failure, never
+  /// a silent success the caller would report as "playing".
   Future<void> _playWithFade(PlaybackPlayer player, int serial) async {
     bool isCurrent() => serial == _transportSerial && !_disposed && _playing;
-    if (!_crossfadeEnabled) {
-      if (!isCurrent()) return;
-      _cancelFade();
-      _volume = 1;
-      await player.setVolume(1);
-      if (!isCurrent()) return;
-      await player.play();
-      return;
+    void requireCurrent() {
+      if (!isCurrent()) throw StateError('stale_request');
     }
-    if (!isCurrent()) return;
+
+    requireCurrent();
     _cancelFade();
-    _volume = 0;
-    await player.setVolume(0);
-    if (!isCurrent()) return;
+    _volume = _crossfadeEnabled ? 0 : 1;
+    await _applyVolume(player);
+    requireCurrent();
     await player.play();
-    if (!isCurrent()) return;
-    _fadeTo(player, 1);
+    if (_crossfadeEnabled) {
+      requireCurrent();
+      _fadeTo(player, 1);
+    }
   }
 
   @override
@@ -338,33 +362,69 @@ class JustAudioPlaybackGateway implements PlaybackAudioGateway {
     required int queueVersion,
     int initialPositionMs = 0,
     bool playAfterLoad = false,
-  }) async {
+  }) {
     final serial = ++_transportSerial;
     final loadSerial = ++_loadSerial;
+    // Serialize source changes on the single player: two concurrent
+    // setTrack calls could otherwise finish out of order and leave the
+    // stale track loaded under the newer request's tags.
+    final result = _loadChain.then(
+      (_) => _loadNow(
+        track: track,
+        requestId: requestId,
+        queueVersion: queueVersion,
+        initialPositionMs: initialPositionMs,
+        playAfterLoad: playAfterLoad,
+        serial: serial,
+        loadSerial: loadSerial,
+      ),
+    );
+    _loadChain = result.then<void>((_) {}, onError: (Object _) {});
+    return result;
+  }
+
+  Future<int> _loadNow({
+    required Track track,
+    required String requestId,
+    required int queueVersion,
+    required int initialPositionMs,
+    required bool playAfterLoad,
+    required int serial,
+    required int loadSerial,
+  }) async {
+    if (_disposed) throw StateError('stale_request');
     final needsVolumeRestore = _volume != 1 || _pauseFadePending;
     _cancelFade();
     _pauseFadePending = false;
     final player = _requirePlayer();
     final previousTrack = _currentTrack;
     final previousPositionMs = _currentPositionMs;
+    final previousRequestId = _requestId;
+    final previousQueueVersion = _queueVersion;
     final wasPlaying = _playing;
     try {
       final durationMs = await player.setTrack(track, initialPositionMs);
       if (_disposed || loadSerial != _loadSerial) {
         throw StateError('stale_request');
       }
+      _previousTrack = previousTrack;
+      _previousPositionMs = previousPositionMs;
+      _previousRequestId = previousRequestId;
+      _previousQueueVersion = previousQueueVersion;
+      _previousWasPlaying = wasPlaying;
       _currentTrack = track;
       _currentPositionMs = initialPositionMs;
       _requestId = requestId;
       _queueVersion = queueVersion;
       if (playAfterLoad) {
-        if (serial == _transportSerial && !_disposed) {
-          _playing = true;
-          await _playWithFade(player, serial);
+        if (serial != _transportSerial || _disposed) {
+          throw StateError('stale_request');
         }
+        _playing = true;
+        await _playWithFade(player, serial);
       } else if (serial == _transportSerial && !_disposed) {
         _volume = 1;
-        if (needsVolumeRestore) await player.setVolume(1);
+        if (needsVolumeRestore) await _applyVolume(player);
       }
       return durationMs;
     } catch (_) {
@@ -372,23 +432,29 @@ class JustAudioPlaybackGateway implements PlaybackAudioGateway {
       // the latest load may put the previous source back.
       if (_disposed) rethrow;
       if (loadSerial != _loadSerial) throw StateError('stale_request');
-      if (!_disposed && loadSerial == _loadSerial && previousTrack != null) {
+      if (previousTrack != null) {
         try {
           await player.setTrack(previousTrack, previousPositionMs);
           _cancelFade();
           _volume = 1;
-          await player.setVolume(1);
-          if (!_disposed && loadSerial == _loadSerial && wasPlaying) {
-            await player.play();
-          }
-          // The caller already moved its active requestId to this failed
-          // request and kept the old queueVersion; tag the restored audio the
-          // same way so progress events stay accepted instead of being
-          // discarded as stale.
-          if (!_disposed && loadSerial == _loadSerial) _requestId = requestId;
+          await _applyVolume(player);
+          _currentTrack = previousTrack;
+          _currentPositionMs = previousPositionMs;
+          // Tag the restored audio with the request that was playing it
+          // before this failed load, so its position/completed events keep
+          // flowing to the still-current track instead of being dropped
+          // under the failed request's id.
+          _requestId = previousRequestId;
+          _queueVersion = previousQueueVersion;
+          // A pause/device-loss during the load wins over resuming.
+          _playing = wasPlaying && _playing;
+          if (_playing) await player.play();
         } catch (_) {
           // The previous source is gone as well; the caller reports the failure.
         }
+      } else {
+        _currentTrack = null;
+        _playing = false;
       }
       rethrow;
     }
@@ -398,12 +464,16 @@ class JustAudioPlaybackGateway implements PlaybackAudioGateway {
   Future<void> play(String requestId, int queueVersion) async {
     final serial = ++_transportSerial;
     final player = _player;
-    if (player == null) return;
+    if (player == null || _currentTrack == null) {
+      throw StateError('no_audio_loaded');
+    }
     _retag(requestId, queueVersion);
     _playing = true;
     _pauseFadePending = false;
     await _session.setActive(true);
-    if (serial != _transportSerial || _disposed || !_playing) return;
+    if (serial != _transportSerial || _disposed || !_playing) {
+      throw StateError('stale_request');
+    }
     await _playWithFade(player, serial);
   }
 
@@ -418,8 +488,11 @@ class JustAudioPlaybackGateway implements PlaybackAudioGateway {
       _cancelFade();
       _pauseFadePending = false;
       await player.pause();
+      // A newer play/load superseded this pause while it was in flight;
+      // do not tear down its session or volume.
+      if (serial != _transportSerial || _disposed) return;
       _volume = 1;
-      await player.setVolume(1);
+      await _applyVolume(player);
       await _session.setActive(false);
       return;
     }
@@ -447,8 +520,9 @@ class JustAudioPlaybackGateway implements PlaybackAudioGateway {
     _cancelFade();
     _pauseFadePending = false;
     await player.pause();
+    if (serial != _transportSerial || _disposed) return;
     _volume = 1;
-    await player.setVolume(1);
+    await _applyVolume(player);
     await _session.setActive(false);
   }
 
@@ -458,6 +532,7 @@ class JustAudioPlaybackGateway implements PlaybackAudioGateway {
     if (player == null) return;
     _retag(requestId, queueVersion);
     await player.seek(positionMs);
+    _currentPositionMs = positionMs;
   }
 
   @override
@@ -470,10 +545,44 @@ class JustAudioPlaybackGateway implements PlaybackAudioGateway {
     _queueVersion = queueVersion;
   }
 
-  /// There is no separate candidate to discard: a stale load releases nothing
-  /// and never restores over the newer request.
+  /// Drops a load that finished after its request was superseded: the
+  /// source it replaced goes back at its last position (resuming if it was
+  /// playing), so a later failure of the newer request cannot strand the
+  /// listener with the discarded track loaded. No-op when a newer load has
+  /// already taken over the player.
   @override
-  Future<void> discard(String requestId) async {}
+  Future<void> discard(String requestId) {
+    final result = _loadChain.then((_) => _discardNow(requestId));
+    _loadChain = result.then<void>((_) {}, onError: (Object _) {});
+    return result;
+  }
+
+  Future<void> _discardNow(String requestId) async {
+    if (_disposed || _requestId != requestId) return;
+    final player = _player;
+    if (player == null) return;
+    ++_transportSerial;
+    _cancelFade();
+    _pauseFadePending = false;
+    final previousTrack = _previousTrack;
+    if (previousTrack == null) {
+      _playing = false;
+      _currentTrack = null;
+      await player.pause();
+      return;
+    }
+    await player.setTrack(previousTrack, _previousPositionMs);
+    _volume = 1;
+    await _applyVolume(player);
+    _currentTrack = previousTrack;
+    _currentPositionMs = _previousPositionMs;
+    _requestId = _previousRequestId;
+    _queueVersion = _previousQueueVersion;
+    // A pause/device-loss during the discarded load wins over resuming.
+    _playing = _previousWasPlaying && _playing;
+    _previousTrack = null;
+    if (_playing) await player.play();
+  }
 
   void _onPlayerEvent(PlaybackPlayerEvent event) {
     final track = _currentTrack;
@@ -491,15 +600,47 @@ class JustAudioPlaybackGateway implements PlaybackAudioGateway {
     );
   }
 
+  Future<void> _ignoreErrors(Future<void> future) async {
+    try {
+      await future;
+    } catch (_) {
+      // Session teardown is best-effort; the event itself is what matters.
+    }
+  }
+
   void _onSessionEvent(PlaybackAudioEventType type) {
-    final track = _currentTrack;
-    if (_disposed || track == null || _player == null) return;
+    if (_disposed) return;
+    switch (type) {
+      case PlaybackAudioEventType.deviceLost:
+        // Output vanished (headphones unplugged): stop now, before any
+        // pending play can start on the loudspeaker. Bumping the transport
+        // serial turns an in-flight play into an explicit stale failure.
+        ++_transportSerial;
+        _playing = false;
+        _cancelFade();
+        _pauseFadePending = false;
+        final player = _player;
+        if (player != null) {
+          unawaited(_ignoreErrors(player.pause()));
+          unawaited(_ignoreErrors(_session.setActive(false)));
+        }
+      case PlaybackAudioEventType.duckStart:
+        _ducked = true;
+        final player = _player;
+        if (player != null) unawaited(_ignoreErrors(_applyVolume(player)));
+      case PlaybackAudioEventType.duckEnd:
+        _ducked = false;
+        final player = _player;
+        if (player != null) unawaited(_ignoreErrors(_applyVolume(player)));
+      default:
+        break;
+    }
     _events.add(
       PlaybackAudioEvent(
         type: type,
         requestId: _requestId,
         queueVersion: _queueVersion,
-        trackId: track.id,
+        trackId: _currentTrack?.id ?? '',
       ),
     );
   }
