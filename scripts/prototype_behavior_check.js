@@ -62,6 +62,47 @@ go('appearance');await wait(60);
 document.getElementById('narrowBtn').click();document.getElementById('fontBtn').click();await wait(120);
 out.narrowLargeNoOverflow=phone.scrollWidth<=phone.getBoundingClientRect().width+1;
 document.getElementById('narrowBtn').click();document.getElementById('fontBtn').click();
+
+// 2026-12-29: artists/albums B gallery + Spotify-style detail
+go('artists');await wait(150);
+out.artistGrid3=getComputedStyle(document.querySelector('.artist-grid')).gridTemplateColumns.split(' ').length===3&&Math.round(document.querySelector('.artist-img').getBoundingClientRect().width)===84;
+out.artistHeader=!document.getElementById('page').innerText.includes('/artists')&&!!document.querySelector('.browse-search');
+go('albums');await wait(150);
+out.albumGrid2=getComputedStyle(document.querySelector('.album-grid')).gridTemplateColumns.split(' ').length===2&&getComputedStyle(document.querySelector('.album-img')).borderRadius==='18px';
+albumName='七里香（精选集）';go('album-detail');await wait(250);
+out.albumDetailNums=[...document.querySelectorAll('.ds-num')].map(e=>e.textContent).join(',')==='1,2,3';
+out.detailNoDuration=!document.querySelector('#page .duration');
+out.playAllFlat=Math.round(document.querySelector('.da-playall').getBoundingClientRect().height)===38;
+artistName='周杰伦';go('artist-detail');await wait(250);
+document.querySelector('[data-detail-multi]').click();await wait(150);
+out.multiZeroNoCount=!document.querySelector('.da-selcount')&&[...document.querySelectorAll('.df-btn')].every(b=>b.disabled);
+out.multiNavHidden=getComputedStyle(document.getElementById('nav')).display==='none';
+document.querySelector('[data-dsel]').click();await wait(150);
+const saC=document.querySelector('.da-selectall .sel-circle').getBoundingClientRect(),rowC=document.querySelector('[data-dsel] .sel-circle').getBoundingClientRect();
+out.selectAllAligned=Math.abs((saC.left+saC.width/2)-(rowC.left+rowC.width/2))<0.6;
+out.pickedNoBg=getComputedStyle(document.querySelector('[data-dsel]')).backgroundColor==='rgba(0, 0, 0, 0)';
+out.countShown=document.querySelector('.da-selcount')?.innerText.includes('已选 1 首');
+const dfW=[...document.querySelectorAll('.df-btn')].map(b=>b.getBoundingClientRect().width);
+out.floatbarQuarters=dfW.length===4&&Math.max(...dfW)-Math.min(...dfW)<1;
+document.querySelector('[data-detail-confirm]').click();await wait(150);
+out.confirmExitsMulti=!detailMulti&&!!document.querySelector('[data-detail-multi]');
+
+go('favorites');await wait(250);
+out.favTile160=Math.round(document.querySelector('.dh-tile').getBoundingClientRect().width)===160&&document.querySelector('.dh-meta').innerText.includes('歌单 ·');
+out.favNoRouteNoDuration=!document.getElementById('page').innerText.includes('/favorites')&&!document.querySelector('#page .duration');
+document.querySelector('[data-detail-multi]').click();await wait(150);
+out.favFloatbar=[...document.querySelectorAll('.df-btn')].map(b=>b.innerText.trim()).join('/')==='加入播放列表/加入歌单/取消收藏/删除';
+out.favNavHidden=getComputedStyle(document.getElementById('nav')).display==='none';
+document.querySelector('[data-detail-confirm]').click();await wait(120);
+
+startTrackEdit(TRACKS[0].id);await wait(250);
+out.editCover160=Math.round(document.querySelector('.te-cover').getBoundingClientRect().width)===160&&Math.round(document.querySelector('.te-badge').getBoundingClientRect().width)===20;
+out.editSaveFlat=Math.round(document.querySelector('.te-save').getBoundingClientRect().height)===40&&!document.getElementById('page').innerText.includes('/tracks/');
+out.editNavHidden=getComputedStyle(document.getElementById('nav')).display==='none';
+document.querySelector('.te-lyric-entry').click();await wait(200);
+out.lyricSheet=!!document.querySelector('.lyric-sheet')&&!!document.getElementById('editLyrics');
+overlay=null;render();await wait(80);
+
 permissionState='granted';current='library';overlay=null;render();
 out.allPass=Object.values(out).every(v=>v===true);
 return JSON.stringify(out);
