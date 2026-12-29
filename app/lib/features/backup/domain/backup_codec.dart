@@ -4,7 +4,20 @@ import 'package:minusic/features/backup/domain/backup_models.dart';
 
 const _format = 'minusic-backup';
 const _version = 1;
-const _appSchemaVersion = 7;
+
+/// Schema version stamped into new backups. Must match
+/// `AppDatabase.currentSchemaVersion` (asserted by test); it was previously
+/// hardcoded to 7 while the database had already moved to 8, so backups
+/// taken on a v8 database claimed to be v7.
+const int backupAppSchemaVersion = 10;
+
+/// Oldest backup schema this build can restore. Backups stamped 7 include
+/// both genuine v7 documents and v8 documents mis-stamped by the old
+/// hardcoded constant; both must remain restorable. Backups stamped 7-9 may
+/// carry a `genreOverrides` section (categories/genres were removed in
+/// v1.13 / schema v10); decoding ignores that section instead of failing,
+/// and new backups never write it.
+const int minBackupAppSchemaVersion = 7;
 
 /// Device-local permission request markers (AGENTS.md / DATA.md 7: system
 /// permissions never travel in backups). They are neither exported nor restored.
@@ -29,7 +42,7 @@ class BackupCodec {
     final map = <String, Object?>{
       'format': _format,
       'version': _version,
-      'appSchemaVersion': _appSchemaVersion,
+      'appSchemaVersion': backupAppSchemaVersion,
       'createdAt': payload.createdAt.millisecondsSinceEpoch,
       'favorites': [
         for (final f in payload.favorites) {'trackId': f.trackId, 'addedAtMs': f.addedAtMs},
@@ -47,10 +60,6 @@ class BackupCodec {
             'position': i.position,
           },
       ],
-      'genreOverrides': [
-        for (final g in payload.genreOverrides)
-          {'trackId': g.trackId, 'genreId': g.genreId, 'createdAtMs': g.createdAtMs},
-      ],
       'playHistory': [
         for (final h in payload.history)
           {
@@ -64,6 +73,20 @@ class BackupCodec {
         for (final s in payload.settings)
           {'key': s.key, 'value': s.value, 'schemaVersion': s.schemaVersion},
       ],
+      if (payload.trackMetadata != null)
+        'trackMetadata': [
+          for (final m in payload.trackMetadata!)
+            {
+              'trackId': m.trackId,
+              if (m.title != null) 'title': m.title,
+              if (m.artistName != null) 'artistName': m.artistName,
+              if (m.albumSource != null) 'albumName': m.albumName,
+              if (m.albumSource != null) 'albumSource': m.albumSource,
+              if (m.lyricsText != null) 'lyricsText': m.lyricsText,
+              if (m.lyricsText != null) 'lyricsSource': m.lyricsSource,
+              if (m.lyricsText != null) 'lyricsFileName': m.lyricsFileName,
+            },
+        ],
     };
     return jsonEncode(map);
   }
@@ -84,7 +107,10 @@ class BackupCodec {
     if (decoded['version'] != _version) {
       throw BackupFormatException('unsupported version');
     }
-    if (decoded['appSchemaVersion'] != _appSchemaVersion) {
+    final appSchemaVersion = decoded['appSchemaVersion'];
+    if (appSchemaVersion is! int ||
+        appSchemaVersion < minBackupAppSchemaVersion ||
+        appSchemaVersion > backupAppSchemaVersion) {
       throw BackupFormatException('unsupported schema version');
     }
     final createdAtMs = _intValue(decoded['createdAt'], 'createdAt');
@@ -123,16 +149,7 @@ class BackupCodec {
         throw BackupFormatException('item references missing playlist');
       }
     }
-    final genreOverrides = _list(decoded['genreOverrides'], 'genreOverrides')
-        .map(
-          (row) => GenreOverrideBackup(
-            trackId: _string(row, 'trackId'),
-            genreId: _string(row, 'genreId'),
-            createdAtMs: _int(row, 'createdAtMs'),
-          ),
-        )
-        .toList();
-    _requireUnique(genreOverrides.map((g) => '${g.trackId}\u0000${g.genreId}'), 'genre override');
+    // Legacy `genreOverrides` sections are ignored (see above).
     final history = _list(decoded['playHistory'], 'playHistory')
         .map(
           (row) => HistoryBackup(
@@ -155,14 +172,33 @@ class BackupCodec {
         .where((s) => !internalBackupSettingKeys.contains(s.key))
         .toList();
     _requireUnique(settings.map((s) => s.key), 'setting key');
+    final trackMetadata = decoded['trackMetadata'] == null
+        ? null
+        : _list(decoded['trackMetadata'], 'trackMetadata')
+              .map(
+                (row) => TrackMetadataBackup(
+                  trackId: _string(row, 'trackId'),
+                  title: _stringOrNull(row, 'title'),
+                  artistName: _stringOrNull(row, 'artistName'),
+                  albumName: _stringOrNull(row, 'albumName'),
+                  albumSource: _stringOrNull(row, 'albumSource'),
+                  lyricsText: _stringOrNull(row, 'lyricsText'),
+                  lyricsSource: _stringOrNull(row, 'lyricsSource'),
+                  lyricsFileName: _stringOrNull(row, 'lyricsFileName'),
+                ),
+              )
+              .toList();
+    if (trackMetadata != null) {
+      _requireUnique(trackMetadata.map((m) => m.trackId), 'track metadata trackId');
+    }
     return BackupPayload(
       createdAt: DateTime.fromMillisecondsSinceEpoch(createdAtMs, isUtc: true),
       favorites: favorites,
       playlists: playlists,
       playlistItems: items,
-      genreOverrides: genreOverrides,
       history: history,
       settings: settings,
+      trackMetadata: trackMetadata,
     );
   }
 
@@ -180,6 +216,15 @@ class BackupCodec {
     final value = row[key];
     if (value is! String || value.isEmpty) {
       throw BackupFormatException('$key must be a non-empty string');
+    }
+    return value;
+  }
+
+  static String? _stringOrNull(Map<String, dynamic> row, String key) {
+    final value = row[key];
+    if (value == null) return null;
+    if (value is! String) {
+      throw BackupFormatException('$key must be a string or null');
     }
     return value;
   }

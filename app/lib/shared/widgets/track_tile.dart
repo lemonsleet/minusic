@@ -8,9 +8,10 @@ import 'package:minusic/features/collections/data/history_repository.dart';
 import 'package:minusic/features/collections/data/playlist_repository.dart';
 import 'package:minusic/features/library/data/library_models.dart';
 import 'package:minusic/l10n/app_localizations.dart';
+import 'package:minusic/shared/widgets/app_list_row.dart';
 
 /// The shape every track list feeds into [TrackTile], so favorites, recent,
-/// playlists, artists, genres and search all render the same row.
+/// playlists, artists and search all render the same row.
 class TrackTileData {
   const TrackTileData({
     required this.trackId,
@@ -18,7 +19,6 @@ class TrackTileData {
     required this.artistName,
     required this.availability,
     this.artworkRef,
-    this.genres = const [],
     this.trailingText,
   });
 
@@ -27,10 +27,9 @@ class TrackTileData {
   final String artistName;
   final String availability;
   final String? artworkRef;
-  final List<String> genres;
   final String? trailingText;
 
-  bool get isPlayable => availability != 'revoked';
+  bool get isPlayable => availability != 'revoked' && availability != 'removed';
 
   TrackTileData copyWith({String? trailingText}) => TrackTileData(
     trackId: trackId,
@@ -38,7 +37,6 @@ class TrackTileData {
     artistName: artistName,
     availability: availability,
     artworkRef: artworkRef,
-    genres: genres,
     trailingText: trailingText ?? this.trailingText,
   );
 
@@ -48,7 +46,6 @@ class TrackTileData {
     artistName: track.artistName,
     availability: track.availability,
     artworkRef: track.artworkRef,
-    genres: track.genres,
   );
 
   factory TrackTileData.fromFavorite(FavoriteEntry entry) => TrackTileData(
@@ -76,7 +73,7 @@ class TrackTileData {
   );
 }
 
-/// Presentational track row: artwork, two-line title, artist/genre subtitle,
+/// Presentational track row: artwork, two-line title, artist subtitle,
 /// availability note, favorite marker and a menu affordance.
 class TrackTile extends StatelessWidget {
   const TrackTile({
@@ -102,9 +99,7 @@ class TrackTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final colors = Theme.of(context).extension<AppColors>()!;
-    final subtitle = data.genres.isEmpty
-        ? data.artistName
-        : '${data.artistName} · ${data.genres.join('、')}';
+    final subtitle = data.artistName;
     final trailing = <Widget>[
       if (data.trailingText != null)
         ConstrainedBox(
@@ -129,11 +124,11 @@ class TrackTile extends StatelessWidget {
           ),
         ),
     ];
-    return ListTile(
+    return AppListRow(
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-      selected: selected,
+      selected: selected && selecting,
       leading: selecting
-          ? Checkbox(value: selected, onChanged: (_) => onSelect?.call())
+          ? AppCheckbox(value: selected, onChanged: (_) => onSelect?.call())
           : _Artwork(data.artworkRef),
       title: Text(data.title, maxLines: 2, overflow: TextOverflow.ellipsis),
       subtitle: Column(
@@ -176,19 +171,19 @@ class _Artwork extends StatelessWidget {
   Widget build(BuildContext context) {
     final ref = path;
     if (ref == null) {
-      return const SizedBox(width: 48, height: 48, child: Icon(Icons.music_note_outlined));
+      return const SizedBox(width: 44, height: 44, child: Icon(Icons.music_note_outlined));
     }
     return ClipRRect(
       borderRadius: BorderRadius.circular(8),
       child: Image.file(
         File(ref),
-        width: 48,
-        height: 48,
+        width: 44,
+        height: 44,
         cacheWidth: 144,
         cacheHeight: 144,
         fit: BoxFit.cover,
         errorBuilder: (context, error, stackTrace) =>
-            const SizedBox(width: 48, height: 48, child: Icon(Icons.music_note_outlined)),
+            const SizedBox(width: 44, height: 44, child: Icon(Icons.music_note_outlined)),
       ),
     );
   }

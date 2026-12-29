@@ -2,8 +2,8 @@ import 'dart:convert';
 
 import 'package:drift/drift.dart';
 import 'package:minusic/core/database/app_database.dart';
+import 'package:minusic/core/database/data_repair.dart';
 import 'package:minusic/features/library/data/library_models.dart';
-import 'package:minusic/features/library/data/preset_genres.dart';
 
 /// Unknown artist sorts last, so real names come first (PAGES.md).
 const String unknownArtistOrder =
@@ -19,27 +19,162 @@ class LibraryDao {
 
   final AppDatabase _database;
 
+  /// Source status value domain (sources.status / audio_files.availability).
+  ///
+  /// Two orthogonal dimensions share the single status column and must never
+  /// be conflated:
+  /// - Authorization states ([authorizationStatuses]): `revoked` (permission
+  ///   withdrawn) and `removed` (user removed the source). Only an explicit
+  ///   re-grant, re-add or a successful full reconcile clears them; a
+  ///   single-file rescan never does. The matching file availability uses
+  ///   the same word, so a removed source's files are `removed`, not
+  ///   `revoked`.
+  /// - Reconcile results ([reconcileStatuses]) for authorized sources,
+  ///   always derived from file availability: `online` (every file
+  ///   available), `partial` (some files offline, the rest playable) and
+  ///   `offline` (no file available). One offline file therefore makes the
+  ///   source `partial`, never unavailable as a whole.
+  static const Set<String> authorizationStatuses = {'revoked', 'removed'};
+  static const Set<String> reconcileStatuses = {'online', 'partial', 'offline'};
+
+  /// Scanned artist ids must aggregate by singer name only. Legacy gateway
+  /// forms embedded the per-file hash or the MediaStore artist id; rewrite
+  /// those to the canonical name key even if an old payload reaches here.
+  static String _canonicalScannedArtistId(AudioMetadata metadata) {
+    final id = metadata.artistId;
+    if (id.startsWith('media-store-artist:') ||
+        (id.startsWith('metadata-artist:') && id != scannedArtistId(metadata.artistName))) {
+      return scannedArtistId(metadata.artistName);
+    }
+    return id;
+  }
+
   Future<void> upsertAudio(ScannedAudio audio) async {
     final now = DateTime.now().millisecondsSinceEpoch;
     final source = audio.source;
     final file = audio.file;
     final metadata = audio.metadata;
     final fileId = '${source.id}:${file.externalId}';
+    final artistName = metadata.artistName.trim().isEmpty
+        ? unknownArtistName
+        : displayArtistName(metadata.artistName);
+    final artistId = _canonicalScannedArtistId(
+      AudioMetadata(title: metadata.title, artistName: artistName, artistId: metadata.artistId),
+    );
 
     await _database.transaction(() async {
-      await _database
-          .into(_database.sources)
-          .insertOnConflictUpdate(
-            SourcesCompanion.insert(
-              id: source.id,
-              type: source.type.name,
-              uri: source.uri,
-              displayName: source.displayName,
-              grantedAt: Value(now),
-              lastSeenAt: now,
-              status: const Value('online'),
-            ),
-          );
+      // A single-file upsert must not wash the whole source status: an
+      // existing source keeps its authorization/reconcile status (only a
+      // full scan or explicit re-grant may clear revoked/removed, see
+      // refreshSourceStatusAfterFullScan). New sources start online.
+      final existingSource = await (_database.select(
+        _database.sources,
+      )..where((row) => row.id.equals(source.id))).getSingleOrNull();
+      if (existingSource == null) {
+        await _database
+            .into(_database.sources)
+            .insert(
+              SourcesCompanion.insert(
+                id: source.id,
+                type: source.type.name,
+                uri: source.uri,
+                displayName: source.displayName,
+                grantedAt: Value(now),
+                lastSeenAt: now,
+                status: const Value('online'),
+              ),
+            );
+      } else {
+        await (_database.update(_database.sources)..where((row) => row.id.equals(source.id))).write(
+          SourcesCompanion(
+            type: Value(source.type.name),
+            uri: Value(source.uri),
+            displayName: Value(source.displayName),
+            lastSeenAt: Value(now),
+          ),
+        );
+      }
+      // Locate the existing track for this file BEFORE overwriting the
+      // file row: audio_files.id (via its track link) is the stable
+      // locator, so an external tag edit that changes the content hash
+      // updates identity_key on the same track instead of splitting it.
+      // The hash is only a weak hint for a file seen for the first time:
+      // it may re-adopt a track whose copy vanished, but it never merges
+      // two copies that both still exist.
+      final existingFile = await (_database.select(
+        _database.audioFiles,
+      )..where((row) => row.id.equals(fileId))).getSingleOrNull();
+      Future<TrackRow?> trackById(String? id) async => id == null
+          ? null
+          : (_database.select(
+              _database.tracks,
+            )..where((row) => row.id.equals(id))).getSingleOrNull();
+      Future<List<TrackRow>> tracksByIdentity(String identityKey) =>
+          (_database.select(_database.tracks)
+                ..where((row) => row.identityKey.equals(identityKey))
+                ..orderBy([(row) => OrderingTerm.asc(row.id)]))
+              .get();
+
+      Future<bool> hasUsablePrimary(TrackRow track) async {
+        if (track.primaryFileId == fileId) return true;
+        final primary = await (_database.select(
+          _database.audioFiles,
+        )..where((row) => row.id.equals(track.primaryFileId))).getSingleOrNull();
+        return primary != null && primary.availability == 'available';
+      }
+
+      final byFileLink = await trackById(existingFile?.trackId);
+      // Every track claiming this file as primary is a split pair for the
+      // same file (legacy link-null rows included); collecting all of
+      // them avoids a getSingleOrNull crash when two exist.
+      final byPrimaryFile =
+          await (_database.select(_database.tracks)
+                ..where((row) => row.primaryFileId.equals(fileId))
+                ..orderBy([(row) => OrderingTerm.asc(row.id)]))
+              .get();
+
+      // Deterministic survivor choice (A4), never storage order: the
+      // track the file link points at first, then the one carrying the
+      // most user references / manual edits, then the smallest id.
+      final splitPair = await _orderCandidates(
+        [byFileLink, ...byPrimaryFile].whereType<TrackRow>(),
+        fileLinkTrackId: byFileLink?.id,
+      );
+      var existing = splitPair.firstOrNull;
+      if (existing == null) {
+        // Content identity is only a weak hint. Adopt an identity match
+        // solely when it has no other usable primary file (its copy is
+        // gone/offline, so this file is that track returning). A match
+        // with a distinct available primary is a second copy of the same
+        // content: it keeps its own track and references, and this file
+        // gets a fresh track instead of hijacking the other copy.
+        // Among adoptable matches the same deterministic order applies
+        // (references/manual first, then id), so a returning file does
+        // not adopt a different track depending on row order.
+        final identityCandidates = <TrackRow>[
+          if (existingFile != null && existingFile.identityKey != file.identityKey)
+            ...await tracksByIdentity(existingFile.identityKey),
+          ...await tracksByIdentity(file.identityKey),
+        ];
+        final adoptable = <TrackRow>[];
+        for (final candidate in identityCandidates) {
+          if (!await hasUsablePrimary(candidate)) adoptable.add(candidate);
+        }
+        existing = (await _orderCandidates(adoptable)).firstOrNull;
+      }
+      // Heal split pairs for this same file only: the file link and every
+      // primary-file claimant merge into the located track. Identity
+      // matches with their own usable primary are never merged here.
+      if (existing != null) {
+        for (final candidate in [byFileLink, ...byPrimaryFile]) {
+          if (candidate != null && candidate.id != existing.id) {
+            await mergeTrackInto(_database, existing.id, candidate.id);
+          }
+        }
+      }
+      if (existing != null) existing = await trackById(existing.id);
+      final trackId = existing?.id ?? await _newTrackId(fileId);
+
       await _database
           .into(_database.audioFiles)
           .insertOnConflictUpdate(
@@ -54,19 +189,19 @@ class LibraryDao {
               contentHash: Value(file.contentHash),
               identityKey: file.identityKey,
               availability: const Value('available'),
+              // A brand-new track does not exist yet and tracks.primary_file_id
+              // references this file, so link after inserting the track.
+              trackId: Value(existing == null ? null : trackId),
             ),
           );
-      final existing = await (_database.select(
-        _database.tracks,
-      )..where((row) => row.id.equals(file.identityKey))).getSingleOrNull();
       if (existing?.artistSource != 'manual') {
         await _database
             .into(_database.artists)
             .insertOnConflictUpdate(
               ArtistsCompanion.insert(
-                id: metadata.artistId,
-                name: metadata.artistName,
-                normalizedName: metadata.artistName.trim().toLowerCase(),
+                id: artistId,
+                name: artistName,
+                normalizedName: normalizeArtistName(artistName),
               ),
             );
       }
@@ -75,31 +210,36 @@ class LibraryDao {
             .into(_database.tracks)
             .insert(
               TracksCompanion.insert(
-                id: file.identityKey,
+                // Independent stable id: derived from the first file that
+                // introduced the track, never from the content hash, and
+                // never changed afterwards.
+                id: trackId,
                 identityKey: file.identityKey,
                 primaryFileId: fileId,
                 title: metadata.title,
-                artistId: Value(metadata.artistId),
+                artistId: Value(artistId),
                 albumName: Value(metadata.albumName),
                 durationMs: Value(metadata.durationMs),
                 mimeType: Value(metadata.mimeType),
                 container: Value(metadata.container),
                 codec: Value(metadata.codec),
                 artworkRef: Value(metadata.artworkRef),
+                scannedTitle: Value(metadata.title),
+                scannedArtistName: Value(artistName),
+                scannedAlbumName: Value(metadata.albumName),
               ),
             );
       } else {
         final manualTitle = existing.titleSource == 'manual';
         final manualArtist = existing.artistSource == 'manual';
         final manualAlbum = existing.albumSource == 'manual';
-        await (_database.update(
-          _database.tracks,
-        )..where((row) => row.id.equals(file.identityKey))).write(
+        await (_database.update(_database.tracks)..where((row) => row.id.equals(trackId))).write(
           TracksCompanion(
+            identityKey: Value(file.identityKey),
             primaryFileId: Value(fileId),
             title: Value(manualTitle ? existing.title : metadata.title),
             titleSource: Value(manualTitle ? 'manual' : 'embedded'),
-            artistId: Value(manualArtist ? existing.artistId : metadata.artistId),
+            artistId: Value(manualArtist ? existing.artistId : artistId),
             artistSource: Value(manualArtist ? 'manual' : 'embedded'),
             albumName: Value(manualAlbum ? existing.albumName : metadata.albumName),
             albumSource: Value(manualAlbum ? 'manual' : 'embedded'),
@@ -108,62 +248,129 @@ class LibraryDao {
             container: Value(metadata.container),
             codec: Value(metadata.codec),
             artworkRef: Value(metadata.artworkRef),
+            scannedTitle: Value(metadata.title),
+            scannedArtistName: Value(artistName),
+            scannedAlbumName: Value(metadata.albumName),
             // Lyrics columns are intentionally untouched on rescan.
           ),
         );
       }
 
-      await (_database.delete(_database.trackGenres)
-            ..where((row) => row.trackId.equals(file.identityKey))
-            ..where((row) => row.origin.equals('tag')))
-          .go();
-      await (_database.delete(
-        _database.trackGenreTags,
-      )..where((row) => row.trackId.equals(file.identityKey))).go();
-      for (final (index, rawTag) in metadata.genres.indexed) {
-        final normalized = rawTag.trim();
-        if (normalized.isEmpty) continue;
-        final presetId = matchPresetGenre(normalized);
-        final genreId = presetId ?? tagGenreId(normalized);
-        final displayName = presetId == null
-            ? normalized
-            : presetGenres
-                      .where((preset) => preset.id == presetId)
-                      .map((preset) => preset.name)
-                      .firstOrNull ??
-                  normalized;
-        await _database
-            .into(_database.genres)
-            .insertOnConflictUpdate(GenresCompanion.insert(id: genreId, name: displayName));
-        await _database
-            .into(_database.trackGenres)
-            .insertOnConflictUpdate(
-              TrackGenresCompanion.insert(
-                trackId: file.identityKey,
-                genreId: genreId,
-                origin: 'tag',
-                rawTagValue: rawTag,
-              ),
-            );
-        await _database
-            .into(_database.trackGenreTags)
-            .insert(
-              TrackGenreTagsCompanion.insert(
-                trackId: file.identityKey,
-                genreId: genreId,
-                rawTagValue: rawTag,
-                position: index,
-              ),
-            );
+      await (_database.update(
+        _database.audioFiles,
+      )..where((row) => row.id.equals(fileId))).write(AudioFilesCompanion(trackId: Value(trackId)));
+
+      await _updatePrimaryFileForTrack(trackId);
+      // A returning file can lift a partial/offline source, but the result
+      // is derived from every file of the source: other offline files keep
+      // it partial instead of the single rescan washing it to online.
+      if (existingSource != null &&
+          (existingSource.status == 'partial' || existingSource.status == 'offline')) {
+        await _refreshReconcileStatus(source.id);
       }
-      await _updatePrimaryFile(file.identityKey);
     });
   }
 
-  Future<void> _updatePrimaryFile(String identityKey) async {
+  /// Orders survivor/adoption candidates deterministically (A4): the
+  /// file-link target first, then more user references and manual
+  /// edits, then ascending id. Duplicates by id collapse to one entry.
+  /// The reference weighting mirrors the migration survivor pick in
+  /// data_repair.dart (genre tables no longer exist at v10).
+  Future<List<TrackRow>> _orderCandidates(
+    Iterable<TrackRow> candidates, {
+    String? fileLinkTrackId,
+  }) async {
+    final byId = <String, TrackRow>{for (final candidate in candidates) candidate.id: candidate};
+    final scores = <String, int>{};
+    for (final candidate in byId.values) {
+      final refs = await _database
+          .customSelect(
+            'SELECT '
+            '(SELECT COUNT(*) FROM favorites WHERE track_id = ?) + '
+            '(SELECT COUNT(*) FROM playlist_items WHERE track_id = ?) + '
+            '(SELECT COUNT(*) FROM play_history WHERE track_id = ?) AS c',
+            variables: List.filled(3, Variable.withString(candidate.id)),
+            readsFrom: {_database.favorites, _database.playlistItems, _database.playHistory},
+          )
+          .getSingle();
+      var score = refs.read<int>('c') * 10;
+      for (final source in [candidate.titleSource, candidate.artistSource, candidate.albumSource]) {
+        if (source == 'manual') score += 3;
+      }
+      if (candidate.lyricsText != null) score += 3;
+      scores[candidate.id] = score;
+    }
+    return byId.values.toList()..sort((a, b) {
+      final aLinked = a.id == fileLinkTrackId;
+      final bLinked = b.id == fileLinkTrackId;
+      if (aLinked != bLinked) return aLinked ? -1 : 1;
+      final byScore = scores[b.id]!.compareTo(scores[a.id]!);
+      if (byScore != 0) return byScore;
+      return a.id.compareTo(b.id);
+    });
+  }
+
+  /// Derives the reconcile status (online/partial/offline) from the file
+  /// availabilities of an authorized source. Authorization states
+  /// (revoked/removed) are left untouched by single-file rescans; this
+  /// entry point is the explicit re-grant / re-add / full-reconcile path.
+  /// Files still marked revoked/removed were not seen by the full scan
+  /// and become offline.
+  Future<void> refreshSourceStatusAfterFullScan(String sourceId) =>
+      _database.transaction(() => _refreshReconcileStatus(sourceId, clearAuthorization: true));
+
+  Future<void> _refreshReconcileStatus(String sourceId, {bool clearAuthorization = false}) async {
+    final source = await (_database.select(
+      _database.sources,
+    )..where((row) => row.id.equals(sourceId))).getSingleOrNull();
+    if (source == null) return;
+    if (authorizationStatuses.contains(source.status) && !clearAuthorization) return;
+    if (clearAuthorization) {
+      final stale =
+          await (_database.select(_database.audioFiles)
+                ..where((row) => row.sourceId.equals(sourceId))
+                ..where((row) => row.availability.isIn(authorizationStatuses.toList())))
+              .get();
+      for (final row in stale) {
+        await (_database.update(_database.audioFiles)..where((item) => item.id.equals(row.id)))
+            .write(const AudioFilesCompanion(availability: Value('offline')));
+        await _updatePrimaryFile(row.identityKey);
+      }
+    }
+    final files = await (_database.select(
+      _database.audioFiles,
+    )..where((row) => row.sourceId.equals(sourceId))).get();
+    final available = files.where((row) => row.availability == 'available').length;
+    final unavailable = files.length - available;
+    final status = available == 0 && unavailable > 0
+        ? 'offline'
+        : unavailable > 0
+        ? 'partial'
+        : 'online';
+    if (status != source.status) {
+      await (_database.update(
+        _database.sources,
+      )..where((row) => row.id.equals(sourceId))).write(SourcesCompanion(status: Value(status)));
+    }
+  }
+
+  Future<String> _newTrackId(String fileId) async {
+    final base = stableTrackIdForFile(fileId);
+    var candidate = base;
+    var suffix = 2;
+    while (await (_database.select(
+          _database.tracks,
+        )..where((row) => row.id.equals(candidate))).getSingleOrNull() !=
+        null) {
+      candidate = '$base-${suffix++}';
+    }
+    return candidate;
+  }
+
+  Future<void> _updatePrimaryFileForTrack(String trackId) async {
     final query = _database.select(_database.audioFiles).join([
       innerJoin(_database.sources, _database.sources.id.equalsExp(_database.audioFiles.sourceId)),
-    ])..where(_database.audioFiles.identityKey.equals(identityKey));
+    ])..where(_database.audioFiles.trackId.equals(trackId));
     final rows = await query.get();
     if (rows.isEmpty) return;
     final candidates =
@@ -173,27 +380,66 @@ class LibraryDao {
           return (
             file: file,
             source: source,
-            available: file.availability == 'available' && source.status == 'online',
+            // Partial means some other file is offline; this file stays
+            // playable and eligible as primary.
+            available:
+                file.availability == 'available' &&
+                (source.status == 'online' || source.status == 'partial'),
           );
         }).toList()..sort((a, b) {
           if (a.available != b.available) return a.available ? -1 : 1;
           if (a.source.type != b.source.type) return a.source.type == 'mediaStore' ? -1 : 1;
           return a.file.id.compareTo(b.file.id);
         });
-    await (_database.update(_database.tracks)..where((row) => row.identityKey.equals(identityKey)))
-        .write(TracksCompanion(primaryFileId: Value(candidates.first.file.id)));
+    await (_database.update(_database.tracks)..where((row) => row.id.equals(trackId))).write(
+      TracksCompanion(primaryFileId: Value(candidates.first.file.id)),
+    );
   }
 
+  /// Legacy entry point keyed by content identity; resolves through the
+  /// file->track link first so stale identities still find their track.
+  Future<void> _updatePrimaryFile(String identityKey) async {
+    final files = await (_database.select(
+      _database.audioFiles,
+    )..where((row) => row.identityKey.equals(identityKey))).get();
+    final trackIds = files.map((file) => file.trackId).whereType<String>().toSet();
+    if (trackIds.isEmpty) {
+      // Duplicate content copies share an identity; refresh them all.
+      final tracks = await (_database.select(
+        _database.tracks,
+      )..where((row) => row.identityKey.equals(identityKey))).get();
+      trackIds.addAll(tracks.map((track) => track.id));
+    }
+    for (final trackId in trackIds) {
+      await _updatePrimaryFileForTrack(trackId);
+    }
+  }
+
+  /// Applies an explicit source-level transition. [status] must be in the
+  /// documented domain: authorization states (revoked/removed) mark every
+  /// file with the same word; `offline` marks reachable files offline;
+  /// `online`/`partial` are reconcile results and are re-derived from file
+  /// availability (clearing any authorization state) instead of being
+  /// trusted blindly.
   Future<void> setSourceAvailability(String sourceId, String status) async {
+    if (!authorizationStatuses.contains(status) && !reconcileStatuses.contains(status)) {
+      throw ArgumentError.value(status, 'status', 'unknown source status');
+    }
     await _database.transaction(() async {
+      if (status == 'online' || status == 'partial') {
+        await _refreshReconcileStatus(sourceId, clearAuthorization: true);
+        return;
+      }
       await (_database.update(
         _database.sources,
       )..where((row) => row.id.equals(sourceId))).write(SourcesCompanion(status: Value(status)));
-      await (_database.update(
-        _database.audioFiles,
-      )..where((row) => row.sourceId.equals(sourceId))).write(
-        AudioFilesCompanion(availability: Value(status == 'online' ? 'available' : status)),
-      );
+      final fileUpdate = _database.update(_database.audioFiles)
+        ..where((row) => row.sourceId.equals(sourceId));
+      if (status == 'offline') {
+        // Going offline must not erase per-file authorization marks.
+        fileUpdate.where((row) => row.availability.isIn(const ['available', 'pending', 'offline']));
+      }
+      await fileUpdate.write(AudioFilesCompanion(availability: Value(status)));
       final identities =
           await (_database.selectOnly(_database.audioFiles, distinct: true)
                 ..addColumns([_database.audioFiles.identityKey])
@@ -210,19 +456,6 @@ class LibraryDao {
     final row = await (_database.selectOnly(_database.tracks)..addColumns([count])).getSingle();
     return (row.read(count) ?? 0) > 0;
   }
-
-  /// Effective genre membership: manual overrides win; a track without any
-  /// override is classified from its mapped raw tags (docs/arch/DATA.md 2).
-  static const List<String> _cteParts = [
-    'WITH effective_genres AS ('
-        ' SELECT track_id, genre_id FROM genre_overrides'
-        ' UNION ALL'
-        ' SELECT tg.track_id, tg.genre_id FROM track_genres tg'
-        ' WHERE NOT EXISTS ('
-        ' SELECT 1 FROM genre_overrides go WHERE go.track_id = tg.track_id))',
-  ];
-
-  static String get effectiveGenresCte => _cteParts.join(' ');
 
   /// Deterministic keyset expression per sort, always ending with the stable
   /// track id, so paging never repeats or drops a row (docs/arch/DATA.md 5).
@@ -253,53 +486,18 @@ class LibraryDao {
           '(',
           't.title LIKE ? ESCAPE$escapeClause',
           'OR a.name LIKE ? ESCAPE$escapeClause',
-          'OR EXISTS (SELECT 1 FROM effective_genres eg2 JOIN genres g2'
-              ' ON g2.id = eg2.genre_id WHERE eg2.track_id = t.id'
-              ' AND g2.name LIKE ? ESCAPE$escapeClause',
-          '))',
+          ')',
         ].join(' '),
       );
-      variables.addAll([pattern, pattern, pattern]);
+      variables.addAll([pattern, pattern]);
     }
     final artistId = query.artistId;
     if (artistId != null) {
       where.add('t.artist_id = ?');
       variables.add(Variable.withString(artistId));
     }
-    if (query.genreIds.isNotEmpty) {
-      final placeholders = List.filled(query.genreIds.length, '?').join(', ');
-      where.add(
-        'EXISTS (SELECT 1 FROM effective_genres eg WHERE eg.track_id = t.id'
-        ' AND eg.genre_id IN ($placeholders))',
-      );
-      variables.addAll(query.genreIds.map(Variable.withString));
-    }
-    if (query.unclassifiedOnly) {
-      where.add(
-        [
-          '(NOT EXISTS (SELECT 1 FROM effective_genres eg JOIN genres pg',
-          ' ON pg.id = eg.genre_id AND pg.is_preset = 1 WHERE eg.track_id = t.id)',
-          'OR EXISTS (SELECT 1 FROM genre_overrides go WHERE go.track_id = t.id',
-          "AND go.genre_id = '$unclassifiedGenreId'))",
-        ].join(' '),
-      );
-    }
     if (query.favoritesOnly) {
       where.add('EXISTS (SELECT 1 FROM favorites fav WHERE fav.track_id = t.id)');
-    }
-    final tagGenreRawTag = query.tagGenreRawTag;
-    if (tagGenreRawTag != null) {
-      where.add(
-        'EXISTS (SELECT 1 FROM track_genre_tags tgt WHERE tgt.track_id = t.id'
-        ' AND TRIM(tgt.raw_tag_value) = ?)',
-      );
-      variables.add(Variable.withString(tagGenreRawTag));
-    }
-    if (query.untaggedOnly) {
-      where.add(
-        "NOT EXISTS (SELECT 1 FROM track_genre_tags tgt WHERE tgt.track_id = t.id"
-        " AND TRIM(tgt.raw_tag_value) != '')",
-      );
     }
     final albumName = query.albumName;
     if (albumName != null) {
@@ -315,7 +513,6 @@ class LibraryDao {
       variables.add(Variable.withString(after.sortKey));
     }
     final sql = [
-      effectiveGenresCte,
       'SELECT t.id, t.title, t.album_name, t.duration_ms, t.artwork_ref,',
       ' f.uri, f.availability, a.name AS artist_name,',
       ' $sortExpr AS sort_key',
@@ -335,49 +532,11 @@ class LibraryDao {
             _database.tracks,
             _database.audioFiles,
             _database.artists,
-            _database.trackGenres,
-            _database.genreOverrides,
-            _database.genres,
             _database.favorites,
-            _database.trackGenreTags,
           },
         )
         .watch()
-        .asyncMap((rows) async {
-          if (rows.isEmpty) return const <Track>[];
-          final names = await _genreNamesByTrack(
-            rows.map((row) => row.read<String>('id')).toList(),
-          );
-          return [
-            for (final row in rows) _readTrack(row, names[row.read<String>('id')] ?? const []),
-          ];
-        });
-  }
-
-  Future<Map<String, List<String>>> _genreNamesByTrack(List<String> trackIds) async {
-    final placeholders = List.filled(trackIds.length, '?').join(', ');
-    final sql = [
-      effectiveGenresCte,
-      'SELECT eg.track_id, g.name FROM effective_genres eg',
-      'JOIN genres g ON g.id = eg.genre_id',
-      'WHERE eg.track_id IN ($placeholders)',
-      'ORDER BY eg.track_id, g.is_preset DESC, g.sort_order ASC, g.name ASC',
-    ].join(' ');
-    final rows = await _database
-        .customSelect(
-          sql,
-          variables: trackIds.map(Variable.withString).toList(),
-          readsFrom: {_database.genres, _database.trackGenres, _database.genreOverrides},
-        )
-        .get();
-    final result = <String, List<String>>{};
-    for (final row in rows) {
-      final trackId = row.read<String>('track_id');
-      final name = row.read<String>('name');
-      final values = result.putIfAbsent(trackId, () => <String>[]);
-      if (!values.contains(name)) values.add(name);
-    }
-    return result;
+        .map((rows) => [for (final row in rows) _readTrack(row)]);
   }
 
   /// Escapes LIKE wildcards so a query containing percent, underscore or the
@@ -395,7 +554,6 @@ class LibraryDao {
 
   Future<Track?> findTrackById(String trackId) async {
     final sql = [
-      effectiveGenresCte,
       'SELECT t.id, t.title, t.album_name, t.duration_ms, t.artwork_ref,',
       ' f.uri, f.availability, a.name AS artist_name,',
       ' ${sortExpression(TrackSort.title)} AS sort_key',
@@ -408,22 +566,14 @@ class LibraryDao {
         .customSelect(
           sql,
           variables: [Variable.withString(trackId)],
-          readsFrom: {
-            _database.tracks,
-            _database.audioFiles,
-            _database.artists,
-            _database.trackGenres,
-            _database.genreOverrides,
-            _database.genres,
-          },
+          readsFrom: {_database.tracks, _database.audioFiles, _database.artists},
         )
         .get();
     if (rows.isEmpty) return null;
-    final names = await _genreNamesByTrack([trackId]);
-    return _readTrack(rows.single, names[trackId] ?? const []);
+    return _readTrack(rows.single);
   }
 
-  Track _readTrack(QueryRow row, List<String> genres) {
+  Track _readTrack(QueryRow row) {
     return Track(
       id: row.read<String>('id'),
       title: row.read<String>('title'),
@@ -433,7 +583,6 @@ class LibraryDao {
       albumName: row.read<String?>('album_name'),
       durationMs: row.read<int?>('duration_ms'),
       artworkRef: row.read<String?>('artwork_ref'),
-      genres: genres,
       sortKey: row.read<String?>('sort_key') ?? '',
     );
   }
@@ -448,15 +597,6 @@ class LibraryDao {
     final count = _database.sources.id.count();
     final row = await (_database.selectOnly(_database.sources)..addColumns([count])).getSingle();
     return row.read(count) ?? 0;
-  }
-
-  Future<List<String>> rawGenreTags(String trackId) async {
-    final rows =
-        await (_database.select(_database.trackGenreTags)
-              ..where((row) => row.trackId.equals(trackId))
-              ..orderBy([(row) => OrderingTerm.asc(row.position)]))
-            .get();
-    return rows.map((row) => row.rawTagValue).toList();
   }
 
   Future<void> beginScan(String requestId, {int? totalCount}) {
@@ -511,7 +651,10 @@ class LibraryDao {
       variables.add(Variable.withString(_likePattern(search.trim().toLowerCase())));
     }
     final sql = [
-      'SELECT a.id, a.name, COUNT(DISTINCT t.id) AS track_count FROM artists a',
+      'SELECT a.id, a.name, COUNT(DISTINCT t.id) AS track_count,',
+      '(SELECT t2.artwork_ref FROM tracks t2 WHERE t2.artist_id = a.id',
+      " AND t2.artwork_ref IS NOT NULL AND t2.artwork_ref != ''",
+      ' ORDER BY LOWER(t2.title) ASC, t2.id ASC LIMIT 1) AS artwork_ref FROM artists a',
       'INNER JOIN tracks t ON t.artist_id = a.id',
       if (where.isNotEmpty) 'WHERE ${where.join(' AND ')}',
       'GROUP BY a.id',
@@ -527,62 +670,11 @@ class LibraryDao {
                   id: row.read<String>('id'),
                   name: row.read<String>('name'),
                   trackCount: row.read<int>('track_count'),
+                  artworkRef: row.read<String?>('artwork_ref'),
                 ),
               )
               .toList(),
         );
-  }
-
-  /// Raw-tag genres (PAGE-TAG-GENRES): grouped by the trimmed original tag text
-  /// from track_genre_tags (independent of mapped preset categories and manual
-  /// overrides), multi-tag tracks counted once in each bucket, untagged last.
-  Stream<List<TagGenreSummary>> watchTagGenres() {
-    const sql = [
-      'SELECT name, track_id, title, artwork_ref, is_untagged FROM (',
-      ' SELECT TRIM(tgt.raw_tag_value) AS name, t.id AS track_id, t.title AS title,',
-      ' t.artwork_ref AS artwork_ref, 0 AS is_untagged',
-      ' FROM track_genre_tags tgt JOIN tracks t ON t.id = tgt.track_id',
-      " WHERE TRIM(tgt.raw_tag_value) != ''",
-      ' UNION ALL',
-      " SELECT '' AS name, t.id AS track_id, t.title AS title, t.artwork_ref AS artwork_ref,",
-      ' 1 AS is_untagged FROM tracks t',
-      ' WHERE NOT EXISTS (SELECT 1 FROM track_genre_tags x WHERE x.track_id = t.id',
-      " AND TRIM(x.raw_tag_value) != '')",
-      ') ORDER BY is_untagged ASC, LOWER(name) ASC, name ASC, LOWER(title) ASC, track_id ASC',
-    ];
-    return _database
-        .customSelect(sql.join(' '), readsFrom: {_database.trackGenreTags, _database.tracks})
-        .watch()
-        .map((rows) {
-          final byId = <String, _TagGenreAccumulator>{};
-          for (final row in rows) {
-            final isUntagged = row.read<int>('is_untagged') == 1;
-            final tagText = row.read<String>('name');
-            final id = isUntagged ? untaggedGenreId : 'raw:$tagText';
-            final acc = byId.putIfAbsent(
-              id,
-              () => _TagGenreAccumulator(
-                id: id,
-                name: isUntagged ? '' : tagText,
-                rawTag: isUntagged ? null : tagText,
-              ),
-            );
-            acc.addTrack(
-              row.read<String>('track_id'),
-              row.read<String>('title'),
-              row.read<String?>('artwork_ref'),
-            );
-          }
-          final summaries = byId.values.map((acc) => acc.build()).toList();
-          summaries.sort((a, b) {
-            final untaggedOrder = (a.isUntagged ? 1 : 0).compareTo(b.isUntagged ? 1 : 0);
-            if (untaggedOrder != 0) return untaggedOrder;
-            final lowerNameOrder = a.name.toLowerCase().compareTo(b.name.toLowerCase());
-            if (lowerNameOrder != 0) return lowerNameOrder;
-            return a.name.compareTo(b.name);
-          });
-          return summaries;
-        });
   }
 
   /// Albums (PAGE-ALBUMS): grouped by trimmed album name, name order with
@@ -613,140 +705,12 @@ class LibraryDao {
         });
   }
 
-  /// Preset categories plus the unclassified view, each with its distinct
-  /// track count (PAGES.md 4: a track in three categories counts once in each).
-  Stream<List<GenreSummary>> watchBrowseGenres() {
-    final unclassifiedCount = [
-      '(SELECT COUNT(DISTINCT t.id) FROM tracks t WHERE',
-      ' EXISTS (SELECT 1 FROM genre_overrides go WHERE go.track_id = t.id',
-      " AND go.genre_id = '$unclassifiedGenreId')",
-      ' OR NOT EXISTS (SELECT 1 FROM effective_genres eg JOIN genres pg',
-      ' ON pg.id = eg.genre_id AND pg.is_preset = 1 WHERE eg.track_id = t.id))',
-    ].join(' ');
-    final sql = [
-      effectiveGenresCte,
-      'SELECT g.id, g.name, g.is_preset, g.sort_order,',
-      " CASE WHEN g.id = '$unclassifiedGenreId' THEN $unclassifiedCount",
-      ' ELSE COUNT(DISTINCT eg.track_id) END AS track_count',
-      'FROM genres g LEFT JOIN effective_genres eg ON eg.genre_id = g.id',
-      "WHERE g.is_preset = 1 OR g.id = '$unclassifiedGenreId'",
-      'GROUP BY g.id',
-      'ORDER BY g.is_preset DESC, g.sort_order ASC, LOWER(g.name) ASC',
-    ].join(' ');
-    return _database
-        .customSelect(
-          sql,
-          readsFrom: {
-            _database.genres,
-            _database.tracks,
-            _database.trackGenres,
-            _database.genreOverrides,
-          },
-        )
-        .watch()
-        .map((rows) => rows.map(_readGenre).toList());
-  }
-
-  GenreSummary _readGenre(QueryRow row) => GenreSummary(
-    id: row.read<String>('id'),
-    name: row.read<String>('name'),
-    trackCount: row.read<int>('track_count'),
-    isPreset: row.read<int>('is_preset') == 1,
-  );
-
-  Future<Set<String>> effectiveGenreIds(String trackId) async {
-    final manual = await (_database.select(
-      _database.genreOverrides,
-    )..where((row) => row.trackId.equals(trackId))).get();
-    if (manual.isNotEmpty) return manual.map((row) => row.genreId).toSet();
-    final tags = await (_database.select(
-      _database.trackGenres,
-    )..where((row) => row.trackId.equals(trackId))).get();
-    return tags.map((row) => row.genreId).toSet();
-  }
-
-  /// Writes the manual category selection for one track.
-  ///
-  /// Only genuinely changed rows are submitted (docs/arch/DATA.md 4): an
-  /// unchanged selection performs no write at all. Clearing every override
-  /// returns the track to automatic classification; choosing the unclassified
-  /// category is an explicit manual state and survives a rescan.
-  Future<GenreEditResult> saveGenreOverrides(
-    String trackId,
-    Set<String> desiredGenreIds, {
-    DateTime? now,
-  }) {
-    return _database.transaction(() async {
-      final existing = await (_database.select(
-        _database.genreOverrides,
-      )..where((row) => row.trackId.equals(trackId))).get();
-      final current = existing.map((row) => row.genreId).toSet();
-      final desired = desiredGenreIds.where(editableManualGenreIds.contains).toSet();
-      if (current.isNotEmpty || desired.isNotEmpty) {
-        final effective = current.isEmpty ? await effectiveGenreIds(trackId) : current;
-        if (desired.containsAll(effective) && effective.containsAll(desired)) {
-          return GenreEditResult(trackId: trackId, changed: false, genreIds: effective.toList());
-        }
-      }
-      if (current.isEmpty && desired.isEmpty) {
-        return GenreEditResult(
-          trackId: trackId,
-          changed: false,
-          genreIds: (await effectiveGenreIds(trackId)).toList(),
-        );
-      }
-      final timestamp = (now ?? DateTime.now()).millisecondsSinceEpoch;
-      final toDelete = current.difference(desired);
-      for (final genreId in toDelete) {
-        await (_database.delete(_database.genreOverrides)
-              ..where((row) => row.trackId.equals(trackId))
-              ..where((row) => row.genreId.equals(genreId)))
-            .go();
-      }
-      final toInsert = desired.difference(current);
-      for (final genreId in toInsert) {
-        await _ensureGenreRow(genreId);
-        await _database
-            .into(_database.genreOverrides)
-            .insertOnConflictUpdate(
-              GenreOverridesCompanion.insert(
-                trackId: trackId,
-                genreId: genreId,
-                createdAt: timestamp,
-              ),
-            );
-      }
-      return GenreEditResult(
-        trackId: trackId,
-        changed: true,
-        genreIds: (await effectiveGenreIds(trackId)).toList(),
-      );
-    });
-  }
-
-  Future<void> _ensureGenreRow(String genreId) async {
-    if (genreId == unclassifiedGenreId) return;
-    final existing = await (_database.select(
-      _database.genres,
-    )..where((row) => row.id.equals(genreId))).getSingleOrNull();
-    if (existing != null) return;
-    final preset = presetGenres.where((item) => item.id == genreId).firstOrNull;
-    await _database
-        .into(_database.genres)
-        .insertOnConflictUpdate(
-          GenresCompanion.insert(
-            id: genreId,
-            name: preset?.name ?? genreId,
-            isPreset: Value(preset != null),
-            sortOrder: Value(preset?.sortOrder ?? 500),
-          ),
-        );
-  }
-
   Future<TrackDetail?> findTrackDetail(String trackId) async {
     final sql = [
       'SELECT t.id, t.title, t.album_name, t.duration_ms, t.artwork_ref,',
-      ' t.mime_type, t.container, t.codec, t.title_source,',
+      ' t.mime_type, t.container, t.codec, t.title_source, t.artist_source,',
+      ' t.album_source, t.scanned_title, t.scanned_artist_name,',
+      ' t.scanned_album_name,',
       ' t.lyrics_text, t.lyrics_source, t.lyrics_file_name,',
       ' a.name AS artist_name, f.uri, f.relative_path, f.availability,',
       ' s.id AS source_id, s.display_name, s.type AS source_type,',
@@ -766,31 +730,11 @@ class LibraryDao {
         .get();
     if (rows.isEmpty) return null;
     final row = rows.single;
-    final genreRows = await _database
-        .customSelect(
-          [
-            effectiveGenresCte,
-            'SELECT eg.genre_id, g.name, g.is_preset, g.sort_order',
-            'FROM effective_genres eg JOIN genres g ON g.id = eg.genre_id',
-            'WHERE eg.track_id = ?',
-            'ORDER BY g.is_preset DESC, g.sort_order ASC, LOWER(g.name) ASC',
-          ].join(' '),
-          variables: [Variable.withString(trackId)],
-        )
-        .get();
-    final overrideRows = await (_database.select(
-      _database.genreOverrides,
-    )..where((item) => item.trackId.equals(trackId))).get();
     return TrackDetail(
       trackId: row.read<String>('id'),
       title: row.read<String>('title'),
       artistName: row.read<String?>('artist_name') ?? '',
       availability: row.read<String>('availability'),
-      rawGenreTags: await rawGenreTags(trackId),
-      effectiveGenreIds: genreRows.map((item) => item.read<String>('genre_id')).toList(),
-      effectiveGenreNames: genreRows.map((item) => item.read<String>('name')).toList(),
-      hasManualOverride: overrideRows.isNotEmpty,
-      manualGenreIds: overrideRows.map((row) => row.genreId).toList(),
       sourceName: row.read<String>('display_name'),
       sourceType: row.read<String>('source_type'),
       sourceStatus: row.read<String>('source_status'),
@@ -804,12 +748,17 @@ class LibraryDao {
       lyricsText: row.read<String?>('lyrics_text'),
       lyricsSource: row.read<String?>('lyrics_source'),
       lyricsFileName: row.read<String?>('lyrics_file_name'),
+      titleSource: row.read<String>('title_source'),
+      artistSource: row.read<String>('artist_source'),
+      albumSource: row.read<String>('album_source'),
+      tagTitle: row.read<String?>('scanned_title'),
+      tagArtistName: row.read<String?>('scanned_artist_name'),
+      tagAlbumName: row.read<String?>('scanned_album_name'),
     );
   }
 
   Stream<Track?> watchTrackById(String trackId) {
     final sql = [
-      effectiveGenresCte,
       'SELECT t.id, t.title, t.album_name, t.duration_ms, t.artwork_ref,',
       ' f.uri, f.availability, a.name AS artist_name,',
       ' ${sortExpression(TrackSort.title)} AS sort_key',
@@ -822,21 +771,10 @@ class LibraryDao {
         .customSelect(
           sql,
           variables: [Variable.withString(trackId)],
-          readsFrom: {
-            _database.tracks,
-            _database.audioFiles,
-            _database.artists,
-            _database.trackGenres,
-            _database.genreOverrides,
-            _database.genres,
-          },
+          readsFrom: {_database.tracks, _database.audioFiles, _database.artists},
         )
         .watch()
-        .asyncMap((rows) async {
-          if (rows.isEmpty) return null;
-          final names = await _genreNamesByTrack([trackId]);
-          return _readTrack(rows.single, names[trackId] ?? const []);
-        });
+        .map((rows) => rows.isEmpty ? null : _readTrack(rows.single));
   }
 
   Stream<List<SourceSnapshot>> watchSources() {
@@ -896,11 +834,9 @@ class LibraryDao {
         await _updatePrimaryFile(row.identityKey);
       }
       if (isCancelled?.call() == true) throw StateError('scan_cancelled');
-      if (changed.isNotEmpty) {
-        await (_database.update(_database.sources)..where((row) => row.id.equals(sourceId))).write(
-          const SourcesCompanion(status: Value('partial')),
-        );
-      }
+      // Derived, not assumed: some files left playable means partial,
+      // none left means offline, and an authorization state is preserved.
+      await _refreshReconcileStatus(sourceId);
     });
     return changed;
   }
@@ -917,23 +853,25 @@ class LibraryDao {
             .write(const AudioFilesCompanion(availability: Value('available')));
         await _updatePrimaryFile(row.identityKey);
       }
+      // Restoring some files must not wash the source to online while
+      // other files are still offline, nor clear an authorization state.
       for (final sourceId in rows.map((row) => row.sourceId).toSet()) {
-        await (_database.update(_database.sources)..where((row) => row.id.equals(sourceId))).write(
-          const SourcesCompanion(status: Value('online')),
-        );
+        await _refreshReconcileStatus(sourceId);
       }
     });
   }
 
   /// Removing a source never deletes audio or user references; the references
   /// stay and are shown as unavailable until the source is added again.
+  /// Source and files share the `removed` word (never `revoked`, which is
+  /// reserved for withdrawn permission).
   Future<void> removeSource(String sourceId) async {
     await _database.transaction(() async {
       await (_database.update(_database.sources)..where((row) => row.id.equals(sourceId))).write(
         const SourcesCompanion(status: Value('removed')),
       );
       await (_database.update(_database.audioFiles)..where((row) => row.sourceId.equals(sourceId)))
-          .write(const AudioFilesCompanion(availability: Value('revoked')));
+          .write(const AudioFilesCompanion(availability: Value('removed')));
       final identities =
           await (_database.selectOnly(_database.audioFiles, distinct: true)
                 ..addColumns([_database.audioFiles.identityKey])
@@ -987,13 +925,15 @@ class LibraryDao {
               ..where((row) => row.availability.equals('pending'))
               ..where((row) => row.id.isNotIn(exceptFileIds)))
             .get();
-    if (pending.isEmpty) return const [];
     await _database.transaction(() async {
       for (final row in pending) {
         await (_database.update(_database.audioFiles)..where((item) => item.id.equals(row.id)))
             .write(const AudioFilesCompanion(availability: Value('offline')));
         await _updatePrimaryFile(row.identityKey);
       }
+      // The reconcile result is derived even when nothing disappeared, so
+      // a recovered source does not stay partial/offline forever.
+      await _refreshReconcileStatus(sourceId);
     });
     return pending.map((row) => row.identityKey).toList();
   }
@@ -1006,41 +946,15 @@ class LibraryDao {
               ..where((row) => row.sourceId.equals(sourceId))
               ..where((row) => row.availability.equals('pending')))
             .get();
-    if (pending.isEmpty) return;
     await _database.transaction(() async {
       for (final row in pending) {
         await (_database.update(_database.audioFiles)..where((item) => item.id.equals(row.id)))
             .write(const AudioFilesCompanion(availability: Value('available')));
         await _updatePrimaryFile(row.identityKey);
       }
+      await _refreshReconcileStatus(sourceId);
     });
   }
-}
-
-class _TagGenreAccumulator {
-  _TagGenreAccumulator({required this.id, required this.name, this.rawTag});
-
-  final String id;
-  final String name;
-  final String? rawTag;
-  final Set<String> _trackIds = {};
-  final List<String> _titles = [];
-  final List<String?> _artworkRefs = [];
-
-  void addTrack(String trackId, String title, String? artworkRef) {
-    if (!_trackIds.add(trackId)) return;
-    if (_artworkRefs.length < 4) _artworkRefs.add(artworkRef);
-    if (_titles.length < 2 && !_titles.contains(title)) _titles.add(title);
-  }
-
-  TagGenreSummary build() => TagGenreSummary(
-    id: id,
-    name: name,
-    rawTag: rawTag,
-    trackCount: _trackIds.length,
-    representativeTitles: List<String>.unmodifiable(_titles),
-    artworkRefs: List<String?>.unmodifiable(_artworkRefs),
-  );
 }
 
 class _AlbumAccumulator {

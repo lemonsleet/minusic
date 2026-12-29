@@ -10,6 +10,17 @@ import 'package:minusic/features/player/domain/playback_engine.dart';
 import 'package:minusic/l10n/app_localizations.dart';
 import 'package:minusic/shared/feedback/undo_controller.dart';
 
+/// Maps a snapshot error code to user-facing toast text. Raw codes
+/// (decode_failed, source_offline, ...) must never reach the toast.
+String playbackErrorMessage(AppLocalizations l10n, String? error) => switch (error) {
+  'playback_failed_restored_paused' => l10n.playbackFailedRestoredPaused,
+  _ => l10n.playbackFailed,
+};
+
+Locale _locale(Object source) => source is BuildContext
+    ? Localizations.maybeLocaleOf(source) ?? const Locale('zh')
+    : const Locale('zh');
+
 ProviderContainer _container(Object source) {
   if (source is BuildContext) return ProviderScope.containerOf(source);
   if (source is ProviderContainer) return source;
@@ -24,10 +35,10 @@ void _feedback(ProviderContainer container, String message, {UndoTone tone = Und
   }
 }
 
-Future<PlaybackEngine> _engine(ProviderContainer container) async {
+Future<PlaybackEngine> _engine(ProviderContainer container, Locale locale) async {
   final ready = container.read(playbackEngineProvider).value;
   if (ready == null) {
-    final l10n = await AppLocalizations.delegate.load(const Locale('zh'));
+    final l10n = await AppLocalizations.delegate.load(locale);
     _feedback(container, l10n.playbackPreparing, tone: UndoTone.success);
   }
   return container.read(playbackEngineProvider.future);
@@ -45,15 +56,17 @@ Future<void> launchPlayback(
     return launchPlaybackFromTracks(source, tracks: tracks, trackId: trackId, reason: reason);
   }
   final container = _container(source);
+  final locale = _locale(source);
   final request = 'launch-$reason-${DateTime.now().microsecondsSinceEpoch}';
   try {
-    final engine = await _engine(container);
+    final engine = await _engine(container, locale);
     final snapshot = await engine.play(request, trackId, params.toQuery(limit: 100000));
     if (snapshot.error != null) {
-      _feedback(container, snapshot.error!, tone: UndoTone.warning);
+      final l10n = await AppLocalizations.delegate.load(locale);
+      _feedback(container, playbackErrorMessage(l10n, snapshot.error), tone: UndoTone.warning);
     }
   } catch (_) {
-    final l10n = await AppLocalizations.delegate.load(const Locale('zh'));
+    final l10n = await AppLocalizations.delegate.load(locale);
     _feedback(container, l10n.playbackFailed);
   }
 }
@@ -69,15 +82,19 @@ Future<void> launchPlaybackFromTracks(
   String reason = 'tracks',
 }) async {
   final container = _container(source);
+  final locale = _locale(source);
   final selected = tracks.where((track) => track.id == trackId).firstOrNull;
-  if (selected?.availability == 'revoked') {
-    final l10n = await AppLocalizations.delegate.load(const Locale('zh'));
-    _feedback(container, l10n.availabilityRevoked);
+  if (selected?.availability == 'revoked' || selected?.availability == 'removed') {
+    final l10n = await AppLocalizations.delegate.load(locale);
+    _feedback(
+      container,
+      selected!.availability == 'removed' ? l10n.availabilityRemoved : l10n.availabilityRevoked,
+    );
     return;
   }
   final request = 'launch-$reason-${DateTime.now().microsecondsSinceEpoch}';
   try {
-    final engine = await _engine(container);
+    final engine = await _engine(container, locale);
     final snapshot = await engine.playTracks(
       request,
       tracks,
@@ -86,10 +103,11 @@ Future<void> launchPlaybackFromTracks(
       selectedEntryId: selectedEntryId,
     );
     if (snapshot.error != null) {
-      _feedback(container, snapshot.error!, tone: UndoTone.warning);
+      final l10n = await AppLocalizations.delegate.load(locale);
+      _feedback(container, playbackErrorMessage(l10n, snapshot.error), tone: UndoTone.warning);
     }
   } catch (_) {
-    final l10n = await AppLocalizations.delegate.load(const Locale('zh'));
+    final l10n = await AppLocalizations.delegate.load(locale);
     _feedback(container, l10n.playbackFailed);
   }
 }

@@ -21,12 +21,19 @@ class FakeTrackResolver implements PlaybackTrackResolver {
   final tracks = <String, Track>{
     for (final id in ['a', 'b', 'x', 'y']) id: track(id),
   };
+  List<Track>? queueTracks;
+  final findGates = <String, Completer<void>>{};
 
   @override
-  Future<Track?> findById(String trackId) async => tracks[trackId];
+  Future<Track?> findById(String trackId) async {
+    final gate = findGates[trackId];
+    if (gate != null) await gate.future;
+    return tracks[trackId];
+  }
 
   @override
-  Future<List<Track>> loadQueue(TrackQuery query) async => [tracks['a']!, tracks['b']!];
+  Future<List<Track>> loadQueue(TrackQuery query) async =>
+      queueTracks ?? [tracks['a']!, tracks['b']!];
 }
 
 class FakeNotificationPermission implements PlaybackNotificationPermission {
@@ -80,6 +87,13 @@ class FakeAudioGateway implements PlaybackAudioGateway {
   final pauseImmediateFlags = <bool>[];
   var deferLoads = false;
   var failSeek = false;
+  var failPlay = false;
+  var discardResult = PlaybackDiscardResult.restored;
+  var failDiscardRestore = false;
+  var failLoadRestore = false;
+  Completer<void>? playGate;
+  Completer<void>? discardGate;
+  final retagCalls = <String>[];
   var deferRetag = false;
   final retagGates = <Completer<void>>[];
 
@@ -100,6 +114,14 @@ class FakeAudioGateway implements PlaybackAudioGateway {
       _pendingLoads[requestId] = completer;
       return completer.future;
     }
+    if (failLoadRestore) {
+      return Future.error(
+        PlaybackRestoreFailedException(
+          originalError: Exception('decode'),
+          restoreError: Exception('restore decode'),
+        ),
+      );
+    }
     if (failingTracks.contains(track.id)) return Future.error(Exception('decode'));
     return Future.value(track.durationMs ?? 0);
   }
@@ -118,6 +140,9 @@ class FakeAudioGateway implements PlaybackAudioGateway {
   @override
   Future<void> play(String requestId, int queueVersion) async {
     playCalls += 1;
+    final gate = playGate;
+    if (gate != null) await gate.future;
+    if (failPlay) throw StateError('playback_did_not_start');
   }
 
   @override
@@ -134,6 +159,7 @@ class FakeAudioGateway implements PlaybackAudioGateway {
 
   @override
   Future<void> retag(String requestId, int queueVersion) async {
+    retagCalls.add(requestId);
     if (deferRetag) {
       final gate = Completer<void>();
       retagGates.add(gate);
@@ -144,8 +170,17 @@ class FakeAudioGateway implements PlaybackAudioGateway {
   void completeRetag(int index) => retagGates[index].complete();
 
   @override
-  Future<void> discard(String requestId) async {
+  Future<PlaybackDiscardResult> discard(String requestId) async {
     discardCalls.add(requestId);
+    final gate = discardGate;
+    if (gate != null) await gate.future;
+    if (failDiscardRestore) {
+      throw PlaybackRestoreFailedException(
+        originalError: StateError('discarded_load'),
+        restoreError: Exception('restore decode'),
+      );
+    }
+    return discardResult;
   }
 
   @override
@@ -160,12 +195,14 @@ PlaybackAudioEvent event(
   int version,
   String trackId, {
   int positionMs = 0,
+  Object? error,
 }) => PlaybackAudioEvent(
   type: type,
   requestId: requestId,
   queueVersion: version,
   trackId: trackId,
   positionMs: positionMs,
+  error: error,
 );
 
 void main() {
@@ -229,8 +266,22 @@ void main() {
     final failed = await controller.play('r2', 'b', const TrackQuery());
 
     expect(failed.currentTrackId, 'a');
-    expect(failed.status, PlaybackStatus.playing);
-    expect(failed.error, 'decode_failed');
+    // Confirmed: previous restored paused, no auto-resume; error code
+    // lets the UI toast "起播失败，已恢复上一首并暂停".
+    expect(failed.status, PlaybackStatus.paused);
+    expect(failed.error, 'playback_failed_restored_paused');
+  });
+
+  test('start failure after load restores previous paused with toast code', () async {
+    await controller.play('r1', 'a', const TrackQuery());
+    audio.failPlay = true;
+
+    final failed = await controller.play('r2', 'b', const TrackQuery());
+
+    expect(failed.currentTrackId, 'a');
+    expect(failed.status, PlaybackStatus.paused);
+    expect(failed.error, 'playback_failed_restored_paused');
+    expect(audio.discardCalls, contains('r2'));
   });
 
   test('stale audio events are ignored', () async {
@@ -335,7 +386,7 @@ void main() {
     await controller.setMode('r2', PlaybackMode.one);
     final playsBeforeCompletion = audio.playCalls;
 
-    audio.emit(event(PlaybackAudioEventType.completed, 'r2', 2, 'a'));
+    audio.emit(event(PlaybackAudioEventType.completed, 'r1', 2, 'a'));
     await pumpEventQueue();
 
     expect(controller.snapshot.currentTrackId, 'a');
@@ -355,11 +406,11 @@ void main() {
     await controller.play('r1', 'a', const TrackQuery());
     await controller.setMode('r2', PlaybackMode.one);
     for (var second = 1; second <= 5; second += 1) {
-      audio.emit(event(PlaybackAudioEventType.position, 'r2', 2, 'a', positionMs: second * 1000));
+      audio.emit(event(PlaybackAudioEventType.position, 'r1', 2, 'a', positionMs: second * 1000));
     }
     expect(recorded, hasLength(1));
 
-    audio.emit(event(PlaybackAudioEventType.completed, 'r2', 2, 'a'));
+    audio.emit(event(PlaybackAudioEventType.completed, 'r1', 2, 'a'));
     await pumpEventQueue();
     final replayRequest = controller.snapshot.requestId;
     final replayVersion = controller.snapshot.queueVersion;
@@ -469,7 +520,7 @@ void main() {
     audio.failingTracks.add('b');
     audio.failingTracks.add('a');
 
-    audio.emit(event(PlaybackAudioEventType.completed, 'r2', 2, 'a'));
+    audio.emit(event(PlaybackAudioEventType.completed, 'r1', 2, 'a'));
     await pumpEventQueue();
 
     expect(controller.snapshot.status, PlaybackStatus.paused);
@@ -522,5 +573,470 @@ void main() {
     audio.completeRetag(0);
     await first;
     expect(controller.snapshot.mode, PlaybackMode.list);
+  });
+  test('source failure keeps the current track and its events alive', () async {
+    await controller.play('r1', 'a', const TrackQuery());
+    resolver.queueTracks = [track('x')];
+
+    final failed = await controller.play('r2', 'b', const TrackQuery());
+
+    expect(failed.currentTrackId, 'a');
+    expect(failed.status, PlaybackStatus.playing);
+    expect(failed.error, 'source_offline');
+    expect(failed.requestId, 'r1');
+    // Progress and natural completion of the old track are not dropped.
+    audio.emit(event(PlaybackAudioEventType.position, 'r1', 1, 'a', positionMs: 7000));
+    expect(controller.snapshot.positionMs, 7000);
+    audio.emit(event(PlaybackAudioEventType.completed, 'r1', 1, 'a'));
+    await pumpEventQueue();
+    expect(controller.snapshot.currentTrackId, 'b');
+    expect(controller.snapshot.status, PlaybackStatus.playing);
+  });
+
+  test('explicit start failure is reported and can be retried', () async {
+    await controller.play('r1', 'a', const TrackQuery());
+    await controller.togglePlayPause('r2');
+    audio.failPlay = true;
+
+    final failed = await controller.togglePlayPause('r3');
+
+    expect(failed.status, PlaybackStatus.paused);
+    expect(failed.error, 'decode_failed');
+    expect(failed.requestId, 'r2');
+    audio.failPlay = false;
+    final resumed = await controller.togglePlayPause('r4');
+    expect(resumed.status, PlaybackStatus.playing);
+    expect(resumed.error, isNull);
+  });
+
+  test('restore preloads the source and resets an end position to zero', () async {
+    final queue = QueueEngine()..replaceSource([track('a'), track('b')], 'b');
+    store.stored = PersistedPlayback(
+      snapshot: PlaybackSnapshot(
+        currentTrackId: 'b',
+        status: PlaybackStatus.playing,
+        positionMs: 10000,
+        durationMs: 10000,
+        queueVersion: queue.snapshot.version,
+      ),
+      queue: queue.snapshot,
+      updatedAt: 1,
+    );
+
+    await controller.restore();
+
+    expect(audio.loadCalls.single.track.id, 'b');
+    expect(audio.loadCalls.single.initialPositionMs, 0);
+    expect(controller.snapshot.status, PlaybackStatus.paused);
+    expect(controller.snapshot.positionMs, 0);
+    // Rapid toggles right after restore settle on playing, with no reload.
+    final toggles = [
+      controller.togglePlayPause('t1'),
+      controller.togglePlayPause('t2'),
+      controller.togglePlayPause('t3'),
+    ];
+    await Future.wait(toggles);
+    expect(controller.snapshot.status, PlaybackStatus.playing);
+    expect(audio.loadCalls, hasLength(1));
+  });
+
+  test('rapid track taps after restore commit only the latest', () async {
+    final queue = QueueEngine()..replaceSource([track('a'), track('b')], 'a');
+    store.stored = PersistedPlayback(
+      snapshot: PlaybackSnapshot(
+        currentTrackId: 'a',
+        status: PlaybackStatus.paused,
+        positionMs: 1000,
+        durationMs: 10000,
+        queueVersion: queue.snapshot.version,
+      ),
+      queue: queue.snapshot,
+      updatedAt: 1,
+    );
+    await controller.restore();
+    audio.deferLoads = true;
+
+    final first = controller.playTracks('r1', [track('a'), track('b')], 'b');
+    await pumpEventQueue();
+    final second = controller.playTracks('r2', [track('a'), track('b')], 'a');
+    await pumpEventQueue();
+    audio.completeLoad('r2');
+    await second;
+    audio.completeLoad('r1');
+    await first;
+
+    expect(controller.snapshot.currentTrackId, 'a');
+    expect(controller.snapshot.requestId, 'r2');
+    expect(controller.snapshot.status, PlaybackStatus.playing);
+    expect(audio.discardCalls, contains('r1'));
+  });
+
+  test('seek and mode change during loading apply to the incoming track', () async {
+    await controller.play('r1', 'a', const TrackQuery());
+    audio.deferLoads = true;
+    final switching = controller.play('r2', 'b', const TrackQuery());
+    await pumpEventQueue();
+    expect(controller.snapshot.status, PlaybackStatus.loading);
+
+    await controller.seek('s1', 3000);
+    await controller.setMode('m1', PlaybackMode.shuffle);
+    // The outgoing track still reports progress while loading.
+    audio.emit(event(PlaybackAudioEventType.position, 'r1', 1, 'a', positionMs: 9000));
+    expect(controller.snapshot.positionMs, 9000);
+
+    audio.completeLoad('r2');
+    await switching;
+
+    expect(controller.snapshot.currentTrackId, 'b');
+    expect(controller.snapshot.status, PlaybackStatus.playing);
+    expect(controller.snapshot.positionMs, 3000);
+    expect(controller.snapshot.mode, PlaybackMode.shuffle);
+    expect(audio.seekCalls, contains(3000));
+  });
+
+  test('headphone unplug during a track change blocks loudspeaker start', () async {
+    await controller.play('r1', 'a', const TrackQuery());
+    final playsBefore = audio.playCalls;
+    audio.deferLoads = true;
+    final switching = controller.play('r2', 'b', const TrackQuery());
+    await pumpEventQueue();
+
+    audio.emit(event(PlaybackAudioEventType.deviceLost, 'r1', 1, 'a'));
+    await pumpEventQueue();
+    audio.completeLoad('r2');
+    await switching;
+
+    expect(controller.snapshot.currentTrackId, 'b');
+    expect(controller.snapshot.status, PlaybackStatus.deviceLost);
+    expect(audio.playCalls, playsBefore);
+    // Explicit resume reloads and plays the committed track.
+    audio.deferLoads = false;
+    final resumed = await controller.togglePlayPause('r3');
+    expect(resumed.currentTrackId, 'b');
+    expect(resumed.status, PlaybackStatus.playing);
+  });
+
+  test('failed resume keeps needing a load until playback really starts', () async {
+    final queue = QueueEngine()..replaceSource([track('a'), track('b')], 'b');
+    store.stored = PersistedPlayback(
+      snapshot: PlaybackSnapshot(
+        currentTrackId: 'b',
+        status: PlaybackStatus.paused,
+        positionMs: 2000,
+        durationMs: 10000,
+        queueVersion: queue.snapshot.version,
+      ),
+      queue: queue.snapshot,
+      updatedAt: 1,
+    );
+    audio.failingTracks.add('b');
+    await controller.restore();
+    expect(controller.snapshot.status, PlaybackStatus.paused);
+    expect(controller.snapshot.error, 'decode_failed');
+
+    final failed = await controller.togglePlayPause('r1');
+    expect(failed.status, PlaybackStatus.paused);
+    expect(failed.error, 'decode_failed');
+
+    audio.failingTracks.remove('b');
+    final resumed = await controller.togglePlayPause('r2');
+    expect(resumed.status, PlaybackStatus.playing);
+    expect(audio.loadCalls.last.initialPositionMs, 2000);
+  });
+
+  test('rapid play-next taps keep call order despite slow lookups', () async {
+    await controller.play('r1', 'a', const TrackQuery());
+    final gate = Completer<void>();
+    resolver.findGates['x'] = gate;
+    final completed = <String>[];
+    final first = controller.queueNext('x').then((_) => completed.add('x'));
+    final second = controller.queueNext('y').then((_) => completed.add('y'));
+    await pumpEventQueue();
+    expect(completed, isEmpty);
+    gate.complete();
+    await Future.wait([first, second]);
+    expect(completed, ['x', 'y']);
+
+    await controller.next('r2');
+    expect(controller.snapshot.currentTrackId, 'y');
+    await controller.next('r3');
+    expect(controller.snapshot.currentTrackId, 'x');
+  });
+
+  test('undoQueueEdit only undoes the most recent queue edit', () async {
+    await controller.play('r1', 'a', const TrackQuery());
+    final first = await controller.appendQueue('x');
+    final second = await controller.appendQueue('y');
+
+    expect(await controller.undoQueueEdit(first.entryId), isNull);
+    expect(await controller.undoQueueEdit(second.entryId), isNotNull);
+    expect(await controller.undoQueueEdit(second.entryId), isNull);
+
+    await controller.next('r2');
+    expect(controller.snapshot.currentTrackId, 'x');
+    await controller.next('r3');
+    expect(controller.snapshot.currentTrackId, 'b');
+  });
+
+  test('duck events do not pause playback', () async {
+    await controller.play('r1', 'a', const TrackQuery());
+    final pausesBefore = audio.pauseCalls;
+
+    audio.emit(event(PlaybackAudioEventType.duckStart, 'r1', 1, 'a'));
+    audio.emit(event(PlaybackAudioEventType.duckEnd, 'r1', 1, 'a'));
+    await pumpEventQueue();
+
+    expect(audio.pauseCalls, pausesBefore);
+    expect(controller.snapshot.status, PlaybackStatus.playing);
+  });
+
+  // Regression (final review 2): double failures must not toast
+  // restored-paused; they report decode_failed and reload on toggle.
+  test('load double failure reports decode_failed and toggle reloads', () async {
+    await controller.play('r1', 'a', const TrackQuery());
+    audio.failLoadRestore = true;
+    final failed = await controller.play('r2', 'b', const TrackQuery());
+    expect(failed.currentTrackId, 'a');
+    expect(failed.status, PlaybackStatus.error);
+    expect(failed.error, 'decode_failed');
+    audio.failLoadRestore = false;
+    final resumed = await controller.togglePlayPause('r3');
+    expect(audio.loadCalls.last.track.id, 'a');
+    expect(resumed.status, PlaybackStatus.playing);
+    expect(resumed.error, isNull);
+  });
+
+  test('start double failure reports decode_failed and toggle reloads', () async {
+    await controller.play('r1', 'a', const TrackQuery());
+    audio.failPlay = true;
+    audio.failDiscardRestore = true;
+    final failed = await controller.play('r2', 'b', const TrackQuery());
+    expect(failed.currentTrackId, 'a');
+    expect(failed.status, PlaybackStatus.error);
+    expect(failed.error, 'decode_failed');
+    audio.failPlay = false;
+    audio.failDiscardRestore = false;
+    final resumed = await controller.togglePlayPause('r3');
+    expect(audio.loadCalls.last.track.id, 'a');
+    expect(resumed.status, PlaybackStatus.playing);
+  });
+
+  test('superseded discard on start failure is not restored-paused', () async {
+    await controller.play('r1', 'a', const TrackQuery());
+    audio.failPlay = true;
+    audio.discardResult = PlaybackDiscardResult.superseded;
+    final failed = await controller.play('r2', 'b', const TrackQuery());
+    expect(failed.error, 'decode_failed');
+    expect(failed.status, PlaybackStatus.error);
+  });
+
+  // Regression (final review 3): invalidation reaches the controller.
+  test('source invalidation sets error and toggle reloads current track', () async {
+    await controller.play('r1', 'a', const TrackQuery());
+    audio.emit(
+      event(
+        PlaybackAudioEventType.failure,
+        'stale-request',
+        1,
+        'a',
+        error: const PlaybackSourceInvalidatedException(),
+      ),
+    );
+    expect(controller.snapshot.status, PlaybackStatus.error);
+    expect(controller.snapshot.error, 'decode_failed');
+    final loadsBefore = audio.loadCalls.length;
+    final resumed = await controller.togglePlayPause('r2');
+    expect(audio.loadCalls.length, loadsBefore + 1);
+    expect(audio.loadCalls.last.track.id, 'a');
+    expect(resumed.status, PlaybackStatus.playing);
+    expect(resumed.error, isNull);
+  });
+
+  // Regression (concurrency review 2/3): invalidation during a gated
+  // load is only marked; the load failing with a plain error then
+  // reports decode_failed (not restored-paused) and toggle reloads.
+  test('invalidation during gated load then plain failure is decode_failed', () async {
+    await controller.play('r1', 'a', const TrackQuery());
+    audio.deferLoads = true;
+    final loading = controller.play('r2', 'b', const TrackQuery());
+    await pumpEventQueue();
+    for (var i = 0; i < 2; i++) {
+      audio.emit(
+        event(
+          PlaybackAudioEventType.failure,
+          'stale-request',
+          1,
+          'a',
+          error: const PlaybackSourceInvalidatedException(),
+        ),
+      );
+    }
+    // No early error flash while loading.
+    expect(controller.snapshot.status, PlaybackStatus.loading);
+    expect(controller.snapshot.error, isNull);
+    audio.completeLoad('r2', fail: true);
+    final failed = await loading;
+    expect(failed.currentTrackId, 'a');
+    expect(failed.status, PlaybackStatus.error);
+    expect(failed.error, 'decode_failed');
+    audio.deferLoads = false;
+    final loadsBefore = audio.loadCalls.length;
+    final resumed = await controller.togglePlayPause('r3');
+    expect(audio.loadCalls.length, loadsBefore + 1);
+    expect(audio.loadCalls.last.track.id, 'a');
+    expect(resumed.status, PlaybackStatus.playing);
+  });
+
+  test('invalidation of outgoing track during load does not block commit', () async {
+    await controller.play('r1', 'a', const TrackQuery());
+    audio.deferLoads = true;
+    final loading = controller.play('r2', 'b', const TrackQuery());
+    await pumpEventQueue();
+    audio.emit(
+      event(
+        PlaybackAudioEventType.failure,
+        'stale-request',
+        1,
+        'a',
+        error: const PlaybackSourceInvalidatedException(),
+      ),
+    );
+    expect(controller.snapshot.status, PlaybackStatus.loading);
+    audio.completeLoad('r2');
+    final snapshot = await loading;
+    expect(snapshot.currentTrackId, 'b');
+    expect(snapshot.status, PlaybackStatus.playing);
+    expect(snapshot.error, isNull);
+  });
+
+  // Regression (concurrency review 3, non-commit branch): the
+  // incoming source is invalidated while its load is still gated
+  // (before any commit/play window) and the load then succeeds;
+  // the result must still fail unified instead of committing b.
+  test('invalidation of incoming track during load blocks commit on success', () async {
+    await controller.play('r1', 'a', const TrackQuery());
+    audio.deferLoads = true;
+    final loading = controller.play('r2', 'b', const TrackQuery());
+    await pumpEventQueue();
+    final playsBefore = audio.playCalls;
+    audio.emit(
+      event(
+        PlaybackAudioEventType.failure,
+        'r2',
+        2,
+        'b',
+        error: const PlaybackSourceInvalidatedException(),
+      ),
+    );
+    expect(controller.snapshot.status, PlaybackStatus.loading);
+    expect(controller.snapshot.error, isNull);
+    audio.completeLoad('r2');
+    final failed = await loading;
+    expect(failed.currentTrackId, 'a');
+    expect(failed.status, PlaybackStatus.error);
+    expect(failed.error, 'decode_failed');
+    expect(audio.discardCalls, ['r2']);
+    expect(audio.playCalls, playsBefore);
+    audio.deferLoads = false;
+    final resumed = await controller.togglePlayPause('r3');
+    expect(audio.loadCalls.last.track.id, 'a');
+    expect(resumed.status, PlaybackStatus.playing);
+    expect(resumed.error, isNull);
+  });
+
+  test('invalidation in commit window is not dropped', () async {
+    await controller.play('r1', 'a', const TrackQuery());
+    audio.deferLoads = true;
+    final loading = controller.play('r2', 'b', const TrackQuery());
+    await pumpEventQueue();
+    final playGate = Completer<void>();
+    audio.playGate = playGate;
+    audio.completeLoad('r2');
+    await pumpEventQueue();
+    // Snapshot still shows a; invalidation targets incoming b.
+    audio.emit(
+      event(
+        PlaybackAudioEventType.failure,
+        'r2',
+        2,
+        'b',
+        error: const PlaybackSourceInvalidatedException(),
+      ),
+    );
+    expect(controller.snapshot.status, PlaybackStatus.loading);
+    playGate.complete();
+    final failed = await loading;
+    expect(failed.currentTrackId, 'a');
+    expect(failed.status, PlaybackStatus.error);
+    expect(failed.error, 'decode_failed');
+    audio.deferLoads = false;
+    audio.playGate = null;
+    final resumed = await controller.togglePlayPause('r3');
+    expect(audio.loadCalls.last.track.id, 'a');
+    expect(resumed.status, PlaybackStatus.playing);
+  });
+
+  // Regression (concurrency review 5): a superseded discard must not
+  // emit its error over a newer play/pause intent.
+  test('gated discard superseded by newer pause does not overwrite', () async {
+    await controller.play('r1', 'a', const TrackQuery());
+    audio.failPlay = true;
+    final discardGate = Completer<void>();
+    audio.discardGate = discardGate;
+    final loading = controller.play('r2', 'b', const TrackQuery());
+    await pumpEventQueue();
+    expect(audio.discardCalls, ['r2']);
+    final paused = await controller.togglePlayPause('r3');
+    expect(paused.status, PlaybackStatus.paused);
+    discardGate.complete();
+    final result = await loading;
+    expect(result.status, PlaybackStatus.paused);
+    expect(result.error, isNull);
+    expect(controller.snapshot.requestId, 'r3');
+    expect(controller.snapshot.error, isNull);
+  });
+
+  test('gated discard superseded by newer play does not overwrite', () async {
+    await controller.play('r1', 'a', const TrackQuery());
+    audio.failPlay = true;
+    final discardGate = Completer<void>();
+    audio.discardGate = discardGate;
+    final loading = controller.play('r2', 'b', const TrackQuery());
+    await pumpEventQueue();
+    audio.failPlay = false;
+    final playing = await controller.play('r3', 'a', const TrackQuery());
+    expect(playing.status, PlaybackStatus.playing);
+    discardGate.complete();
+    await loading;
+    expect(controller.snapshot.currentTrackId, 'a');
+    expect(controller.snapshot.status, PlaybackStatus.playing);
+    expect(controller.snapshot.requestId, 'r3');
+    expect(controller.snapshot.error, isNull);
+  });
+
+  test('seek and mode retag during gated discard keep latest report', () async {
+    await controller.play('r1', 'a', const TrackQuery());
+    audio.failPlay = true;
+    final discardGate = Completer<void>();
+    audio.discardGate = discardGate;
+    final loading = controller.play('r2', 'b', const TrackQuery());
+    await pumpEventQueue();
+    await controller.seek('r2', 1000);
+    await controller.setMode('r2', PlaybackMode.one);
+    discardGate.complete();
+    final failed = await loading;
+    expect(failed.currentTrackId, 'a');
+    expect(failed.status, PlaybackStatus.paused);
+    expect(failed.error, 'playback_failed_restored_paused');
+  });
+
+  test('superseded discard does not retag active request', () async {
+    await controller.play('r1', 'a', const TrackQuery());
+    audio.failPlay = true;
+    audio.discardResult = PlaybackDiscardResult.superseded;
+    audio.retagCalls.clear();
+    final failed = await controller.play('r2', 'b', const TrackQuery());
+    expect(failed.error, 'decode_failed');
+    expect(audio.retagCalls, isEmpty);
   });
 }

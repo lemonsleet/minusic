@@ -236,6 +236,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get playbackFailed => '音频暂时无法播放';
 
   @override
+  String get playbackFailedRestoredPaused => '起播失败，已恢复上一首并暂停';
+
+  @override
   String get playbackPreparing => '正在准备播放器，随后播放所选歌曲';
 
   @override
@@ -259,13 +262,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get unknownArtist => '未知歌手';
 
   @override
-  String get unknownGenre => '未分类';
-
-  @override
   String get album => '专辑';
-
-  @override
-  String get genres => '分类';
 
   @override
   String get duration => '时长';
@@ -280,13 +277,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get artistsTitle => '歌手';
 
   @override
-  String get genresTitle => '分类';
-
-  @override
   String get searchTitle => '搜索';
 
   @override
-  String get searchHint => '搜索歌曲、歌手或分类';
+  String get searchHint => '搜索歌曲、歌手或歌单';
 
   @override
   String get searchInitial => '输入关键词开始搜索';
@@ -299,9 +293,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get searchGroupArtists => '歌手';
-
-  @override
-  String get searchGroupGenres => '分类';
 
   @override
   String get sortByTitle => '按标题';
@@ -324,12 +315,6 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get filterChips => '歌手与分类筛选';
-
-  @override
-  String get clearFilters => '清除筛选';
-
-  @override
   String get noFilterResults => '没有符合当前筛选的歌曲，可以清除筛选。';
 
   @override
@@ -350,11 +335,6 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String mineCategoryCount(int count) {
-    return '$count 类';
-  }
-
-  @override
   String mineArtistCount(int count) {
     return '$count 位';
   }
@@ -370,31 +350,9 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String mineLatestPlaylist(Object name) {
-    return '最近使用：$name';
-  }
-
-  @override
-  String mineTagGenreCount(int count) {
-    return '$count 种';
-  }
-
-  @override
   String mineAlbumCount(int count) {
     return '$count 张';
   }
-
-  @override
-  String get tagGenresTitle => '流派';
-
-  @override
-  String get tagGenresNote => '原始流派标签只读 · 多值标签在各流派分别计数';
-
-  @override
-  String get untaggedGenre => '未标注';
-
-  @override
-  String get untaggedGenreNote => '原始流派标签为空';
 
   @override
   String distinctTrackCount(int count) {
@@ -515,27 +473,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get queueAppendDone => '已添加到队列';
 
   @override
-  String get editGenres => '编辑分类';
-
-  @override
-  String get genresPanelTitle => '手动分类';
-
-  @override
-  String get genresRawLabel => '原始标签';
-
-  @override
-  String get genresUnclassifiedNote => '选择「未分类」表示不归入任何预置分类；清空所有覆盖会恢复自动归类。';
-
-  @override
-  String get genresAutoNote => '当前分类来自原始标签';
-
-  @override
-  String get genresManualNote => '当前分类为你手动设置';
-
-  @override
-  String get genresSaved => '已更新分类';
-
-  @override
   String multiSelectTitle(int count) {
     return '已选择 $count 首';
   }
@@ -548,9 +485,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get selectTrack => '选择';
-
-  @override
-  String get batchApplyGenres => '批量设置分类';
 
   @override
   String get batchAddToPlaylist => '批量加入歌单';
@@ -613,12 +547,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get trackPathLabel => '路径';
 
   @override
-  String get trackRawGenresLabel => '原始流派';
-
-  @override
-  String get trackManualGenresLabel => '手动分类';
-
-  @override
   String get trackViewSources => '查看来源与重连';
 
   @override
@@ -664,12 +592,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get queueEditFailed => '队列没有更新，请重试';
-
-  @override
-  String get genresSaveFailed => '分类没有保存，请重试';
-
-  @override
-  String get batchLoadFailed => '分类信息加载失败，请重试';
 
   @override
   String batchResult(int changed, int unchanged, int failed) {
@@ -746,7 +668,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get playlistItemsLabel => '歌单条目';
 
   @override
-  String get backupRestoreNote => '导出或恢复收藏、歌单、分类、最近播放和设置';
+  String get backupRestoreNote => '导出或恢复收藏、歌单、最近播放和设置';
 
   @override
   String get aboutTitle => '关于';
@@ -779,7 +701,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get backupFailed => '备份失败，请重试';
 
   @override
-  String get backupIncludes => '包含收藏、歌单、手动分类、最近播放和设置；不含音频、缓存或播放队列。';
+  String get backupIncludes => '包含收藏、歌单、最近播放和设置；不含音频、缓存或播放队列。';
 
   @override
   String get restoreTitle => '恢复备份';
@@ -812,7 +734,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get restoreHistoryRange => '最近播放时间范围';
 
   @override
-  String get restoreCounts => '将替换：收藏、歌单、手动分类、最近播放、设置';
+  String get restoreCounts => '将替换：收藏、歌单、最近播放、设置、手动编辑与歌词';
 
   @override
   String restoreBackupCount(int backup, int current) {
@@ -855,9 +777,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get currentDataUnchanged => '当前数据未改动';
-
-  @override
-  String get manualGenresLabel => '手动分类';
 
   @override
   String get themeModeTitle => '主题模式';
@@ -925,9 +844,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get aboutLicensesTitle => '关于与第三方许可';
 
   @override
-  String get tagGenreDetailGuide => '原始流派标签只读展示；如需修改归属，请使用「分类」手动归类。';
-
-  @override
   String get mineLoadingSubtitle => '正在整理收藏与曲库…';
 
   @override
@@ -964,6 +880,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get trackArtistLabel => '歌手';
+
+  @override
+  String get restoreTagArtist => '恢复标签歌手';
 
   @override
   String get trackAlbumLabel => '专辑';
@@ -1029,6 +948,52 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get editShort => '编辑';
+
+  @override
+  String get searchScopeAll => '全部';
+
+  @override
+  String get multiSelectChip => '多选';
+
+  @override
+  String searchNoResultsFor(String query) {
+    return '没有找到「$query」';
+  }
+
+  @override
+  String get searchNoResultsHint => '试试歌名、歌手或歌单的其他写法。';
+
+  @override
+  String get clearSearch => '清除搜索';
+
+  @override
+  String get backToLibrary => '返回音乐库';
+
+  @override
+  String artistsNote(int count) {
+    return '共 $count 位歌手 · 按名称排列，未知歌手置后';
+  }
+
+  @override
+  String get libraryTitle => '所有音乐';
+
+  @override
+  String get playlistCreateFirst => '新建第一个歌单';
+
+  @override
+  String get playlistEmptyHint => '把喜欢的歌曲收进歌单，随时按你的顺序播放。';
+
+  @override
+  String get playlistAddSongs => '添加歌曲';
+
+  @override
+  String get playlistSearchSongsHint => '搜索本歌单的歌曲';
+
+  @override
+  String get playlistSearchNoResults => '本歌单没有匹配的歌曲';
+
+  @override
+  String get playlistMoreActions => '歌单操作';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -1262,6 +1227,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get playbackFailed => '音訊暫時無法播放';
 
   @override
+  String get playbackFailedRestoredPaused => '起播失敗，已恢復上一首並暫停';
+
+  @override
   String get playbackPreparing => '正在準備播放器，隨後播放所選歌曲';
 
   @override
@@ -1285,13 +1253,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get unknownArtist => '未知歌手';
 
   @override
-  String get unknownGenre => '未分類';
-
-  @override
   String get album => '專輯';
-
-  @override
-  String get genres => '分類';
 
   @override
   String get duration => '時長';
@@ -1306,13 +1268,10 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get artistsTitle => '歌手';
 
   @override
-  String get genresTitle => '分類';
-
-  @override
   String get searchTitle => '搜尋';
 
   @override
-  String get searchHint => '搜尋歌曲、歌手或分類';
+  String get searchHint => '搜尋歌曲、歌手或播放清單';
 
   @override
   String get searchInitial => '輸入關鍵字開始搜尋';
@@ -1325,9 +1284,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get searchGroupArtists => '歌手';
-
-  @override
-  String get searchGroupGenres => '分類';
 
   @override
   String get sortByTitle => '依標題';
@@ -1350,12 +1306,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   }
 
   @override
-  String get filterChips => '歌手與分類篩選';
-
-  @override
-  String get clearFilters => '清除篩選';
-
-  @override
   String get noFilterResults => '沒有符合目前篩選的歌曲，可以清除篩選。';
 
   @override
@@ -1376,11 +1326,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   }
 
   @override
-  String mineCategoryCount(int count) {
-    return '$count 類';
-  }
-
-  @override
   String mineArtistCount(int count) {
     return '$count 位';
   }
@@ -1396,31 +1341,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   }
 
   @override
-  String mineLatestPlaylist(Object name) {
-    return '最近使用：$name';
-  }
-
-  @override
-  String mineTagGenreCount(int count) {
-    return '$count 種';
-  }
-
-  @override
   String mineAlbumCount(int count) {
     return '$count 張';
   }
-
-  @override
-  String get tagGenresTitle => '曲風';
-
-  @override
-  String get tagGenresNote => '原始曲風標籤唯讀 · 多值標籤在各曲風分別計數';
-
-  @override
-  String get untaggedGenre => '未標註';
-
-  @override
-  String get untaggedGenreNote => '原始曲風標籤為空';
 
   @override
   String distinctTrackCount(int count) {
@@ -1541,27 +1464,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get queueAppendDone => '已加入佇列';
 
   @override
-  String get editGenres => '編輯分類';
-
-  @override
-  String get genresPanelTitle => '手動分類';
-
-  @override
-  String get genresRawLabel => '原始標籤';
-
-  @override
-  String get genresUnclassifiedNote => '選擇「未分類」表示不歸入任何預置分類；清除所有覆寫會還原自動歸類。';
-
-  @override
-  String get genresAutoNote => '目前分類來自原始標籤';
-
-  @override
-  String get genresManualNote => '目前分類為你手動設定';
-
-  @override
-  String get genresSaved => '已更新分類';
-
-  @override
   String multiSelectTitle(int count) {
     return '已選擇 $count 首';
   }
@@ -1574,9 +1476,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get selectTrack => '選擇';
-
-  @override
-  String get batchApplyGenres => '批次設定分類';
 
   @override
   String get batchAddToPlaylist => '批次加入播放清單';
@@ -1639,12 +1538,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get trackPathLabel => '路徑';
 
   @override
-  String get trackRawGenresLabel => '原始曲風';
-
-  @override
-  String get trackManualGenresLabel => '手動分類';
-
-  @override
   String get trackViewSources => '查看來源與重新連線';
 
   @override
@@ -1690,12 +1583,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get queueEditFailed => '佇列沒有更新，請重試';
-
-  @override
-  String get genresSaveFailed => '分類沒有儲存，請重試';
-
-  @override
-  String get batchLoadFailed => '分類資訊載入失敗，請重試';
 
   @override
   String batchResult(int changed, int unchanged, int failed) {
@@ -1772,7 +1659,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get playlistItemsLabel => '播放清單項目';
 
   @override
-  String get backupRestoreNote => '匯出或還原收藏、播放清單、分類、最近播放和設定';
+  String get backupRestoreNote => '匯出或還原收藏、播放清單、最近播放和設定';
 
   @override
   String get aboutTitle => '關於';
@@ -1805,7 +1692,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get backupFailed => '備份失敗，請重試';
 
   @override
-  String get backupIncludes => '包含收藏、播放清單、手動分類、最近播放和設定；不含音訊、快取或播放佇列。';
+  String get backupIncludes => '包含收藏、播放清單、最近播放和設定；不含音訊、快取或播放佇列。';
 
   @override
   String get restoreTitle => '還原備份';
@@ -1838,7 +1725,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get restoreHistoryRange => '最近播放時間範圍';
 
   @override
-  String get restoreCounts => '將取代：收藏、播放清單、手動分類、最近播放、設定';
+  String get restoreCounts => '將取代：收藏、播放清單、最近播放、設定、手動編輯與歌詞';
 
   @override
   String restoreBackupCount(int backup, int current) {
@@ -1881,9 +1768,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get currentDataUnchanged => '目前資料未更動';
-
-  @override
-  String get manualGenresLabel => '手動分類';
 
   @override
   String get themeModeTitle => '主題模式';
@@ -1951,9 +1835,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get aboutLicensesTitle => '關於與第三方許可';
 
   @override
-  String get tagGenreDetailGuide => '原始流派標籤唯讀展示；如需修改歸屬，請使用「分類」手動歸類。';
-
-  @override
   String get mineLoadingSubtitle => '正在整理收藏與曲庫…';
 
   @override
@@ -1990,6 +1871,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get trackArtistLabel => '歌手';
+
+  @override
+  String get restoreTagArtist => '恢復標籤歌手';
 
   @override
   String get trackAlbumLabel => '專輯';
@@ -2055,4 +1939,50 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get editShort => '編輯';
+
+  @override
+  String get searchScopeAll => '全部';
+
+  @override
+  String get multiSelectChip => '多選';
+
+  @override
+  String searchNoResultsFor(String query) {
+    return '沒有找到「$query」';
+  }
+
+  @override
+  String get searchNoResultsHint => '試試歌名、歌手或播放清單的其他寫法。';
+
+  @override
+  String get clearSearch => '清除搜尋';
+
+  @override
+  String get backToLibrary => '返回音樂庫';
+
+  @override
+  String artistsNote(int count) {
+    return '共 $count 位歌手 · 按名稱排列，未知歌手置後';
+  }
+
+  @override
+  String get libraryTitle => '所有音樂';
+
+  @override
+  String get playlistCreateFirst => '新增第一個播放清單';
+
+  @override
+  String get playlistEmptyHint => '把喜歡的歌曲收進播放清單，隨時按你的順序播放。';
+
+  @override
+  String get playlistAddSongs => '新增歌曲';
+
+  @override
+  String get playlistSearchSongsHint => '搜尋本播放清單的歌曲';
+
+  @override
+  String get playlistSearchNoResults => '本播放清單沒有符合的歌曲';
+
+  @override
+  String get playlistMoreActions => '播放清單操作';
 }

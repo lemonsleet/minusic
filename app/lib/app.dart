@@ -6,6 +6,7 @@ import 'package:minusic/core/startup/startup_controller.dart';
 import 'package:minusic/core/theme/app_theme.dart';
 import 'package:minusic/features/settings/data/app_settings_repository.dart';
 import 'package:minusic/l10n/app_localizations.dart';
+import 'package:minusic/shared/widgets/app_message_overlay.dart';
 
 /// Resolves supported app locales: zh-TW/HK/MO or explicit Hant map to zh_Hant,
 /// other zh map to Simplified, en maps to English, unsupported fallback to zh.
@@ -95,7 +96,10 @@ class _MinusicAppState extends ConsumerState<MinusicApp> with WidgetsBindingObse
       builder: (context, child) {
         final style = Theme.of(context).extension<AppMaterialStyle>();
         final gradient = style?.pageGradient;
-        if (gradient != null && child != null) {
+        final content = Stack(
+          children: [child ?? const SizedBox.shrink(), const AppMessageOverlay()],
+        );
+        if (gradient != null) {
           return DecoratedBox(
             decoration: BoxDecoration(
               gradient: LinearGradient(
@@ -104,10 +108,10 @@ class _MinusicAppState extends ConsumerState<MinusicApp> with WidgetsBindingObse
                 colors: gradient,
               ),
             ),
-            child: child,
+            child: content,
           );
         }
-        return child ?? const SizedBox.shrink();
+        return content;
       },
     );
   }

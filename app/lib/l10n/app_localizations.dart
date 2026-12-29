@@ -475,6 +475,12 @@ abstract class AppLocalizations {
   /// **'音频暂时无法播放'**
   String get playbackFailed;
 
+  /// No description provided for @playbackFailedRestoredPaused.
+  ///
+  /// In zh, this message translates to:
+  /// **'起播失败，已恢复上一首并暂停'**
+  String get playbackFailedRestoredPaused;
+
   /// No description provided for @playbackPreparing.
   ///
   /// In zh, this message translates to:
@@ -517,23 +523,11 @@ abstract class AppLocalizations {
   /// **'未知歌手'**
   String get unknownArtist;
 
-  /// No description provided for @unknownGenre.
-  ///
-  /// In zh, this message translates to:
-  /// **'未分类'**
-  String get unknownGenre;
-
   /// No description provided for @album.
   ///
   /// In zh, this message translates to:
   /// **'专辑'**
   String get album;
-
-  /// No description provided for @genres.
-  ///
-  /// In zh, this message translates to:
-  /// **'分类'**
-  String get genres;
 
   /// No description provided for @duration.
   ///
@@ -559,12 +553,6 @@ abstract class AppLocalizations {
   /// **'歌手'**
   String get artistsTitle;
 
-  /// No description provided for @genresTitle.
-  ///
-  /// In zh, this message translates to:
-  /// **'分类'**
-  String get genresTitle;
-
   /// No description provided for @searchTitle.
   ///
   /// In zh, this message translates to:
@@ -574,7 +562,7 @@ abstract class AppLocalizations {
   /// No description provided for @searchHint.
   ///
   /// In zh, this message translates to:
-  /// **'搜索歌曲、歌手或分类'**
+  /// **'搜索歌曲、歌手或歌单'**
   String get searchHint;
 
   /// No description provided for @searchInitial.
@@ -600,12 +588,6 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'歌手'**
   String get searchGroupArtists;
-
-  /// No description provided for @searchGroupGenres.
-  ///
-  /// In zh, this message translates to:
-  /// **'分类'**
-  String get searchGroupGenres;
 
   /// No description provided for @sortByTitle.
   ///
@@ -643,18 +625,6 @@ abstract class AppLocalizations {
   /// **'{count} 首'**
   String trackCount(int count);
 
-  /// No description provided for @filterChips.
-  ///
-  /// In zh, this message translates to:
-  /// **'歌手与分类筛选'**
-  String get filterChips;
-
-  /// No description provided for @clearFilters.
-  ///
-  /// In zh, this message translates to:
-  /// **'清除筛选'**
-  String get clearFilters;
-
   /// No description provided for @noFilterResults.
   ///
   /// In zh, this message translates to:
@@ -691,12 +661,6 @@ abstract class AppLocalizations {
   /// **'今日 {count} 首'**
   String mineRecentToday(int count);
 
-  /// No description provided for @mineCategoryCount.
-  ///
-  /// In zh, this message translates to:
-  /// **'{count} 类'**
-  String mineCategoryCount(int count);
-
   /// No description provided for @mineArtistCount.
   ///
   /// In zh, this message translates to:
@@ -715,47 +679,11 @@ abstract class AppLocalizations {
   /// **'最近收藏：{title}'**
   String mineLatestFavorite(Object title);
 
-  /// No description provided for @mineLatestPlaylist.
-  ///
-  /// In zh, this message translates to:
-  /// **'最近使用：{name}'**
-  String mineLatestPlaylist(Object name);
-
-  /// No description provided for @mineTagGenreCount.
-  ///
-  /// In zh, this message translates to:
-  /// **'{count} 种'**
-  String mineTagGenreCount(int count);
-
   /// No description provided for @mineAlbumCount.
   ///
   /// In zh, this message translates to:
   /// **'{count} 张'**
   String mineAlbumCount(int count);
-
-  /// No description provided for @tagGenresTitle.
-  ///
-  /// In zh, this message translates to:
-  /// **'流派'**
-  String get tagGenresTitle;
-
-  /// No description provided for @tagGenresNote.
-  ///
-  /// In zh, this message translates to:
-  /// **'原始流派标签只读 · 多值标签在各流派分别计数'**
-  String get tagGenresNote;
-
-  /// No description provided for @untaggedGenre.
-  ///
-  /// In zh, this message translates to:
-  /// **'未标注'**
-  String get untaggedGenre;
-
-  /// No description provided for @untaggedGenreNote.
-  ///
-  /// In zh, this message translates to:
-  /// **'原始流派标签为空'**
-  String get untaggedGenreNote;
 
   /// No description provided for @distinctTrackCount.
   ///
@@ -973,48 +901,6 @@ abstract class AppLocalizations {
   /// **'已添加到队列'**
   String get queueAppendDone;
 
-  /// No description provided for @editGenres.
-  ///
-  /// In zh, this message translates to:
-  /// **'编辑分类'**
-  String get editGenres;
-
-  /// No description provided for @genresPanelTitle.
-  ///
-  /// In zh, this message translates to:
-  /// **'手动分类'**
-  String get genresPanelTitle;
-
-  /// No description provided for @genresRawLabel.
-  ///
-  /// In zh, this message translates to:
-  /// **'原始标签'**
-  String get genresRawLabel;
-
-  /// No description provided for @genresUnclassifiedNote.
-  ///
-  /// In zh, this message translates to:
-  /// **'选择「未分类」表示不归入任何预置分类；清空所有覆盖会恢复自动归类。'**
-  String get genresUnclassifiedNote;
-
-  /// No description provided for @genresAutoNote.
-  ///
-  /// In zh, this message translates to:
-  /// **'当前分类来自原始标签'**
-  String get genresAutoNote;
-
-  /// No description provided for @genresManualNote.
-  ///
-  /// In zh, this message translates to:
-  /// **'当前分类为你手动设置'**
-  String get genresManualNote;
-
-  /// No description provided for @genresSaved.
-  ///
-  /// In zh, this message translates to:
-  /// **'已更新分类'**
-  String get genresSaved;
-
   /// No description provided for @multiSelectTitle.
   ///
   /// In zh, this message translates to:
@@ -1038,12 +924,6 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'选择'**
   String get selectTrack;
-
-  /// No description provided for @batchApplyGenres.
-  ///
-  /// In zh, this message translates to:
-  /// **'批量设置分类'**
-  String get batchApplyGenres;
 
   /// No description provided for @batchAddToPlaylist.
   ///
@@ -1153,18 +1033,6 @@ abstract class AppLocalizations {
   /// **'路径'**
   String get trackPathLabel;
 
-  /// No description provided for @trackRawGenresLabel.
-  ///
-  /// In zh, this message translates to:
-  /// **'原始流派'**
-  String get trackRawGenresLabel;
-
-  /// No description provided for @trackManualGenresLabel.
-  ///
-  /// In zh, this message translates to:
-  /// **'手动分类'**
-  String get trackManualGenresLabel;
-
   /// No description provided for @trackViewSources.
   ///
   /// In zh, this message translates to:
@@ -1254,18 +1122,6 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'队列没有更新，请重试'**
   String get queueEditFailed;
-
-  /// No description provided for @genresSaveFailed.
-  ///
-  /// In zh, this message translates to:
-  /// **'分类没有保存，请重试'**
-  String get genresSaveFailed;
-
-  /// No description provided for @batchLoadFailed.
-  ///
-  /// In zh, this message translates to:
-  /// **'分类信息加载失败，请重试'**
-  String get batchLoadFailed;
 
   /// No description provided for @batchResult.
   ///
@@ -1402,7 +1258,7 @@ abstract class AppLocalizations {
   /// No description provided for @backupRestoreNote.
   ///
   /// In zh, this message translates to:
-  /// **'导出或恢复收藏、歌单、分类、最近播放和设置'**
+  /// **'导出或恢复收藏、歌单、最近播放和设置'**
   String get backupRestoreNote;
 
   /// No description provided for @aboutTitle.
@@ -1468,7 +1324,7 @@ abstract class AppLocalizations {
   /// No description provided for @backupIncludes.
   ///
   /// In zh, this message translates to:
-  /// **'包含收藏、歌单、手动分类、最近播放和设置；不含音频、缓存或播放队列。'**
+  /// **'包含收藏、歌单、最近播放和设置；不含音频、缓存或播放队列。'**
   String get backupIncludes;
 
   /// No description provided for @restoreTitle.
@@ -1534,7 +1390,7 @@ abstract class AppLocalizations {
   /// No description provided for @restoreCounts.
   ///
   /// In zh, this message translates to:
-  /// **'将替换：收藏、歌单、手动分类、最近播放、设置'**
+  /// **'将替换：收藏、歌单、最近播放、设置、手动编辑与歌词'**
   String get restoreCounts;
 
   /// No description provided for @restoreBackupCount.
@@ -1608,12 +1464,6 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'当前数据未改动'**
   String get currentDataUnchanged;
-
-  /// No description provided for @manualGenresLabel.
-  ///
-  /// In zh, this message translates to:
-  /// **'手动分类'**
-  String get manualGenresLabel;
 
   /// No description provided for @themeModeTitle.
   ///
@@ -1741,12 +1591,6 @@ abstract class AppLocalizations {
   /// **'关于与第三方许可'**
   String get aboutLicensesTitle;
 
-  /// No description provided for @tagGenreDetailGuide.
-  ///
-  /// In zh, this message translates to:
-  /// **'原始流派标签只读展示；如需修改归属，请使用「分类」手动归类。'**
-  String get tagGenreDetailGuide;
-
   /// No description provided for @mineLoadingSubtitle.
   ///
   /// In zh, this message translates to:
@@ -1818,6 +1662,12 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'歌手'**
   String get trackArtistLabel;
+
+  /// No description provided for @restoreTagArtist.
+  ///
+  /// In zh, this message translates to:
+  /// **'恢复标签歌手'**
+  String get restoreTagArtist;
 
   /// No description provided for @trackAlbumLabel.
   ///
@@ -1944,6 +1794,90 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'编辑'**
   String get editShort;
+
+  /// No description provided for @searchScopeAll.
+  ///
+  /// In zh, this message translates to:
+  /// **'全部'**
+  String get searchScopeAll;
+
+  /// No description provided for @multiSelectChip.
+  ///
+  /// In zh, this message translates to:
+  /// **'多选'**
+  String get multiSelectChip;
+
+  /// No description provided for @searchNoResultsFor.
+  ///
+  /// In zh, this message translates to:
+  /// **'没有找到「{query}」'**
+  String searchNoResultsFor(String query);
+
+  /// No description provided for @searchNoResultsHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'试试歌名、歌手或歌单的其他写法。'**
+  String get searchNoResultsHint;
+
+  /// No description provided for @clearSearch.
+  ///
+  /// In zh, this message translates to:
+  /// **'清除搜索'**
+  String get clearSearch;
+
+  /// No description provided for @backToLibrary.
+  ///
+  /// In zh, this message translates to:
+  /// **'返回音乐库'**
+  String get backToLibrary;
+
+  /// No description provided for @artistsNote.
+  ///
+  /// In zh, this message translates to:
+  /// **'共 {count} 位歌手 · 按名称排列，未知歌手置后'**
+  String artistsNote(int count);
+
+  /// No description provided for @libraryTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'所有音乐'**
+  String get libraryTitle;
+
+  /// No description provided for @playlistCreateFirst.
+  ///
+  /// In zh, this message translates to:
+  /// **'新建第一个歌单'**
+  String get playlistCreateFirst;
+
+  /// No description provided for @playlistEmptyHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'把喜欢的歌曲收进歌单，随时按你的顺序播放。'**
+  String get playlistEmptyHint;
+
+  /// No description provided for @playlistAddSongs.
+  ///
+  /// In zh, this message translates to:
+  /// **'添加歌曲'**
+  String get playlistAddSongs;
+
+  /// No description provided for @playlistSearchSongsHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'搜索本歌单的歌曲'**
+  String get playlistSearchSongsHint;
+
+  /// No description provided for @playlistSearchNoResults.
+  ///
+  /// In zh, this message translates to:
+  /// **'本歌单没有匹配的歌曲'**
+  String get playlistSearchNoResults;
+
+  /// No description provided for @playlistMoreActions.
+  ///
+  /// In zh, this message translates to:
+  /// **'歌单操作'**
+  String get playlistMoreActions;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

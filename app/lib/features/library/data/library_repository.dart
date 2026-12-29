@@ -11,6 +11,11 @@ abstract class LibraryRepository {
   /// which needs the pre-scan pending markers to detect disappeared files.
   Stream<ScanProgress> scanAllForReconcile(String requestId) => scanAll(requestId);
   Stream<ScanProgress> importSaf(String requestId, List<String> uris);
+
+  /// Reconcile variant of [importSaf]: authorization state is left for the
+  /// sources repository to clear only after pending files are finalized.
+  Stream<ScanProgress> importSafForReconcile(String requestId, List<String> uris) =>
+      importSaf(requestId, uris);
   Stream<List<Track>> watchTracks(TrackQuery query);
   Future<List<Track>> loadTracks(TrackQuery query) => watchTracks(query).first;
   Future<Track?> findTrackById(String trackId) async {
@@ -45,7 +50,12 @@ class DriftLibraryRepository implements LibraryRepository {
 
   @override
   Stream<ScanProgress> scanAll(String requestId) async* {
-    yield* _runScan(requestId, _gateway.scanAll(requestId), offlineMissingSourceId: 'media-store');
+    yield* _runScan(
+      requestId,
+      _gateway.scanAll(requestId),
+      offlineMissingSourceId: 'media-store',
+      clearAuthorizationForSeenSources: true,
+    );
   }
 
   @override
@@ -53,23 +63,34 @@ class DriftLibraryRepository implements LibraryRepository {
       _runScan(requestId, _gateway.scanAll(requestId));
 
   @override
-  Stream<ScanProgress> importSaf(String requestId, List<String> uris) =>
+  Stream<ScanProgress> importSaf(String requestId, List<String> uris) => _runScan(
+    requestId,
+    _gateway.importSaf(requestId, uris),
+    // Explicitly picking files/directories again is a re-authorization.
+    clearAuthorizationForSeenSources: true,
+  );
+
+  @override
+  Stream<ScanProgress> importSafForReconcile(String requestId, List<String> uris) =>
       _runScan(requestId, _gateway.importSaf(requestId, uris));
 
   @override
   Stream<ScanProgress> retryFailures(String requestId, List<String> uris) =>
+      // Retrying single failed files must not wash the whole source status.
       _runScan(requestId, _gateway.retryFailures(requestId, uris));
 
   Stream<ScanProgress> _runScan(
     String requestId,
     Stream<ScanEvent> events, {
     String? offlineMissingSourceId,
+    bool clearAuthorizationForSeenSources = false,
   }) async* {
     var processed = 0;
     var inserted = 0;
     int? total;
     final failures = <ScanFailure>[];
     final seenFileIds = <String>{};
+    final seenSourceIds = <String>{};
     var receivedComplete = false;
     await _database.libraryDao.beginScan(requestId);
     try {
@@ -81,6 +102,7 @@ class DriftLibraryRepository implements LibraryRepository {
           case ScanEventType.batch:
             for (final item in event.items) {
               if (_cancelled.contains(requestId)) break;
+              seenSourceIds.add(item.source.id);
               if (offlineMissingSourceId != null && item.source.id == offlineMissingSourceId) {
                 seenFileIds.add('${item.source.id}:${item.file.externalId}');
               }
@@ -144,6 +166,13 @@ class DriftLibraryRepository implements LibraryRepository {
               );
               if (_cancelled.contains(requestId)) {
                 await _database.libraryDao.restoreFilesAvailable(changed);
+              }
+            }
+            if (clearAuthorizationForSeenSources &&
+                result.isSuccessful &&
+                !_cancelled.contains(requestId)) {
+              for (final sourceId in seenSourceIds) {
+                await _database.libraryDao.refreshSourceStatusAfterFullScan(sourceId);
               }
             }
             yield result;

@@ -239,6 +239,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get playbackFailed => 'This audio can\'t be played right now';
 
   @override
+  String get playbackFailedRestoredPaused =>
+      'Couldn\'t start playback; restored the previous track, paused';
+
+  @override
   String get playbackPreparing => 'Preparing the player, then playing your song';
 
   @override
@@ -263,13 +267,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get unknownArtist => 'Unknown artist';
 
   @override
-  String get unknownGenre => 'Uncategorized';
-
-  @override
   String get album => 'Album';
-
-  @override
-  String get genres => 'Categories';
 
   @override
   String get duration => 'Duration';
@@ -284,13 +282,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get artistsTitle => 'Artists';
 
   @override
-  String get genresTitle => 'Categories';
-
-  @override
   String get searchTitle => 'Search';
 
   @override
-  String get searchHint => 'Search songs, artists or categories';
+  String get searchHint => 'Search songs, artists or playlists';
 
   @override
   String get searchInitial => 'Type to start searching';
@@ -303,9 +298,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get searchGroupArtists => 'Artists';
-
-  @override
-  String get searchGroupGenres => 'Categories';
 
   @override
   String get sortByTitle => 'By title';
@@ -328,12 +320,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get filterChips => 'Artist and category filters';
-
-  @override
-  String get clearFilters => 'Clear filters';
-
-  @override
   String get noFilterResults => 'No songs match these filters. You can clear them.';
 
   @override
@@ -354,11 +340,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String mineCategoryCount(int count) {
-    return '$count categories';
-  }
-
-  @override
   String mineArtistCount(int count) {
     return '$count artists';
   }
@@ -374,32 +355,9 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String mineLatestPlaylist(Object name) {
-    return 'Recently used: $name';
-  }
-
-  @override
-  String mineTagGenreCount(int count) {
-    return '$count genres';
-  }
-
-  @override
   String mineAlbumCount(int count) {
     return '$count albums';
   }
-
-  @override
-  String get tagGenresTitle => 'Genres';
-
-  @override
-  String get tagGenresNote =>
-      'Original genre tags are read-only · Multi-value tags count in each genre';
-
-  @override
-  String get untaggedGenre => 'Untagged';
-
-  @override
-  String get untaggedGenreNote => 'Original genre tag is empty';
 
   @override
   String distinctTrackCount(int count) {
@@ -521,28 +479,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get queueAppendDone => 'Added to queue';
 
   @override
-  String get editGenres => 'Edit categories';
-
-  @override
-  String get genresPanelTitle => 'Manual categories';
-
-  @override
-  String get genresRawLabel => 'Original tags';
-
-  @override
-  String get genresUnclassifiedNote =>
-      'Choosing “Uncategorized” keeps the song out of every preset category. Clearing all overrides restores automatic categorization.';
-
-  @override
-  String get genresAutoNote => 'Categories currently come from the original tags';
-
-  @override
-  String get genresManualNote => 'Categories are currently set by you';
-
-  @override
-  String get genresSaved => 'Categories updated';
-
-  @override
   String multiSelectTitle(int count) {
     return '$count songs selected';
   }
@@ -555,9 +491,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get selectTrack => 'Select';
-
-  @override
-  String get batchApplyGenres => 'Set categories in bulk';
 
   @override
   String get batchAddToPlaylist => 'Add to playlist in bulk';
@@ -620,12 +553,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get trackPathLabel => 'Path';
 
   @override
-  String get trackRawGenresLabel => 'Original genres';
-
-  @override
-  String get trackManualGenresLabel => 'Manual categories';
-
-  @override
   String get trackViewSources => 'View sources and reconnect';
 
   @override
@@ -671,12 +598,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get queueEditFailed => 'Queue wasn\'t updated. Try again';
-
-  @override
-  String get genresSaveFailed => 'Categories weren\'t saved. Try again';
-
-  @override
-  String get batchLoadFailed => 'Category info failed to load. Try again';
 
   @override
   String batchResult(int changed, int unchanged, int failed) {
@@ -754,8 +675,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get playlistItemsLabel => 'Playlist items';
 
   @override
-  String get backupRestoreNote =>
-      'Export or restore favorites, playlists, categories, history and settings';
+  String get backupRestoreNote => 'Export or restore favorites, playlists, history and settings';
 
   @override
   String get aboutTitle => 'About';
@@ -790,7 +710,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get backupIncludes =>
-      'Includes favorites, playlists, manual categories, history and settings. Excludes audio, cache and the playback queue.';
+      'Includes favorites, playlists, history and settings. Excludes audio, cache and the playback queue.';
 
   @override
   String get restoreTitle => 'Restore backup';
@@ -825,7 +745,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get restoreCounts =>
-      'Will replace: favorites, playlists, manual categories, history, settings';
+      'Will replace: favorites, playlists, history, settings, manual edits and lyrics';
 
   @override
   String restoreBackupCount(int backup, int current) {
@@ -871,9 +791,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get currentDataUnchanged => 'Current data is unchanged';
-
-  @override
-  String get manualGenresLabel => 'Manual categories';
 
   @override
   String get themeModeTitle => 'Theme mode';
@@ -941,10 +858,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get aboutLicensesTitle => 'About & third-party licenses';
 
   @override
-  String get tagGenreDetailGuide =>
-      'Original genre tags are read-only. To change grouping, go to Categories.';
-
-  @override
   String get mineLoadingSubtitle => 'Organizing favorites and library…';
 
   @override
@@ -981,6 +894,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get trackArtistLabel => 'Artist';
+
+  @override
+  String get restoreTagArtist => 'Restore tag artist';
 
   @override
   String get trackAlbumLabel => 'Album';
@@ -1049,4 +965,51 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get editShort => 'Edit';
+
+  @override
+  String get searchScopeAll => 'All';
+
+  @override
+  String get multiSelectChip => 'Select';
+
+  @override
+  String searchNoResultsFor(String query) {
+    return 'No results for \"$query\"';
+  }
+
+  @override
+  String get searchNoResultsHint => 'Try another spelling of the song title, artist or playlist.';
+
+  @override
+  String get clearSearch => 'Clear search';
+
+  @override
+  String get backToLibrary => 'Back to music library';
+
+  @override
+  String artistsNote(int count) {
+    return '$count artists · Sorted by name, unknown artists last';
+  }
+
+  @override
+  String get libraryTitle => 'All Music';
+
+  @override
+  String get playlistCreateFirst => 'Create your first playlist';
+
+  @override
+  String get playlistEmptyHint =>
+      'Collect songs you love into a playlist and play them in your own order.';
+
+  @override
+  String get playlistAddSongs => 'Add songs';
+
+  @override
+  String get playlistSearchSongsHint => 'Search songs in this playlist';
+
+  @override
+  String get playlistSearchNoResults => 'No matching songs in this playlist';
+
+  @override
+  String get playlistMoreActions => 'Playlist actions';
 }

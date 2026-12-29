@@ -8,6 +8,7 @@ import 'package:minusic/core/database/app_database.dart';
 import 'package:minusic/core/di/providers.dart';
 import 'package:minusic/core/theme/app_theme.dart';
 import 'package:minusic/l10n/app_localizations.dart';
+import 'package:minusic/shared/widgets/app_message_overlay.dart';
 
 AppDatabase task5TestDatabase() => AppDatabase.forTest(NativeDatabase.memory());
 
@@ -49,7 +50,7 @@ Future<GoRouter> pumpTask5Page(
         supportedLocales: AppLocalizations.supportedLocales,
         builder: (context, child) => MediaQuery(
           data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(textScale)),
-          child: child!,
+          child: Stack(children: [child!, const AppMessageOverlay()]),
         ),
       ),
     ),

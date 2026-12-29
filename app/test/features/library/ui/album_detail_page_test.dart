@@ -13,7 +13,7 @@ import 'package:minusic/features/player/data/playback_providers.dart';
 import 'package:minusic/features/player/domain/playback_engine.dart';
 import 'package:minusic/features/player/domain/playback_models.dart';
 import 'package:minusic/l10n/app_localizations.dart';
-import 'package:minusic/shared/widgets/inline_feedback.dart';
+import 'package:minusic/shared/widgets/app_message_overlay.dart';
 
 import '../../../helpers/task5_page_harness.dart' show task5TestDatabase;
 import '../fixtures.dart' show scannedAudio;
@@ -21,8 +21,8 @@ import '../fixtures.dart' show scannedAudio;
 class _FakeEngine implements PlaybackEngine {
   final List<String> commands = <String>[];
   @override
-  PlaybackSnapshot snapshot = const PlaybackSnapshot(
-    currentTrackId: 't1',
+  PlaybackSnapshot snapshot = PlaybackSnapshot(
+    currentTrackId: stableTrackIdForFile('media-store:1'),
     status: PlaybackStatus.playing,
   );
   @override
@@ -168,7 +168,7 @@ void main() {
     await tester.pump();
     await tester.tap(find.text('加入播放列表'));
     await _settleFrames(tester);
-    expect(engine.commands, contains('append:t1'));
+    expect(engine.commands, contains('append:${stableTrackIdForFile("media-store:1")}'));
     expect(find.text('已选择 1 首'), findsNothing);
     expect(find.text('1 首歌曲已加入当前播放队列'), findsOneWidget);
   });
@@ -179,7 +179,7 @@ void main() {
     final db = await seed();
     await _pumpAlbum(tester, db);
     expect(find.byIcon(Icons.sort), findsNothing);
-    expect(find.byType(UndoFeedback), findsNothing);
+    expect(find.byType(AppMessageOverlay), findsNothing);
 
     await tester.tap(find.byKey(albumBatchButtonKey));
     await tester.pump();

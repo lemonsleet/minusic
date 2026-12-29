@@ -2,12 +2,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:minusic/features/library/data/library_models.dart';
 import 'package:minusic/features/collections/data/favorite_repository.dart';
 import 'package:minusic/features/collections/ui/favorites_page.dart';
 import 'package:minusic/features/collections/ui/mine_page.dart';
 import 'package:minusic/features/collections/ui/playlist_detail_page.dart';
-import 'package:minusic/features/collections/ui/playlists_page.dart';
 import 'package:minusic/features/collections/ui/recent_page.dart';
+import 'package:minusic/shared/widgets/app_dialog.dart';
 
 import '../../../helpers/task5_page_harness.dart';
 import '../../library/fixtures.dart';
@@ -17,21 +18,25 @@ void main() {
     final db = task5TestDatabase();
     addTearDown(db.close);
     await db.libraryDao.upsertAudio(scannedAudio());
-    await db.favoriteDao.setFavorite('recording-1', true);
-    await db.historyDao.record(trackId: 'recording-1', playedAt: DateTime.now(), listenedMs: 30000);
+    await db.favoriteDao.setFavorite('track-fab096379bd8eb3636966d5649a975de', true);
+    await db.historyDao.record(
+      trackId: 'track-fab096379bd8eb3636966d5649a975de',
+      playedAt: DateTime.now(),
+      listenedMs: 30000,
+    );
     await db.playlistDao.createPlaylist('通勤');
     await pumpTask5Page(tester, database: db, path: '/mine', page: const MinePage());
 
     expect(find.text('把喜欢的留在这里'), findsOneWidget);
     expect(find.text('收藏'), findsOneWidget);
     expect(find.text('最近播放'), findsOneWidget);
-    expect(find.text('分类'), findsOneWidget);
-    expect(find.text('流派'), findsOneWidget);
+    expect(find.text('分类'), findsNothing);
+    expect(find.text('流派'), findsNothing);
     expect(find.text('歌手'), findsOneWidget);
     expect(find.text('专辑'), findsOneWidget);
-    expect(find.text('2 种'), findsOneWidget);
     expect(find.text('1 张'), findsOneWidget);
     expect(find.text('歌单'), findsOneWidget);
+    expect(find.text('通勤'), findsOneWidget);
     expect(find.text('1 首'), findsOneWidget);
     expect(find.text('今日 1 首'), findsOneWidget);
     expect(find.text('1 个 · 0 首'), findsOneWidget);
@@ -41,7 +46,7 @@ void main() {
     final db = task5TestDatabase();
     addTearDown(db.close);
     await db.libraryDao.upsertAudio(scannedAudio());
-    await db.favoriteDao.setFavorite('recording-1', true);
+    await db.favoriteDao.setFavorite('track-fab096379bd8eb3636966d5649a975de', true);
     await db.libraryDao.setSourceAvailability('media-store', 'offline');
     await pumpTask5Page(tester, database: db, path: '/mine/favorites', page: const FavoritesPage());
     expect(find.text('夜航'), findsOneWidget);
@@ -57,14 +62,14 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
     expect(find.text('夜航'), findsOneWidget);
-    expect(await db.favoriteDao.isFavorite('recording-1'), isTrue);
+    expect(await db.favoriteDao.isFavorite('track-fab096379bd8eb3636966d5649a975de'), isTrue);
   });
 
   testWidgets('favorites menu selects without long press and Back exits selection', (tester) async {
     final db = task5TestDatabase();
     addTearDown(db.close);
     await db.libraryDao.upsertAudio(scannedAudio());
-    await db.favoriteDao.setFavorite('recording-1', true);
+    await db.favoriteDao.setFavorite('track-fab096379bd8eb3636966d5649a975de', true);
     await pumpTask5Page(tester, database: db, path: '/mine/favorites', page: const FavoritesPage());
 
     await tester.tap(find.byTooltip('更多歌曲操作'));
@@ -82,26 +87,31 @@ void main() {
     final db = task5TestDatabase();
     addTearDown(db.close);
     await db.libraryDao.upsertAudio(scannedAudio());
-    await db.favoriteDao.setFavorite('recording-1', true);
-    await db.historyDao.record(trackId: 'recording-1', playedAt: DateTime.now(), listenedMs: 30000);
+    await db.favoriteDao.setFavorite('track-fab096379bd8eb3636966d5649a975de', true);
+    await db.historyDao.record(
+      trackId: 'track-fab096379bd8eb3636966d5649a975de',
+      playedAt: DateTime.now(),
+      listenedMs: 30000,
+    );
     await pumpTask5Page(tester, database: db, path: '/mine/recent', page: const RecentPage());
     expect(find.text('夜航'), findsOneWidget);
 
     await tester.tap(find.text('清空最近播放'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
-    expect(find.byType(AlertDialog), findsOneWidget);
+    expect(find.byType(AppDialog), findsOneWidget);
+    expect(find.byType(AlertDialog), findsNothing);
     await tester.tap(
       find.descendant(
-        of: find.byType(AlertDialog),
-        matching: find.widgetWithText(TextButton, '清空最近播放'),
+        of: find.byType(AppDialog),
+        matching: find.widgetWithText(FilledButton, '清空最近播放'),
       ),
     );
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
 
     expect(find.textContaining('还没有播放记录'), findsOneWidget);
-    expect(await db.favoriteDao.isFavorite('recording-1'), isTrue);
+    expect(await db.favoriteDao.isFavorite('track-fab096379bd8eb3636966d5649a975de'), isTrue);
     expect(find.text('已清空最近播放记录'), findsOneWidget);
     expect(find.text('撤销'), findsNothing);
   });
@@ -111,8 +121,8 @@ void main() {
     addTearDown(db.close);
     await db.libraryDao.upsertAudio(scannedAudio());
     final id = await db.playlistDao.createPlaylist('通勤');
-    await db.playlistDao.addTrack(id, 'recording-1');
-    await db.playlistDao.addTrack(id, 'recording-1');
+    await db.playlistDao.addTrack(id, 'track-fab096379bd8eb3636966d5649a975de');
+    await db.playlistDao.addTrack(id, 'track-fab096379bd8eb3636966d5649a975de');
     await pumpTask5Page(
       tester,
       database: db,
@@ -137,12 +147,13 @@ void main() {
     expect(restored.map((item) => item.position), [0, 1]);
   });
 
-  testWidgets('playlists empty state has a concrete next action', (tester) async {
+  testWidgets('mine embeds zero-playlist empty state with create-first CTA', (tester) async {
     final db = task5TestDatabase();
     addTearDown(db.close);
-    await pumpTask5Page(tester, database: db, path: '/mine/playlists', page: const PlaylistsPage());
+    await pumpTask5Page(tester, database: db, path: '/mine', page: const MinePage());
     expect(find.textContaining('还没有歌单'), findsOneWidget);
-    expect(find.text('新建歌单'), findsOneWidget);
+    expect(find.text('新建第一个歌单'), findsOneWidget);
+    expect(find.byKey(const Key('mine-playlist-new')), findsOneWidget);
   });
 
   testWidgets('playlist item menu moves by id without dragging', (tester) async {
@@ -153,8 +164,8 @@ void main() {
       scannedAudio(externalId: '2', identityKey: 'track-2', title: '晚风'),
     );
     final id = await db.playlistDao.createPlaylist('通勤');
-    final first = await db.playlistDao.addTrack(id, 'recording-1');
-    await db.playlistDao.addTrack(id, 'track-2');
+    final first = await db.playlistDao.addTrack(id, 'track-fab096379bd8eb3636966d5649a975de');
+    await db.playlistDao.addTrack(id, stableTrackIdForFile('media-store:2'));
     await pumpTask5Page(
       tester,
       database: db,
@@ -171,7 +182,7 @@ void main() {
     await tester.pumpAndSettle();
 
     final items = await db.playlistDao.watchItems(id).first;
-    expect(items.first.trackId, 'track-2');
+    expect(items.first.trackId, stableTrackIdForFile('media-store:2'));
     expect(items.last.itemId, first);
     expect(find.text('撤销'), findsNothing);
   });
@@ -184,7 +195,11 @@ void main() {
         await db.libraryDao.upsertAudio(
           scannedAudio(externalId: '$i', identityKey: 'track-$i', title: 'Track $i'),
         );
-        await db.favoriteDao.setFavorite('track-$i', true, now: DateTime(2026, 1, 1, 0, 0, i));
+        await db.favoriteDao.setFavorite(
+          stableTrackIdForFile('media-store:$i'),
+          true,
+          now: DateTime(2026, 1, 1, 0, 0, i),
+        );
       }
     });
     await pumpTask5Page(tester, database: db, path: '/mine/favorites', page: const FavoritesPage());
@@ -218,7 +233,7 @@ void main() {
           scannedAudio(externalId: '$i', identityKey: 'track-$i', title: 'Track $i'),
         );
         await db.historyDao.record(
-          trackId: 'track-$i',
+          trackId: stableTrackIdForFile('media-store:$i'),
           playedAt: DateTime(2026, 1, 1, 0, 0, i),
           listenedMs: 30000,
         );
@@ -247,8 +262,16 @@ void main() {
     await db.libraryDao.upsertAudio(
       scannedAudio(externalId: '2', identityKey: 'new-track', title: '晚收藏'),
     );
-    await db.favoriteDao.setFavorite('old-track', true, now: DateTime(2026, 1, 1));
-    await db.favoriteDao.setFavorite('new-track', true, now: DateTime(2026, 1, 2));
+    await db.favoriteDao.setFavorite(
+      stableTrackIdForFile('media-store:1'),
+      true,
+      now: DateTime(2026, 1, 1),
+    );
+    await db.favoriteDao.setFavorite(
+      stableTrackIdForFile('media-store:2'),
+      true,
+      now: DateTime(2026, 1, 2),
+    );
     await pumpTask5Page(tester, database: db, path: '/mine/favorites', page: const FavoritesPage());
     await tester.pump(const Duration(milliseconds: 100));
 
@@ -258,12 +281,139 @@ void main() {
     await tester.pump(const Duration(milliseconds: 200));
 
     final rows = await (db.select(db.favorites)).get();
-    final restored = rows.firstWhere((r) => r.trackId == 'old-track');
+    final restored = rows.firstWhere((r) => r.trackId == stableTrackIdForFile('media-store:1'));
     expect(restored.addedAt, DateTime(2026, 1, 1).millisecondsSinceEpoch);
     expect(
       tester.getTopLeft(find.text('晚收藏')).dy,
       lessThan(tester.getTopLeft(find.text('早收藏')).dy),
     );
+  });
+  testWidgets('playlist detail top bar search filters and more sheet acts', (tester) async {
+    final db = task5TestDatabase();
+    addTearDown(db.close);
+    await db.libraryDao.upsertAudio(scannedAudio(title: '夜航'));
+    await db.libraryDao.upsertAudio(
+      scannedAudio(externalId: '2', identityKey: 'track-2', title: '晚风'),
+    );
+    final id = await db.playlistDao.createPlaylist('通勤');
+    await db.playlistDao.addTrack(id, 'track-fab096379bd8eb3636966d5649a975de');
+    await db.playlistDao.addTrack(id, stableTrackIdForFile('media-store:2'));
+    await pumpTask5Page(
+      tester,
+      database: db,
+      path: '/mine/playlists/$id',
+      page: PlaylistDetailPage(playlistId: id),
+    );
+    // v1.13.3 top bar: back + search + more only.
+    expect(find.byKey(const Key('playlist-detail-back')), findsOneWidget);
+    expect(find.byKey(const Key('playlist-detail-search')), findsOneWidget);
+    expect(find.byKey(const Key('playlist-detail-more')), findsOneWidget);
+    expect(find.text('夜航'), findsOneWidget);
+    expect(find.text('晚风'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('playlist-detail-search')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('playlist-detail-search-field')), '夜');
+    await tester.pumpAndSettle();
+    expect(find.text('夜航'), findsOneWidget);
+    expect(find.text('晚风'), findsNothing);
+    await tester.enterText(find.byKey(const Key('playlist-detail-search-field')), '不存在');
+    await tester.pumpAndSettle();
+    expect(find.text('本歌单没有匹配的歌曲'), findsOneWidget);
+    await tester.tap(find.text('清除搜索'));
+    await tester.pumpAndSettle();
+    expect(find.text('晚风'), findsOneWidget);
+
+    // More sheet carries rename / add songs / delete.
+    await tester.tap(find.byKey(const Key('playlist-detail-more')));
+    await tester.pumpAndSettle();
+    expect(find.text('重命名'), findsOneWidget);
+    expect(find.text('添加歌曲'), findsOneWidget);
+    expect(find.text('删除歌单'), findsOneWidget);
+    await tester.tap(find.text('添加歌曲'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('playlist-add-songs-search')), findsOneWidget);
+    await tester.tap(find.text('晚风').last);
+    await tester.pumpAndSettle();
+    final items = await db.playlistDao.watchItems(id).first;
+    expect(items, hasLength(3));
+  });
+
+  testWidgets('add songs trailing playlist-add icon adds, no menu affordance', (tester) async {
+    final db = task5TestDatabase();
+    addTearDown(db.close);
+    await db.libraryDao.upsertAudio(scannedAudio(title: '夜航'));
+    await db.libraryDao.upsertAudio(
+      scannedAudio(externalId: '2', identityKey: 'track-2', title: '晚风'),
+    );
+    final id = await db.playlistDao.createPlaylist('通勤');
+    await db.playlistDao.addTrack(id, stableTrackIdForFile('media-store:1'));
+    await pumpTask5Page(
+      tester,
+      database: db,
+      path: '/mine/playlists/$id',
+      page: PlaylistDetailPage(playlistId: id),
+    );
+    await tester.pumpAndSettle();
+    // Detail rows keep their real "…" menu; the add sheet must not add more.
+    final menuIconsBefore = find.byIcon(Icons.more_horiz).evaluate().length;
+
+    await tester.tap(find.byKey(const Key('playlist-detail-more')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('添加歌曲'));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('playlist-add-songs-search')), findsOneWidget);
+    expect(find.byIcon(Icons.more_horiz).evaluate().length, menuIconsBefore);
+    expect(find.byIcon(Icons.playlist_add_rounded), findsWidgets);
+
+    // Tapping the trailing add icon (not the row) appends the track.
+    await tester.tap(find.byTooltip('加入歌单：晚风'));
+    await tester.pumpAndSettle();
+    final items = await db.playlistDao.watchItems(id).first;
+    expect(items, hasLength(2));
+    expect(items.last.trackId, stableTrackIdForFile('media-store:2'));
+  });
+
+  testWidgets('add songs sheet pages past the first 60 tracks', (tester) async {
+    final db = task5TestDatabase();
+    addTearDown(db.close);
+    for (var i = 1; i <= 65; i++) {
+      final label = i.toString().padLeft(2, '0');
+      await db.libraryDao.upsertAudio(
+        scannedAudio(externalId: '$i', identityKey: 'track-$i', title: '曲目$label'),
+      );
+    }
+    final id = await db.playlistDao.createPlaylist('长歌单');
+    await pumpTask5Page(
+      tester,
+      database: db,
+      path: '/mine/playlists/$id',
+      page: PlaylistDetailPage(playlistId: id),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('添加歌曲'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('playlist-add-songs-list')), findsOneWidget);
+    expect(find.text('曲目65'), findsNothing);
+
+    // Scrolling to the bottom triggers PagedTrackList.loadMore().
+    for (var attempt = 0; attempt < 30; attempt++) {
+      if (find.text('曲目65').evaluate().isNotEmpty) break;
+      await tester.fling(
+        find.byKey(const Key('playlist-add-songs-list')),
+        const Offset(0, -3000),
+        3000,
+      );
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+    expect(find.text('曲目65'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('加入歌单：曲目65'));
+    await tester.pumpAndSettle();
+    final items = await db.playlistDao.watchItems(id).first;
+    expect(items, hasLength(1));
+    expect(items.single.trackId, stableTrackIdForFile('media-store:65'));
   });
 }
 

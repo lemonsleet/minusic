@@ -9,6 +9,8 @@ enum PlaybackAudioEventType {
   deviceLost,
   focusLost,
   focusRegained,
+  duckStart,
+  duckEnd,
   failure,
 }
 
@@ -32,6 +34,40 @@ class PlaybackAudioEvent {
   final Object? error;
 }
 
+/// The player may still hold a wrong source, so the gateway forgot the
+/// expected track: a later play must fail/reload instead of playing it.
+/// Emitted as a failure event and thrown (via the subclass below) from
+/// load/discard when putting the previous source back also failed.
+class PlaybackSourceInvalidatedException implements Exception {
+  const PlaybackSourceInvalidatedException([this.cause]);
+
+  final Object? cause;
+
+  @override
+  String toString() => 'PlaybackSourceInvalidatedException: $cause';
+}
+
+/// Double failure: the requested load/start failed AND restoring the
+/// previous source failed, so nothing was restored paused. Callers must
+/// report a plain decode failure (and reload on retry), never the
+/// restored-paused toast.
+class PlaybackRestoreFailedException extends PlaybackSourceInvalidatedException {
+  const PlaybackRestoreFailedException({required this.originalError, required Object restoreError})
+    : super(restoreError);
+
+  final Object originalError;
+
+  @override
+  String toString() => 'PlaybackRestoreFailedException: original=$originalError restore=$cause';
+}
+
+/// Outcome of discarding a superseded load: [restored] put the previous
+/// source back, [cleared] had no previous source and stopped/cleared,
+/// [superseded] was a no-op because a newer load owns the player. A
+/// restore that itself fails throws [PlaybackRestoreFailedException]
+/// instead of returning, so it cannot be mistaken for [superseded].
+enum PlaybackDiscardResult { restored, cleared, superseded }
+
 abstract interface class PlaybackAudioGateway {
   Stream<PlaybackAudioEvent> get events;
 
@@ -47,6 +83,6 @@ abstract interface class PlaybackAudioGateway {
   Future<void> pause(String requestId, int queueVersion, {bool immediate = false});
   Future<void> seek(String requestId, int queueVersion, int positionMs);
   Future<void> retag(String requestId, int queueVersion);
-  Future<void> discard(String requestId);
+  Future<PlaybackDiscardResult> discard(String requestId);
   Future<void> dispose();
 }

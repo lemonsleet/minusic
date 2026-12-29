@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:minusic/features/library/data/library_models.dart';
 import 'package:minusic/core/database/app_database.dart';
 import 'package:minusic/features/backup/data/backup_file_gateway.dart';
 import 'package:minusic/features/backup/data/backup_repository.dart';
@@ -49,6 +50,9 @@ class _SpyRepository implements BackupRepository {
   @override
   Future<Set<String>> existingTrackIds() => inner.existingTrackIds();
   @override
+  Future<BackupPayload> resolveTrackReferences(BackupPayload payload) =>
+      inner.resolveTrackReferences(payload);
+  @override
   Future<List<String>> pendingSourceNames() async {
     if (failPendingSources) throw StateError('sources query failed');
     return inner.pendingSourceNames();
@@ -79,12 +83,15 @@ void main() {
   tearDown(() async => database.close());
 
   Future<void> seedAllCategories() async {
-    await database.favoriteDao.setFavorite('recording-1', true, now: DateTime(2026, 1, 1));
+    await database.favoriteDao.setFavorite(
+      'track-fab096379bd8eb3636966d5649a975de',
+      true,
+      now: DateTime(2026, 1, 1),
+    );
     final playlist = await database.playlistDao.createPlaylist('原歌单');
-    await database.playlistDao.addTrack(playlist, 'recording-1');
-    await database.libraryDao.saveGenreOverrides('recording-1', {'preset:流行'});
+    await database.playlistDao.addTrack(playlist, 'track-fab096379bd8eb3636966d5649a975de');
     await database.historyDao.record(
-      trackId: 'recording-1',
+      trackId: 'track-fab096379bd8eb3636966d5649a975de',
       playedAt: DateTime(2026, 1, 2),
       listenedMs: 31000,
     );
@@ -95,7 +102,6 @@ void main() {
     expect(a.favorites, b.favorites);
     expect(a.playlists, b.playlists);
     expect(a.playlistItems, b.playlistItems);
-    expect(a.genreOverrides, b.genreOverrides);
     expect(a.history, b.history);
     expect(a.settings, b.settings);
   }
@@ -129,15 +135,17 @@ void main() {
         PlaylistItemBackup(
           itemId: 'new-i',
           playlistId: 'new-p',
-          trackId: 'recording-1',
+          trackId: 'track-fab096379bd8eb3636966d5649a975de',
           position: 0,
         ),
       ],
-      genreOverrides: const [
-        GenreOverrideBackup(trackId: 'recording-1', genreId: 'preset:摇滚', createdAtMs: 1),
-      ],
       history: const [
-        HistoryBackup(id: 999, trackId: 'recording-1', playedAtMs: 5, listenedMs: 40000),
+        HistoryBackup(
+          id: 999,
+          trackId: 'track-fab096379bd8eb3636966d5649a975de',
+          playedAtMs: 5,
+          listenedMs: 40000,
+        ),
       ],
       // Duplicate setting keys fail on the last write stage, after every other set was inserted.
       settings: const [
@@ -156,7 +164,7 @@ void main() {
         .insert(
           PlaybackSnapshotsCompanion.insert(
             id: const Value(1),
-            currentTrackId: const Value('recording-1'),
+            currentTrackId: const Value('track-fab096379bd8eb3636966d5649a975de'),
             positionMs: const Value(12345),
             queueJson: '{"queue":"original"}',
             mode: const Value('sequence'),
@@ -165,7 +173,7 @@ void main() {
           ),
         );
     final playlist = (await database.select(database.playlists).get()).single.id;
-    await database.playlistDao.addTrack(playlist, 'recording-1');
+    await database.playlistDao.addTrack(playlist, 'track-fab096379bd8eb3636966d5649a975de');
     final payload = await repository.readCurrentPayload();
     expect(BackupCodec.encode(payload), isNot(contains('queueJson')));
     expect(BackupCodec.encode(payload), isNot(contains('original')));
@@ -181,7 +189,7 @@ void main() {
       payload.playlistItems.map((i) => i.itemId).toList(),
     );
     expect(items.map((i) => i.position).toList(), [0, 1]);
-    expect(await database.favoriteDao.isFavorite('recording-1'), isTrue);
+    expect(await database.favoriteDao.isFavorite('track-fab096379bd8eb3636966d5649a975de'), isTrue);
     final snapshots = await database.select(database.playbackSnapshots).get();
     expect(snapshots, hasLength(1));
     expect(snapshots.single.queueJson, '{"queue":"original"}');
@@ -193,12 +201,12 @@ void main() {
       scannedAudio(externalId: '2', identityKey: 'track-2', title: 'B'),
     );
     await database.historyDao.record(
-      trackId: 'recording-1',
+      trackId: 'track-fab096379bd8eb3636966d5649a975de',
       playedAt: DateTime.fromMillisecondsSinceEpoch(1000),
       listenedMs: 30000,
     );
     await database.historyDao.record(
-      trackId: 'track-2',
+      trackId: stableTrackIdForFile('media-store:2'),
       playedAt: DateTime.fromMillisecondsSinceEpoch(1000),
       listenedMs: 30000,
     );
@@ -206,7 +214,10 @@ void main() {
     await database.historyDao.clearAll();
     await service.replaceAll('r1', payload);
     final recent = await database.historyDao.watchRecent().first;
-    expect(recent.map((e) => e.trackId).toList(), ['track-2', 'recording-1']);
+    expect(recent.map((e) => e.trackId).toList(), [
+      stableTrackIdForFile('media-store:2'),
+      'track-fab096379bd8eb3636966d5649a975de',
+    ]);
   });
 
   test(
@@ -223,11 +234,11 @@ void main() {
   );
 
   test('a write committed after the safety snapshot aborts restore and keeps that write', () async {
-    await database.favoriteDao.setFavorite('recording-1', true);
+    await database.favoriteDao.setFavorite('track-fab096379bd8eb3636966d5649a975de', true);
     final gateway = _StubGateway()
       ..onCreate = () async {
         await database.historyDao.record(
-          trackId: 'recording-1',
+          trackId: 'track-fab096379bd8eb3636966d5649a975de',
           playedAt: DateTime(2026, 1, 1),
           listenedMs: 30000,
         );
@@ -239,7 +250,6 @@ void main() {
       favorites: const [],
       playlists: const [],
       playlistItems: const [],
-      genreOverrides: const [],
       history: const [],
       settings: const [],
     );
@@ -248,7 +258,7 @@ void main() {
       throwsA(isA<RestoreConcurrentModification>()),
     );
     expect(await database.select(database.playHistory).get(), hasLength(1));
-    expect(await database.favoriteDao.isFavorite('recording-1'), isTrue);
+    expect(await database.favoriteDao.isFavorite('track-fab096379bd8eb3636966d5649a975de'), isTrue);
   });
 
   test('permission request markers are excluded from backup and survive restore', () async {
@@ -262,7 +272,6 @@ void main() {
       favorites: const [],
       playlists: const [],
       playlistItems: const [],
-      genreOverrides: const [],
       history: const [],
       settings: const [
         SettingBackup(key: 'appearance', value: 'dark', schemaVersion: 4),
@@ -285,10 +294,48 @@ void main() {
       favorites: const [FavoriteBackup(trackId: 'ghost', addedAtMs: 1)],
       playlists: const [],
       playlistItems: const [],
-      genreOverrides: const [],
       history: const [],
       settings: const [],
     );
     await expectLater(service.replaceAll('r1', payload), throwsA(isA<UnresolvedReferences>()));
+  });
+
+  // Regression (A3): trackMetadata references count in the restore
+  // guard. A legacy metadata id that is ambiguous between two copies
+  // stays unresolved and must block the restore, not be silently
+  // dropped while the rest of the payload replaces user data.
+  test('restore refuses ambiguous trackMetadata reference', () async {
+    // Second copy of the same content: identity 'recording-1' now
+    // names two tracks, so a legacy metadata reference to it is
+    // ambiguous.
+    await database.libraryDao.upsertAudio(
+      scannedAudio(
+        sourceId: 'saf:xyz',
+        sourceType: SourceType.saf,
+        externalId: 'doc-1',
+        identityKey: 'recording-1',
+      ),
+    );
+    expect(await database.select(database.tracks).get(), hasLength(2));
+    final spy = _SpyRepository(repository);
+    final localService = BackupService(repository: spy);
+    final payload = BackupPayload(
+      createdAt: DateTime.utc(2026, 12, 24),
+      favorites: const [],
+      playlists: const [],
+      playlistItems: const [],
+      history: const [],
+      settings: const [],
+      trackMetadata: const [TrackMetadataBackup(trackId: 'recording-1', title: '劫持标题')],
+    );
+    await expectLater(
+      localService.replaceAll('r1', payload),
+      throwsA(
+        isA<UnresolvedReferences>().having((error) => error.trackIds, 'trackIds', ['recording-1']),
+      ),
+    );
+    expect(spy.replaceCalls, 0);
+    final titles = (await database.select(database.tracks).get()).map((row) => row.title);
+    expect(titles, isNot(contains('劫持标题')));
   });
 }

@@ -12,7 +12,7 @@ requirements:
     status: deferred
     acceptance: 首发无过滤设置；后续过滤只影响自动入库，不动收藏/列表/原文件
   - id: REQ-003
-    title: 按歌名/歌手/分类浏览与搜索
+    title: 按歌名/歌手/专辑浏览与搜索（v1.13 起无分类/流派）
     priority: P0
     status: approved
   - id: REQ-004
@@ -26,7 +26,7 @@ requirements:
     status: approved
     acceptance: Tab 栏只在首页与我的页显示（音乐/小唱片/我的）；小唱片除设置页外始终显示并带播放进度环，其他非设置页不显示 Tab 栏底座与侧槽；设置页两者均不显示且底部留白收紧；首页/我的点小唱片进播放页，其他页点小唱片播放暂停；轻操作原地反馈；普通结果用底部消息 Toast，错误用顶部重要提示卡；不用 Snackbar 且提示不占文档流
   - id: REQ-006
-    title: 收藏/最近/歌单/手动分类
+    title: 收藏/最近/歌单（歌单内嵌于我的页）
     priority: P0
     status: approved
   - id: REQ-007
@@ -42,27 +42,27 @@ requirements:
     title: 本地备份与整包替换恢复
     priority: P0
     status: design-pending
-    acceptance: 导出包含收藏/歌单/手动分类/最近播放/设置（设置含外观主题材质配色、淡入淡出与多语言）；恢复前预览差异并自动安全备份，失败保留原数据
+    acceptance: 导出包含收藏/歌单/手动元数据与歌词/最近播放/设置（设置含外观主题材质配色、淡入淡出与多语言），不再写分类/流派字段；旧备份含 genreOverrides 段时导入忽略不崩溃；旧版以内容身份为 trackId 的备份按 identity_key 解析到当前歌曲；恢复前预览差异并自动安全备份，失败保留原数据
   - id: REQ-010
-    title: 多值流派多类归属
-    priority: P0
-    status: design-pending
-    acceptance: 同一歌曲可归属多个预置分类；保留全部原标签；手动归类支持多选
+    title: 分类/流派（v1.13 已整体移除）
+    priority: P1
+    status: removed
+    acceptance: 页面/路由/搜索范围/入口/歌曲菜单/批量操作/备份文案/数据模型均无分类与流派；旧库分类数据随 schema v10 迁移删除且不影响收藏/歌单/历史/歌词/手动元数据；歌曲详情与播放页不展示流派字段
   - id: REQ-011
     title: 基础入队操作
     priority: P0
     status: design-pending
     acceptance: 保留下一首播放/添加到队列及反馈；不提供队列查看、排序或清空页面
   - id: REQ-012
-    title: 文件夹/歌词/完整队列管理页/M3U/交叉淡化（仍后置）
+    title: 文件夹/播放页滚动歌词/完整队列管理页/M3U/交叉淡化（仍后置；歌词编辑/导入/预览已实现）
     priority: P1
     status: deferred
-    acceptance: 首发不含文件夹浏览、歌词页、完整队列管理页与 M3U；专辑与流派浏览、深色模式与多配色已按 v1.11.0 纳入 P0
+    acceptance: 首发不含文件夹浏览、播放页滚动歌词页、完整队列管理页与 M3U（歌词编辑/SAF 导入/详情预览已实现）；专辑浏览、深色模式与多配色已按 v1.11.0 纳入 P0（流派浏览已按 v1.13 移除）
   - id: REQ-013
-    title: 我的页 2221 布局与分类/流派配对、歌手/专辑配对列表
+    title: 我的页四卡加歌单内嵌列表（v1.13）
     priority: P0
     status: approved
-    acceptance: 我的按序 2-2-2-1（收藏/最近、分类/流派、歌手/专辑、歌单）；分类与流派同为四宫格横卡；歌手与专辑同为去卡片圆图居中名称
+    acceptance: 我的页为收藏/最近播放/歌手/专辑 4 张小卡加歌单列表区（排在歌手与专辑之后，含新建歌单按钮）；零歌单展示空态与新建 CTA；点歌单行进入应用内歌曲列表页，顶栏仅返回/搜索/更多，改名/添加歌曲/删除在更多面板，支持歌单内搜索
   - id: REQ-014
     title: 歌手/专辑沉浸详情（封面取色渐变到底、播放全部按当前模式、批量与页内搜索）
     priority: P0

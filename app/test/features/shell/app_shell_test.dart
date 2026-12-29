@@ -333,7 +333,6 @@ Track testTrack({String id = 'track-1', String title = '测试歌曲'}) {
     uri: 'content://audio/$id',
     availability: 'available',
     durationMs: 297000,
-    genres: const ['流行'],
   );
 }
 
@@ -394,11 +393,11 @@ Future<void> goTo(WidgetTester tester, String path) async {
 }
 
 void main() {
-  testWidgets('library home keeps genre filters behind the genres entry', (tester) async {
+  testWidgets('library home has no category entry or filter chips', (tester) async {
     await pumpShell(tester, engine: FakePlaybackEngine(const PlaybackSnapshot()));
 
     expect(find.text('全部歌曲'), findsOneWidget);
-    expect(find.byIcon(Icons.category_outlined), findsOneWidget);
+    expect(find.byIcon(Icons.category_outlined), findsNothing);
     expect(find.byType(FilterChip), findsNothing);
   });
 

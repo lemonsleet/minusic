@@ -7,14 +7,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:minusic/core/theme/app_theme.dart';
 import 'package:minusic/features/collections/data/playlist_repository.dart';
 import 'package:minusic/features/library/data/library_models.dart';
-import 'package:minusic/features/library/data/preset_genres.dart';
-import 'package:minusic/features/library/ui/genre_detail_page.dart';
 import 'package:minusic/l10n/app_localizations.dart';
 import 'package:minusic/shared/widgets/playlist_picker_sheet.dart';
 import 'package:minusic/shared/widgets/sort_sheet.dart';
-
-import '../../helpers/task5_page_harness.dart';
-import '../../features/library/fixtures.dart';
+import 'package:minusic/shared/widgets/app_list_row.dart';
 
 class _FakePlaylistRepository implements PlaylistRepository {
   final playlists = <PlaylistSummary>[
@@ -30,7 +26,7 @@ class _FakePlaylistRepository implements PlaylistRepository {
       itemId: 'i1',
       playlistId: 'p1',
       position: 0,
-      trackId: 'recording-1',
+      trackId: 'track-fab096379bd8eb3636966d5649a975de',
       title: '夜航',
       artistName: '林一',
       uri: 'content://media-store/1',
@@ -93,8 +89,8 @@ void main() {
     );
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
-    expect(find.byType(RadioGroup<TrackSort>), findsOneWidget);
-    expect(find.byType(RadioListTile<TrackSort>), findsNWidgets(TrackSort.values.length));
+    expect(find.byType(AppRadioRow<TrackSort>), findsNWidgets(TrackSort.values.length));
+    expect(find.byType(RadioListTile<TrackSort>), findsNothing);
     expect(find.byType(CheckboxListTile), findsNothing);
 
     final artistSemantics = tester.getSemantics(
@@ -109,32 +105,6 @@ void main() {
     expect(chosen, TrackSort.artist);
   });
 
-  testWidgets('genre detail hides unclassified note for a normal genre', (tester) async {
-    final db = task5TestDatabase();
-    addTearDown(db.close);
-    await db.libraryDao.upsertAudio(scannedAudio());
-    await pumpTask5Page(
-      tester,
-      database: db,
-      path: '/library/genres/preset:%E5%8F%A4%E5%85%B8',
-      page: const GenreDetailPage(genreId: 'preset:古典'),
-    );
-    expect(find.textContaining('选择「未分类」表示'), findsNothing);
-  });
-
-  testWidgets('genre detail shows unclassified note for the unclassified view', (tester) async {
-    final db = task5TestDatabase();
-    addTearDown(db.close);
-    await db.libraryDao.upsertAudio(scannedAudio());
-    await pumpTask5Page(
-      tester,
-      database: db,
-      path: '/library/genres/unclassified',
-      page: const GenreDetailPage(genreId: unclassifiedGenreId),
-    );
-    expect(find.textContaining('选择「未分类」表示'), findsOneWidget);
-  });
-
   testWidgets('duplicate playlist notice is announced via a live region', (tester) async {
     await tester.pumpWidget(
       ProviderScope(
@@ -147,7 +117,10 @@ void main() {
           home: Builder(
             builder: (context) => Scaffold(
               body: TextButton(
-                onPressed: () => showPlaylistPicker(context, trackIds: const ['recording-1']),
+                onPressed: () => showPlaylistPicker(
+                  context,
+                  trackIds: const ['track-fab096379bd8eb3636966d5649a975de'],
+                ),
                 child: const Text('open'),
               ),
             ),

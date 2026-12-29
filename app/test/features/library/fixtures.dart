@@ -8,7 +8,6 @@ ScannedAudio scannedAudio({
   String title = '夜航',
   String artist = '林一',
   int? durationMs = 120000,
-  List<String> genres = const ['独立', '摇滚'],
   String? albumName = '测试专辑',
 }) {
   return ScannedAudio(
@@ -33,7 +32,6 @@ ScannedAudio scannedAudio({
       albumName: albumName,
       durationMs: durationMs,
       mimeType: 'audio/mpeg',
-      genres: genres,
     ),
   );
 }

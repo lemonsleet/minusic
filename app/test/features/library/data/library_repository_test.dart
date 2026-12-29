@@ -57,7 +57,7 @@ void main() {
     await database.close();
   });
 
-  test('repeat scans keep stable IDs and deduplicate tracks across sources', () async {
+  test('repeat scans keep stable IDs; same content in two sources stays two tracks', () async {
     final repository = DriftLibraryRepository(
       database: database,
       gateway: FakeGateway([
@@ -81,10 +81,11 @@ void main() {
     await repository.scanAll('request-1').last;
 
     final tracks = await repository.watchTracks(const TrackQuery()).first;
-    expect(tracks, hasLength(1));
-    expect(tracks.single.id, 'recording-1');
-    expect(tracks.single.uri, 'content://media-store/1');
-    expect(tracks.single.genres, unorderedEquals(['独立', '摇滚']));
+    // Content identity is a weak hint (review F1): two available copies
+    // are two tracks, each with its own stable id and primary file.
+    expect(tracks, hasLength(2));
+    expect(tracks.map((track) => track.id), contains('track-fab096379bd8eb3636966d5649a975de'));
+    expect(tracks.map((track) => track.uri).toSet(), hasLength(2));
     expect(await database.libraryDao.countFiles(), 2);
     expect(await database.libraryDao.countSources(), 2);
   });
@@ -99,7 +100,7 @@ void main() {
           failure: ScanFailure(uri: 'content://bad/2', reason: '无法读取标签'),
         ),
         ScanEvent.batch(
-          items: [scannedAudio(externalId: '3', identityKey: 'recording-3')],
+          items: [scannedAudio(externalId: '3', identityKey: 'recording-3', title: '夜航二')],
           processedCount: 3,
         ),
         const ScanEvent.complete(processedCount: 3),
@@ -112,7 +113,10 @@ void main() {
     expect(progress.last.insertedCount, 2);
     expect(progress.last.failures.single.reason, '无法读取标签');
     final tracks = await repository.watchTracks(const TrackQuery()).first;
-    expect(tracks.map((track) => track.id), ['recording-1', 'recording-3']);
+    expect(tracks.map((track) => track.id), [
+      'track-fab096379bd8eb3636966d5649a975de',
+      stableTrackIdForFile('media-store:3'),
+    ]);
     final job = await database.libraryDao.readScanJob('request-2');
     expect(job!.processedCount, 3);
     expect(job.errorSummary, contains('无法读取标签'));
@@ -256,7 +260,8 @@ void main() {
     expect(tracks, hasLength(2));
     expect(tracks.every((track) => track.availability == 'available'), isTrue);
     expect(
-      (await database.libraryDao.findTrackDetail('recording-1'))!.sourceStatus,
+      (await database.libraryDao.findTrackDetail('track-fab096379bd8eb3636966d5649a975de'))!
+          .sourceStatus,
       isNot('offline'),
     );
   });
@@ -282,9 +287,13 @@ void main() {
     );
     await repository.scanAll('reconcile-success').last;
 
-    final missing = await database.libraryDao.findTrackById('recording-2');
+    final missing = await database.libraryDao.findTrackById(stableTrackIdForFile('media-store:2'));
     expect(missing!.availability, 'offline');
-    expect((await database.libraryDao.findTrackById('recording-1'))!.availability, 'available');
+    expect(
+      (await database.libraryDao.findTrackById('track-fab096379bd8eb3636966d5649a975de'))!
+          .availability,
+      'available',
+    );
   });
 
   test('a closed native stream without a successful total never marks files offline', () async {
@@ -298,7 +307,11 @@ void main() {
     await seed.scanAll('seed').last;
     final repository = DriftLibraryRepository(database: database, gateway: FakeGateway(const []));
     await repository.scanAll('platform-query-failed').last;
-    expect((await database.libraryDao.findTrackById('recording-1'))!.availability, 'available');
+    expect(
+      (await database.libraryDao.findTrackById('track-fab096379bd8eb3636966d5649a975de'))!
+          .availability,
+      'available',
+    );
   });
 
   test('a native failure completion never marks the library offline', () async {
@@ -317,7 +330,11 @@ void main() {
       ]),
     );
     await repository.scanAll('native-error').last;
-    expect((await database.libraryDao.findTrackById('recording-1'))!.availability, 'available');
+    expect(
+      (await database.libraryDao.findTrackById('track-fab096379bd8eb3636966d5649a975de'))!
+          .availability,
+      'available',
+    );
   });
 
   test('a single failed file still counts as seen and remains available', () async {
@@ -349,7 +366,11 @@ void main() {
       ]),
     );
     await repository.scanAll('bad-file-seen').last;
-    expect((await database.libraryDao.findTrackById('recording-2'))!.availability, 'available');
+    expect(
+      (await database.libraryDao.findTrackById(stableTrackIdForFile('media-store:2')))!
+          .availability,
+      'available',
+    );
     expect((await database.libraryDao.readScanJob('bad-file-seen'))!.errorSummary, contains('坏文件'));
   });
 
@@ -393,8 +414,20 @@ void main() {
     });
     expect(changed, ['media-store:2']);
     await database.libraryDao.restoreFilesAvailable(changed);
-    expect((await database.libraryDao.findTrackById('recording-2'))!.availability, 'available');
-    expect((await database.libraryDao.findTrackById('recording-1'))!.availability, 'available');
-    expect((await database.libraryDao.findTrackDetail('recording-1'))!.sourceStatus, 'online');
+    expect(
+      (await database.libraryDao.findTrackById(stableTrackIdForFile('media-store:2')))!
+          .availability,
+      'available',
+    );
+    expect(
+      (await database.libraryDao.findTrackById('track-fab096379bd8eb3636966d5649a975de'))!
+          .availability,
+      'available',
+    );
+    expect(
+      (await database.libraryDao.findTrackDetail('track-fab096379bd8eb3636966d5649a975de'))!
+          .sourceStatus,
+      'online',
+    );
   });
 }

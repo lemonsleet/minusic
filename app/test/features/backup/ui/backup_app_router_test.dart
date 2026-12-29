@@ -166,18 +166,19 @@ void main() {
   tearDown(() async => db.close());
 
   Future<void> seedBackupThenClearFavorites() async {
-    await db.favoriteDao.setFavorite('recording-1', true);
+    await db.favoriteDao.setFavorite('track-fab096379bd8eb3636966d5649a975de', true);
     final payload = BackupPayload(
       createdAt: DateTime.utc(2026, 12, 24, 12),
-      favorites: const [FavoriteBackup(trackId: 'recording-1', addedAtMs: 100)],
+      favorites: const [
+        FavoriteBackup(trackId: 'track-fab096379bd8eb3636966d5649a975de', addedAtMs: 100),
+      ],
       playlists: const [],
       playlistItems: const [],
-      genreOverrides: const [],
       history: const [],
       settings: const [SettingBackup(key: 'appearance', value: 'light')],
     );
     gateway.docs['good.json'] = BackupCodec.encode(payload);
-    await db.favoriteDao.setFavorite('recording-1', false);
+    await db.favoriteDao.setFavorite('track-fab096379bd8eb3636966d5649a975de', false);
   }
 
   Future<void> pickAndConfirm(WidgetTester tester) async {
@@ -227,7 +228,7 @@ void main() {
       expect(find.byType(BackupPage), findsNothing);
       expect(find.textContaining('.safety.json'), findsOneWidget);
       expect(find.textContaining('设备音频'), findsOneWidget);
-      expect(await db.favoriteDao.isFavorite('recording-1'), isTrue);
+      expect(await db.favoriteDao.isFavorite('track-fab096379bd8eb3636966d5649a975de'), isTrue);
       expect(await container.read(favoriteCountProvider.future), 1);
 
       await tester.tap(find.byType(BackButton));
@@ -260,9 +261,13 @@ void main() {
       expect(tester.takeException(), isNull);
       expect(_path(router), '/library/settings');
       expect(find.byType(SettingsPage), findsOneWidget);
-      expect(find.byKey(navShellKey), findsNothing);
-      expect(find.byKey(navCenterKey), findsNothing);
-      expect(await db.favoriteDao.isFavorite('recording-1'), isTrue);
+      // Settings hides the nav with a 140ms opacity transition: present in
+      // tree but fully transparent, non-tappable and semantics-excluded.
+      final navOpacity = tester.widget<AnimatedOpacity>(
+        find.ancestor(of: find.byKey(navCenterKey), matching: find.byType(AnimatedOpacity)).first,
+      );
+      expect(navOpacity.opacity, 0);
+      expect(await db.favoriteDao.isFavorite('track-fab096379bd8eb3636966d5649a975de'), isTrue);
       expect(await container.read(favoriteCountProvider.future), 1);
 
       // Leaving to /library (no bottom bar on /settings) or system back must also

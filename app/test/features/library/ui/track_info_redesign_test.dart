@@ -18,9 +18,9 @@ void main() {
     tester,
   ) async {
     final db = task5TestDatabase();
-    await db.libraryDao.upsertAudio(scannedAudio(genres: ['Pop', '独立']));
+    await db.libraryDao.upsertAudio(scannedAudio());
     await DriftTrackEditorRepository(db).saveTrackEdits(
-      trackId: 'recording-1',
+      trackId: 'track-fab096379bd8eb3636966d5649a975de',
       title: '夜航',
       artistName: '林一',
       albumName: '测试专辑',
@@ -31,7 +31,7 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     final router = GoRouter(
-      initialLocation: '/library/tracks/recording-1',
+      initialLocation: '/library/tracks/track-fab096379bd8eb3636966d5649a975de',
       routes: [
         GoRoute(
           path: '/library/tracks/:trackId',

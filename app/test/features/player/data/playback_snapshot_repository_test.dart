@@ -7,7 +7,7 @@ import 'package:minusic/features/player/domain/playback_models.dart';
 import 'package:minusic/features/player/domain/queue_engine.dart';
 
 Track track(String id) => Track(
-  id: id,
+  id: stableTrackIdForFile('media-store:$id'),
   title: 'Track $id',
   artistName: 'Artist',
   uri: 'content://audio/$id',
@@ -52,11 +52,12 @@ void main() {
     await database.close();
   });
 
-  test('schema v8 persists a paused snapshot and restores its queue', () async {
-    final queue = QueueEngine()..replaceSource([track('a'), track('b')], 'b');
+  test('schema v10 persists a paused snapshot and restores its queue', () async {
+    final queue = QueueEngine()
+      ..replaceSource([track('a'), track('b')], stableTrackIdForFile('media-store:b'));
     queue.setMode(PlaybackMode.list);
     final snapshot = PlaybackSnapshot(
-      currentTrackId: 'b',
+      currentTrackId: stableTrackIdForFile('media-store:b'),
       status: PlaybackStatus.playing,
       positionMs: 2345,
       durationMs: 10000,
@@ -67,19 +68,20 @@ void main() {
     await repository.save(snapshot, queue.snapshot);
     final restored = await repository.read();
 
-    expect(database.schemaVersion, 8);
+    expect(database.schemaVersion, 10);
     expect(restored!.snapshot.status, PlaybackStatus.paused);
     expect(restored.snapshot.positionMs, 2345);
-    expect(restored.queue.current!.track.id, 'b');
+    expect(restored.queue.current!.track.id, stableTrackIdForFile('media-store:b'));
     expect(restored.queue.mode, PlaybackMode.list);
   });
 
   test('an older queue version cannot overwrite newer playback state', () async {
-    final oldQueue = QueueEngine()..replaceSource([track('a')], 'a');
+    final oldQueue = QueueEngine()
+      ..replaceSource([track('a')], stableTrackIdForFile('media-store:a'));
     final newQueue = QueueEngine.fromSnapshot(oldQueue.snapshot)..appendQueue(track('x'));
     await repository.save(
       PlaybackSnapshot(
-        currentTrackId: 'a',
+        currentTrackId: stableTrackIdForFile('media-store:a'),
         positionMs: 500,
         queueVersion: newQueue.snapshot.version,
       ),
@@ -89,7 +91,7 @@ void main() {
 
     await repository.save(
       PlaybackSnapshot(
-        currentTrackId: 'a',
+        currentTrackId: stableTrackIdForFile('media-store:a'),
         positionMs: 9999,
         queueVersion: oldQueue.snapshot.version,
       ),
@@ -99,6 +101,6 @@ void main() {
 
     expect(restored!.queue.version, newQueue.snapshot.version);
     expect(restored.snapshot.positionMs, 500);
-    expect(restored.queue.manual.single.track.id, 'x');
+    expect(restored.queue.manual.single.track.id, stableTrackIdForFile('media-store:x'));
   });
 }

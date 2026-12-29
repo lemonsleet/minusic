@@ -13,6 +13,7 @@ import 'package:minusic/l10n/app_localizations.dart';
 import 'package:minusic/shared/feedback/undo_controller.dart';
 import 'package:minusic/shared/widgets/confirm_dialog.dart';
 import 'package:minusic/shared/widgets/inline_feedback.dart';
+import 'package:minusic/shared/widgets/app_list_row.dart';
 
 class SourcesPage extends ConsumerStatefulWidget {
   const SourcesPage({super.key});
@@ -92,7 +93,7 @@ class _SourcesPageState extends ConsumerState<SourcesPage> {
         padding: EdgeInsets.only(bottom: 122 + MediaQuery.viewPaddingOf(context).bottom),
         child: Column(
           children: [
-            ListTile(
+            AppListRow(
               leading: BackButton(onPressed: () => Navigator.maybePop(context)),
               title: Text(l10n.sourcesTitle, style: const TextStyle(fontWeight: FontWeight.w800)),
               trailing: BrowseIconButton(
@@ -101,9 +102,8 @@ class _SourcesPageState extends ConsumerState<SourcesPage> {
                 onPressed: running ? null : _reconcile,
               ),
             ),
-            const Padding(padding: EdgeInsets.symmetric(horizontal: 16), child: UndoFeedback()),
             if (running || _progress != null)
-              ListTile(
+              AppListRow(
                 leading: running
                     ? const SizedBox(
                         width: 24,
@@ -137,12 +137,12 @@ class _SourcesPageState extends ConsumerState<SourcesPage> {
                       BrowseMessage(icon: Icons.folder_off_outlined, message: l10n.sourcesEmpty),
                     for (final source in items) _SourceTile(source: source, onChanged: _reconcile),
                     if (failures.isNotEmpty) ...[
-                      ListTile(
+                      AppListRow(
                         leading: const Icon(Icons.error_outline),
                         title: Text(l10n.sourcesFailures(failures.length)),
                       ),
                       for (final failure in failures)
-                        ListTile(
+                        AppListRow(
                           dense: true,
                           title: Text(failure.reason),
                           subtitle: Text(failure.uri, maxLines: 2, overflow: TextOverflow.ellipsis),
@@ -199,7 +199,7 @@ class _SourceTile extends ConsumerWidget {
       'partial' => l10n.sourcesStatusPartial,
       _ => source.status,
     };
-    return ListTile(
+    return AppListRow(
       leading: Icon(source.type == 'mediaStore' ? Icons.phone_android : Icons.folder_open),
       title: Text(source.displayName),
       subtitle: Text('$status · ${l10n.trackCount(source.trackCount)}'),

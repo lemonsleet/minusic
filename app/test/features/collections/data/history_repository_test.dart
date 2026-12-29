@@ -22,12 +22,15 @@ void main() {
     await database.libraryDao.upsertAudio(
       scannedAudio(externalId: '2', identityKey: 'recording-2', title: '晚风'),
     );
-    await repository.recordPlay('recording-1', 31000);
-    await repository.recordPlay('recording-2', 40000);
-    await repository.recordPlay('recording-1', 50000);
+    await repository.recordPlay('track-fab096379bd8eb3636966d5649a975de', 31000);
+    await repository.recordPlay(stableTrackIdForFile('media-store:2'), 40000);
+    await repository.recordPlay('track-fab096379bd8eb3636966d5649a975de', 50000);
 
     final entries = await repository.watchRecent().first;
-    expect(entries.map((entry) => entry.trackId), ['recording-1', 'recording-2']);
+    expect(entries.map((entry) => entry.trackId), [
+      'track-fab096379bd8eb3636966d5649a975de',
+      stableTrackIdForFile('media-store:2'),
+    ]);
     expect(entries.first.title, '夜航');
     expect(await repository.countTracks(), 2);
   });
@@ -37,12 +40,12 @@ void main() {
       scannedAudio(externalId: '2', identityKey: 'recording-2'),
     );
     await database.historyDao.record(
-      trackId: 'recording-1',
+      trackId: 'track-fab096379bd8eb3636966d5649a975de',
       playedAt: DateTime(2026, 12, 24, 8),
       listenedMs: 30000,
     );
     await database.historyDao.record(
-      trackId: 'recording-2',
+      trackId: stableTrackIdForFile('media-store:2'),
       playedAt: DateTime(2026, 12, 23, 22),
       listenedMs: 30000,
     );
@@ -57,10 +60,10 @@ void main() {
   });
 
   test('clearing history leaves favorites, playlists and tracks untouched', () async {
-    await repository.recordPlay('recording-1', 30000);
-    await database.favoriteDao.setFavorite('recording-1', true);
+    await repository.recordPlay('track-fab096379bd8eb3636966d5649a975de', 30000);
+    await database.favoriteDao.setFavorite('track-fab096379bd8eb3636966d5649a975de', true);
     final playlistId = await database.playlistDao.createPlaylist('通勤');
-    await database.playlistDao.addTrack(playlistId, 'recording-1');
+    await database.playlistDao.addTrack(playlistId, 'track-fab096379bd8eb3636966d5649a975de');
 
     expect(await repository.clearAll(), 1);
     expect(await repository.watchRecent().first, isEmpty);
@@ -70,7 +73,7 @@ void main() {
   });
 
   test('offline tracks stay visible in the recent list', () async {
-    await repository.recordPlay('recording-1', 30000);
+    await repository.recordPlay('track-fab096379bd8eb3636966d5649a975de', 30000);
     await database.libraryDao.setSourceAvailability('media-store', 'offline');
 
     final entries = await repository.watchRecent().first;

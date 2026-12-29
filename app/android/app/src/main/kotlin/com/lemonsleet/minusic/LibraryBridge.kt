@@ -4,6 +4,7 @@ import android.content.ContentUris
 import android.database.ContentObserver
 import android.database.Cursor
 import android.net.Uri
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.provider.DocumentsContract
@@ -44,24 +45,25 @@ class LibraryBridge(private val activity: MainActivity) {
     fun handle(call: io.flutter.plugin.common.MethodCall, result: MethodChannel.Result): Boolean {
         val requestId = call.argument<String>("requestId")
         when (call.method) {
-            "scanAll" -> {
-                if (requestId == null) result.error("invalid_request", "requestId required", null)
-                else start(requestId) { scanMediaStore(requestId) }
-            }
-            "importSaf" -> {
+            "scanAll", "importSaf", "retryFailures", "cancelScan" -> Unit
+            else -> return false
+        }
+        if (requestId == null) {
+            // Reply exactly once: never fall through to result.success.
+            result.error("invalid_request", "requestId required", null)
+            return true
+        }
+        when (call.method) {
+            "scanAll" -> start(requestId) { scanMediaStore(requestId) }
+            "importSaf", "retryFailures" -> {
                 val uris = call.argument<List<String>>("uris").orEmpty()
-                if (requestId == null) result.error("invalid_request", "requestId required", null)
-                else start(requestId) { scanSaf(requestId, uris) }
-            }
-            "retryFailures" -> {
-                val uris = call.argument<List<String>>("uris").orEmpty()
-                if (requestId == null) result.error("invalid_request", "requestId required", null)
-                else start(requestId) { scanSaf(requestId, uris) }
+                start(requestId) { scanSaf(requestId, uris) }
             }
             "cancelScan" -> {
-                if (requestId != null) cancelled += requestId
+                if (LibraryBridgeRules.shouldTrackCancellation(active, requestId)) {
+                    cancelled += requestId
+                }
             }
-            else -> return false
         }
         result.success(null)
         return true
@@ -84,25 +86,20 @@ class LibraryBridge(private val activity: MainActivity) {
                 emit(complete(requestId, 0, null, cancelled.contains(requestId), false))
             } finally {
                 active -= requestId
+                // The task is over: its cancellation marker must not leak
+                // into a later scan that reuses the same requestId.
+                cancelled -= requestId
             }
         }
     }
 
+    // DATA is the pre-API-29 fallback column; see LibraryBridgeRules.
+    @Suppress("DEPRECATION")
     private fun scanMediaStore(requestId: String) {
-        val genreByAudio = readMediaStoreGenres()
-        val projection = arrayOf(
-            MediaStore.Audio.Media._ID,
-            MediaStore.Audio.Media.TITLE,
-            MediaStore.Audio.Media.ARTIST,
-            MediaStore.Audio.Media.ARTIST_ID,
-            MediaStore.Audio.Media.ALBUM,
-            MediaStore.Audio.Media.DURATION,
-            MediaStore.Audio.Media.DISPLAY_NAME,
-            MediaStore.Audio.Media.MIME_TYPE,
-            MediaStore.Audio.Media.SIZE,
-            MediaStore.Audio.Media.DATE_MODIFIED,
-            MediaStore.Audio.Media.RELATIVE_PATH,
-        )
+        // RELATIVE_PATH only exists on API 29+; API 26-28 fall back to the
+        // legacy _data path column (see LibraryBridgeRules).
+        val sdkInt = Build.VERSION.SDK_INT
+        val projection = LibraryBridgeRules.mediaStoreProjection(sdkInt)
         activity.contentResolver.query(
             MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
             projection,
@@ -119,7 +116,20 @@ class LibraryBridge(private val activity: MainActivity) {
                 processed += 1
                 try {
                     val displayName = cursor.string(MediaStore.Audio.Media.DISPLAY_NAME) ?: "$id"
-                    val relative = cursor.string(MediaStore.Audio.Media.RELATIVE_PATH).orEmpty() + displayName
+                    val relative = LibraryBridgeRules.relativePath(
+                        sdkInt = sdkInt,
+                        relativePathColumn = if (LibraryBridgeRules.usesRelativePath(sdkInt)) {
+                            cursor.string(MediaStore.Audio.Media.RELATIVE_PATH)
+                        } else {
+                            null
+                        },
+                        dataPath = if (LibraryBridgeRules.usesRelativePath(sdkInt)) {
+                            null
+                        } else {
+                            cursor.string(MediaStore.Audio.Media.DATA)
+                        },
+                        displayName = displayName,
+                    )
                     val (identityKey, contentHash) = activity.contentResolver.openInputStream(uri)!!.use {
                         ContentHasher.identity(it)
                     }
@@ -141,7 +151,6 @@ class LibraryBridge(private val activity: MainActivity) {
                         "albumName" to cursor.string(MediaStore.Audio.Media.ALBUM),
                         "durationMs" to cursor.long(MediaStore.Audio.Media.DURATION),
                         "mimeType" to cursor.string(MediaStore.Audio.Media.MIME_TYPE),
-                        "mediaGenre" to genreByAudio[id],
                     )
                     batch += metadataReader.read(uri, item)
                     if (batch.size >= 25) {
@@ -349,43 +358,6 @@ class LibraryBridge(private val activity: MainActivity) {
     private fun sha256(value: String): String = MessageDigest.getInstance("SHA-256")
         .digest(value.toByteArray())
         .joinToString("") { "%02x".format(it) }
-
-    private fun readMediaStoreGenres(): Map<Long, String> {
-        val result = HashMap<Long, String>()
-        try {
-            activity.contentResolver.query(
-                MediaStore.Audio.Genres.EXTERNAL_CONTENT_URI,
-                arrayOf(MediaStore.Audio.Genres._ID, MediaStore.Audio.Genres.NAME),
-                null,
-                null,
-                null,
-            )?.use { genres ->
-                val idIndex = genres.getColumnIndexOrThrow(MediaStore.Audio.Genres._ID)
-                val nameIndex = genres.getColumnIndexOrThrow(MediaStore.Audio.Genres.NAME)
-                while (genres.moveToNext()) {
-                    val genreId = genres.getLong(idIndex)
-                    val name = genres.getString(nameIndex) ?: continue
-                    val members = MediaStore.Audio.Genres.Members.getContentUri("external", genreId)
-                    activity.contentResolver.query(
-                        members,
-                        arrayOf(MediaStore.Audio.Genres.Members.AUDIO_ID),
-                        null,
-                        null,
-                        null,
-                    )?.use { audio ->
-                        val audioIndex = audio.getColumnIndexOrThrow(
-                            MediaStore.Audio.Genres.Members.AUDIO_ID,
-                        )
-                        while (audio.moveToNext()) {
-                            result.putIfAbsent(audio.getLong(audioIndex), name)
-                        }
-                    }
-                }
-            }
-        } catch (_: Exception) {
-        }
-        return result
-    }
 
     private fun Cursor.string(column: String): String? {
         val index = getColumnIndex(column)

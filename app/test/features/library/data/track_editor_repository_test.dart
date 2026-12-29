@@ -20,9 +20,9 @@ void main() {
   });
 
   test('manual metadata and lyrics update detail and survive a later scan', () async {
-    await db.libraryDao.upsertAudio(scannedAudio(genres: const ['Rock']));
+    await db.libraryDao.upsertAudio(scannedAudio());
     await repository.saveTrackEdits(
-      trackId: 'recording-1',
+      trackId: 'track-fab096379bd8eb3636966d5649a975de',
       title: '夜色航线',
       artistName: '新歌手',
       albumName: '星港',
@@ -31,20 +31,19 @@ void main() {
       lyricsFileName: 'night.lrc',
     );
 
-    var detail = (await db.libraryDao.findTrackDetail('recording-1'))!;
+    var detail = (await db.libraryDao.findTrackDetail('track-fab096379bd8eb3636966d5649a975de'))!;
     expect(detail.title, '夜色航线');
     expect(detail.artistName, '新歌手');
     expect(detail.albumName, '星港');
     expect(detail.lyricsText, '[00:01.00]第一句\n第二句');
     expect(detail.lyricsSource, 'file');
     expect(detail.lyricsFileName, 'night.lrc');
-    expect(detail.rawGenreTags, contains('Rock'));
-    final track = (await db.libraryDao.findTrackById('recording-1'))!;
+    final track = (await db.libraryDao.findTrackById('track-fab096379bd8eb3636966d5649a975de'))!;
     expect(track.title, '夜色航线');
     expect(track.artistName, '新歌手');
 
     await db.libraryDao.upsertAudio(scannedAudio(title: '扫描标题', artist: '扫描歌手', albumName: '扫描专辑'));
-    detail = (await db.libraryDao.findTrackDetail('recording-1'))!;
+    detail = (await db.libraryDao.findTrackDetail('track-fab096379bd8eb3636966d5649a975de'))!;
     expect(detail.title, '夜色航线');
     expect(detail.artistName, '新歌手');
     expect(detail.albumName, '星港');
@@ -54,19 +53,26 @@ void main() {
   test('blank title is rejected and blank album or lyrics clear cleanly', () async {
     await db.libraryDao.upsertAudio(scannedAudio());
     await expectLater(
-      repository.saveTrackEdits(trackId: 'recording-1', title: '   ', artistName: '歌手'),
+      repository.saveTrackEdits(
+        trackId: 'track-fab096379bd8eb3636966d5649a975de',
+        title: '   ',
+        artistName: '歌手',
+      ),
       throwsArgumentError,
     );
     await repository.saveTrackEdits(
-      trackId: 'recording-1',
+      trackId: 'track-fab096379bd8eb3636966d5649a975de',
       title: '保留标题',
       artistName: '',
       albumName: '   ',
       lyricsText: '   ',
     );
-    final detail = (await db.libraryDao.findTrackDetail('recording-1'))!;
+    final detail = (await db.libraryDao.findTrackDetail('track-fab096379bd8eb3636966d5649a975de'))!;
     expect(detail.title, '保留标题');
-    expect(detail.artistName, '未知歌手');
+    // Clearing the artist restores the scanned tag value instead of
+    // pinning a manual unknown artist.
+    expect(detail.artistName, '林一');
+    expect(detail.artistSource, 'embedded');
     expect(detail.albumName, isNull);
     expect(detail.lyricsText, isNull);
   });
@@ -76,7 +82,11 @@ void main() {
     await db.libraryDao.upsertAudio(
       scannedAudio(externalId: '2', identityKey: 'track-2', artist: '共享歌手'),
     );
-    await repository.saveTrackEdits(trackId: 'recording-1', title: '夜航', artistName: '共享歌手');
+    await repository.saveTrackEdits(
+      trackId: 'track-fab096379bd8eb3636966d5649a975de',
+      title: '夜航',
+      artistName: '共享歌手',
+    );
     final source = AudioSource(
       id: 'media-store',
       type: SourceType.mediaStore,
@@ -96,7 +106,10 @@ void main() {
         ),
       ),
     );
-    expect((await db.libraryDao.findTrackDetail('recording-1'))!.artistName, '共享歌手');
+    expect(
+      (await db.libraryDao.findTrackDetail('track-fab096379bd8eb3636966d5649a975de'))!.artistName,
+      '共享歌手',
+    );
   });
 
   test(
@@ -106,7 +119,11 @@ void main() {
       await db.libraryDao.upsertAudio(
         scannedAudio(externalId: '2', identityKey: 't2', artist: '旧歌手乙'),
       );
-      await repository.saveTrackEdits(trackId: 'recording-1', title: '夜航', artistName: '新歌手');
+      await repository.saveTrackEdits(
+        trackId: 'track-fab096379bd8eb3636966d5649a975de',
+        title: '夜航',
+        artistName: '新歌手',
+      );
       var artists = await db.libraryDao.watchArtists().first;
       expect(artists.where((a) => a.trackCount == 0), isEmpty);
       expect(artists.map((a) => a.name), isNot(contains('旧歌手甲')));
@@ -117,4 +134,87 @@ void main() {
       expect(artists.map((a) => a.name), isNot(contains('旧歌手甲')));
     },
   );
+
+  test('lyricsText is tri-state: omitted keeps, empty clears, text replaces', () async {
+    await db.libraryDao.upsertAudio(scannedAudio());
+    final trackId = stableTrackIdForFile('media-store:1');
+    await repository.saveTrackEdits(
+      trackId: trackId,
+      title: '夜航',
+      artistName: '林一',
+      lyricsText: '第一句',
+      lyricsSource: 'file',
+      lyricsFileName: 'night.lrc',
+    );
+    // Editing only title/album (lyrics omitted) must not wipe lyrics.
+    await repository.saveTrackEdits(
+      trackId: trackId,
+      title: '新标题',
+      artistName: '林一',
+      albumName: '新专辑',
+    );
+    var detail = (await db.libraryDao.findTrackDetail(trackId))!;
+    expect(detail.title, '新标题');
+    expect(detail.lyricsText, '第一句');
+    expect(detail.lyricsSource, 'file');
+    expect(detail.lyricsFileName, 'night.lrc');
+
+    await repository.saveTrackEdits(
+      trackId: trackId,
+      title: '新标题',
+      artistName: '林一',
+      lyricsText: '第二句',
+    );
+    detail = (await db.libraryDao.findTrackDetail(trackId))!;
+    expect(detail.lyricsText, '第二句');
+    expect(detail.lyricsSource, 'paste');
+    expect(detail.lyricsFileName, isNull);
+
+    await repository.saveTrackEdits(
+      trackId: trackId,
+      title: '新标题',
+      artistName: '林一',
+      lyricsText: '',
+    );
+    detail = (await db.libraryDao.findTrackDetail(trackId))!;
+    expect(detail.lyricsText, isNull);
+    expect(detail.lyricsSource, isNull);
+  });
+
+  test('clearing the artist restores the tag value and rescan follows the tag', () async {
+    await db.libraryDao.upsertAudio(scannedAudio(artist: '标签歌手'));
+    final trackId = stableTrackIdForFile('media-store:1');
+    await repository.saveTrackEdits(trackId: trackId, title: '夜航', artistName: '手动歌手');
+    expect((await db.libraryDao.findTrackDetail(trackId))!.artistName, '手动歌手');
+    expect((await db.libraryDao.findTrackDetail(trackId))!.tagArtistName, '标签歌手');
+
+    await repository.saveTrackEdits(trackId: trackId, title: '夜航', artistName: '  ');
+    var detail = (await db.libraryDao.findTrackDetail(trackId))!;
+    expect(detail.artistName, '标签歌手');
+    expect(detail.artistSource, 'embedded');
+
+    // Not pinned: a later rescan with a corrected tag wins.
+    await db.libraryDao.upsertAudio(scannedAudio(artist: '更正歌手'));
+    detail = (await db.libraryDao.findTrackDetail(trackId))!;
+    expect(detail.artistName, '更正歌手');
+  });
+
+  test('restoreArtistFromTag reverts only the artist', () async {
+    await db.libraryDao.upsertAudio(scannedAudio(artist: '标签歌手'));
+    final trackId = stableTrackIdForFile('media-store:1');
+    await repository.saveTrackEdits(
+      trackId: trackId,
+      title: '手动标题',
+      artistName: '手动歌手',
+      albumName: '手动专辑',
+      lyricsText: '歌词',
+    );
+    await repository.restoreArtistFromTag(trackId);
+    final detail = (await db.libraryDao.findTrackDetail(trackId))!;
+    expect(detail.artistName, '标签歌手');
+    expect(detail.artistSource, 'embedded');
+    expect(detail.title, '手动标题');
+    expect(detail.albumName, '手动专辑');
+    expect(detail.lyricsText, '歌词');
+  });
 }

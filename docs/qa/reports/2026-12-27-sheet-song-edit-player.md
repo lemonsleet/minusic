@@ -16,7 +16,7 @@ tags: [qa, device-test, android, bottom-sheet, metadata-editor, lyrics, player, 
 - 分支 `design/sheet-song-edit-player`（严格从 `main` `f3e965a` 切出，与 `origin/main` 一致）完成了本轮全部指定设计修改与真实数据链路实现。
 - 本机自动门禁全部通过：`dart format` 与 `--set-exit-if-changed` 退出 0、`flutter analyze --no-pub` 0 issues、全量 `flutter test --no-pub` **340/340** 通过（含 Drift v1–v8 迁移与 v7→v8 数据完整性测试）、原生 `:app:testDebugUnitTest` **28/28**（7 套件 0 失败） 通过、`validate_design.py` 通过、`flutter build apk --release`（正式签名）成功。
 - Android 15 真机（Xiaomi 2201122C / zeus）用正式 release 包覆盖安装（`adb install -r`，保留数据）实测：**19 项结构化断言全部通过**，保留 **8 张**验收 PNG 与 `device_results.json`，证据清单见 `docs/qa/evidence/2026-12-27-sheet-edit-player/README.md`。
-- 代码与真机验证已完成，**分支未合并 `main`、未打 tag、未发布 Release**；是否合入 `main` 由维护者决定。TalkBack 真机开启后的听播手势仍未测（已核对 UIAutomator 语义属性与去重节点）。
+- 代码与真机验证已完成，**已随 `c8852a5` 合入 main（`d2f580d`，2026-12-28 核对）、未打 tag、未发布 Release**。TalkBack 真机开启后的听播手势仍未测（已核对 UIAutomator 语义属性与去重节点）。
 
 ## 2. 交付范围明细
 

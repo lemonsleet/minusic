@@ -1,13 +1,11 @@
 // ignore: deprecated_member_use — 待设计重做迁移 material_ui
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:minusic/core/theme/app_theme.dart';
-import 'package:minusic/l10n/app_localizations.dart';
 import 'package:minusic/shared/feedback/undo_controller.dart';
 
-/// Inline feedback banner. The app never uses Toast or Snackbar (AGENTS.md 5):
-/// feedback sits next to the control that caused it and is announced politely
-/// to TalkBack through a live region.
+/// Page-local inline feedback for persistent page state (scan/source/batch
+/// summaries). Transient action feedback goes through the root overlay
+/// (AppMessageOverlay), never an in-flow banner.
 class InlineFeedbackBanner extends StatelessWidget {
   const InlineFeedbackBanner({
     super.key,
@@ -58,30 +56,6 @@ class InlineFeedbackBanner extends StatelessWidget {
           ],
         ),
       ),
-    );
-  }
-}
-
-/// Feedback for the whole app surface, driven by [undoControllerProvider].
-class UndoFeedback extends ConsumerWidget {
-  const UndoFeedback({super.key});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final action = ref.watch(undoControllerProvider);
-    if (action == null) return const SizedBox.shrink();
-    // Only the top-most surface shows the banner; a page under an open sheet
-    // must not duplicate the sheet's own inline feedback.
-    final route = ModalRoute.of(context);
-    if (route != null && !route.isCurrent) return const SizedBox.shrink();
-    final l10n = AppLocalizations.of(context)!;
-    final notifier = ref.read(undoControllerProvider.notifier);
-    return InlineFeedbackBanner(
-      text: action.message,
-      tone: action.tone,
-      actionLabel: action.undoable ? (action.viewLabel ?? l10n.undo) : action.viewLabel,
-      onAction: action.undoable && action.viewLabel == null ? () => notifier.undo() : action.onView,
-      onDismiss: notifier.clear,
     );
   }
 }

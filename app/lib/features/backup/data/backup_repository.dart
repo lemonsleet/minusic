@@ -4,6 +4,7 @@ import 'package:minusic/core/database/app_database.dart';
 import 'package:minusic/features/backup/data/backup_file_gateway.dart';
 import 'package:minusic/features/backup/domain/backup_codec.dart';
 import 'package:minusic/features/backup/domain/backup_models.dart';
+import 'package:minusic/features/library/data/library_models.dart';
 
 /// Reads the restorable user-data sets, validates a backup against the current
 /// library, and performs the single safe replace transaction. This is the only
@@ -16,6 +17,13 @@ abstract interface class BackupRepository {
   Future<Set<String>> existingTrackIds();
   Future<List<String>> pendingSourceNames();
 
+  /// Rewrites legacy (pre-stable-id) track references to current track
+  /// ids by content identity, so backups taken before the id change --
+  /// or restored after a reinstall/rescan -- still resolve instead of
+  /// reporting every track unresolved. Ambiguous identities (duplicate
+  /// copies) are left untouched and stay unresolved.
+  Future<BackupPayload> resolveTrackReferences(BackupPayload payload);
+
   /// Writes the safety snapshot to a user-chosen document. Null on cancel.
   Future<String?> writeSafetyBackup(String requestId, BackupPayload payload);
 
@@ -23,6 +31,18 @@ abstract interface class BackupRepository {
   /// current rows no longer match [expectedCurrent] (review C1).
   Future<void> replaceUserData(BackupPayload payload, {required BackupPayload expectedCurrent});
 }
+
+/// Every track id a payload references, across all sections including
+/// trackMetadata. The single shared definition for the preview, the
+/// legacy-reference resolver and the restore guard (A3): a section
+/// missing here would let an unresolved reference slip past one check
+/// while another reports it.
+Set<String> referencedTrackIds(BackupPayload payload) => <String>{
+  ...payload.favorites.map((f) => f.trackId),
+  ...payload.playlistItems.map((i) => i.trackId),
+  ...payload.history.map((h) => h.trackId),
+  ...?payload.trackMetadata?.map((m) => m.trackId),
+};
 
 class DriftBackupRepository implements BackupRepository {
   DriftBackupRepository({required this._database, required this._gateway});
@@ -52,10 +72,10 @@ class DriftBackupRepository implements BackupRepository {
   @override
   Future<RestorePreview> inspectBackup(String requestId, String uri) async {
     final raw = await _gateway.readDocument(uri);
-    final payload = BackupCodec.decode(raw);
+    final payload = await resolveTrackReferences(BackupCodec.decode(raw));
     final current = await readCurrentPayload();
     final present = await existingTrackIds();
-    final unresolved = _referencedTracks(payload).difference(present).toList()..sort();
+    final unresolved = referencedTrackIds(payload).difference(present).toList()..sort();
     return RestorePreview(
       payload: payload,
       backupCounts: payload.counts,
@@ -107,20 +127,6 @@ class DriftBackupRepository implements BackupRepository {
                 ),
               )
               .toList();
-      final overrides =
-          (await (_database.select(_database.genreOverrides)..orderBy([
-                    (row) => OrderingTerm.asc(row.trackId),
-                    (row) => OrderingTerm.asc(row.genreId),
-                  ]))
-                  .get())
-              .map(
-                (row) => GenreOverrideBackup(
-                  trackId: row.trackId,
-                  genreId: row.genreId,
-                  createdAtMs: row.createdAt,
-                ),
-              )
-              .toList();
       final history =
           (await (_database.select(
                 _database.playHistory,
@@ -144,14 +150,46 @@ class DriftBackupRepository implements BackupRepository {
                     SettingBackup(key: row.key, value: row.value, schemaVersion: row.schemaVersion),
               )
               .toList();
+      final metadataRows = await _database
+          .customSelect(
+            'SELECT t.id, t.title, t.title_source, t.artist_source, '
+            't.album_name, t.album_source, t.lyrics_text, t.lyrics_source, '
+            't.lyrics_file_name, a.name AS artist_name FROM tracks t '
+            'LEFT JOIN artists a ON a.id = t.artist_id '
+            "WHERE t.title_source = 'manual' OR t.artist_source = 'manual' "
+            "OR t.album_source = 'manual' OR t.lyrics_text IS NOT NULL "
+            'ORDER BY t.id ASC',
+            readsFrom: {_database.tracks, _database.artists},
+          )
+          .get();
+      final trackMetadata = metadataRows
+          .map(
+            (row) => TrackMetadataBackup(
+              trackId: row.read<String>('id'),
+              title: row.read<String>('title_source') == 'manual'
+                  ? row.read<String>('title')
+                  : null,
+              artistName: row.read<String>('artist_source') == 'manual'
+                  ? row.read<String?>('artist_name')
+                  : null,
+              albumName: row.read<String>('album_source') == 'manual'
+                  ? row.read<String?>('album_name')
+                  : null,
+              albumSource: row.read<String>('album_source') == 'manual' ? 'manual' : null,
+              lyricsText: row.read<String?>('lyrics_text'),
+              lyricsSource: row.read<String?>('lyrics_source'),
+              lyricsFileName: row.read<String?>('lyrics_file_name'),
+            ),
+          )
+          .toList();
       return BackupPayload(
         createdAt: DateTime.now().toUtc(),
         favorites: favorites,
         playlists: playlists,
         playlistItems: items,
-        genreOverrides: overrides,
         history: history,
         settings: settings,
+        trackMetadata: trackMetadata,
       );
     });
   }
@@ -167,7 +205,6 @@ class DriftBackupRepository implements BackupRepository {
       await _database.delete(_database.favorites).go();
       await _database.delete(_database.playlistItems).go();
       await _database.delete(_database.playlists).go();
-      await _database.delete(_database.genreOverrides).go();
       await _database.delete(_database.playHistory).go();
       // Only replace user-preference settings; keep device permission markers
       // (audio_permission_requested / notification_permission_requested) intact (N3).
@@ -207,17 +244,6 @@ class DriftBackupRepository implements BackupRepository {
             .into(_database.favorites)
             .insert(FavoritesCompanion.insert(trackId: f.trackId, addedAt: f.addedAtMs));
       }
-      for (final g in payload.genreOverrides) {
-        await _database
-            .into(_database.genreOverrides)
-            .insert(
-              GenreOverridesCompanion.insert(
-                trackId: g.trackId,
-                genreId: g.genreId,
-                createdAt: g.createdAtMs,
-              ),
-            );
-      }
       for (final h in payload.history) {
         await _database
             .into(_database.playHistory)
@@ -242,7 +268,175 @@ class DriftBackupRepository implements BackupRepository {
               ),
             );
       }
+      // Legacy backups carry no trackMetadata section: preserve the
+      // current manual edits/lyrics rather than wiping data the backup
+      // never captured. A present section replaces them wholesale.
+      final trackMetadata = payload.trackMetadata;
+      if (trackMetadata != null) {
+        await _replaceTrackMetadata(trackMetadata);
+      }
     });
+  }
+
+  Future<void> _replaceTrackMetadata(List<TrackMetadataBackup> metadata) async {
+    // First revert every manual override to the scanned tag value and
+    // clear stored lyrics, then apply the backup's overrides.
+    final tracks = await _database.select(_database.tracks).get();
+    for (final track in tracks.where(
+      (track) =>
+          track.titleSource == 'manual' ||
+          track.artistSource == 'manual' ||
+          track.albumSource == 'manual' ||
+          track.lyricsText != null,
+    )) {
+      // Revert a manual field only when its scanned tag original is
+      // known. Legacy rows may have scanned_* = null; clearing the value
+      // or flipping the source to embedded there would destroy the
+      // manual edit (the next rescan would overwrite it) even for tracks
+      // the backup does not mention.
+      final revertTitle = track.titleSource == 'manual' && track.scannedTitle != null;
+      final revertArtist = track.artistSource == 'manual' && track.scannedArtistName != null;
+      final revertAlbum = track.albumSource == 'manual' && track.scannedAlbumName != null;
+      final artistId = revertArtist
+          ? await _ensureArtist(scannedArtistId(track.scannedArtistName!), track.scannedArtistName!)
+          : null;
+      await (_database.update(_database.tracks)..where((row) => row.id.equals(track.id))).write(
+        TracksCompanion(
+          title: revertTitle ? Value(track.scannedTitle!) : const Value.absent(),
+          titleSource: revertTitle ? const Value('embedded') : const Value.absent(),
+          artistId: revertArtist ? Value(artistId) : const Value.absent(),
+          artistSource: revertArtist ? const Value('embedded') : const Value.absent(),
+          albumName: revertAlbum ? Value(track.scannedAlbumName) : const Value.absent(),
+          albumSource: revertAlbum ? const Value('embedded') : const Value.absent(),
+          lyricsText: const Value(null),
+          lyricsSource: const Value(null),
+          lyricsFileName: const Value(null),
+        ),
+      );
+    }
+    for (final entry in metadata) {
+      final companion = TracksCompanion(
+        title: entry.title == null ? const Value.absent() : Value(entry.title!),
+        titleSource: entry.title == null ? const Value.absent() : const Value('manual'),
+        artistId: entry.artistName == null
+            ? const Value.absent()
+            : Value(await _ensureArtist(manualArtistId(entry.artistName!), entry.artistName!)),
+        artistSource: entry.artistName == null ? const Value.absent() : const Value('manual'),
+        albumName: entry.albumSource == 'manual' ? Value(entry.albumName) : const Value.absent(),
+        albumSource: entry.albumSource == 'manual' ? const Value('manual') : const Value.absent(),
+        lyricsText: entry.lyricsText == null ? const Value.absent() : Value(entry.lyricsText),
+        lyricsSource: entry.lyricsText == null
+            ? const Value.absent()
+            : Value(entry.lyricsSource ?? 'paste'),
+        lyricsFileName: entry.lyricsText == null
+            ? const Value.absent()
+            : Value(entry.lyricsFileName),
+      );
+      await (_database.update(
+        _database.tracks,
+      )..where((row) => row.id.equals(entry.trackId))).write(companion);
+    }
+    await _database.customStatement(
+      'DELETE FROM artists WHERE id NOT IN '
+      '(SELECT DISTINCT artist_id FROM tracks WHERE artist_id IS NOT NULL)',
+    );
+  }
+
+  Future<String> _ensureArtist(String artistId, String name) async {
+    final displayName = displayArtistName(name);
+    await _database
+        .into(_database.artists)
+        .insert(
+          ArtistsCompanion.insert(
+            id: artistId,
+            name: displayName,
+            normalizedName: normalizeArtistName(displayName),
+          ),
+          mode: InsertMode.insertOrIgnore,
+        );
+    return artistId;
+  }
+
+  @override
+  Future<BackupPayload> resolveTrackReferences(BackupPayload payload) async {
+    final present = await existingTrackIds();
+    final referenced = referencedTrackIds(payload);
+    final missing = referenced.difference(present);
+    if (missing.isEmpty) return payload;
+    // Legacy track ids were the content identity itself. Map each
+    // missing reference through tracks.identity_key (and, for tracks
+    // whose identity moved on after a tag edit, audio_files.identity_key
+    // via the file->track link). Only unambiguous single matches map.
+    final mapping = <String, String>{};
+    for (final legacyId in missing) {
+      // Always take the union of both routes (A2): short-circuiting on
+      // a track-identity hit misses a second candidate reachable only
+      // through a file link (or vice versa), so an ambiguous legacy id
+      // would silently resolve to one of two copies. Only a union of
+      // exactly one candidate maps.
+      final byTrack = await (_database.select(
+        _database.tracks,
+      )..where((row) => row.identityKey.equals(legacyId))).get();
+      final byFile = await (_database.select(
+        _database.audioFiles,
+      )..where((row) => row.identityKey.equals(legacyId))).get();
+      final candidates = <String>{
+        ...byTrack.map((row) => row.id),
+        ...byFile.map((row) => row.trackId).whereType<String>(),
+      };
+      if (candidates.length == 1) mapping[legacyId] = candidates.single;
+    }
+    if (mapping.isEmpty) return payload;
+    String map(String trackId) => mapping[trackId] ?? trackId;
+    final favoritesByTrack = <String, FavoriteBackup>{};
+    for (final favorite in payload.favorites) {
+      final mapped = FavoriteBackup(trackId: map(favorite.trackId), addedAtMs: favorite.addedAtMs);
+      final existing = favoritesByTrack[mapped.trackId];
+      if (existing == null || mapped.addedAtMs < existing.addedAtMs) {
+        favoritesByTrack[mapped.trackId] = mapped;
+      }
+    }
+    final metadataByTrack = <String, TrackMetadataBackup>{};
+    for (final entry in payload.trackMetadata ?? const <TrackMetadataBackup>[]) {
+      metadataByTrack.putIfAbsent(
+        map(entry.trackId),
+        () => TrackMetadataBackup(
+          trackId: map(entry.trackId),
+          title: entry.title,
+          artistName: entry.artistName,
+          albumName: entry.albumName,
+          albumSource: entry.albumSource,
+          lyricsText: entry.lyricsText,
+          lyricsSource: entry.lyricsSource,
+          lyricsFileName: entry.lyricsFileName,
+        ),
+      );
+    }
+    return BackupPayload(
+      createdAt: payload.createdAt,
+      favorites: favoritesByTrack.values.toList(),
+      playlists: payload.playlists,
+      playlistItems: [
+        for (final item in payload.playlistItems)
+          PlaylistItemBackup(
+            itemId: item.itemId,
+            playlistId: item.playlistId,
+            trackId: map(item.trackId),
+            position: item.position,
+          ),
+      ],
+      history: [
+        for (final entry in payload.history)
+          HistoryBackup(
+            id: entry.id,
+            trackId: map(entry.trackId),
+            playedAtMs: entry.playedAtMs,
+            listenedMs: entry.listenedMs,
+          ),
+      ],
+      settings: payload.settings,
+      trackMetadata: payload.trackMetadata == null ? null : metadataByTrack.values.toList(),
+    );
   }
 
   @override
@@ -257,7 +451,10 @@ class DriftBackupRepository implements BackupRepository {
   Future<List<String>> pendingSourceNames() async {
     final rows = await _database
         .customSelect(
-          "SELECT display_name FROM sources WHERE status = 'revoked' ORDER BY display_name ASC",
+          // 待授权来源 includes both authorization states: revoked
+          // (permission withdrawn) and removed (needs re-adding).
+          "SELECT display_name FROM sources WHERE status IN ('revoked', 'removed')"
+          ' ORDER BY display_name ASC',
           readsFrom: {_database.sources},
         )
         .get();
@@ -270,17 +467,10 @@ class DriftBackupRepository implements BackupRepository {
     return listEquals(a.favorites, b.favorites) &&
         listEquals(a.playlists, b.playlists) &&
         listEquals(a.playlistItems, b.playlistItems) &&
-        listEquals(a.genreOverrides, b.genreOverrides) &&
         listEquals(a.history, b.history) &&
-        listEquals(a.settings, b.settings);
+        listEquals(a.settings, b.settings) &&
+        listEquals(a.trackMetadata, b.trackMetadata);
   }
-
-  Set<String> _referencedTracks(BackupPayload payload) => <String>{
-    ...payload.favorites.map((f) => f.trackId),
-    ...payload.playlistItems.map((i) => i.trackId),
-    ...payload.genreOverrides.map((g) => g.trackId),
-    ...payload.history.map((h) => h.trackId),
-  };
 
   DateTime? _edgePlayedAt(BackupPayload payload, {required bool newest}) {
     if (payload.history.isEmpty) return null;
