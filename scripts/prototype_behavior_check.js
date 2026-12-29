@@ -12,9 +12,9 @@ action('scan');action('grant-permission');out.grantScansLibrary=current==='libra
 await wait(60);
 const nav=document.getElementById('nav'),bg=document.getElementById('navActiveBg');
 out.tabbar204=Math.round(nav.getBoundingClientRect().width)===204;
-out.activeBg=bg.style.left==='3px'&&Math.round(bg.getBoundingClientRect().width)===64;
-document.getElementById('navRight').click();await wait(600);
-out.tabSwitchMine=current==='mine'&&bg.style.left==='137px';
+out.activeBg=bg.style.left==='3px'&&Math.round(bg.getBoundingClientRect().width)===66&&Math.round(nav.getBoundingClientRect().height)===58;
+document.getElementById('navRight').click();await wait(800);
+out.tabSwitchMine=current==='mine'&&bg.style.left==='135px';
 const wasPlaying=playing;discEl.click();await wait(120);
 out.rootDiscToggles=playing!==wasPlaying&&current==='mine';
 discEl.click();await wait(120);
