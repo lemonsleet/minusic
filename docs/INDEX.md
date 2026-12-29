@@ -14,16 +14,16 @@
 | docs/product/CHANGES.md | 需求变更 | 持续 |
 | docs/product/M0-DECISIONS.md | M0 决策 | approved |
 | docs/product/M0-VALIDATION.md | M0 验证 | 部分执行 |
-| docs/product/FUTURE-PAGES.md | 剩余后置候选（歌词/歌手头像等；外观多语言专辑已移入 P0 的历史说明见文内） | proposed(剩余项不影响P0) |
+| docs/product/FUTURE-PAGES.md | 剩余后置候选（歌词/歌手头像等；外观/语言/专辑已移入 P0 的历史说明见文内） | proposed(剩余项不影响P0) |
 | docs/adr/ | 决策记录 | accepted |
-| docs/design/DESIGN.md | 设计系统/组件/适配 | approved(v1.11.0 + v1.12.0 契约已确认；Flutter 部分落地中，进度见 STATUS.md) |
-| docs/design/PAGES.md | P0 页面/路由/状态矩阵 | approved(v1.11.0 + v1.12.0 契约已确认；Flutter 部分落地中，进度见 STATUS.md) |
-| docs/design/FLOWS.md | 五条主流程与异常分支 | approved(v1.11.0 + v1.12.0 契约已确认；Flutter 部分落地中，进度见 STATUS.md) |
-| docs/design/UX.md | Android 跨页交互契约 | approved(v1.11.0 + v1.12.0 契约已确认；Flutter 部分落地中，进度见 STATUS.md) |
+| docs/design/DESIGN.md | 设计系统/组件/适配 | approved(2026-12-29 四份定版设计已同步原型与文档，Flutter 未实现；进度见 STATUS.md) |
+| docs/design/PAGES.md | P0 页面/路由/状态矩阵 | approved(2026-12-29 四份定版设计已同步原型与文档，Flutter 未实现；进度见 STATUS.md) |
+| docs/design/FLOWS.md | 五条主流程与异常分支 | approved(2026-12-29 四份定版设计已同步原型与文档，Flutter 未实现；进度见 STATUS.md) |
+| docs/design/UX.md | Android 跨页交互契约 | approved(2026-12-29 四份定版设计已同步原型与文档，Flutter 未实现；进度见 STATUS.md) |
 | docs/design/UX-desktop-baseline.md | 桌面基线 | archived |
-| docs/design/IMPLEMENTATION-HANDOFF.md | 设计→开发唯一入口 | approved(v1.11.0 + v1.12.0 契约已确认；Flutter 部分落地中，进度见 STATUS.md) |
-| docs/design/MOTION.md | 动效、打断与减少动态契约 | approved(v1.11.0 + v1.12.0 契约已确认；Flutter 部分落地中，进度见 STATUS.md) |
-| docs/design/A11Y.md | 无障碍与适配验收 | approved(v1.11.0 + v1.12.0 契约已确认；Flutter 部分落地中，进度见 STATUS.md) |
+| docs/design/IMPLEMENTATION-HANDOFF.md | 设计→开发唯一入口 | approved(2026-12-29 四份定版设计已同步原型与文档，Flutter 未实现；进度见 STATUS.md) |
+| docs/design/MOTION.md | 动效、打断与减少动态契约 | approved(2026-12-29 四份定版设计已同步原型与文档，Flutter 未实现；进度见 STATUS.md) |
+| docs/design/A11Y.md | 无障碍与适配验收 | approved(2026-12-29 四份定版设计已同步原型与文档，Flutter 未实现；进度见 STATUS.md) |
 | docs/superpowers/specs/2026-12-23-compact-persistent-player-nav-design.md | 紧凑导航与原位播放控制设计 | approved |
 | docs/superpowers/plans/2026-12-23-compact-persistent-player-nav.md | 紧凑导航历史施工计划 | superseded |
 | docs/superpowers/specs/2026-12-23-contextual-player-controls-design.md | 上下文底部控制与无 Toast 播放页设计（其零 Toast 条款已被 v1.12.0 取代） | approved(部分 superseded) |

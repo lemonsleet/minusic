@@ -32,7 +32,7 @@ if json_path.is_file():
     try:
         tokens = json.loads(json_path.read_text(encoding="utf-8"))
         serialized = json.dumps(tokens, ensure_ascii=False)
-        for value in ["#F4F6F7", "#FFFFFF", "#172027", "#66727A", "#E4E9EC", "#477585", "#B4483C", "#101418"]:
+        for value in ["#F4F6F7", "#FFFFFF", "#172027", "#66727A", "#E4E9EC", "#206864", "#B4483C", "#9D2933", "#B05E08", "#8F6B0E", "#4F6B45", "#065279", "#5F4B8B", "#101418"]:
             require(value in serialized, f"missing approved token value: {value}")
         for legacy in ["dark mode", "Righteous", "Poppins", "#1E1B4B", "#22C55E"]:
             require(legacy not in serialized, f"legacy token remains: {legacy}")
@@ -48,10 +48,12 @@ def contrast(hex_a: str, hex_b: str) -> float:
     return (high + .05) / (low + .05)
 
 for background in ["#FFFFFF", "#F4F6F7"]:
-    require(contrast("#477585", background) >= 4.5, f"accent contrast below 4.5 on {background}")
+    require(contrast("#206864", background) >= 4.5, f"accent contrast below 4.5 on {background}")
+for main in ["#9D2933", "#B05E08", "#8F6B0E", "#4F6B45", "#206864", "#065279", "#5F4B8B"]:
+    require(contrast(main, "#FFFFFF") >= 4.5, f"palette main white-text contrast below 4.5: {main}")
 
 css = text(DESIGN / "tokens.css")
-for value in ["#F4F6F7", "#172027", "#66727A", "#477585"]:
+for value in ["#F4F6F7", "#172027", "#66727A", "#206864", "#9D2933", "#5F4B8B"]:
     require(value in css, f"prototype CSS does not mirror token: {value}")
 
 pages = text(DESIGN / "PAGES.md")
@@ -61,7 +63,7 @@ page_ids = [
     "PAGE-FAVORITES", "PAGE-RECENT", "PAGE-PLAYLIST-DETAIL",
     "PAGE-PLAYER", "PAGE-TRACK-INFO", "PAGE-SETTINGS", "PAGE-SOURCES",
     "PAGE-BACKUP", "PAGE-RESTORE",
-    "PAGE-ALBUMS", "PAGE-ALBUM-DETAIL", "PAGE-APPEARANCE",
+    "PAGE-ALBUMS", "PAGE-ALBUM-DETAIL", "PAGE-APPEARANCE", "PAGE-PLAYBACK",
 ]
 for page_id in page_ids:
     require(page_id in pages, f"missing P0 page contract: {page_id}")
@@ -71,7 +73,7 @@ for required in ["360", "480", "2.0", "整包替换", "歌单列表区", "新建
     require(required in pages, f"missing approved page behavior: {required}")
 
 design = text(DESIGN / "DESIGN.md")
-for required in ["208dp", "72dp", "64dp", "56dp", "8dp"]:
+for required in ["204dp", "70dp", "64dp", "56dp", "3dp", "朱弦", "青玉案", "紫竹调", "节奏融合", "自然衔接"]:
     require(required in design, f"missing compact navigation dimension: {required}")
 require("播放页仅保留中央主按钮" in pages, "player must keep only the persistent central primary button")
 require("Tab 栏只在首页与我的页显示" in pages, "tab bar visibility contract missing")
@@ -96,7 +98,7 @@ for page_id in ["PAGE-ONBOARDING", "PAGE-SEARCH", "PAGE-PLAYLIST-DETAIL", "PAGE-
     require(page_id in flows, f"flow does not reference {page_id}")
 
 prototype = text(DESIGN / "prototype.html")
-for screen in ["onboarding", "library", "artists", "albums", "search", "mine", "favorites", "recent", "playlist-detail", "player", "track-info", "settings", "appearance", "sources", "backup", "restore"]:
+for screen in ["onboarding", "library", "artists", "albums", "search", "mine", "favorites", "recent", "playlist-detail", "player", "track-info", "settings", "appearance", "playback", "sources", "backup", "restore"]:
     require(f'data-screen="{screen}"' in prototype, f"prototype missing screen: {screen}")
 for flow_id in ["onboarding", "search", "organize", "reconnect", "backup"]:
     require(f'data-flow="{flow_id}"' in prototype, f"prototype missing flow: {flow_id}")
@@ -109,7 +111,7 @@ require("function top(" not in prototype, "global top function can prevent proto
 for retired in ['data-screen="genres"', 'data-screen="playlists"', "genreCount", "分类变更预览", "手动分类 / 当前"]:
     require(retired not in prototype, f"retired category/genre prototype surface remains: {retired}")
 for required in [
-    "width:208px", "height:62px", "grid-template-columns:72px 64px 72px",
+    "width:204px", "height:62px", "grid-template-columns:70px 64px 70px", "navActiveBg", "朱弦", "杏花天", "黄莺儿", "绿腰", "青玉案", "沧浪", "紫竹调", "节奏融合", "自然衔接", "唱片底噪", "tonearmArm",
     "width:56px", "top:-28px", "bottom:12px", 'id="discBtn"',
     "if(!navEl)buildNav()", 'setAttribute("data-action","play")',
     "discEl.disabled=loading||unavailable", 'value="no-cover"', "if(entering||leaving)",
@@ -119,6 +121,8 @@ for required in [
 ]:
     require(required in prototype, f"persistent navigation prototype regression: {required}")
 
+for retired in ["青瓷", "森屿", "藤紫", "多语言", "繁體"]:
+    require(retired not in prototype, f"retired 2026-12-29 prototype surface remains: {retired}")
 # v1.12.0 overlay toast/dialog contract (approved 2026-12-27)
 for retired_copy in ["全应用不使用 Toast 或 Snackbar", "全应用使用内嵌反馈不用 Snackbar"]:
     require(retired_copy not in design and retired_copy not in pages, f"retired zero-toast rule remains in design docs: {retired_copy}")
