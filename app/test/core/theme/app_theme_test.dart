@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:minusic/core/theme/app_theme.dart';
+import 'package:minusic/features/settings/data/app_settings_repository.dart';
 
 void main() {
   test('light theme exposes approved semantic colors', () {
@@ -12,10 +13,10 @@ void main() {
     expect(colors, isNotNull);
     expect(colors!.background, const Color(0xFFF4F6F7));
     expect(colors.surface, const Color(0xFFFFFFFF));
-    expect(colors.accent, const Color(0xFF477585));
+    expect(colors.accent, const Color(0xFF206864));
     expect(colors.danger, const Color(0xFFB4483C));
     expect(AppColors.dark.danger, const Color(0xFFD97568));
-    expect(AppColors.dark.accentFg, const Color(0xFF8CCBDC));
+    expect(AppColors.dark.accentFg, const Color(0xFF9FD3CE));
   });
 
   test('copyWith overrides only requested semantic colors', () {
@@ -41,6 +42,32 @@ void main() {
     expect(colors.lerp(dark, 0.5).background, Color.lerp(colors.background, Colors.black, 0.5));
   });
 
+  test('seven palettes land tokens.json soft/dark-fg/aux/ink exactly', () {
+    for (final choice in AccentChoice.values.where((c) => c.palette != null)) {
+      final pal = choice.palette!;
+      final light = AppTheme.build(
+        brightness: Brightness.light,
+        palette: pal,
+      ).extension<AppColors>()!;
+      expect(light.accent, pal.main, reason: choice.name);
+      // fg may darken slightly from main to keep >=4.5 on exact soft token.
+      expect(light.accentSoft, pal.soft);
+      expect(light.accentAux, pal.aux);
+      expect(light.accentInk, pal.ink);
+      expect(light.text, pal.ink);
+      final dark = AppTheme.build(
+        brightness: Brightness.dark,
+        palette: pal,
+      ).extension<AppColors>()!;
+      expect(dark.accentFg, pal.darkFg, reason: choice.name); // dark-fg already passes
+      expect(dark.accentSoft, pal.darkSoft);
+      expect(dark.accentAux, pal.aux);
+      expect(dark.accentInk, pal.ink);
+      expect(colorContrastRatio(dark.accentFg, dark.accentSoft), greaterThanOrEqualTo(4.5));
+      expect(colorContrastRatio(light.accentFg, light.accentSoft), greaterThanOrEqualTo(4.5));
+    }
+  });
+
   test('wallpaper accent normalization guarantees >=4.5 contrast for white icons', () {
     for (final raw in [0xFF1BB7B7, 0xFFFFFF00, 0xFFFF5722, 0xFF80FFAA]) {
       final normalized = normalizeWallpaperAccentValue(raw);
@@ -50,7 +77,36 @@ void main() {
   });
 
   test('all materials and presets keep accentFg and accentSoft >=4.5 contrast', () {
-    const presets = [0xFF477585, 0xFF3D7656, 0xFFA25620, 0xFFA63F4E, 0xFF6353A3];
+    // Seven Chinese palettes + all 24 custom segment colors.
+    const presets = [
+      0xFF9D2933,
+      0xFFB05E08,
+      0xFF8F6B0E,
+      0xFF4F6B45,
+      0xFF206864,
+      0xFF065279,
+      0xFF5F4B8B,
+      0xFFED5736,
+      0xFFB36D61,
+      0xFFD9820B,
+      0xFFA88462,
+      0xFFC08A10,
+      0xFFB7A642,
+      0xFF5F7A52,
+      0xFF8FAE6B,
+      0xFF7FA08C,
+      0xFF3E8E87,
+      0xFF6E97B8,
+      0xFF177CB0,
+      0xFF2E4E7E,
+      0xFF9B7EB8,
+      0xFF8C4356,
+      0xFFC49BB4,
+      0xFF5A3A34,
+      0xFF50616D,
+      0xFF3A4149,
+      0xFF622A1D,
+    ];
     for (final brightness in Brightness.values) {
       for (final material in AppMaterial.values) {
         for (final preset in presets) {

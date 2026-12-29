@@ -625,10 +625,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsAboutGroup => '关于';
 
   @override
-  String get settingsPlaybackGroup => '播放体验';
+  String get settingsPlaybackGroup => '播放';
 
   @override
-  String get languageTitle => '多语言';
+  String get languageTitle => '语言';
 
   @override
   String get languageSystem => '跟随系统';
@@ -668,7 +668,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get playlistItemsLabel => '歌单条目';
 
   @override
-  String get backupRestoreNote => '导出或恢复收藏、歌单、最近播放和设置';
+  String get backupRestoreNote => '收藏、歌单、最近和设置';
 
   @override
   String get aboutTitle => '关于';
@@ -788,7 +788,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get themeDark => '深色';
 
   @override
-  String get materialTitle => '主题';
+  String get materialTitle => '材质';
 
   @override
   String get materialDefault => '默认';
@@ -809,7 +809,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get materialGlassNote => '半透明毛玻璃';
 
   @override
-  String get accentTitle => '配色设置';
+  String get accentTitle => '配色';
 
   @override
   String get accentCeladon => '青瓷';
@@ -838,10 +838,10 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get accentWallpaperFallback => '无法读取壁纸主色，已回退青瓷';
+  String get accentWallpaperFallback => '读不到壁纸颜色，已回退青玉案';
 
   @override
-  String get aboutLicensesTitle => '关于与第三方许可';
+  String get aboutLicensesTitle => '关于与开源许可';
 
   @override
   String get mineLoadingSubtitle => '正在整理收藏与曲库…';
@@ -994,995 +994,155 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get playlistMoreActions => '歌单操作';
-}
-
-/// The translations for Chinese, using the Han script (`zh_Hant`).
-class AppLocalizationsZhHant extends AppLocalizationsZh {
-  AppLocalizationsZhHant() : super('zh_Hant');
 
   @override
-  String get appName => 'minusic';
+  String get languageChinese => '中文';
 
   @override
-  String get appReady => '工程骨架已就緒';
-
-  @override
-  String get permissionTitle => '離線音樂，隨時可聽';
-
-  @override
-  String get permissionExplanation => '授權後會掃描此裝置上的全部共享音訊。也可以不授權，手動選擇檔案或資料夾；不會上傳音樂庫。';
-
-  @override
-  String get allowAudio => '允許存取音訊';
-
-  @override
-  String get openSystemSettings => '開啟系統設定';
-
-  @override
-  String get later => '稍後';
-
-  @override
-  String get permissionDeferred => '已暫時略過系統授權，仍可手動加入音訊。';
-
-  @override
-  String get manualPickFiles => '手動選擇檔案';
-
-  @override
-  String get manualPickDirectory => '選擇資料夾';
-
-  @override
-  String get allSongs => '全部歌曲';
-
-  @override
-  String scanProgress(int processed) {
-    return '已處理 $processed 首';
+  String languageCurrentSystem(String name) {
+    return '跟随系统（当前为$name）';
   }
 
   @override
-  String scanProgressWithTotal(int processed, int total) {
-    return '已處理 $processed / $total 首';
+  String settingsPlaybackNote(String name) {
+    return '过渡 · $name';
   }
 
   @override
-  String get cancelScan => '取消掃描';
-
-  @override
-  String partialFailureSummary(int count) {
-    return '$count 個檔案未匯入';
+  String settingsPlaybackNoteLyrics(String name) {
+    return '过渡 · $name · 自动歌词开（待接入）';
   }
 
   @override
-  String get viewDetails => '查看詳情';
+  String get accentZhuxian => '朱弦';
 
   @override
-  String get failureDetailsTitle => '匯入失敗詳情';
+  String get accentXinghua => '杏花天';
 
   @override
-  String get close => '關閉';
+  String get accentHuangying => '黄莺儿';
 
   @override
-  String get scanFailed => '掃描未完成，請重試或改用手動選擇。';
+  String get accentLvyao => '绿腰';
 
   @override
-  String get libraryReadFailed => '音樂庫暫時無法讀取，請重新開啟應用程式後再試。';
+  String get accentQingyu => '青玉案';
 
   @override
-  String get emptyLibrary => '還沒有發現歌曲';
+  String get accentCanglang => '沧浪';
 
   @override
-  String get rescan => '重新掃描';
+  String get accentZizhu => '紫竹调';
 
   @override
-  String get retryFailures => '重試';
+  String get accentCustom => '自定义';
 
   @override
-  String get nowPlaying => '正在播放';
+  String get playbackTitle => '播放体验';
 
   @override
-  String get navMusic => '音樂';
+  String get playbackGeneralGroup => '通用';
 
   @override
-  String get navMine => '我的';
+  String get playbackTransitionGroup => '歌曲过渡效果';
 
   @override
-  String get navHome => '首頁';
+  String get playbackSoundGroup => '音效';
 
   @override
-  String get previousTrack => '上一首';
+  String get autoPlayTitle => '打开应用后自动播放';
 
   @override
-  String get nextTrack => '下一首';
+  String get autoPlayNote => '恢复上次的歌曲并继续播放';
 
   @override
-  String openPlayerFor(String title) {
-    return '目前播放，$title，點按開啟正在播放';
+  String get skipErrorsTitle => '自动跳过错误音乐';
+
+  @override
+  String get skipErrorsNote => '无法播放时自动切到下一首';
+
+  @override
+  String get autoLyricsTitle => '允许自动获取歌词';
+
+  @override
+  String get autoLyricsNote => '没有本地歌词时联网获取并缓存（获取服务待接入）';
+
+  @override
+  String get lyricsServiceUrl => '服务地址';
+
+  @override
+  String get lyricsToken => '令牌';
+
+  @override
+  String get lyricsTokenHint => '只保存在本机，不随备份导出';
+
+  @override
+  String get transitionRhythm => '节奏融合';
+
+  @override
+  String get transitionNatural => '自然衔接';
+
+  @override
+  String get transitionCrossfade => '淡入淡出';
+
+  @override
+  String get transitionGapless => '无缝播放';
+
+  @override
+  String get transitionOff => '关闭';
+
+  @override
+  String get transitionRhythmNote => '按节拍对齐两首歌，交叠过渡（难做，待拍板，暂未生效）';
+
+  @override
+  String get transitionPendingBadge => '待接入';
+
+  @override
+  String get transitionNaturalNote => '分析每首歌首尾的音量，智能找衔接点（引擎待接入）';
+
+  @override
+  String get transitionCrossfadeNote => '上一首渐出、下一首渐入，固定时长交叠（引擎待接入）';
+
+  @override
+  String get transitionGaplessNote => '去掉歌曲之间的间隔，连续播放（引擎待接入）';
+
+  @override
+  String get transitionOffNote => '一首播完，直接切到下一首';
+
+  @override
+  String get transitionSecondsLabel => '交叠时长';
+
+  @override
+  String get transitionMaxSecondsLabel => '最长交叠';
+
+  @override
+  String get playFadeTitle => '播放淡入淡出';
+
+  @override
+  String get playFadeNote => '点播放渐入，点暂停渐出';
+
+  @override
+  String get vinylNoiseTitle => '唱片底噪';
+
+  @override
+  String get vinylNoiseNote => '黑胶的沙沙声。播放时叠加黑胶底噪（噪声源待定，暂未生效）';
+
+  @override
+  String get vinylNoiseWeak => '微弱';
+
+  @override
+  String get vinylNoiseMedium => '适中';
+
+  @override
+  String get vinylNoiseRich => '浓郁';
+
+  @override
+  String vinylNoiseValue(String level, int percent) {
+    return '$level · $percent%';
   }
 
   @override
-  String openPlayerForState(String title, String state) {
-    return '目前播放，$title，$state，點按開啟正在播放';
-  }
-
-  @override
-  String get pausedState => '已暫停';
-
-  @override
-  String get openPlayerEmpty => '尚未選擇歌曲，點按開啟正在播放';
-
-  @override
-  String get playAllMusic => '播放全部音樂';
-
-  @override
-  String playTrack(String title) {
-    return '播放$title';
-  }
-
-  @override
-  String pauseTrack(String title) {
-    return '暫停$title';
-  }
-
-  @override
-  String loadingTrack(String title) {
-    return '正在載入$title';
-  }
-
-  @override
-  String unavailableTrack(String title) {
-    return '$title暫時無法播放';
-  }
-
-  @override
-  String get modeSequence => '順序播放';
-
-  @override
-  String get modeShuffle => '隨機播放';
-
-  @override
-  String get modeList => '列表循環';
-
-  @override
-  String get modeOne => '單曲循環';
-
-  @override
-  String playbackMode(String label) {
-    return '播放模式：$label，點按切換';
-  }
-
-  @override
-  String favoriteTrack(String title) {
-    return '收藏$title';
-  }
-
-  @override
-  String unfavoriteTrack(String title) {
-    return '取消收藏$title';
-  }
-
-  @override
-  String favoriteStateOn(String title) {
-    return '已收藏$title，已收藏，點按取消';
-  }
-
-  @override
-  String favoriteStateOff(String title) {
-    return '未收藏$title，未收藏，點按收藏';
-  }
-
-  @override
-  String get moreTrackActions => '更多歌曲操作';
-
-  @override
-  String get trackInfo => '歌曲資訊';
-
-  @override
-  String get addToPlaylist => '加入播放清單';
-
-  @override
-  String get newPlaylist => '新增播放清單';
-
-  @override
-  String get playlistName => '播放清單名稱';
-
-  @override
-  String get create => '建立';
-
-  @override
-  String addedToPlaylist(String name) {
-    return '已加入播放清單《$name》';
-  }
-
-  @override
-  String get noPlaylists => '還沒有播放清單，先新增一個';
-
-  @override
-  String get playlistLoadFailed => '播放清單暫時無法讀取';
-
-  @override
-  String get trackInfoUnavailable => '歌曲資訊暫時無法使用';
-
-  @override
-  String favorited(String title) {
-    return '已收藏《$title》';
-  }
-
-  @override
-  String unfavorited(String title) {
-    return '已取消收藏《$title》';
-  }
-
-  @override
-  String get undo => '復原';
-
-  @override
-  String get undone => '已復原上一項操作';
-
-  @override
-  String get retry => '重試';
-
-  @override
-  String get loadMore => '載入更多';
-
-  @override
-  String get playbackFailed => '音訊暫時無法播放';
-
-  @override
-  String get playbackFailedRestoredPaused => '起播失敗，已恢復上一首並暫停';
-
-  @override
-  String get playbackPreparing => '正在準備播放器，隨後播放所選歌曲';
-
-  @override
-  String get deviceLost => '輸出裝置已中斷連線，播放已暫停';
-
-  @override
-  String get resume => '繼續播放';
-
-  @override
-  String get notificationDenied => '通知權限未開啟，背景媒體控制可能無法使用';
-
-  @override
-  String progressLabel(String position, String duration) {
-    return '播放進度，$position，共$duration';
-  }
-
-  @override
-  String get unknownDuration => '--:--';
-
-  @override
-  String get unknownArtist => '未知歌手';
-
-  @override
-  String get album => '專輯';
-
-  @override
-  String get duration => '時長';
-
-  @override
-  String get format => '格式';
-
-  @override
-  String get availability => '可用狀態';
-
-  @override
-  String get artistsTitle => '歌手';
-
-  @override
-  String get searchTitle => '搜尋';
-
-  @override
-  String get searchHint => '搜尋歌曲、歌手或播放清單';
-
-  @override
-  String get searchInitial => '輸入關鍵字開始搜尋';
-
-  @override
-  String get searchNoResults => '沒有找到符合的內容，試試更短的關鍵字。';
-
-  @override
-  String get searchGroupTracks => '歌曲';
-
-  @override
-  String get searchGroupArtists => '歌手';
-
-  @override
-  String get sortByTitle => '依標題';
-
-  @override
-  String get sortByArtist => '依歌手';
-
-  @override
-  String get sortByDuration => '依時長';
-
-  @override
-  String get sortByRecentlyAdded => '依最近加入';
-
-  @override
-  String get sortPanelTitle => '排序方式';
-
-  @override
-  String trackCount(int count) {
-    return '$count 首';
-  }
-
-  @override
-  String get noFilterResults => '沒有符合目前篩選的歌曲，可以清除篩選。';
-
-  @override
-  String get mineFavorites => '收藏';
-
-  @override
-  String get mineRecent => '最近播放';
-
-  @override
-  String get minePlaylists => '播放清單';
-
-  @override
-  String get mineSubtitle => '把喜歡的留在這裡';
-
-  @override
-  String mineRecentToday(int count) {
-    return '今日 $count 首';
-  }
-
-  @override
-  String mineArtistCount(int count) {
-    return '$count 位';
-  }
-
-  @override
-  String minePlaylistSummary(int count, int tracks) {
-    return '$count 個 · $tracks 首';
-  }
-
-  @override
-  String mineLatestFavorite(Object title) {
-    return '最近收藏：$title';
-  }
-
-  @override
-  String mineAlbumCount(int count) {
-    return '$count 張';
-  }
-
-  @override
-  String distinctTrackCount(int count) {
-    return '$count 首去重歌曲';
-  }
-
-  @override
-  String get albumsTitle => '專輯';
-
-  @override
-  String albumsNote(int count) {
-    return '共 $count 張專輯 · 依名稱排列，未知專輯置後';
-  }
-
-  @override
-  String get unknownAlbum => '未知專輯';
-
-  @override
-  String get favoritesTitle => '收藏';
-
-  @override
-  String get favoritesEmpty => '還沒有收藏的歌曲。在歌曲選單裡點收藏。';
-
-  @override
-  String get recentTitle => '最近播放';
-
-  @override
-  String get recentEmpty => '還沒有播放紀錄。播放一首歌後會出現在這裡。';
-
-  @override
-  String get recentGroupToday => '今天';
-
-  @override
-  String get recentGroupYesterday => '昨天';
-
-  @override
-  String get recentGroupEarlier => '更早';
-
-  @override
-  String get clearHistory => '清除最近播放';
-
-  @override
-  String get clearHistoryConfirm => '清除最近播放紀錄？收藏、播放清單和原始檔案都不會受影響。';
-
-  @override
-  String get historyCleared => '已清除最近播放紀錄';
-
-  @override
-  String get playlistsTitle => '播放清單';
-
-  @override
-  String get playlistsEmpty => '還沒有播放清單。新增一個開始整理。';
-
-  @override
-  String get playlistNew => '新增播放清單';
-
-  @override
-  String get playlistDetailEmpty => '這個播放清單還沒有歌曲。';
-
-  @override
-  String get playlistRename => '重新命名';
-
-  @override
-  String get playlistRenameTitle => '重新命名播放清單';
-
-  @override
-  String get playlistDelete => '刪除播放清單';
-
-  @override
-  String get playlistMoveUp => '上移';
-
-  @override
-  String get playlistMoveDown => '下移';
-
-  @override
-  String playlistDeleteConfirm(String name) {
-    return '刪除播放清單《$name》？音訊檔案不會被刪除。';
-  }
-
-  @override
-  String playlistDeleted(String name) {
-    return '已刪除播放清單《$name》';
-  }
-
-  @override
-  String get playlistNameTaken => '已有同名播放清單，請換一個名稱。';
-
-  @override
-  String playlistLastUsed(String time) {
-    return '最近使用 $time';
-  }
-
-  @override
-  String get playlistRemove => '移出播放清單';
-
-  @override
-  String get playlistRemoved => '已移出播放清單';
-
-  @override
-  String get playlistPlayAll => '播放全部';
-
-  @override
-  String get playlistSortSaved => '已儲存新的順序';
-
-  @override
-  String get playlistSortFailed => '順序未能儲存，已還原原來的排列。';
-
-  @override
-  String get playNextTrack => '下一首播放';
-
-  @override
-  String get addToQueue => '加入佇列';
-
-  @override
-  String get queueNextDone => '已設為下一首播放';
-
-  @override
-  String get queueAppendDone => '已加入佇列';
-
-  @override
-  String multiSelectTitle(int count) {
-    return '已選擇 $count 首';
-  }
-
-  @override
-  String get selectAll => '全選';
-
-  @override
-  String get exitMultiSelect => '退出多選';
-
-  @override
-  String get selectTrack => '選擇';
-
-  @override
-  String get batchAddToPlaylist => '批次加入播放清單';
-
-  @override
-  String batchPartialResult(int done, int skipped) {
-    return '成功 $done 項，略過 $skipped 項';
-  }
-
-  @override
-  String get sourcesTitle => '音樂來源';
-
-  @override
-  String get sourcesEmpty => '還沒有可播放的來源。可以重新掃描或手動加入檔案。';
-
-  @override
-  String get sourcesRefresh => '重新整理';
-
-  @override
-  String get sourcesAddFiles => '加入檔案';
-
-  @override
-  String get sourcesAddDirectory => '加入資料夾';
-
-  @override
-  String get sourcesRemove => '移除來源';
-
-  @override
-  String sourcesRemoveConfirm(String name) {
-    return '移除《$name》？只移除來源紀錄，磁碟檔案和你的收藏、播放清單都會保留。';
-  }
-
-  @override
-  String get sourcesRemoved => '已移除來源，相關歌曲保留為無法播放';
-
-  @override
-  String get sourcesStatusOnline => '線上';
-
-  @override
-  String get sourcesStatusOffline => '已離線';
-
-  @override
-  String get sourcesStatusRevoked => '授權已撤銷';
-
-  @override
-  String get sourcesStatusRemoved => '已移除';
-
-  @override
-  String get sourcesStatusPartial => '部分檔案無法使用';
-
-  @override
-  String sourcesFailures(int count) {
-    return '$count 個檔案未能匯入';
-  }
-
-  @override
-  String get trackSourceLabel => '來源';
-
-  @override
-  String get trackPathLabel => '路徑';
-
-  @override
-  String get trackViewSources => '查看來源與重新連線';
-
-  @override
-  String get trackFormatUnknown => '未知';
-
-  @override
-  String get availabilityOffline => '來源已離線';
-
-  @override
-  String get availabilityRevoked => '授權已撤銷';
-
-  @override
-  String get availabilityAvailable => '可播放';
-
-  @override
-  String get availabilityPending => '正在核對';
-
-  @override
-  String get availabilityRemoved => '來源已移除';
-
-  @override
-  String get confirm => '確定';
-
-  @override
-  String get cancel => '取消';
-
-  @override
-  String get undoAvailable => '復原上一步操作';
-
-  @override
-  String collectionCount(int count) {
-    return '$count 個';
-  }
-
-  @override
-  String get queueUndoUnavailable => '佇列已變化，無法復原這一步';
-
-  @override
-  String get playlistNameEmpty => '新播放清單名不能為空';
-
-  @override
-  String get favoriteFailed => '收藏沒有儲存，請重試';
-
-  @override
-  String get queueEditFailed => '佇列沒有更新，請重試';
-
-  @override
-  String batchResult(int changed, int unchanged, int failed) {
-    return '成功 $changed 項，未變 $unchanged 項，失敗 $failed 項';
-  }
-
-  @override
-  String get save => '儲存';
-
-  @override
-  String get playlistSearchHint => '搜尋播放清單';
-
-  @override
-  String get playlistAlreadyContains => '播放清單裡已有這首歌，可再次加入';
-
-  @override
-  String addedToPlaylistCount(Object count, Object name) {
-    return '已加入《$name》，共 $count 首';
-  }
-
-  @override
-  String get settingsTitle => '設定';
-
-  @override
-  String get settingsPersonalizationGroup => '個人化與語言';
-
-  @override
-  String get settingsDataGroup => '資料與備份';
-
-  @override
-  String get settingsAboutGroup => '關於';
-
-  @override
-  String get settingsPlaybackGroup => '播放體驗';
-
-  @override
-  String get languageTitle => '多語言';
-
-  @override
-  String get languageSystem => '跟隨系統';
-
-  @override
-  String languageCurrent(Object name) {
-    return '目前：$name';
-  }
-
-  @override
-  String get crossfadeTitle => '歌曲淡入淡出';
-
-  @override
-  String get crossfadeNote => '起播時淡入、暫停時淡出';
-
-  @override
-  String crossfadeSeconds(Object seconds) {
+  String secondsValue(String seconds) {
     return '$seconds 秒';
   }
-
-  @override
-  String get crossfadeDecrease => '減少淡入淡出時長';
-
-  @override
-  String get crossfadeIncrease => '增加淡入淡出時長';
-
-  @override
-  String get appearanceTitle => '外觀';
-
-  @override
-  String get appearanceNote => '淺色主題，跟隨系統顯示設定';
-
-  @override
-  String get backupRestoreTitle => '本機備份與還原';
-
-  @override
-  String get playlistItemsLabel => '播放清單項目';
-
-  @override
-  String get backupRestoreNote => '匯出或還原收藏、播放清單、最近播放和設定';
-
-  @override
-  String get aboutTitle => '關於';
-
-  @override
-  String get aboutNote => '版本、授權與隱私';
-
-  @override
-  String get thirdPartyLicenses => '第三方授權';
-
-  @override
-  String get privacyNote => '全部資料保存在本機，不上傳音樂庫，不修改原始音訊。';
-
-  @override
-  String get backupTitle => '本機備份';
-
-  @override
-  String get backupExport => '匯出備份';
-
-  @override
-  String get backupExporting => '正在匯出…';
-
-  @override
-  String get backupExported => '已匯出備份';
-
-  @override
-  String get backupCancelled => '已取消';
-
-  @override
-  String get backupFailed => '備份失敗，請重試';
-
-  @override
-  String get backupIncludes => '包含收藏、播放清單、最近播放和設定；不含音訊、快取或播放佇列。';
-
-  @override
-  String get restoreTitle => '還原備份';
-
-  @override
-  String get restorePick => '選擇備份檔案';
-
-  @override
-  String get restorePreviewTitle => '還原預覽';
-
-  @override
-  String get restoreConfirm => '先備份目前資料並繼續';
-
-  @override
-  String get restoreWorking => '正在還原…';
-
-  @override
-  String get restoreSuccess => '已還原，原資料已安全備份';
-
-  @override
-  String get restoreFailed => '還原失敗，目前資料未更動';
-
-  @override
-  String get restoreUnresolved => '備份引用了目前音樂庫沒有的歌曲，請先掃描或重新連線來源。';
-
-  @override
-  String get restorePendingSources => '部分來源需要重新授權';
-
-  @override
-  String get restoreHistoryRange => '最近播放時間範圍';
-
-  @override
-  String get restoreCounts => '將取代：收藏、播放清單、最近播放、設定、手動編輯與歌詞';
-
-  @override
-  String restoreBackupCount(int backup, int current) {
-    return '備份 $backup / 目前 $current';
-  }
-
-  @override
-  String appVersion(String version) {
-    return '版本 $version';
-  }
-
-  @override
-  String get backupPickerActive => '已有檔案選擇器開啟，請先完成或關閉它';
-
-  @override
-  String get backupTooLarge => '備份檔案過大，無法處理';
-
-  @override
-  String get backupIoError => '備份讀寫失敗，請檢查儲存空間與來源權限';
-
-  @override
-  String get backupInvalid => '備份檔案格式無效或版本不受支援';
-
-  @override
-  String get backupSafetyFailed => '目前資料的安全備份失敗，未做任何更改';
-
-  @override
-  String restoreSafetyNote(String uri) {
-    return '原資料已備份到 $uri';
-  }
-
-  @override
-  String get restoreConcurrent => '還原期間目前資料發生變化，已取消取代以保護新資料';
-
-  @override
-  String get backupSafetyCancelled => '已取消安全備份，未修改任何資料';
-
-  @override
-  String get backupPickerStartFailed => '無法開啟系統檔案選擇器，請檢查系統檔案管理員';
-
-  @override
-  String get currentDataUnchanged => '目前資料未更動';
-
-  @override
-  String get themeModeTitle => '主題模式';
-
-  @override
-  String get themeLight => '淺色';
-
-  @override
-  String get themeDark => '深色';
-
-  @override
-  String get materialTitle => '主題';
-
-  @override
-  String get materialDefault => '預設';
-
-  @override
-  String get materialDefaultNote => '扁平簡潔';
-
-  @override
-  String get materialNeumorphic => '擬態';
-
-  @override
-  String get materialNeumorphicNote => '柔和立體';
-
-  @override
-  String get materialGlass => '玻璃';
-
-  @override
-  String get materialGlassNote => '半透明毛玻璃';
-
-  @override
-  String get accentTitle => '配色設定';
-
-  @override
-  String get accentCeladon => '青瓷';
-
-  @override
-  String get accentForest => '森嶼';
-
-  @override
-  String get accentAmber => '琥珀';
-
-  @override
-  String get accentCrimson => '緋紅';
-
-  @override
-  String get accentViolet => '藤紫';
-
-  @override
-  String get accentWallpaper => '跟隨桌布';
-
-  @override
-  String get accentWallpaperNote => '從目前桌布擷取主色產生主題色';
-
-  @override
-  String accentCurrent(String hex, String name) {
-    return '目前配色：$name $hex';
-  }
-
-  @override
-  String get accentWallpaperFallback => '無法讀取桌布主色，已回復青瓷';
-
-  @override
-  String get aboutLicensesTitle => '關於與第三方許可';
-
-  @override
-  String get mineLoadingSubtitle => '正在整理收藏與曲庫…';
-
-  @override
-  String get albumSearchHint => '搜尋本專輯的歌曲';
-
-  @override
-  String get clearSelection => '清空';
-
-  @override
-  String get exitSelection => '退出';
-
-  @override
-  String get batchAddQueue => '加入播放列表';
-
-  @override
-  String addedToQueueFeedback(int count) {
-    return '已將 $count 首歌曲加入目前播放佇列';
-  }
-
-  @override
-  String get settingsSaveFailed => '設定儲存失敗，請重試';
-
-  @override
-  String get editTrack => '編輯歌曲';
-
-  @override
-  String get basicInfoSection => '基本資訊';
-
-  @override
-  String get trackTitleLabel => '歌曲名稱';
-
-  @override
-  String get trackTitleRequired => '請輸入歌曲名稱';
-
-  @override
-  String get trackArtistLabel => '歌手';
-
-  @override
-  String get restoreTagArtist => '恢復標籤歌手';
-
-  @override
-  String get trackAlbumLabel => '專輯';
-
-  @override
-  String get trackEditNote => '修改僅保存在本機曲庫，重掃後依然保留，不會改寫原始音訊檔案。';
-
-  @override
-  String get lyricsSection => '歌詞';
-
-  @override
-  String get lyricsInputLabel => '歌詞文字';
-
-  @override
-  String get lyricsInputHint => '支援貼上純文字或 LRC 時間軸歌詞，也可以從本機選擇檔案。';
-
-  @override
-  String get pickLyricsFile => '選擇歌詞檔案';
-
-  @override
-  String get clearLyrics => '清空';
-
-  @override
-  String lyricsTextStats(int lines, int chars) {
-    return '$lines 行 · $chars 字';
-  }
-
-  @override
-  String get lrcLyricsLabel => 'LRC 時間軸';
-
-  @override
-  String get plainLyricsLabel => '純文字歌詞';
-
-  @override
-  String get lyricsSourceFile => '本機歌詞檔案';
-
-  @override
-  String get lyricsSourcePaste => '手動編輯';
-
-  @override
-  String get lyricsEmptyPreview => '尚無歌詞，新增後可在此預覽。';
-
-  @override
-  String get addLyrics => '新增歌詞';
-
-  @override
-  String get lyricsImportFailed => '無法讀取該歌詞檔案。請選擇不超過 2 MB 的 .lrc 或 .txt 文字檔。';
-
-  @override
-  String get musicInfoSection => '音樂資訊';
-
-  @override
-  String get fileAndSourceSection => '檔案與來源';
-
-  @override
-  String get sheetDragHandleLabel => '向下拖動或點按關閉面板';
-
-  @override
-  String get processing => '處理中…';
-
-  @override
-  String get trackEditSaveFailed => '儲存失敗，請檢查輸入後重試';
-
-  @override
-  String get editShort => '編輯';
-
-  @override
-  String get searchScopeAll => '全部';
-
-  @override
-  String get multiSelectChip => '多選';
-
-  @override
-  String searchNoResultsFor(String query) {
-    return '沒有找到「$query」';
-  }
-
-  @override
-  String get searchNoResultsHint => '試試歌名、歌手或播放清單的其他寫法。';
-
-  @override
-  String get clearSearch => '清除搜尋';
-
-  @override
-  String get backToLibrary => '返回音樂庫';
-
-  @override
-  String artistsNote(int count) {
-    return '共 $count 位歌手 · 按名稱排列，未知歌手置後';
-  }
-
-  @override
-  String get libraryTitle => '所有音樂';
-
-  @override
-  String get playlistCreateFirst => '新增第一個播放清單';
-
-  @override
-  String get playlistEmptyHint => '把喜歡的歌曲收進播放清單，隨時按你的順序播放。';
-
-  @override
-  String get playlistAddSongs => '新增歌曲';
-
-  @override
-  String get playlistSearchSongsHint => '搜尋本播放清單的歌曲';
-
-  @override
-  String get playlistSearchNoResults => '本播放清單沒有符合的歌曲';
-
-  @override
-  String get playlistMoreActions => '播放清單操作';
 }

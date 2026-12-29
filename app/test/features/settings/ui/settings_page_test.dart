@@ -9,23 +9,33 @@ import 'package:minusic/core/database/app_database.dart';
 import 'package:minusic/core/di/providers.dart';
 import 'package:minusic/core/theme/app_theme.dart';
 import 'package:minusic/features/backup/ui/backup_page.dart';
+import 'package:minusic/features/settings/data/app_settings_repository.dart';
 import 'package:minusic/features/settings/ui/about_page.dart';
 import 'package:minusic/features/settings/ui/settings_page.dart';
 import 'package:minusic/l10n/app_localizations.dart';
 
-Future<void> _pump(WidgetTester tester, {double textScale = 1, double width = 390}) async {
+Future<void> _pump(
+  WidgetTester tester, {
+  double textScale = 1,
+  double width = 390,
+  Locale locale = const Locale('zh'),
+  bool autoLyrics = false,
+}) async {
   tester.view.physicalSize = Size(width, 844);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   final db = AppDatabase.forTest(NativeDatabase.memory());
   addTearDown(db.close);
+  if (autoLyrics) {
+    await tester.runAsync(() => DriftAppSettingsRepository(db).savePlayback(autoLyrics: true));
+  }
   await tester.pumpWidget(
     ProviderScope(
       overrides: [appDatabaseProvider.overrideWithValue(db)],
       child: MaterialApp(
         theme: AppTheme.light,
         localizationsDelegates: AppLocalizations.localizationsDelegates,
-        locale: const Locale('zh'),
+        locale: locale,
         supportedLocales: AppLocalizations.supportedLocales,
         home: MediaQuery(
           data: MediaQueryData(textScaler: TextScaler.linear(textScale)),
@@ -93,22 +103,36 @@ void main() {
     expect(find.text('数据与备份'), findsOneWidget);
     expect(find.text('关于'), findsOneWidget);
     expect(find.text('外观'), findsOneWidget);
-    expect(find.text('浅色 · 默认 · 青瓷'), findsOneWidget);
-    expect(find.text('多语言'), findsOneWidget);
+    expect(find.text('跟随系统 · 默认 · 青玉案'), findsOneWidget);
+    expect(find.text('语言'), findsOneWidget);
     expect(find.text('跟随系统'), findsOneWidget);
     expect(find.text('English'), findsOneWidget);
-    expect(find.text('繁體中文'), findsOneWidget);
+    expect(find.text('繁體中文'), findsNothing);
+    expect(find.text('中文'), findsOneWidget);
     expect(find.text('播放体验'), findsOneWidget);
-    expect(find.text('歌曲淡入淡出'), findsOneWidget);
-    expect(find.byType(Switch), findsOneWidget);
-    expect(find.byType(Slider), findsOneWidget);
+    expect(find.text('过渡 · 自然衔接'), findsOneWidget);
+    expect(find.text('歌曲淡入淡出'), findsNothing);
+    expect(find.byType(Switch), findsNothing);
+    expect(find.byType(Slider), findsNothing);
     expect(find.text('本地备份与恢复'), findsOneWidget);
-    expect(find.text('关于与第三方许可'), findsOneWidget);
+    expect(find.text('关于与开源许可'), findsOneWidget);
 
     final appearance = tester.getTopLeft(find.text('外观')).dy;
     final backup = tester.getTopLeft(find.text('本地备份与恢复')).dy;
-    final about = tester.getTopLeft(find.text('关于与第三方许可')).dy;
+    final about = tester.getTopLeft(find.text('关于与开源许可')).dy;
     expect(appearance < backup && backup < about, isTrue);
+  });
+
+  testWidgets('playback note marks auto lyrics pending when on (zh)', (tester) async {
+    await _pump(tester, autoLyrics: true);
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.text('过渡 · 自然衔接 · 自动歌词开（待接入）'), findsOneWidget);
+  });
+
+  testWidgets('playback note marks auto lyrics pending when on (en)', (tester) async {
+    await _pump(tester, autoLyrics: true, locale: const Locale('en'));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.text('Transition · Natural blend · Auto lyrics on (pending)'), findsOneWidget);
   });
 
   testWidgets('settings has no source, filter, background or reduced-motion toggles', (
@@ -129,7 +153,7 @@ void main() {
         expect(tester.takeException(), isNull);
         expect(tester.getSize(find.byType(BackButton)).width, greaterThanOrEqualTo(48));
         expect(tester.getSize(find.byType(BackButton)).height, greaterThanOrEqualTo(48));
-        for (final title in ['本地备份与恢复', '关于与第三方许可']) {
+        for (final title in ['本地备份与恢复', '关于与开源许可']) {
           await tester.scrollUntilVisible(
             find.text(title, skipOffstage: false),
             200,
@@ -146,7 +170,7 @@ void main() {
           expect(tester.takeException(), isNull);
         }
         await tester.scrollUntilVisible(
-          find.text('关于与第三方许可'),
+          find.text('关于与开源许可'),
           200,
           scrollable: find.byType(Scrollable).first,
         );
@@ -172,12 +196,12 @@ void main() {
     expect(find.byType(SettingsPage), findsOneWidget);
 
     await tester.scrollUntilVisible(
-      find.text('关于与第三方许可', skipOffstage: false),
+      find.text('关于与开源许可', skipOffstage: false),
       200,
       scrollable: find.byType(Scrollable).first,
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('关于与第三方许可'));
+    await tester.tap(find.text('关于与开源许可'));
     await tester.pumpAndSettle();
     expect(find.byType(AboutPage), findsNothing);
     expect(find.text('第三方许可'), findsOneWidget);

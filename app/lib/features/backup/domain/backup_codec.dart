@@ -19,11 +19,14 @@ const int backupAppSchemaVersion = 10;
 /// and new backups never write it.
 const int minBackupAppSchemaVersion = 7;
 
-/// Device-local permission request markers (AGENTS.md / DATA.md 7: system
-/// permissions never travel in backups). They are neither exported nor restored.
+/// Device-local keys that never travel in backups: permission request
+/// markers (AGENTS.md / DATA.md 7) and the lyrics service token
+/// (PAGE-PLAYBACK: 令牌只存本机). Neither exported nor restored; a token
+/// in an old/foreign backup is ignored and the local one survives restore.
 const Set<String> internalBackupSettingKeys = <String>{
   'audio_permission_requested',
   'notification_permission_requested',
+  'lyrics_token',
 };
 
 /// Raised for any structurally invalid or foreign backup document. It is

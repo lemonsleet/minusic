@@ -446,8 +446,8 @@
   "settingsPersonalizationGroup": "个性化与语言",
   "settingsDataGroup": "数据与备份",
   "settingsAboutGroup": "关于",
-  "settingsPlaybackGroup": "播放体验",
-  "languageTitle": "多语言",
+  "settingsPlaybackGroup": "播放",
+  "languageTitle": "语言",
   "languageSystem": "跟随系统",
   "languageCurrent": "当前：{name}",
   "crossfadeTitle": "歌曲淡入淡出",
@@ -459,7 +459,7 @@
   "appearanceNote": "浅色主题，跟随系统显示设置",
   "backupRestoreTitle": "本地备份与恢复",
   "playlistItemsLabel": "歌单条目",
-  "backupRestoreNote": "导出或恢复收藏、歌单、最近播放和设置",
+  "backupRestoreNote": "收藏、歌单、最近和设置",
   "aboutTitle": "关于",
   "aboutNote": "版本、许可与隐私",
   "thirdPartyLicenses": "第三方许可",
@@ -521,14 +521,14 @@
   "themeModeTitle": "主题模式",
   "themeLight": "浅色",
   "themeDark": "深色",
-  "materialTitle": "主题",
+  "materialTitle": "材质",
   "materialDefault": "默认",
   "materialDefaultNote": "扁平简洁",
   "materialNeumorphic": "拟态",
   "materialNeumorphicNote": "柔和立体",
   "materialGlass": "玻璃",
   "materialGlassNote": "半透明毛玻璃",
-  "accentTitle": "配色设置",
+  "accentTitle": "配色",
   "accentCeladon": "青瓷",
   "accentForest": "森屿",
   "accentAmber": "琥珀",
@@ -537,8 +537,8 @@
   "accentWallpaper": "跟随壁纸",
   "accentWallpaperNote": "从当前壁纸提取主色生成主题色",
   "accentCurrent": "当前配色：{name} {hex}",
-  "accentWallpaperFallback": "无法读取壁纸主色，已回退青瓷",
-  "aboutLicensesTitle": "关于与第三方许可",
+  "accentWallpaperFallback": "读不到壁纸颜色，已回退青玉案",
+  "aboutLicensesTitle": "关于与开源许可",
   "mineLoadingSubtitle": "正在整理收藏与曲库…",
   "albumSearchHint": "搜索本专辑的歌曲",
   "clearSelection": "清空",
@@ -627,5 +627,90 @@
   "playlistAddSongs": "添加歌曲",
   "playlistSearchSongsHint": "搜索本歌单的歌曲",
   "playlistSearchNoResults": "本歌单没有匹配的歌曲",
-  "playlistMoreActions": "歌单操作"
+  "playlistMoreActions": "歌单操作",
+  "languageChinese": "中文",
+  "languageCurrentSystem": "跟随系统（当前为{name}）",
+  "@languageCurrentSystem": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsPlaybackNote": "过渡 · {name}",
+  "@settingsPlaybackNote": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsPlaybackNoteLyrics": "过渡 · {name} · 自动歌词开（待接入）",
+  "@settingsPlaybackNoteLyrics": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "accentZhuxian": "朱弦",
+  "accentXinghua": "杏花天",
+  "accentHuangying": "黄莺儿",
+  "accentLvyao": "绿腰",
+  "accentQingyu": "青玉案",
+  "accentCanglang": "沧浪",
+  "accentZizhu": "紫竹调",
+  "accentCustom": "自定义",
+  "playbackTitle": "播放体验",
+  "playbackGeneralGroup": "通用",
+  "playbackTransitionGroup": "歌曲过渡效果",
+  "playbackSoundGroup": "音效",
+  "autoPlayTitle": "打开应用后自动播放",
+  "autoPlayNote": "恢复上次的歌曲并继续播放",
+  "skipErrorsTitle": "自动跳过错误音乐",
+  "skipErrorsNote": "无法播放时自动切到下一首",
+  "autoLyricsTitle": "允许自动获取歌词",
+  "autoLyricsNote": "没有本地歌词时联网获取并缓存（获取服务待接入）",
+  "lyricsServiceUrl": "服务地址",
+  "lyricsToken": "令牌",
+  "lyricsTokenHint": "只保存在本机，不随备份导出",
+  "transitionRhythm": "节奏融合",
+  "transitionNatural": "自然衔接",
+  "transitionCrossfade": "淡入淡出",
+  "transitionGapless": "无缝播放",
+  "transitionOff": "关闭",
+  "transitionRhythmNote": "按节拍对齐两首歌，交叠过渡（难做，待拍板，暂未生效）",
+  "transitionPendingBadge": "待接入",
+  "transitionNaturalNote": "分析每首歌首尾的音量，智能找衔接点（引擎待接入）",
+  "transitionCrossfadeNote": "上一首渐出、下一首渐入，固定时长交叠（引擎待接入）",
+  "transitionGaplessNote": "去掉歌曲之间的间隔，连续播放（引擎待接入）",
+  "transitionOffNote": "一首播完，直接切到下一首",
+  "transitionSecondsLabel": "交叠时长",
+  "transitionMaxSecondsLabel": "最长交叠",
+  "playFadeTitle": "播放淡入淡出",
+  "playFadeNote": "点播放渐入，点暂停渐出",
+  "vinylNoiseTitle": "唱片底噪",
+  "vinylNoiseNote": "黑胶的沙沙声。播放时叠加黑胶底噪（噪声源待定，暂未生效）",
+  "vinylNoiseWeak": "微弱",
+  "vinylNoiseMedium": "适中",
+  "vinylNoiseRich": "浓郁",
+  "vinylNoiseValue": "{level} · {percent}%",
+  "@vinylNoiseValue": {
+    "placeholders": {
+      "level": {
+        "type": "String"
+      },
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "secondsValue": "{seconds} 秒",
+  "@secondsValue": {
+    "placeholders": {
+      "seconds": {
+        "type": "String"
+      }
+    }
+  }
 }
