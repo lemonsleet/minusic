@@ -1158,15 +1158,76 @@ void main() {
     player.playGate = playGate;
     final playing = gateway.play('r1', 1);
     await waitUntil(() => player.playCalls == 1);
-    final pauseGate = Completer<void>();
-    player.pauseGate = pauseGate;
-    final pausing = gateway.pause('r1', 1, immediate: true);
-    playGate.complete();
-    await Future<void>.delayed(Duration.zero);
-    pauseGate.complete();
-    await expectLater(playing, throwsStateError);
-    await pausing;
+    // The pause fully completes while the platform start is still
+    // gated, so it cannot be what stops the late landing: only the
+    // settle-time cleanup pause after playGate releases can.
+    await gateway.pause('r1', 1, immediate: true);
+    final pauseCallsAfterPause = player.pauseCalls;
     expect(player.playing, isFalse);
+    playGate.complete();
+    await expectLater(playing, throwsStateError);
+    expect(player.playing, isFalse);
+    expect(player.pauseCalls, greaterThan(pauseCallsAfterPause));
+  });
+
+  // Regression (concurrency review 1, restored path): a discard
+  // queued behind the gated load it discards must not be falsely
+  // superseded by play/pause retagging while it waited; once the
+  // load commits, the discard restores the previous source.
+  for (final intervenePlay in [true, false]) {
+    test(
+      'queued discard restores previous despite ${intervenePlay ? 'play' : 'pause'} retag',
+      () async {
+        await gateway.load(track: track('a'), requestId: 'r0', queueVersion: 1);
+        final player = factory.players.single;
+        final bGate = Completer<void>();
+        player.loadGates['b'] = bGate;
+        final restoreGate = Completer<void>();
+        player.loadGateQueues['a'] = [restoreGate];
+        final loading = gateway.load(track: track('b'), requestId: 'r2', queueVersion: 2);
+        await waitUntil(() => player.setTrackCalls.length == 2);
+        final discarding = gateway.discard('r2');
+        if (intervenePlay) {
+          await gateway.play('r1', 1);
+          expect(player.playing, isTrue);
+        } else {
+          await gateway.pause('r1', 1, immediate: true);
+        }
+        bGate.complete();
+        await loading;
+        // b committed, then the queued discard restores a, gated so
+        // the restored path is observed in flight.
+        await waitUntil(() => player.setTrackCalls.length == 3);
+        expect(player.setTrackCalls.map((c) => c.trackId), ['a', 'b', 'a']);
+        restoreGate.complete();
+        expect(await discarding, PlaybackDiscardResult.restored);
+        expect(player.setTrackCalls.last.trackId, 'a');
+        // An explicit play pressed while the discard was queued
+        // resumes the restored source; a pause leaves it paused.
+        expect(player.playing, intervenePlay);
+      },
+    );
+  }
+
+  // Regression (concurrency review 6, discard side): explicit-play
+  // count is captured at discard enqueue; a play pressed while the
+  // discard is queued behind a gated load resumes the restored
+  // source instead of leaving it paused.
+  test('explicit play while discard queued resumes restored source', () async {
+    await gateway.load(track: track('a'), requestId: 'r0', queueVersion: 1);
+    final player = factory.players.single;
+    final bGate = Completer<void>();
+    player.loadGates['b'] = bGate;
+    final loading = gateway.load(track: track('b'), requestId: 'r2', queueVersion: 2);
+    await waitUntil(() => player.setTrackCalls.length == 2);
+    final discarding = gateway.discard('r2');
+    await gateway.play('r1', 1);
+    expect(player.playing, isTrue);
+    bGate.complete();
+    await loading;
+    expect(await discarding, PlaybackDiscardResult.restored);
+    expect(player.setTrackCalls.map((c) => c.trackId), ['a', 'b', 'a']);
+    expect(player.playing, isTrue);
   });
 
   // Regression (concurrency review 6): explicit-play count is

@@ -909,6 +909,41 @@ void main() {
     expect(snapshot.error, isNull);
   });
 
+  // Regression (concurrency review 3, non-commit branch): the
+  // incoming source is invalidated while its load is still gated
+  // (before any commit/play window) and the load then succeeds;
+  // the result must still fail unified instead of committing b.
+  test('invalidation of incoming track during load blocks commit on success', () async {
+    await controller.play('r1', 'a', const TrackQuery());
+    audio.deferLoads = true;
+    final loading = controller.play('r2', 'b', const TrackQuery());
+    await pumpEventQueue();
+    final playsBefore = audio.playCalls;
+    audio.emit(
+      event(
+        PlaybackAudioEventType.failure,
+        'r2',
+        2,
+        'b',
+        error: const PlaybackSourceInvalidatedException(),
+      ),
+    );
+    expect(controller.snapshot.status, PlaybackStatus.loading);
+    expect(controller.snapshot.error, isNull);
+    audio.completeLoad('r2');
+    final failed = await loading;
+    expect(failed.currentTrackId, 'a');
+    expect(failed.status, PlaybackStatus.error);
+    expect(failed.error, 'decode_failed');
+    expect(audio.discardCalls, ['r2']);
+    expect(audio.playCalls, playsBefore);
+    audio.deferLoads = false;
+    final resumed = await controller.togglePlayPause('r3');
+    expect(audio.loadCalls.last.track.id, 'a');
+    expect(resumed.status, PlaybackStatus.playing);
+    expect(resumed.error, isNull);
+  });
+
   test('invalidation in commit window is not dropped', () async {
     await controller.play('r1', 'a', const TrackQuery());
     audio.deferLoads = true;
