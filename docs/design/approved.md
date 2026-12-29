@@ -63,14 +63,14 @@ tags: [approval, design, p0]
 
 - 维护者逐轮否掉编辑列表/唱片架/封面墙/大字索引及 Apple Music/网易云/Spotify 仿版列表后，选定第一轮 B 画廊网格且歌手专辑都用 B：歌手三列 84dp 圆图 + 居中名 + 歌曲数，专辑两列方图圆角 18dp + 左对齐名 + 歌手·歌曲数，页头大标题 + 总数 + 右上搜索，去路由标记与解释性副标题。取代 v1.11「歌手=专辑去卡片 120dp 圆图同款」口径。
 - 详情按 Spotify 参考定版：取色渐变融进近黑，歌手 124dp 圆头像/专辑 160dp 方封面居中，返回/搜索纯图标，38dp 播放全部胶囊占满剩余宽度 + 右侧无边框多选图标，歌曲行无时长（专辑曲序编号）。多选：全选圈与歌曲选择圈同列对齐 + 全选文字（不用长条胶囊顶替播放钮），已选计数仅 >0 显示，右侧确认小勾退出，选择圈在行首，选中行无背景，底部悬浮胶囊四钮平分（加入播放列表/加入歌单/收藏/删除），多选时 tabbar 与小唱片不显示，列表不插入内容。取代 44% 沉浸头图 + 插入式批量面板口径。
-- 本轮只同步原型 `docs/design/prototype.html`、设计文档与预览图，不改 Flutter 代码；提交/推送/合并待维护者确认。
+- 本轮同步原型 `docs/design/prototype.html` 与设计文档，不改 Flutter 代码；已合并 main `4a05d1e`，预览图 favorites.jpg / track-edit.jpg 尚未入库待补。
 
 ## 2026-12-29 收藏页 Spotify 式定版（原型+文档同步，Flutter 待实施）
 
 - lemon 嫌旧收藏页丑（居中标题 + `/favorites` 路由标记 + 纯列表、全歌名青色），三版预览后选 B 深色渐变并要求「和专辑同一设计」：固定梅子渐变整屏、160dp 爱心方砖居中、「歌单 · X 首」、38dp 播放全部 + 无边框多选、歌曲行无时长、页内搜索、多选与详情全套一致（第三钮取消收藏）、空态保留头图。
-- 已同步原型与 PAGES/DESIGN/UX/IMPLEMENTATION-HANDOFF/CHANGES/STATUS/HANDOFF 及预览图 favorites.jpg；同分支 `design/artists-albums-sync-2026-12-29`，Flutter 待实施，真机未测。最近播放/歌单详情仍旧样式，是否套同一模板待 lemon 定。
+- 已同步原型与 PAGES/DESIGN/UX/IMPLEMENTATION-HANDOFF/CHANGES/STATUS/HANDOFF；同分支 `design/artists-albums-sync-2026-12-29` 已合并 main `4a05d1e`（favorites 预览图暂未入库，待补）；Flutter 待实施，真机未测。最近播放/歌单详情仍旧样式，是否套同一模板待 lemon 定。
 
 ## 2026-12-29 编辑歌曲页深色定版（原型+文档同步，Flutter 待实施）
 
 - lemon 要求改编辑歌曲页，三版选 B 深色详情版；封面不要更换按钮、点按封面直接打开文件选择，相机角标缩小到 20dp 深色半透明、收进封面右下内侧 4dp 不外漏；歌词区三版与结构三版后选 D 入口行，并要求表单下保存按钮保留、压扁到 40dp 加对勾图标，歌词在 bottomsheet 打开。
-- 已同步原型与 PAGES/DESIGN/UX/IMPLEMENTATION-HANDOFF/CHANGES/STATUS/HANDOFF 及预览图 track-edit.jpg；同分支 `design/artists-albums-sync-2026-12-29`，Flutter 待实施，真机未测。
+- 已同步原型与 PAGES/DESIGN/UX/IMPLEMENTATION-HANDOFF/CHANGES/STATUS/HANDOFF；同分支 `design/artists-albums-sync-2026-12-29` 已合并 main `4a05d1e`（track-edit 预览图暂未入库，待补）；Flutter 待实施，真机未测。

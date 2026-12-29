@@ -227,6 +227,6 @@ tags: [design-system, android, p0]
 ## 9. 设计验收
 
 - Tokens、组件和原型颜色一致；所有交互状态有非颜色提示。
-- 本轮已确认的预览证据：[「我的」四卡加歌单内嵌](previews/mine.jpg)、[底部导航三态特写](previews/bottom-nav.jpg)、[底栏显隐规则对照](previews/nav-visibility-rule.jpg)、[歌手 B 网格页](previews/artists.jpg)、[专辑 B 网格页](previews/albums.jpg)、[歌手 Spotify 式详情](previews/artist-detail.jpg)、[专辑 Spotify 式详情](previews/album-detail.jpg)、[收藏 Spotify 式页](previews/favorites.jpg)、[编辑歌曲深色页](previews/track-edit.jpg)、[设置页](previews/settings.jpg)、[外观页](previews/appearance.jpg)、[外观主题组合](previews/appearance-themes.jpg)。
+- 本轮已确认的预览证据：[「我的」四卡加歌单内嵌](previews/mine.jpg)、[底部导航三态特写](previews/bottom-nav.jpg)、[底栏显隐规则对照](previews/nav-visibility-rule.jpg)、[歌手 B 网格页](previews/artists.jpg)、[专辑 B 网格页](previews/albums.jpg)、[歌手 Spotify 式详情](previews/artist-detail.jpg)、[专辑 Spotify 式详情](previews/album-detail.jpg)、[设置页](previews/settings.jpg)、[外观页](previews/appearance.jpg)、[外观主题组合](previews/appearance-themes.jpg)。
 - 页面与流程引用本文组件，不复制另一套尺寸或状态含义。
 - 具体动效和验收见 [MOTION](MOTION.md)、[A11Y](A11Y.md)；开发交付清单见 [IMPLEMENTATION-HANDOFF](IMPLEMENTATION-HANDOFF.md)。
