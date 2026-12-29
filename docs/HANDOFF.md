@@ -3,6 +3,7 @@
 > 更新时间：2026-12-29。任何 Agent 接续前先读本文件、`docs/STATUS.md`、`docs/INDEX.md` 与 `AGENTS.md`，再按任务读对应权威文档。
 
 ## 1. 当前唯一工作状态
+- **四份定版设计同步（2026-12-29，分支 `design/prototype-sync-2026-12-29`，基线 `origin/main 00caf40`，已推送待 review）**：tabbar 204×58 plain 胶囊轻挤压（2026-12-29 按定版演示补同步，取代凹槽底座口径）、直臂拖拽落针、外观七套中国色+自定义色段、设置+播放体验子页已同步原型与设计文档/tokens/校验脚本；Flutter 未实现、真机未测。下文「fix 分支未合并 main」为合并前记录，已被 `00caf40` 合并取代。下一步维护者 review 分支差异后决定合并与 Flutter 实施顺序。
 - **Lily 复审测试覆盖补强（2026-12-29，同分支 `fix/main-health-2026-12-28`，远端基线 `f93ae4e`，未合并 main）**：代码 6 条已通过，本批只补测试：条4迟到 pause 先完成 pause 并记录 pauseCalls 再放 playGate，断言 settle 补 pause；条1排队 discard play/pause retag 后 restored gated 成功路径；条3入源 loading 中非 commit 失效+load 成功走 `_failInvalidatedLoad` 首分支；条6 discard 排队 explicit play 恢复续播。TODO 三项不阻塞未改。本地 analyze No issues、test 464/464、validate_design PASSED；远端 `7f15f80` run 52445097747 CI success（head_sha 一致）。真机未测，P2-2 workflow 本地未推送。下一步 Lily 复审。
 - **Lily 复审打回 6 条并发残留（2026-12-29，同分支 `fix/main-health-2026-12-28`，远端基线 `1feec46`，未合并 main）**：discard 所有权改 committed-source 身份（retag 不改写、invalidate/load-restore 清 previous、仅 restored/cleared retag）；失效后排队 load 普通失败抛 invalidation 类型包原错误、toggle 真重载；loading/commit 窗口失效只记标记由 load 结果统一发；gated play 失效/迟到 pause 后落地 settle 补 pause；superseded discard 不 emit 覆盖新意图（只修 needsLoad，seek/mode 仍 latest 保留汇报）；explicit-play 计数入队捕获。上轮 exact-head CI 指 `3adb879` run 52432387727。本地 analyze No issues、test 460/460、validate_design PASSED；远端 `adb4fb2` run 52436851512 CI success（head_sha 一致）。真机未测，P2-2 workflow 本地未推送，P2-3/Toast 撤销口径待裁决。下一步 Lily 复审。
 - **Lily 最终复审打回 4 条（2026-12-29，同分支 `fix/main-health-2026-12-28`，远端基线 `e14cde6`，未合并 main）**：源所有权与 transport 代次分离（play/pause/deviceLost 不 veto 失效、并发错源 play 必停、loadChain 串行排队）；双重失败（load/discard 恢复再失败）失效+停播+释放+distinct exception，控制器改 decode_failed/error/needsAudioLoad 不发 restored 码，恢复超时迟到不自动续播，discard 区分 restored/cleared/superseded/restoreFailed；失效 failure 事件通知控制器 error+toggle 重载；B2 真播放/恢复后 play 失败测试名实修正。本地 analyze No issues、test 447/447、validate_design PASSED；远端 `3adb879` run 52432387727 CI success（head_sha 一致）。真机未测，P2-2 workflow 本地未推送。下一步 Lily 复审。
@@ -19,7 +20,7 @@
 - **新增已推送待验收分支**：`design/sheet-song-edit-player`（自 `main` 切出，歌曲编辑/歌词导入、BottomSheet 面板内下拉、歌曲详情与黑胶播放页重做），代码与证据已推送并通过 CI（run 52089362265）和 Android 15 真机实测；自包含交接见 `docs/qa/reports/2026-12-27-sheet-song-edit-player.md` 与方案 `docs/superpowers/plans/2026-12-27-sheet-song-edit-player-redesign.md`。`main` 合并与 tag 仍需维护者当次批准。
 
 - **主干 `main` 已合入最新两组工作**：① v1.11.0「我的 + 设置」组 Flutter 实现（原 `design/mine-settings-v111` 分支，含外观/明暗/材质/配色、流派/专辑页、多语言、淡入淡出）；② v1.12.0 弹窗系统设计定稿与 Flutter 实施计划（原 `design/toast-dialog-system` 分支）。本地与远端目前仅保留 `main` 分支，其余分支均已按维护者 2026-12-27 指令清理。
-- **v1.11.0 Flutter 落地范围与未闭合边界**：「我的」2-2-2-1 卡、流派原始标签聚合与详情、专辑沉浸详情（44% 头图/封面取色/批量/页内搜索）、设置 4 组卡片与多语言/淡入淡出/外观材质壁纸色已写入 `app/lib`（详见 `docs/STATUS.md`）。未闭合：根 `/library`、`/mine` 的 Tab 栏纯图标胶囊/R34 底座与 `/player` 底栏小唱片化三态仍沿用旧 `FloatingNavBar` 分支；`/genres`、`/artists` 列表与歌手沉浸详情未改。
+- **v1.11.0 Flutter 落地范围与未闭合边界**：「我的」2-2-2-1 卡、流派原始标签聚合与详情、专辑沉浸详情（44% 头图/封面取色/批量/页内搜索）、设置 4 组卡片与多语言/淡入淡出/外观材质壁纸色已写入 `app/lib`（详见 `docs/STATUS.md`）。未闭合：根 `/library`、`/mine` 的 Tab 栏纯图标胶囊/R34 底座（设计口径已被 2026-12-29 plain 胶囊定版取代，Flutter 未实现）与 `/player` 底栏小唱片化三态仍沿用旧 `FloatingNavBar` 分支；`/genres`、`/artists` 列表与歌手沉浸详情未改。
 - **弹窗系统 v1.12.0（设计已批准合入 `main`，Flutter `app/lib` 尚未落地）**：重要 Toast 顶部悬浮（状态栏下 8dp、左红条卡、亮白暗 `#24323B`、不自动消失、×/横滑/恢复收起、不拦截系统返回）+ 消息 Toast 底部悬浮（小唱片上方 124dp、设置页 32dp、键盘上 8dp，24dp 胶囊、3s/带查看 4.5s 自动消失、默认无撤销），全部走 Overlay 浮层不占文档流，废止文档流内嵌错误横幅；Dialog 明暗四套模板（≤320dp、R24、48dp 双按钮、默认焦点取消、busy 锁关闭、框内报错不外溢）。规格：`docs/superpowers/specs/2026-12-27-toast-dialog-system-design.md`；实施计划（`review`，开工前先确认 §2 D1–D4）：`docs/superpowers/plans/2026-12-27-toast-dialog-overlay-implementation.md`。注意实施前先把计划基线从「切新分支」微调为基于当前 `main`，并把新设置/外观页反馈一并纳入迁移。
 - **tag、GitHub Release、正式分发仍冻结**，需维护者当次批准。
 
@@ -39,7 +40,7 @@
 - 本分支已完成：我的页 2-2-2-1（7 卡骨架/叠放封面/规格字级）、原始标签流派页与详情（`raw_tag_value` 原文聚合）、专辑列表与 REQ-014 沉浸详情、设置 4 组卡片与关于原地展开、282 条三语文案（官方 `gen-l10n` 生成、孤儿 `app_localizations_zh_Hant.dart` 已删）、淡入淡出包络（起播/暂停/防外放/并发序号保护）、外观页材质与壁纸（Repository 取色 + 对比度归一 + 青瓷回退）。
 - 底栏三态进度：精确 `/settings` 无底栏（留白 32dp）；除根 `/library`、`/mine` 与 `/player` 外的非设置页均已切换为 `mode-fab`（仅 56dp 小唱片 + 进度环、仅播放旋转、无底槽与侧槽）；根 Tab 栏样式与 `/player` 底栏暂留共享旧壳（与首页/播放页模块协调）。
 - **文档已同步范围**：根 `AGENTS.md`（已收敛为常驻指挥规则、授权红线与文档指针，原 §1.2 禁止暗色/多语言/专辑页提前实现等过时禁令随旧范围缓存一并移除，P0 范围以 `PRD.md` 为准）、`REQUIREMENTS.yaml`（修复 REQ-005/007/016 重复键并用纯 stdlib 脚本 + PyYAML 双验）、`CHANGES.md`、`FUTURE-PAGES.md`、`ARCHITECTURE.md`、`INDEX.md`、`approved.md`、`IMPLEMENTATION-HANDOFF.md`、`STATUS.md`、本文件、`CHANGELOG.md` 与 `scripts/validate_design.py`（新增 YAML 重复键与关键 P0 项校验）。
-- **仍未同步/未实现**：首页圆形改版、播放页新版视觉、`/genres` 与 `/artists` 列表样式与歌手沉浸详情、根 Tab 栏 R34 底座纯图标化与 `/player` 底栏；旧手动脚本 `scripts/prototype_behavior_check.js` 未改（含旧断言、未接 CI）。
+- **仍未同步/未实现**：首页圆形改版、播放页新版视觉、`/genres` 与 `/artists` 列表样式与歌手沉浸详情、根 Tab 栏 plain 胶囊纯图标化与 `/player` 底栏；旧手动脚本 `scripts/prototype_behavior_check.js` 未改（含旧断言、未接 CI）。
 
 ## 5. 真机与发布边界
 - Flutter 3.50.4 升级与 v1.11.0 新实现均**未做 Android 15 真机安装与听感/壁纸/多语言实测**；旧 `0.2.0+4` 真机结论不能替代。千级曲库、SAF 全链路、TalkBack、实体耳机断连未重测。
@@ -49,5 +50,5 @@
 ## 6. 下一步
 1. 本分支修复提交 `8e89aae` 的 GitHub Actions [CI 51945796505](https://github.com/lemonsleet/minusic/actions/runs/51945796505) 已实跑 **success**（后续纯文档同步提交用 `[skip ci]` 不触发新 run）。后续若有代码改动推送，继续用 `gh run list --branch design/mine-settings-v111 --limit 3` 核对其 CI 结果。
 2. 维护者决定是否合入 `main`（需当次批准）与是否安排 Android 15 真机 dogfood（壁纸色/深浅切换/毛玻璃与拟态/繁体跟随系统/暂停淡出与断连听感）。
-3. 后续模块按各自已批准方案推进：首页圆形与根 Tab 栏（含 R34 底座、纯图标胶囊、进度环与小唱片仅播放旋转全局收敛）、`/player` 播放页新视觉与三态底栏、歌手详情/歌手列表公共模板（复用已抽出的 `CategoryCoverCard`、`CircleBrowseItem`）、分类页四宫格卡片复用。
+3. 后续模块按各自已批准方案推进：首页圆形与根 Tab 栏（含 204×58 plain 胶囊、纯图标、浅色激活背景轻挤压、进度环与小唱片仅播放旋转全局收敛）、`/player` 播放页新视觉与三态底栏、歌手详情/歌手列表公共模板（复用已抽出的 `CategoryCoverCard`、`CircleBrowseItem`）、分类页四宫格卡片复用。
 4. 多 Agent 并行规范 `docs/eng/MULTI-AGENT-WORKFLOW.md` 与波次计划仍 `review` 待批准；批准前不按该规范派发实现任务。
