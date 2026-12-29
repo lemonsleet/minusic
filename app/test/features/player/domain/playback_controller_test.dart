@@ -92,6 +92,8 @@ class FakeAudioGateway implements PlaybackAudioGateway {
   var failDiscardRestore = false;
   var failLoadRestore = false;
   Completer<void>? playGate;
+  Completer<void>? discardGate;
+  final retagCalls = <String>[];
   var deferRetag = false;
   final retagGates = <Completer<void>>[];
 
@@ -157,6 +159,7 @@ class FakeAudioGateway implements PlaybackAudioGateway {
 
   @override
   Future<void> retag(String requestId, int queueVersion) async {
+    retagCalls.add(requestId);
     if (deferRetag) {
       final gate = Completer<void>();
       retagGates.add(gate);
@@ -169,6 +172,8 @@ class FakeAudioGateway implements PlaybackAudioGateway {
   @override
   Future<PlaybackDiscardResult> discard(String requestId) async {
     discardCalls.add(requestId);
+    final gate = discardGate;
+    if (gate != null) await gate.future;
     if (failDiscardRestore) {
       throw PlaybackRestoreFailedException(
         originalError: StateError('discarded_load'),
@@ -845,5 +850,158 @@ void main() {
     expect(audio.loadCalls.last.track.id, 'a');
     expect(resumed.status, PlaybackStatus.playing);
     expect(resumed.error, isNull);
+  });
+
+  // Regression (concurrency review 2/3): invalidation during a gated
+  // load is only marked; the load failing with a plain error then
+  // reports decode_failed (not restored-paused) and toggle reloads.
+  test('invalidation during gated load then plain failure is decode_failed', () async {
+    await controller.play('r1', 'a', const TrackQuery());
+    audio.deferLoads = true;
+    final loading = controller.play('r2', 'b', const TrackQuery());
+    await pumpEventQueue();
+    for (var i = 0; i < 2; i++) {
+      audio.emit(
+        event(
+          PlaybackAudioEventType.failure,
+          'stale-request',
+          1,
+          'a',
+          error: const PlaybackSourceInvalidatedException(),
+        ),
+      );
+    }
+    // No early error flash while loading.
+    expect(controller.snapshot.status, PlaybackStatus.loading);
+    expect(controller.snapshot.error, isNull);
+    audio.completeLoad('r2', fail: true);
+    final failed = await loading;
+    expect(failed.currentTrackId, 'a');
+    expect(failed.status, PlaybackStatus.error);
+    expect(failed.error, 'decode_failed');
+    audio.deferLoads = false;
+    final loadsBefore = audio.loadCalls.length;
+    final resumed = await controller.togglePlayPause('r3');
+    expect(audio.loadCalls.length, loadsBefore + 1);
+    expect(audio.loadCalls.last.track.id, 'a');
+    expect(resumed.status, PlaybackStatus.playing);
+  });
+
+  test('invalidation of outgoing track during load does not block commit', () async {
+    await controller.play('r1', 'a', const TrackQuery());
+    audio.deferLoads = true;
+    final loading = controller.play('r2', 'b', const TrackQuery());
+    await pumpEventQueue();
+    audio.emit(
+      event(
+        PlaybackAudioEventType.failure,
+        'stale-request',
+        1,
+        'a',
+        error: const PlaybackSourceInvalidatedException(),
+      ),
+    );
+    expect(controller.snapshot.status, PlaybackStatus.loading);
+    audio.completeLoad('r2');
+    final snapshot = await loading;
+    expect(snapshot.currentTrackId, 'b');
+    expect(snapshot.status, PlaybackStatus.playing);
+    expect(snapshot.error, isNull);
+  });
+
+  test('invalidation in commit window is not dropped', () async {
+    await controller.play('r1', 'a', const TrackQuery());
+    audio.deferLoads = true;
+    final loading = controller.play('r2', 'b', const TrackQuery());
+    await pumpEventQueue();
+    final playGate = Completer<void>();
+    audio.playGate = playGate;
+    audio.completeLoad('r2');
+    await pumpEventQueue();
+    // Snapshot still shows a; invalidation targets incoming b.
+    audio.emit(
+      event(
+        PlaybackAudioEventType.failure,
+        'r2',
+        2,
+        'b',
+        error: const PlaybackSourceInvalidatedException(),
+      ),
+    );
+    expect(controller.snapshot.status, PlaybackStatus.loading);
+    playGate.complete();
+    final failed = await loading;
+    expect(failed.currentTrackId, 'a');
+    expect(failed.status, PlaybackStatus.error);
+    expect(failed.error, 'decode_failed');
+    audio.deferLoads = false;
+    audio.playGate = null;
+    final resumed = await controller.togglePlayPause('r3');
+    expect(audio.loadCalls.last.track.id, 'a');
+    expect(resumed.status, PlaybackStatus.playing);
+  });
+
+  // Regression (concurrency review 5): a superseded discard must not
+  // emit its error over a newer play/pause intent.
+  test('gated discard superseded by newer pause does not overwrite', () async {
+    await controller.play('r1', 'a', const TrackQuery());
+    audio.failPlay = true;
+    final discardGate = Completer<void>();
+    audio.discardGate = discardGate;
+    final loading = controller.play('r2', 'b', const TrackQuery());
+    await pumpEventQueue();
+    expect(audio.discardCalls, ['r2']);
+    final paused = await controller.togglePlayPause('r3');
+    expect(paused.status, PlaybackStatus.paused);
+    discardGate.complete();
+    final result = await loading;
+    expect(result.status, PlaybackStatus.paused);
+    expect(result.error, isNull);
+    expect(controller.snapshot.requestId, 'r3');
+    expect(controller.snapshot.error, isNull);
+  });
+
+  test('gated discard superseded by newer play does not overwrite', () async {
+    await controller.play('r1', 'a', const TrackQuery());
+    audio.failPlay = true;
+    final discardGate = Completer<void>();
+    audio.discardGate = discardGate;
+    final loading = controller.play('r2', 'b', const TrackQuery());
+    await pumpEventQueue();
+    audio.failPlay = false;
+    final playing = await controller.play('r3', 'a', const TrackQuery());
+    expect(playing.status, PlaybackStatus.playing);
+    discardGate.complete();
+    await loading;
+    expect(controller.snapshot.currentTrackId, 'a');
+    expect(controller.snapshot.status, PlaybackStatus.playing);
+    expect(controller.snapshot.requestId, 'r3');
+    expect(controller.snapshot.error, isNull);
+  });
+
+  test('seek and mode retag during gated discard keep latest report', () async {
+    await controller.play('r1', 'a', const TrackQuery());
+    audio.failPlay = true;
+    final discardGate = Completer<void>();
+    audio.discardGate = discardGate;
+    final loading = controller.play('r2', 'b', const TrackQuery());
+    await pumpEventQueue();
+    await controller.seek('r2', 1000);
+    await controller.setMode('r2', PlaybackMode.one);
+    discardGate.complete();
+    final failed = await loading;
+    expect(failed.currentTrackId, 'a');
+    expect(failed.status, PlaybackStatus.paused);
+    expect(failed.error, 'playback_failed_restored_paused');
+  });
+
+  test('superseded discard does not retag active request', () async {
+    await controller.play('r1', 'a', const TrackQuery());
+    audio.failPlay = true;
+    audio.discardResult = PlaybackDiscardResult.superseded;
+    audio.retagCalls.clear();
+    final failed = await controller.play('r2', 'b', const TrackQuery());
+    expect(failed.error, 'decode_failed');
+    expect(audio.retagCalls, isEmpty);
   });
 }

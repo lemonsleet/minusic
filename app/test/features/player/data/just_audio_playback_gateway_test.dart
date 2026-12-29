@@ -47,6 +47,7 @@ class FakePlayer implements PlaybackPlayer {
   var disposed = false;
   Future<void> Function(double volume)? onSetVolume;
   Completer<void>? playGate;
+  Completer<void>? pauseGate;
   Object? playError;
   // Models the platform start landing late, after play() already threw
   // its start timeout: completing this gate flips [playing] on unless a
@@ -78,6 +79,8 @@ class FakePlayer implements PlaybackPlayer {
   @override
   Future<void> pause() async {
     pauseCalls += 1;
+    final gate = pauseGate;
+    if (gate != null) await gate.future;
     playing = false;
     _pausedSincePlayError = true;
   }
@@ -626,9 +629,17 @@ void main() {
     // the gate through the factory hook.
     factory.onCreate = (player) => player.loadGates['a'] = gate;
 
+    // No previous/current source: the plain timeout is wrapped in
+    // the invalidation type so callers never report restored-paused.
     await expectLater(
       timedGateway.load(track: track('a'), requestId: 'r1', queueVersion: 1),
-      throwsA(isA<TimeoutException>()),
+      throwsA(
+        isA<PlaybackSourceInvalidatedException>().having(
+          (e) => e.cause,
+          'cause',
+          isA<TimeoutException>(),
+        ),
+      ),
     );
     final player = factory.players.single;
     expect(player.setTrackCalls, const [LoadCall('a', 0)]);
@@ -954,7 +965,10 @@ void main() {
     final queued = timedGateway.load(track: track('c'), requestId: 'r3', queueVersion: 3);
     gate.complete();
     await expectLater(discarding, throwsA(isA<PlaybackRestoreFailedException>()));
-    await expectLater(queued, throwsException);
+    // Queued load failing after invalidation surfaces the
+    // invalidation type wrapping the plain decode error, never a
+    // plain error the caller would report as restored-paused.
+    await expectLater(queued, throwsA(isA<PlaybackSourceInvalidatedException>()));
     expect(player.setTrackCalls.map((c) => c.trackId), ['a', 'b', 'a', 'c']);
     expect(player.playing, isFalse);
     await expectLater(timedGateway.play('r1', 1), throwsStateError);
@@ -1063,5 +1077,121 @@ void main() {
     await expectLater(discarding, throwsA(isA<PlaybackRestoreFailedException>()));
     expect(player.playing, isFalse);
     await expectLater(gateway.play('r1', 1), throwsStateError);
+  });
+
+  // Regression (concurrency review 1): discard ownership is the
+  // committed source identity, not the mutable event tag. A queued
+  // discard must not be falsely superseded by play/pause retagging.
+  for (final intervenePlay in [true, false]) {
+    test(
+      'queued discard is not falsely superseded by ${intervenePlay ? 'play' : 'pause'} retag',
+      () async {
+        await gateway.load(track: track('a'), requestId: 'r0', queueVersion: 1);
+        await gateway.load(track: track('b'), requestId: 'r2', queueVersion: 2);
+        final player = factory.players.single;
+        final cGate = Completer<void>();
+        player.loadGates['c'] = cGate;
+        player.failingTracks.add('c');
+        player.failNextTracks.add('b');
+        final loading = gateway.load(track: track('c'), requestId: 'r3', queueVersion: 3);
+        await waitUntil(() => player.setTrackCalls.length == 3);
+        final discarding = gateway.discard('r2');
+        if (intervenePlay) {
+          await gateway.play('r1', 1);
+          expect(player.playing, isTrue);
+        } else {
+          await gateway.pause('r1', 1, immediate: true);
+        }
+        cGate.complete();
+        // c fails and restoring b fails too: source invalidated, so
+        // the queued discard finds no owner and the wrong source
+        // (b) must not be playable afterwards.
+        await expectLater(loading, throwsA(isA<PlaybackRestoreFailedException>()));
+        expect(await discarding, PlaybackDiscardResult.superseded);
+        expect(player.playing, isFalse);
+        await expectLater(gateway.play('r1', 1), throwsStateError);
+      },
+    );
+  }
+
+  test('discard after pause/seek/retag retag still restores previous', () async {
+    await gateway.load(track: track('a'), requestId: 'r0', queueVersion: 1);
+    await gateway.load(track: track('b'), requestId: 'r2', queueVersion: 2);
+    await gateway.pause('r1', 1, immediate: true);
+    await gateway.seek('r1', 1, 1000);
+    await gateway.retag('r1', 1);
+    expect(await gateway.discard('r2'), PlaybackDiscardResult.restored);
+    final player = factory.players.single;
+    expect(player.setTrackCalls.last.trackId, 'a');
+    expect(player.playing, isFalse);
+  });
+
+  // Regression (concurrency review 4): a gated play landing after
+  // invalidation (discard double failure) or after a late pause must
+  // be stopped at settle time, not left playing the wrong source.
+  test('gated play landing after discard double failure is stopped', () async {
+    await gateway.load(track: track('a'), requestId: 'r1', queueVersion: 1);
+    await gateway.load(track: track('b'), requestId: 'r2', queueVersion: 2);
+    final player = factory.players.single;
+    final restoreGate = Completer<void>();
+    player.loadGateQueues['a'] = [restoreGate];
+    player.failNextTracks.add('a');
+    final discarding = gateway.discard('r2');
+    await waitUntil(() => player.setTrackCalls.length == 3);
+    final playGate = Completer<void>();
+    player.playGate = playGate;
+    final playing = gateway.play('r2', 2);
+    await waitUntil(() => player.playCalls == 1);
+    restoreGate.complete();
+    await expectLater(discarding, throwsA(isA<PlaybackRestoreFailedException>()));
+    expect(player.playing, isFalse);
+    // The platform start lands only now, after invalidation's pause.
+    playGate.complete();
+    await expectLater(playing, throwsStateError);
+    expect(player.playing, isFalse);
+  });
+
+  test('gated play landing after a late pause is stopped', () async {
+    await gateway.load(track: track('a'), requestId: 'r1', queueVersion: 1);
+    final player = factory.players.single;
+    final playGate = Completer<void>();
+    player.playGate = playGate;
+    final playing = gateway.play('r1', 1);
+    await waitUntil(() => player.playCalls == 1);
+    final pauseGate = Completer<void>();
+    player.pauseGate = pauseGate;
+    final pausing = gateway.pause('r1', 1, immediate: true);
+    playGate.complete();
+    await Future<void>.delayed(Duration.zero);
+    pauseGate.complete();
+    await expectLater(playing, throwsStateError);
+    await pausing;
+    expect(player.playing, isFalse);
+  });
+
+  // Regression (concurrency review 6): explicit-play count is
+  // captured at enqueue; a play pressed while a load is queued
+  // resumes the restored source after that load fails.
+  test('explicit play while load queued resumes restored source', () async {
+    await gateway.load(track: track('a'), requestId: 'r1', queueVersion: 1);
+    final player = factory.players.single;
+    final xGate = Completer<void>();
+    player.loadGates['x'] = xGate;
+    final loadingX = gateway.load(track: track('x'), requestId: 'rx', queueVersion: 2);
+    await waitUntil(() => player.setTrackCalls.length == 2);
+    player.failingTracks.add('b');
+    final loadingB = gateway.load(track: track('b'), requestId: 'r2', queueVersion: 3);
+    // Explicit play while b is still queued behind gated x.
+    await gateway.play('r1', 1);
+    expect(player.playing, isTrue);
+    xGate.complete();
+    // x is stale by the time it lands (b queued behind it); b then
+    // fails and a is restored.
+    await expectLater(loadingX, throwsStateError);
+    await expectLater(loadingB, throwsException);
+    // The explicit play pressed while b was queued resumes the
+    // restored a instead of leaving it paused.
+    expect(player.setTrackCalls.map((c) => c.trackId), ['a', 'x', 'b', 'a']);
+    expect(player.playing, isTrue);
   });
 }

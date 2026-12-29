@@ -254,6 +254,12 @@ class JustAudioPlaybackGateway implements PlaybackAudioGateway {
   var _disposed = false;
   var _ducked = false;
   Future<void> _loadChain = Future.value();
+  // Identity of the committed source, written only when a load commits
+  // or a restore puts a source back, and cleared on invalidation.
+  // Unlike _requestId it is never rewritten by play/pause/seek/retag,
+  // so a queued discard cannot be falsely superseded by a transport
+  // command that merely retagged the events (wrong source left loaded).
+  String? _sourceOwnerRequestId;
   // Source replaced by the latest successful load, kept so discard() can
   // put it back when that load turns out to belong to a stale request.
   Track? _previousTrack;
@@ -283,6 +289,12 @@ class JustAudioPlaybackGateway implements PlaybackAudioGateway {
   // "was playing before the failure" (stay paused, confirmed toast
   // behaviour) and from a merely queued load bumping transport serial.
   var _explicitPlaySerial = 0;
+  // Last superseded play serial whose settle-time pause already ran,
+  // so layered cleanup (_playWithFade + play) pauses only once.
+  var _lastStaleCleanupSerial = 0;
+  // Play serials that actually reached player.play() and have not
+  // settled through cleanup yet; only those can land late audibly.
+  final _inFlightPlaySerials = <int>{};
 
   double get _effectiveVolume => _ducked ? _volume * 0.2 : _volume;
 
@@ -372,11 +384,13 @@ class JustAudioPlaybackGateway implements PlaybackAudioGateway {
       _volume = _crossfadeEnabled ? 0 : 1;
       await _applyVolume(player);
       requireCurrent();
+      _inFlightPlaySerials.add(serial);
       await player.play();
       // Both paths re-check the generation after the start await: a device
       // loss (or pause/load) during start must turn this into an explicit
       // stale failure, never a "playing" report on a vanished output.
       requireCurrent();
+      _inFlightPlaySerials.remove(serial);
       if (_crossfadeEnabled) {
         _fadeTo(player, 1);
       }
@@ -384,8 +398,10 @@ class JustAudioPlaybackGateway implements PlaybackAudioGateway {
       // A start that timed out or failed while still current must not
       // leave _playing set, the fade-in volume at 0, the session active,
       // or the underlying player free to start late on its own. A stale
-      // failure is owned by the newer command and cleans up nothing here.
+      // failure only pauses a late-landed start when no newer intent
+      // wants playback (see _cleanupFailedPlay).
       await _cleanupFailedPlay(player, serial);
+      _inFlightPlaySerials.remove(serial);
       rethrow;
     }
   }
@@ -396,7 +412,29 @@ class JustAudioPlaybackGateway implements PlaybackAudioGateway {
   /// No-op once cleanup already ran (or a newer command took over), so
   /// callers may layer it around [_playWithFade] safely.
   Future<void> _cleanupFailedPlay(PlaybackPlayer player, int serial) async {
-    if (serial != _transportSerial || _disposed || !_playing) return;
+    if (_disposed) return;
+    if (serial != _transportSerial) {
+      // Superseded (discard/invalidation/pause/device loss) while the
+      // platform start was still gated: when it finally lands nobody
+      // else stops it, because invalidation already issued its one
+      // pause before the start landed. If no newer intent wants
+      // playback, pause now that the start has settled. A pending
+      // pause fade owns its own final pause, so leave that alone.
+      if (!_playing &&
+          !_pauseFadePending &&
+          _inFlightPlaySerials.contains(serial) &&
+          _lastStaleCleanupSerial != serial) {
+        _lastStaleCleanupSerial = serial;
+        try {
+          await player.pause();
+        } catch (_) {
+          // Best-effort stop of a late-landed superseded start.
+        }
+      }
+      return;
+    }
+    // Already cleaned up by an inner layer for this serial.
+    if (!_playing) return;
     _playing = false;
     _pauseFadePending = false;
     _cancelFade();
@@ -445,7 +483,12 @@ class JustAudioPlaybackGateway implements PlaybackAudioGateway {
     if (_disposed || generation != _sourceGeneration) return false;
     final notify = notifyTrack ?? _currentTrack;
     _sourceGeneration++;
+    // Any in-flight play of this source is now stale; its settle-time
+    // cleanup pauses it if it lands after the pause below.
+    ++_transportSerial;
     _currentTrack = null;
+    _sourceOwnerRequestId = null;
+    _previousTrack = null;
     _expectedSourceCall = 0;
     _playing = false;
     _pauseFadePending = false;
@@ -719,6 +762,10 @@ class JustAudioPlaybackGateway implements PlaybackAudioGateway {
   }) {
     final serial = ++_transportSerial;
     final loadSerial = ++_loadSerial;
+    // Capture at enqueue, not execution: an explicit play pressed
+    // while this load waits on the chain must still resume a restored
+    // previous source instead of leaving it paused.
+    final explicitPlayAtEnqueue = _explicitPlaySerial;
     // Serialize source changes on the single player: two concurrent
     // setTrack calls could otherwise finish out of order and leave the
     // stale track loaded under the newer request's tags.
@@ -731,6 +778,7 @@ class JustAudioPlaybackGateway implements PlaybackAudioGateway {
         playAfterLoad: playAfterLoad,
         serial: serial,
         loadSerial: loadSerial,
+        explicitPlayAtStart: explicitPlayAtEnqueue,
       ),
     );
     _loadChain = result.then<void>((_) {}, onError: (Object _) {});
@@ -745,16 +793,18 @@ class JustAudioPlaybackGateway implements PlaybackAudioGateway {
     required bool playAfterLoad,
     required int serial,
     required int loadSerial,
+    required int explicitPlayAtStart,
   }) async {
     if (_disposed) throw StateError('stale_request');
     final needsVolumeRestore = _volume != 1 || _pauseFadePending;
-    final explicitPlayAtStart = _explicitPlaySerial;
     _cancelFade();
     _pauseFadePending = false;
     final player = _requirePlayer();
     final previousTrack = _currentTrack;
     final previousPositionMs = _currentPositionMs;
-    final previousRequestId = _requestId;
+    // The previous source's identity, not the mutable event tag a
+    // transport command may have rewritten since it committed.
+    final previousRequestId = _sourceOwnerRequestId ?? _requestId;
     final previousQueueVersion = _queueVersion;
     try {
       final (durationMs, sourceCall) = await _setTrackWithLoadTimeout(
@@ -771,6 +821,7 @@ class JustAudioPlaybackGateway implements PlaybackAudioGateway {
       _previousQueueVersion = previousQueueVersion;
       _sourceGeneration++;
       _expectedSourceCall = sourceCall;
+      _sourceOwnerRequestId = requestId;
       _currentTrack = track;
       _currentPositionMs = initialPositionMs;
       _requestId = requestId;
@@ -822,6 +873,8 @@ class JustAudioPlaybackGateway implements PlaybackAudioGateway {
         }
         _sourceGeneration++;
         _expectedSourceCall = restoreCall;
+        _sourceOwnerRequestId = previousRequestId;
+        _previousTrack = null;
         _currentTrack = previousTrack;
         _currentPositionMs = previousPositionMs;
         // Tag the restored audio with the request that was playing it
@@ -858,10 +911,18 @@ class JustAudioPlaybackGateway implements PlaybackAudioGateway {
           cause: error,
         );
       } else {
+        // No previous and no current source (e.g. invalidated while
+        // this load was queued): nothing was restored, so surface the
+        // invalidation type wrapping the original error. Rethrowing
+        // the plain error would make the caller report restored-paused
+        // and toggle would loop on a source that does not exist.
         _sourceGeneration++;
         _expectedSourceCall = 0;
         _currentTrack = null;
+        _sourceOwnerRequestId = null;
+        _previousTrack = null;
         _playing = false;
+        throw PlaybackSourceInvalidatedException(error);
       }
       rethrow;
     }
@@ -971,19 +1032,30 @@ class JustAudioPlaybackGateway implements PlaybackAudioGateway {
   /// Serialized on the load chain: a newer load queues behind it.
   @override
   Future<PlaybackDiscardResult> discard(String requestId) {
-    final result = _loadChain.then((_) => _discardNow(requestId));
+    // Capture at enqueue like load(): an explicit play pressed while
+    // the discard waits on the chain resumes the restored source.
+    final explicitPlayAtEnqueue = _explicitPlaySerial;
+    final result = _loadChain.then(
+      (_) => _discardNow(requestId, explicitPlayAtStart: explicitPlayAtEnqueue),
+    );
     _loadChain = result.then<void>((_) {}, onError: (Object _) {});
     return result;
   }
 
-  Future<PlaybackDiscardResult> _discardNow(String requestId) async {
-    if (_disposed || _requestId != requestId) {
+  Future<PlaybackDiscardResult> _discardNow(
+    String requestId, {
+    required int explicitPlayAtStart,
+  }) async {
+    // Compare the committed-source identity, not the mutable event
+    // tag: play/pause/seek/retag of the previous request while this
+    // discard was queued must not falsely supersede it and leave the
+    // discarded (wrong) source loaded and playable.
+    if (_disposed || _sourceOwnerRequestId != requestId) {
       return PlaybackDiscardResult.superseded;
     }
     final player = _player;
     if (player == null) return PlaybackDiscardResult.superseded;
     ++_transportSerial;
-    final explicitPlayAtStart = _explicitPlaySerial;
     final generation = _sourceGeneration;
     _cancelFade();
     _pauseFadePending = false;
@@ -993,6 +1065,7 @@ class JustAudioPlaybackGateway implements PlaybackAudioGateway {
       _expectedSourceCall = 0;
       _playing = false;
       _currentTrack = null;
+      _sourceOwnerRequestId = null;
       _volume = 1;
       try {
         await player.pause();
@@ -1039,6 +1112,7 @@ class JustAudioPlaybackGateway implements PlaybackAudioGateway {
     }
     _sourceGeneration++;
     _expectedSourceCall = callId;
+    _sourceOwnerRequestId = _previousRequestId;
     _currentTrack = previousTrack;
     _currentPositionMs = _previousPositionMs;
     if (_explicitPlaySerial == explicitPlayAtStart) {
@@ -1135,6 +1209,8 @@ class JustAudioPlaybackGateway implements PlaybackAudioGateway {
     final player = _player;
     _player = null;
     _currentTrack = null;
+    _sourceOwnerRequestId = null;
+    _previousTrack = null;
     if (player != null) await player.dispose();
     await _session.setActive(false);
     await _session.dispose();
