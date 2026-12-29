@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:minusic/core/di/providers.dart';
 import 'package:minusic/features/library/ui/library_controller.dart';
@@ -63,9 +65,24 @@ final playbackEngineProvider = FutureProvider<PlaybackEngine>((ref) async {
 
   applySettings(ref.read(appSettingsProvider).value);
   ref.listen(appSettingsProvider, (_, next) => applySettings(next.value));
+  // One-shot: await first settings emission (value may still be null at
+  // restore time, which used to silently skip autoplay). Timeout/error
+  // falls back to no autoplay rather than hanging engine startup.
+  final firstSettings = Completer<AppSettings?>();
+  final sub = ref.listen(appSettingsProvider, (_, next) {
+    if (!firstSettings.isCompleted && next.value != null) {
+      firstSettings.complete(next.value);
+    }
+  }, fireImmediately: true);
   await controller.restore();
-  // PAGE-PLAYBACK 打开应用后自动播放: resume the restored track once.
-  final settings = ref.read(appSettingsProvider).value;
+  AppSettings? settings;
+  try {
+    settings = await firstSettings.future.timeout(const Duration(seconds: 2));
+  } catch (_) {
+    settings = ref.read(appSettingsProvider).value;
+  } finally {
+    sub.close();
+  }
   if (settings?.autoPlayOnLaunch == true && controller.currentTrack != null) {
     await controller.togglePlayPause('autoplay-on-launch');
   }

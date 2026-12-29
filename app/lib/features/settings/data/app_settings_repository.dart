@@ -1,6 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:minusic/core/database/app_database.dart';
 import 'package:minusic/core/di/providers.dart';
+// ignore: deprecated_member_use — 待设计重做迁移 material_ui
+import 'package:flutter/material.dart' show Color;
+import 'package:minusic/core/theme/app_theme.dart';
 
 /// Language choice (PAGE-SETTINGS 语言三选): follow system / 中文 / English.
 /// No Traditional option (2026-12-29 定版); a legacy zh-Hant preference
@@ -54,18 +57,97 @@ enum ThemeMaterialChoice {
 /// palette: celadon→青玉案, forest→绿腰, amber→杏花天, crimson→朱弦,
 /// violet→紫竹调; legacy `wallpaper` becomes followWallpaper=true.
 enum AccentChoice {
-  zhuxian('zhuxian', 0xFF9D2933),
-  xinghua('xinghua', 0xFFB05E08),
-  huangying('huangying', 0xFF8F6B0E),
-  lvyao('lvyao', 0xFF4F6B45),
-  qingyu('qingyu', 0xFF206864),
-  canglang('canglang', 0xFF065279),
-  zizhu('zizhu', 0xFF5F4B8B),
+  zhuxian(
+    'zhuxian',
+    0xFF9D2933,
+    auxValue: 0xFFED5736,
+    softValue: 0xFFF6E7E2,
+    inkValue: 0xFF33272A,
+    darkFgValue: 0xFFE58A94,
+    darkSoftValue: 0xFF352227,
+  ),
+  xinghua(
+    'xinghua',
+    0xFFB05E08,
+    auxValue: 0xFFFFA631,
+    softValue: 0xFFF9EED8,
+    inkValue: 0xFF4A3421,
+    darkFgValue: 0xFFE8A65C,
+    darkSoftValue: 0xFF37281B,
+  ),
+  huangying(
+    'huangying',
+    0xFF8F6B0E,
+    auxValue: 0xFFFFB61E,
+    softValue: 0xFFFAF0D2,
+    inkValue: 0xFF40351F,
+    darkFgValue: 0xFFE3BC5E,
+    darkSoftValue: 0xFF332B1B,
+  ),
+  lvyao(
+    'lvyao',
+    0xFF4F6B45,
+    auxValue: 0xFFA9C68A,
+    softValue: 0xFFE7EFE1,
+    inkValue: 0xFF24352A,
+    darkFgValue: 0xFFA9C68A,
+    darkSoftValue: 0xFF22301F,
+  ),
+  qingyu(
+    'qingyu',
+    0xFF206864,
+    auxValue: 0xFF93B5CF,
+    softValue: 0xFFEAF2F1,
+    inkValue: 0xFF22363B,
+    darkFgValue: 0xFF9FD3CE,
+    darkSoftValue: 0xFF1E3336,
+  ),
+  canglang(
+    'canglang',
+    0xFF065279,
+    auxValue: 0xFF177CB0,
+    softValue: 0xFFE6EFF4,
+    inkValue: 0xFF1D3044,
+    darkFgValue: 0xFF8FC3E4,
+    darkSoftValue: 0xFF1B2E40,
+  ),
+  zizhu(
+    'zizhu',
+    0xFF5F4B8B,
+    auxValue: 0xFFB79ACB,
+    softValue: 0xFFF0E8F1,
+    inkValue: 0xFF382A36,
+    darkFgValue: 0xFFC4AEE0,
+    darkSoftValue: 0xFF2E2438,
+  ),
   custom('custom', 0xFF206864);
 
-  const AccentChoice(this.storageValue, this.colorValue);
+  const AccentChoice(
+    this.storageValue,
+    this.colorValue, {
+    this.auxValue,
+    this.softValue,
+    this.inkValue,
+    this.darkFgValue,
+    this.darkSoftValue,
+  });
   final String storageValue;
   final int colorValue;
+  final int? auxValue;
+  final int? softValue;
+  final int? inkValue;
+  final int? darkFgValue;
+  final int? darkSoftValue;
+  AccentPalette? get palette => auxValue == null
+      ? null
+      : AccentPalette(
+          main: Color(colorValue),
+          aux: Color(auxValue!),
+          soft: Color(softValue!),
+          ink: Color(inkValue!),
+          darkFg: Color(darkFgValue!),
+          darkSoft: Color(darkSoftValue!),
+        );
 
   static AccentChoice fromStorage(String? value) => switch (value) {
     'celadon' || 'wallpaper' => AccentChoice.qingyu,
@@ -177,6 +259,8 @@ class AppSettings {
   /// 0–100 in 5 steps.
   final int vinylNoisePercent;
 
+  AccentPalette? get accentPalette =>
+      followWallpaper || accent == AccentChoice.custom ? null : accent.palette;
   int get accentColorValue {
     if (followWallpaper && wallpaperAccentValue != null) return wallpaperAccentValue!;
     if (accent == AccentChoice.custom) {

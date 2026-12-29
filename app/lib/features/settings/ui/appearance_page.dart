@@ -211,6 +211,7 @@ class _AccentCard extends StatelessWidget {
                     color: choice == AccentChoice.custom
                         ? Color(customAccentColors[settings.customAccentIndex].$2)
                         : Color(choice.colorValue),
+                    auxColor: choice.auxValue == null ? null : Color(choice.auxValue!),
                     rainbow: choice == AccentChoice.custom,
                     selected: !settings.followWallpaper && settings.accent == choice,
                     onTap: () => onSelect(choice),
@@ -300,10 +301,12 @@ class _AccentDot extends StatelessWidget {
     required this.color,
     required this.selected,
     required this.onTap,
+    this.auxColor,
     this.rainbow = false,
   });
   final String label;
   final Color color;
+  final Color? auxColor;
   final bool selected;
   final VoidCallback onTap;
   final bool rainbow;
@@ -335,8 +338,10 @@ class _AccentDot extends StatelessWidget {
                 child: Container(
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: rainbow ? null : color,
-                    gradient: rainbow
+                    color: rainbow || auxColor != null ? null : color,
+                    gradient: auxColor != null && !rainbow
+                        ? LinearGradient(colors: [color, auxColor!])
+                        : rainbow
                         ? const SweepGradient(
                             colors: [
                               Color(0xFF9D2933),

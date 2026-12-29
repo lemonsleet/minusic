@@ -62,6 +62,11 @@ void main() {
     await tester.pump();
     expect(find.text('播放淡入淡出'), findsOneWidget);
     expect(find.textContaining('暂未生效'), findsWidgets);
+    expect(find.text('待接入'), findsOneWidget, reason: 'rhythm fusion corner badge');
+    final badgeOpacity = tester
+        .widgetList<Opacity>(find.byType(Opacity))
+        .any((o) => o.opacity == 0.55);
+    expect(badgeOpacity, isTrue, reason: 'rhythm fusion card greyed');
     expect(tester.takeException(), isNull);
   });
 

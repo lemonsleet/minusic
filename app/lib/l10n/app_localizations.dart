@@ -1482,7 +1482,7 @@ abstract class AppLocalizations {
   /// No description provided for @materialTitle.
   ///
   /// In zh, this message translates to:
-  /// **'主题'**
+  /// **'材质'**
   String get materialTitle;
 
   /// No description provided for @materialDefault.
@@ -1524,7 +1524,7 @@ abstract class AppLocalizations {
   /// No description provided for @accentTitle.
   ///
   /// In zh, this message translates to:
-  /// **'配色设置'**
+  /// **'配色'**
   String get accentTitle;
 
   /// No description provided for @accentCeladon.
@@ -2060,6 +2060,12 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'按节拍对齐两首歌，交叠过渡（难做，待拍板，暂未生效）'**
   String get transitionRhythmNote;
+
+  /// No description provided for @transitionPendingBadge.
+  ///
+  /// In zh, this message translates to:
+  /// **'待接入'**
+  String get transitionPendingBadge;
 
   /// No description provided for @transitionNaturalNote.
   ///

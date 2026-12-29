@@ -58,7 +58,7 @@ class AppSurfaceCard extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         borderRadius: borderRadius,
-        border: (style?.hasBorder ?? true)
+        border: (selected || (style?.hasBorder ?? true))
             ? Border.all(color: selected ? colors.accentFg : colors.line, width: selected ? 1.6 : 1)
             : null,
         boxShadow: style?.cardShadows,

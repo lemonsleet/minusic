@@ -802,7 +802,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get themeDark => 'Dark';
 
   @override
-  String get materialTitle => 'Theme';
+  String get materialTitle => 'Material';
 
   @override
   String get materialDefault => 'Default';
@@ -823,7 +823,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get materialGlassNote => 'Translucent frosted glass';
 
   @override
-  String get accentTitle => 'Accent color';
+  String get accentTitle => 'Palette';
 
   @override
   String get accentCeladon => 'Celadon';
@@ -1113,6 +1113,9 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get transitionRhythmNote =>
       'Align beats and overlap (hard; pending decision, not active yet)';
+
+  @override
+  String get transitionPendingBadge => 'Pending';
 
   @override
   String get transitionNaturalNote =>

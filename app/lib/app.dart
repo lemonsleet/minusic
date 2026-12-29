@@ -73,8 +73,18 @@ class _MinusicAppState extends ConsumerState<MinusicApp> with WidgetsBindingObse
           },
       title: 'minusic',
       debugShowCheckedModeBanner: false,
-      theme: AppTheme.build(brightness: Brightness.light, accent: accent, material: material),
-      darkTheme: AppTheme.build(brightness: Brightness.dark, accent: accent, material: material),
+      theme: AppTheme.build(
+        brightness: Brightness.light,
+        accent: accent,
+        palette: settings.accentPalette,
+        material: material,
+      ),
+      darkTheme: AppTheme.build(
+        brightness: Brightness.dark,
+        accent: accent,
+        palette: settings.accentPalette,
+        material: material,
+      ),
       themeMode: switch (settings.themeMode) {
         ThemeModeChoice.light => ThemeMode.light,
         ThemeModeChoice.dark => ThemeMode.dark,

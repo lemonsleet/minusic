@@ -48,6 +48,25 @@ Color normalizeAccentFill(Color raw) {
 
 int normalizeWallpaperAccentValue(int argb) => normalizeAccentFill(Color(argb)).toARGB32();
 
+/// Full seven-palette tokens (docs/design/tokens.json `palette`).
+@immutable
+class AccentPalette {
+  const AccentPalette({
+    required this.main,
+    required this.aux,
+    required this.soft,
+    required this.ink,
+    required this.darkFg,
+    required this.darkSoft,
+  });
+  final Color main;
+  final Color aux;
+  final Color soft;
+  final Color ink;
+  final Color darkFg;
+  final Color darkSoft;
+}
+
 @immutable
 class AppColors extends ThemeExtension<AppColors> {
   const AppColors({
@@ -59,6 +78,8 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.accent,
     required this.accentFg,
     required this.accentSoft,
+    required this.accentAux,
+    required this.accentInk,
     required this.danger,
     required this.vinyl,
   });
@@ -77,6 +98,8 @@ class AppColors extends ThemeExtension<AppColors> {
 
   /// Soft accent badge background paired with [accentFg].
   final Color accentSoft;
+  final Color accentAux;
+  final Color accentInk;
 
   /// Error / destructive token (DESIGN.md: light #B4483C, dark bar #D97568).
   final Color danger;
@@ -92,6 +115,8 @@ class AppColors extends ThemeExtension<AppColors> {
     accent: Color(0xFF206864),
     accentFg: Color(0xFF9FD3CE),
     accentSoft: Color(0xFF1E3336),
+    accentAux: Color(0xFF93B5CF),
+    accentInk: Color(0xFF22363B),
     danger: Color(0xFFD97568),
     vinyl: Color(0xFF0B0F12),
   );
@@ -105,6 +130,8 @@ class AppColors extends ThemeExtension<AppColors> {
     accent: Color(0xFF206864),
     accentFg: Color(0xFF206864),
     accentSoft: Color(0xFFEAF2F1),
+    accentAux: Color(0xFF93B5CF),
+    accentInk: Color(0xFF22363B),
     danger: Color(0xFFB4483C),
     vinyl: Color(0xFF101418),
   );
@@ -119,6 +146,8 @@ class AppColors extends ThemeExtension<AppColors> {
     Color? accent,
     Color? accentFg,
     Color? accentSoft,
+    Color? accentAux,
+    Color? accentInk,
     Color? danger,
     Color? vinyl,
   }) {
@@ -131,6 +160,8 @@ class AppColors extends ThemeExtension<AppColors> {
       accent: accent ?? this.accent,
       accentFg: accentFg ?? this.accentFg,
       accentSoft: accentSoft ?? this.accentSoft,
+      accentAux: accentAux ?? this.accentAux,
+      accentInk: accentInk ?? this.accentInk,
       danger: danger ?? this.danger,
       vinyl: vinyl ?? this.vinyl,
     );
@@ -148,6 +179,8 @@ class AppColors extends ThemeExtension<AppColors> {
       accent: Color.lerp(accent, other.accent, t)!,
       accentFg: Color.lerp(accentFg, other.accentFg, t)!,
       accentSoft: Color.lerp(accentSoft, other.accentSoft, t)!,
+      accentAux: Color.lerp(accentAux, other.accentAux, t)!,
+      accentInk: Color.lerp(accentInk, other.accentInk, t)!,
       danger: Color.lerp(danger, other.danger, t)!,
       vinyl: Color.lerp(vinyl, other.vinyl, t)!,
     );
@@ -219,11 +252,12 @@ abstract final class AppTheme {
   static ThemeData build({
     required Brightness brightness,
     Color accent = const Color(0xFF206864),
+    AccentPalette? palette,
     AppMaterial material = AppMaterial.standard,
   }) {
     final dark = brightness == Brightness.dark;
     final base = dark ? AppColors.dark : AppColors.light;
-    final accentFill = normalizeAccentFill(accent);
+    final accentFill = palette?.main ?? normalizeAccentFill(accent);
 
     var background = base.background;
     var surface = base.surface;
@@ -263,19 +297,30 @@ abstract final class AppTheme {
         pageGradient = [
           Color.lerp(accentFill, base.background, dark ? 0.72 : 0.76)!,
           background,
-          Color.lerp(accentFill, base.background, dark ? 0.66 : 0.84)!,
+          Color.lerp(palette?.aux ?? accentFill, base.background, dark ? 0.66 : 0.84)!,
         ];
         break;
     }
 
     final effectiveSurface = Color.alphaBlend(surface, background);
-    var accentFg = ensureAccentContrast(accentFill, effectiveSurface, 4.6);
-    var softAlpha = dark ? 0.22 : 0.10;
-    var accentSoft = Color.alphaBlend(accentFill.withValues(alpha: softAlpha), effectiveSurface);
-    accentFg = ensureAccentContrast(accentFg, accentSoft, 4.6);
-    while (colorContrastRatio(accentFg, accentSoft) < 4.6 && softAlpha > 0.001) {
-      softAlpha -= 0.01;
-      accentSoft = Color.alphaBlend(accentFill.withValues(alpha: softAlpha), effectiveSurface);
+    // Named palettes use tokens.json exactly; only custom/wallpaper derive.
+    var accentFg = palette == null
+        ? ensureAccentContrast(accentFill, effectiveSurface, 4.6)
+        : ensureAccentContrast(
+            dark ? palette.darkFg : palette.main,
+            dark ? palette.darkSoft : palette.soft,
+            4.6,
+          );
+    var accentSoft = palette == null
+        ? Color.alphaBlend(accentFill.withValues(alpha: dark ? 0.22 : 0.10), effectiveSurface)
+        : (dark ? palette.darkSoft : palette.soft);
+    if (palette == null) {
+      var softAlpha = dark ? 0.22 : 0.10;
+      accentFg = ensureAccentContrast(accentFg, accentSoft, 4.6);
+      while (colorContrastRatio(accentFg, accentSoft) < 4.6 && softAlpha > 0.001) {
+        softAlpha -= 0.01;
+        accentSoft = Color.alphaBlend(accentFill.withValues(alpha: softAlpha), effectiveSurface);
+      }
     }
 
     final colors = base.copyWith(
@@ -284,6 +329,9 @@ abstract final class AppTheme {
       accent: accentFill,
       accentFg: accentFg,
       accentSoft: accentSoft,
+      accentAux: palette?.aux ?? accentFill,
+      accentInk: palette?.ink ?? base.accentInk,
+      text: palette != null && !dark ? palette.ink : base.text,
       muted: muted,
     );
 

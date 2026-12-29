@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:minusic/core/theme/app_theme.dart';
+import 'package:minusic/features/settings/data/app_settings_repository.dart';
 
 void main() {
   test('light theme exposes approved semantic colors', () {
@@ -39,6 +40,32 @@ void main() {
     expect(colors.lerp(dark, 0).background, colors.background);
     expect(colors.lerp(dark, 1).background, Colors.black);
     expect(colors.lerp(dark, 0.5).background, Color.lerp(colors.background, Colors.black, 0.5));
+  });
+
+  test('seven palettes land tokens.json soft/dark-fg/aux/ink exactly', () {
+    for (final choice in AccentChoice.values.where((c) => c.palette != null)) {
+      final pal = choice.palette!;
+      final light = AppTheme.build(
+        brightness: Brightness.light,
+        palette: pal,
+      ).extension<AppColors>()!;
+      expect(light.accent, pal.main, reason: choice.name);
+      // fg may darken slightly from main to keep >=4.5 on exact soft token.
+      expect(light.accentSoft, pal.soft);
+      expect(light.accentAux, pal.aux);
+      expect(light.accentInk, pal.ink);
+      expect(light.text, pal.ink);
+      final dark = AppTheme.build(
+        brightness: Brightness.dark,
+        palette: pal,
+      ).extension<AppColors>()!;
+      expect(dark.accentFg, pal.darkFg, reason: choice.name); // dark-fg already passes
+      expect(dark.accentSoft, pal.darkSoft);
+      expect(dark.accentAux, pal.aux);
+      expect(dark.accentInk, pal.ink);
+      expect(colorContrastRatio(dark.accentFg, dark.accentSoft), greaterThanOrEqualTo(4.5));
+      expect(colorContrastRatio(light.accentFg, light.accentSoft), greaterThanOrEqualTo(4.5));
+    }
   });
 
   test('wallpaper accent normalization guarantees >=4.5 contrast for white icons', () {

@@ -10,6 +10,7 @@ import 'package:minusic/features/settings/data/app_settings_repository.dart';
 import 'package:minusic/features/settings/data/wallpaper_accent_repository.dart';
 import 'package:minusic/features/settings/ui/appearance_page.dart';
 import 'package:minusic/l10n/app_localizations.dart';
+import 'package:minusic/shared/widgets/app_surface_card.dart';
 
 class _FakeWallpaperRepo implements WallpaperAccentRepository {
   _FakeWallpaperRepo(this.value);
@@ -114,6 +115,33 @@ void main() {
     var settings = (await tester.runAsync(() => DriftAppSettingsRepository(db).watch().first))!;
     expect(settings.accent, AccentChoice.custom);
     expect(settings.customAccentIndex, 10);
+  });
+
+  testWidgets('section labels are 材质/配色; neumorphic selected card has border', (tester) async {
+    final db = AppDatabase.forTest(NativeDatabase.memory());
+    await DriftAppSettingsRepository(db).saveMaterial(ThemeMaterialChoice.neumorphic);
+    await _pumpAppearance(tester, db: db, wallpaperRepo: _FakeWallpaperRepo(null));
+    expect(find.text('材质'), findsOneWidget);
+    expect(find.text('配色'), findsOneWidget);
+    expect(find.text('主题'), findsNothing);
+    expect(find.text('配色设置'), findsNothing);
+  });
+
+  testWidgets('AppSurfaceCard selected keeps accent border under neumorphic', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.build(brightness: Brightness.light, material: AppMaterial.neumorphic),
+        home: const Scaffold(body: AppSurfaceCard(selected: true, child: Text('x'))),
+      ),
+    );
+    final container = tester
+        .widgetList<Container>(find.byType(Container))
+        .firstWhere(
+          (c) => c.decoration is BoxDecoration && (c.decoration! as BoxDecoration).border != null,
+        );
+    final border = (container.decoration! as BoxDecoration).border! as Border;
+    expect(border.top.color, AppColors.light.accentFg);
+    expect(border.top.width, 1.6);
   });
 
   for (final width in [360.0, 480.0]) {

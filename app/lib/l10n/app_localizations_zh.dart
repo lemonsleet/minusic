@@ -788,7 +788,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get themeDark => '深色';
 
   @override
-  String get materialTitle => '主题';
+  String get materialTitle => '材质';
 
   @override
   String get materialDefault => '默认';
@@ -809,7 +809,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get materialGlassNote => '半透明毛玻璃';
 
   @override
-  String get accentTitle => '配色设置';
+  String get accentTitle => '配色';
 
   @override
   String get accentCeladon => '青瓷';
@@ -1093,6 +1093,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get transitionRhythmNote => '按节拍对齐两首歌，交叠过渡（难做，待拍板，暂未生效）';
+
+  @override
+  String get transitionPendingBadge => '待接入';
 
   @override
   String get transitionNaturalNote => '分析每首歌首尾的音量，智能找衔接点（引擎待接入）';

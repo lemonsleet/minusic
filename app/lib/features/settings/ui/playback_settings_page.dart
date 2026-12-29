@@ -254,46 +254,81 @@ class _TransitionPicker extends StatelessWidget {
     };
     Widget card(TransitionChoice choice) {
       final selected = settings.transition == choice;
+      final pending = choice == TransitionChoice.rhythmFusion;
       return Semantics(
         button: true,
         selected: selected,
-        label: transitionName(l10n, choice),
-        child: Material(
-          color: selected ? colors.accentSoft : Colors.transparent,
-          borderRadius: BorderRadius.circular(14),
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: () => onSelect(choice),
-            child: Container(
-              constraints: const BoxConstraints(minHeight: 64),
-              padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 10),
-              decoration: BoxDecoration(
+        label: pending
+            ? '${transitionName(l10n, choice)} · ${l10n.transitionPendingBadge}'
+            : transitionName(l10n, choice),
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Opacity(
+              opacity: pending ? 0.55 : 1,
+              child: Material(
+                color: selected ? colors.accentSoft : Colors.transparent,
                 borderRadius: BorderRadius.circular(14),
-                border: Border.all(
-                  color: selected ? colors.accentFg : colors.line,
-                  width: selected ? 1.6 : 1,
-                ),
-              ),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(_icons[choice], color: selected ? colors.accentFg : colors.muted, size: 22),
-                  const SizedBox(height: 6),
-                  Text(
-                    transitionName(l10n, choice),
-                    textAlign: TextAlign.center,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: selected ? colors.accentFg : colors.muted,
-                      fontSize: 12.5,
-                      fontWeight: selected ? FontWeight.w800 : FontWeight.w500,
+                clipBehavior: Clip.antiAlias,
+                child: InkWell(
+                  onTap: () => onSelect(choice),
+                  child: Container(
+                    constraints: const BoxConstraints(minHeight: 64),
+                    padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 10),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(
+                        color: selected ? colors.accentFg : colors.line,
+                        width: selected ? 1.6 : 1,
+                      ),
+                    ),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          _icons[choice],
+                          color: selected ? colors.accentFg : colors.muted,
+                          size: 22,
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          transitionName(l10n, choice),
+                          textAlign: TextAlign.center,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: selected ? colors.accentFg : colors.muted,
+                            fontSize: 12.5,
+                            fontWeight: selected ? FontWeight.w800 : FontWeight.w500,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                ],
+                ),
               ),
             ),
-          ),
+            if (pending)
+              Positioned(
+                top: -6,
+                right: -2,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                  decoration: BoxDecoration(
+                    color: colors.muted,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Text(
+                    l10n.transitionPendingBadge,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 9,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ),
+          ],
         ),
       );
     }
