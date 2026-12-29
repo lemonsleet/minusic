@@ -103,9 +103,8 @@ Tokens 以 [tokens.json](tokens.json) 为准，[tokens.css](tokens.css) 为原�
 - [Tab 栏与小唱片显隐规则六种代表页面](previews/nav-visibility-rule.jpg)
 - [小唱片播放进度环特写](previews/disc-progress.jpg)
 - [「我的」2221 布局](previews/mine.jpg)
-- [歌手名录页（唱片标签字母头像）](previews/artists.jpg) / [专辑封套网格](previews/albums.jpg)
-- [歌手沉浸详情（姓名取色渐变 + 唱片标签头像）](previews/artist-detail.jpg) / [专辑沉浸详情（封套 + 露边黑胶）](previews/album-detail.jpg)
-- 2026-12-29 歌手/专辑设计修订（**待维护者确认**，分支 `design/artists-albums-2026-12-29`）：原型已改为名录卡/封套网格与两类头图；Flutter `app/lib` 尚未同步，确认后另出模块实施方案。
+- [歌手去卡片圆图页](previews/artists.jpg) / [专辑同款](previews/albums.jpg)
+- [歌手沉浸详情（封面取色渐变到底）](previews/artist-detail.jpg) / [专辑沉浸详情](previews/album-detail.jpg)
 - [设置页新布局（无小唱片）](previews/settings.jpg) / [外观设置页（无预览块）](previews/appearance.jpg)
 - [外观主题 × 配色 × 深浅色组合预览](previews/appearance-themes.jpg)
 - [黑胶唱机特写（有封面播放 / 无封面默认唱片暂停）](previews/player-turntable.jpg)
