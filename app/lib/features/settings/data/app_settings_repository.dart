@@ -2,36 +2,35 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:minusic/core/database/app_database.dart';
 import 'package:minusic/core/di/providers.dart';
 
-/// Language choice (PAGE-SETTINGS 多语言): follow the system or a fixed locale.
+/// Language choice (PAGE-SETTINGS 语言三选): follow system / 中文 / English.
+/// No Traditional option (2026-12-29 定版); a legacy zh-Hant preference
+/// migrates to Simplified Chinese, the closest remaining choice.
 enum LanguageChoice {
   system('system'),
   simplifiedChinese('zh-Hans'),
-  english('en'),
-  traditionalChinese('zh-Hant');
+  english('en');
 
   const LanguageChoice(this.storageValue);
-
   final String storageValue;
 
   static LanguageChoice fromStorage(String? value) => switch (value) {
-    'zh' || 'zh-Hans' => LanguageChoice.simplifiedChinese,
-    'zh_Hant' || 'zh-Hant' => LanguageChoice.traditionalChinese,
+    'zh' || 'zh-Hans' || 'zh_Hant' || 'zh-Hant' => LanguageChoice.simplifiedChinese,
     'en' => LanguageChoice.english,
     _ => LanguageChoice.system,
   };
 }
 
 enum ThemeModeChoice {
+  system('system'),
   light('light'),
-  dark('dark'),
-  system('system');
+  dark('dark');
 
   const ThemeModeChoice(this.storageValue);
   final String storageValue;
 
   static ThemeModeChoice fromStorage(String? value) => values.firstWhere(
     (choice) => choice.storageValue == value,
-    orElse: () => ThemeModeChoice.light,
+    orElse: () => ThemeModeChoice.system,
   );
 }
 
@@ -50,56 +49,141 @@ enum ThemeMaterialChoice {
   };
 }
 
+/// Seven Chinese-color palettes + custom segment (2026-12-29 定版,
+/// tokens.json `palette`). Legacy five presets migrate to the nearest
+/// palette: celadon→青玉案, forest→绿腰, amber→杏花天, crimson→朱弦,
+/// violet→紫竹调; legacy `wallpaper` becomes followWallpaper=true.
 enum AccentChoice {
-  celadon('celadon', 0xFF477585),
-  forest('forest', 0xFF3D7656),
-  amber('amber', 0xFFA25620),
-  crimson('crimson', 0xFFA63F4E),
-  violet('violet', 0xFF6353A3),
-  wallpaper('wallpaper', 0xFF477585);
+  zhuxian('zhuxian', 0xFF9D2933),
+  xinghua('xinghua', 0xFFB05E08),
+  huangying('huangying', 0xFF8F6B0E),
+  lvyao('lvyao', 0xFF4F6B45),
+  qingyu('qingyu', 0xFF206864),
+  canglang('canglang', 0xFF065279),
+  zizhu('zizhu', 0xFF5F4B8B),
+  custom('custom', 0xFF206864);
 
   const AccentChoice(this.storageValue, this.colorValue);
   final String storageValue;
-
-  /// Preset accent ARGB; wallpaper falls back to celadon until a wallpaper
-  /// color has been read on device.
   final int colorValue;
 
-  static AccentChoice fromStorage(String? value) => values.firstWhere(
+  static AccentChoice fromStorage(String? value) => switch (value) {
+    'celadon' || 'wallpaper' => AccentChoice.qingyu,
+    'forest' => AccentChoice.lvyao,
+    'amber' => AccentChoice.xinghua,
+    'crimson' => AccentChoice.zhuxian,
+    'violet' => AccentChoice.zizhu,
+    _ => values.firstWhere(
+      (choice) => choice.storageValue == value,
+      orElse: () => AccentChoice.qingyu,
+    ),
+  };
+}
+
+/// 24 custom segment colors (prototype CUSTOM_COLORS, 胭脂→玄色).
+const List<(String, int)> customAccentColors = [
+  ('胭脂', 0xFF9D2933),
+  ('妃色', 0xFFED5736),
+  ('檀色', 0xFFB36D61),
+  ('杏黄', 0xFFD9820B),
+  ('驼色', 0xFFA88462),
+  ('藤黄', 0xFFC08A10),
+  ('缃色', 0xFFB7A642),
+  ('竹青', 0xFF5F7A52),
+  ('松花', 0xFF8FAE6B),
+  ('艾绿', 0xFF7FA08C),
+  ('石绿', 0xFF206864),
+  ('青碧', 0xFF3E8E87),
+  ('天青', 0xFF6E97B8),
+  ('靛青', 0xFF177CB0),
+  ('靛蓝', 0xFF065279),
+  ('藏青', 0xFF2E4E7E),
+  ('黛紫', 0xFF5F4B8B),
+  ('丁香', 0xFF9B7EB8),
+  ('绛紫', 0xFF8C4356),
+  ('藕荷', 0xFFC49BB4),
+  ('紫檀', 0xFF5A3A34),
+  ('墨色', 0xFF50616D),
+  ('石墨', 0xFF3A4149),
+  ('玄色', 0xFF622A1D),
+];
+
+/// Song transition effect (PAGE-PLAYBACK). Rhythm fusion needs native DSP
+/// (beat detection + time-stretch) that just_audio cannot do; the option is
+/// kept and labelled pending a maintainer decision, never faked.
+enum TransitionChoice {
+  rhythmFusion('rhythm_fusion'),
+  natural('natural'),
+  crossfade('crossfade'),
+  gapless('gapless'),
+  off('off');
+
+  const TransitionChoice(this.storageValue);
+  final String storageValue;
+
+  static TransitionChoice fromStorage(String? value) => values.firstWhere(
     (choice) => choice.storageValue == value,
-    orElse: () => AccentChoice.celadon,
+    orElse: () => TransitionChoice.natural,
   );
 }
 
-/// User preferences that live in settings_entries and therefore travel with
-/// local backup/restore (docs/design PAGES.md 设置持久化范围).
+/// User preferences in settings_entries, travelling with local backup
+/// except [lyricsToken], which is device-local and never exported
+/// (backup_codec internalBackupSettingKeys).
 class AppSettings {
   const AppSettings({
     this.language = LanguageChoice.system,
     this.crossfadeEnabled = false,
     this.crossfadeSeconds = 2,
-    this.themeMode = ThemeModeChoice.light,
+    this.themeMode = ThemeModeChoice.system,
     this.material = ThemeMaterialChoice.standard,
-    this.accent = AccentChoice.celadon,
+    this.accent = AccentChoice.qingyu,
+    this.customAccentIndex = 10,
+    this.followWallpaper = false,
     this.wallpaperAccentValue,
+    this.autoPlayOnLaunch = false,
+    this.skipErrors = true,
+    this.autoLyrics = false,
+    this.lyricsServiceUrl = 'lyrics.lemonsleet.com',
+    this.lyricsToken = '',
+    this.transition = TransitionChoice.natural,
+    this.transitionSeconds = 3,
+    this.vinylNoiseEnabled = false,
+    this.vinylNoisePercent = 30,
   });
 
   final LanguageChoice language;
-  final bool crossfadeEnabled;
 
-  /// 0.5–5.0 seconds in 0.5 steps.
+  /// Play fade in/out envelope (音效·播放淡入淡出), 0.5–5.0s in 0.5 steps.
+  final bool crossfadeEnabled;
   final double crossfadeSeconds;
   final ThemeModeChoice themeMode;
   final ThemeMaterialChoice material;
   final AccentChoice accent;
-
-  /// Last wallpaper primary color read on device (ARGB), normalized for
-  /// contrast; null until 跟随壁纸 has been enabled successfully.
+  final int customAccentIndex;
+  final bool followWallpaper;
   final int? wallpaperAccentValue;
+  final bool autoPlayOnLaunch;
+  final bool skipErrors;
+  final bool autoLyrics;
+  final String lyricsServiceUrl;
+  final String lyricsToken;
+  final TransitionChoice transition;
 
-  int get accentColorValue => accent == AccentChoice.wallpaper && wallpaperAccentValue != null
-      ? wallpaperAccentValue!
-      : accent.colorValue;
+  /// Transition overlap / max overlap, 0.5–10.0s in 0.5 steps.
+  final double transitionSeconds;
+  final bool vinylNoiseEnabled;
+
+  /// 0–100 in 5 steps.
+  final int vinylNoisePercent;
+
+  int get accentColorValue {
+    if (followWallpaper && wallpaperAccentValue != null) return wallpaperAccentValue!;
+    if (accent == AccentChoice.custom) {
+      return customAccentColors[customAccentIndex.clamp(0, 23)].$2;
+    }
+    return accent.colorValue;
+  }
 
   @override
   bool operator ==(Object other) =>
@@ -110,18 +194,40 @@ class AppSettings {
       other.themeMode == themeMode &&
       other.material == material &&
       other.accent == accent &&
-      other.wallpaperAccentValue == wallpaperAccentValue;
+      other.customAccentIndex == customAccentIndex &&
+      other.followWallpaper == followWallpaper &&
+      other.wallpaperAccentValue == wallpaperAccentValue &&
+      other.autoPlayOnLaunch == autoPlayOnLaunch &&
+      other.skipErrors == skipErrors &&
+      other.autoLyrics == autoLyrics &&
+      other.lyricsServiceUrl == lyricsServiceUrl &&
+      other.lyricsToken == lyricsToken &&
+      other.transition == transition &&
+      other.transitionSeconds == transitionSeconds &&
+      other.vinylNoiseEnabled == vinylNoiseEnabled &&
+      other.vinylNoisePercent == vinylNoisePercent;
 
   @override
-  int get hashCode => Object.hash(
+  int get hashCode => Object.hashAll([
     language,
     crossfadeEnabled,
     crossfadeSeconds,
     themeMode,
     material,
     accent,
+    customAccentIndex,
+    followWallpaper,
     wallpaperAccentValue,
-  );
+    autoPlayOnLaunch,
+    skipErrors,
+    autoLyrics,
+    lyricsServiceUrl,
+    lyricsToken,
+    transition,
+    transitionSeconds,
+    vinylNoiseEnabled,
+    vinylNoisePercent,
+  ]);
 }
 
 abstract interface class AppSettingsRepository {
@@ -130,7 +236,24 @@ abstract interface class AppSettingsRepository {
   Future<void> saveCrossfade({required bool enabled, required double seconds});
   Future<void> saveThemeMode(ThemeModeChoice choice);
   Future<void> saveMaterial(ThemeMaterialChoice choice);
-  Future<void> saveAccent(AccentChoice choice, {int? wallpaperAccentValue});
+  Future<void> saveAccent(AccentChoice choice, {int? customIndex});
+  Future<void> saveFollowWallpaper(bool enabled, {int? wallpaperAccentValue});
+  Future<void> savePlayback({
+    bool? autoPlayOnLaunch,
+    bool? skipErrors,
+    bool? autoLyrics,
+    String? lyricsServiceUrl,
+    String? lyricsToken,
+    TransitionChoice? transition,
+    double? transitionSeconds,
+    bool? vinylNoiseEnabled,
+    int? vinylNoisePercent,
+  });
+}
+
+double _stepped(String? raw, double fallback, double min, double max) {
+  final value = double.tryParse(raw ?? '') ?? fallback;
+  return (value.clamp(min, max) * 2).round() / 2;
 }
 
 class DriftAppSettingsRepository implements AppSettingsRepository {
@@ -144,36 +267,71 @@ class DriftAppSettingsRepository implements AppSettingsRepository {
   static const themeModeKey = 'theme_mode';
   static const materialKey = 'theme_material';
   static const accentKey = 'accent_preset';
+  static const customAccentIndexKey = 'accent_custom_index';
+  static const followWallpaperKey = 'accent_follow_wallpaper';
   static const wallpaperAccentKey = 'wallpaper_accent';
+  static const autoPlayKey = 'playback_auto_play';
+  static const skipErrorsKey = 'playback_skip_errors';
+  static const autoLyricsKey = 'playback_auto_lyrics';
+  static const lyricsServiceUrlKey = 'lyrics_service_url';
+  static const lyricsTokenKey = 'lyrics_token';
+  static const transitionKey = 'playback_transition';
+  static const transitionSecondsKey = 'playback_transition_seconds';
+  static const vinylNoiseEnabledKey = 'vinyl_noise_enabled';
+  static const vinylNoisePercentKey = 'vinyl_noise_percent';
+
+  static const _keys = [
+    languageKey,
+    crossfadeEnabledKey,
+    crossfadeSecondsKey,
+    themeModeKey,
+    materialKey,
+    accentKey,
+    customAccentIndexKey,
+    followWallpaperKey,
+    wallpaperAccentKey,
+    autoPlayKey,
+    skipErrorsKey,
+    autoLyricsKey,
+    lyricsServiceUrlKey,
+    lyricsTokenKey,
+    transitionKey,
+    transitionSecondsKey,
+    vinylNoiseEnabledKey,
+    vinylNoisePercentKey,
+  ];
 
   @override
   Stream<AppSettings> watch() {
-    return (_database.select(_database.settingsEntries)..where(
-          (row) => row.key.isIn([
-            languageKey,
-            crossfadeEnabledKey,
-            crossfadeSecondsKey,
-            themeModeKey,
-            materialKey,
-            accentKey,
-            wallpaperAccentKey,
-          ]),
-        ))
-        .watch()
-        .map((rows) {
-          final values = {for (final row in rows) row.key: row.value};
-          final seconds = double.tryParse(values[crossfadeSecondsKey] ?? '') ?? 2;
-          return AppSettings(
-            language: LanguageChoice.fromStorage(values[languageKey]),
-            crossfadeEnabled: values[crossfadeEnabledKey] == 'true',
-            crossfadeSeconds: (seconds.clamp(0.5, 5.0) * 2).round() / 2,
-            themeMode: ThemeModeChoice.fromStorage(values[themeModeKey]),
-            material: ThemeMaterialChoice.fromStorage(values[materialKey]),
-            accent: AccentChoice.fromStorage(values[accentKey]),
-            wallpaperAccentValue: int.tryParse(values[wallpaperAccentKey] ?? ''),
-          );
-        })
-        .distinct();
+    return (_database.select(
+      _database.settingsEntries,
+    )..where((row) => row.key.isIn(_keys))).watch().map((rows) {
+      final v = {for (final row in rows) row.key: row.value};
+      final noise = int.tryParse(v[vinylNoisePercentKey] ?? '') ?? 30;
+      return AppSettings(
+        language: LanguageChoice.fromStorage(v[languageKey]),
+        crossfadeEnabled: v[crossfadeEnabledKey] == 'true',
+        crossfadeSeconds: _stepped(v[crossfadeSecondsKey], 2, 0.5, 5),
+        themeMode: ThemeModeChoice.fromStorage(v[themeModeKey]),
+        material: ThemeMaterialChoice.fromStorage(v[materialKey]),
+        accent: AccentChoice.fromStorage(v[accentKey]),
+        customAccentIndex: (int.tryParse(v[customAccentIndexKey] ?? '') ?? 10).clamp(0, 23),
+        // Legacy accent_preset=wallpaper migrates to follow-wallpaper.
+        followWallpaper:
+            v[followWallpaperKey] == 'true' ||
+            (v[followWallpaperKey] == null && v[accentKey] == 'wallpaper'),
+        wallpaperAccentValue: int.tryParse(v[wallpaperAccentKey] ?? ''),
+        autoPlayOnLaunch: v[autoPlayKey] == 'true',
+        skipErrors: v[skipErrorsKey] != 'false',
+        autoLyrics: v[autoLyricsKey] == 'true',
+        lyricsServiceUrl: v[lyricsServiceUrlKey] ?? 'lyrics.lemonsleet.com',
+        lyricsToken: v[lyricsTokenKey] ?? '',
+        transition: TransitionChoice.fromStorage(v[transitionKey]),
+        transitionSeconds: _stepped(v[transitionSecondsKey], 3, 0.5, 10),
+        vinylNoiseEnabled: v[vinylNoiseEnabledKey] == 'true',
+        vinylNoisePercent: ((noise.clamp(0, 100)) / 5).round() * 5,
+      );
+    }).distinct();
   }
 
   @override
@@ -198,11 +356,69 @@ class DriftAppSettingsRepository implements AppSettingsRepository {
       _database.saveSetting(materialKey, choice.storageValue);
 
   @override
-  Future<void> saveAccent(AccentChoice choice, {int? wallpaperAccentValue}) async {
-    await _database.saveSetting(accentKey, choice.storageValue);
-    if (wallpaperAccentValue != null) {
-      await _database.saveSetting(wallpaperAccentKey, wallpaperAccentValue.toString());
-    }
+  Future<void> saveAccent(AccentChoice choice, {int? customIndex}) async {
+    await _database.transaction(() async {
+      await _database.saveSetting(accentKey, choice.storageValue);
+      await _database.saveSetting(followWallpaperKey, 'false');
+      if (customIndex != null) {
+        await _database.saveSetting(customAccentIndexKey, customIndex.clamp(0, 23).toString());
+      }
+    });
+  }
+
+  @override
+  Future<void> saveFollowWallpaper(bool enabled, {int? wallpaperAccentValue}) async {
+    await _database.transaction(() async {
+      await _database.saveSetting(followWallpaperKey, enabled.toString());
+      if (wallpaperAccentValue != null) {
+        await _database.saveSetting(wallpaperAccentKey, wallpaperAccentValue.toString());
+      }
+    });
+  }
+
+  @override
+  Future<void> savePlayback({
+    bool? autoPlayOnLaunch,
+    bool? skipErrors,
+    bool? autoLyrics,
+    String? lyricsServiceUrl,
+    String? lyricsToken,
+    TransitionChoice? transition,
+    double? transitionSeconds,
+    bool? vinylNoiseEnabled,
+    int? vinylNoisePercent,
+  }) async {
+    await _database.transaction(() async {
+      if (autoPlayOnLaunch != null) {
+        await _database.saveSetting(autoPlayKey, autoPlayOnLaunch.toString());
+      }
+      if (skipErrors != null) {
+        await _database.saveSetting(skipErrorsKey, skipErrors.toString());
+      }
+      if (autoLyrics != null) {
+        await _database.saveSetting(autoLyricsKey, autoLyrics.toString());
+      }
+      if (lyricsServiceUrl != null) {
+        await _database.saveSetting(lyricsServiceUrlKey, lyricsServiceUrl.trim());
+      }
+      if (lyricsToken != null) {
+        await _database.saveSetting(lyricsTokenKey, lyricsToken.trim());
+      }
+      if (transition != null) {
+        await _database.saveSetting(transitionKey, transition.storageValue);
+      }
+      if (transitionSeconds != null) {
+        final clamped = (transitionSeconds.clamp(0.5, 10.0) * 2).round() / 2;
+        await _database.saveSetting(transitionSecondsKey, clamped.toString());
+      }
+      if (vinylNoiseEnabled != null) {
+        await _database.saveSetting(vinylNoiseEnabledKey, vinylNoiseEnabled.toString());
+      }
+      if (vinylNoisePercent != null) {
+        final stepped = ((vinylNoisePercent.clamp(0, 100)) / 5).round() * 5;
+        await _database.saveSetting(vinylNoisePercentKey, stepped.toString());
+      }
+    });
   }
 }
 

@@ -11,54 +11,91 @@ void main() {
     database = AppDatabase.forTest(NativeDatabase.memory());
     repository = DriftAppSettingsRepository(database);
   });
-
   tearDown(() async => database.close());
 
-  test('defaults follow system with crossfade off', () async {
-    final settings = await repository.watch().first;
-    expect(settings.language, LanguageChoice.system);
-    expect(settings.crossfadeEnabled, isFalse);
-    expect(settings.crossfadeSeconds, 2);
+  test('defaults: system language/theme, 青玉案, natural transition, skip on', () async {
+    final s = await repository.watch().first;
+    expect(s.language, LanguageChoice.system);
+    expect(s.themeMode, ThemeModeChoice.system);
+    expect(s.accent, AccentChoice.qingyu);
+    expect(s.accentColorValue, 0xFF206864);
+    expect(s.followWallpaper, isFalse);
+    expect(s.crossfadeEnabled, isFalse);
+    expect(s.crossfadeSeconds, 2);
+    expect(s.autoPlayOnLaunch, isFalse);
+    expect(s.skipErrors, isTrue);
+    expect(s.autoLyrics, isFalse);
+    expect(s.lyricsServiceUrl, 'lyrics.lemonsleet.com');
+    expect(s.transition, TransitionChoice.natural);
+    expect(s.transitionSeconds, 3);
+    expect(s.vinylNoiseEnabled, isFalse);
+    expect(s.vinylNoisePercent, 30);
   });
 
-  test('language and crossfade persist and clamp to 0.5 steps', () async {
+  test('playback settings persist and clamp/step', () async {
+    await repository.savePlayback(
+      autoPlayOnLaunch: true,
+      skipErrors: false,
+      autoLyrics: true,
+      lyricsServiceUrl: ' example.com ',
+      lyricsToken: ' secret ',
+      transition: TransitionChoice.crossfade,
+      transitionSeconds: 99,
+      vinylNoiseEnabled: true,
+      vinylNoisePercent: 37,
+    );
+    final s = await repository.watch().first;
+    expect(s.autoPlayOnLaunch, isTrue);
+    expect(s.skipErrors, isFalse);
+    expect(s.autoLyrics, isTrue);
+    expect(s.lyricsServiceUrl, 'example.com');
+    expect(s.lyricsToken, 'secret');
+    expect(s.transition, TransitionChoice.crossfade);
+    expect(s.transitionSeconds, 10);
+    expect(s.vinylNoisePercent, 35);
+  });
+
+  test('custom accent index persists and drives color; wallpaper overrides', () async {
+    await repository.saveAccent(AccentChoice.custom, customIndex: 0);
+    var s = await repository.watch().first;
+    expect(s.accent, AccentChoice.custom);
+    expect(s.accentColorValue, customAccentColors[0].$2);
+    await repository.saveFollowWallpaper(true, wallpaperAccentValue: 0xFF336699);
+    s = await repository.watch().first;
+    expect(s.followWallpaper, isTrue);
+    expect(s.accent, AccentChoice.custom, reason: 'previous choice retained');
+    expect(s.accentColorValue, 0xFF336699);
+    await repository.saveFollowWallpaper(false);
+    s = await repository.watch().first;
+    expect(s.accentColorValue, customAccentColors[0].$2, reason: 'off returns to previous');
+  });
+
+  test('legacy values migrate: Hant→simplified, old presets→nearest palette', () async {
+    await database.saveSetting('language', 'zh_Hant');
+    await database.saveSetting('accent_preset', 'crimson');
+    await database.saveSetting('theme_material', 'neumorphic');
+    var s = await repository.watch().first;
+    expect(s.language, LanguageChoice.simplifiedChinese);
+    expect(s.accent, AccentChoice.zhuxian);
+    expect(s.material, ThemeMaterialChoice.neumorphic);
+
+    await database.saveSetting('accent_preset', 'wallpaper');
+    await database.saveSetting('wallpaper_accent', '${0xFF112233}');
+    s = await repository.watch().first;
+    expect(s.followWallpaper, isTrue);
+    expect(s.accentColorValue, 0xFF112233);
+  });
+
+  test('language/crossfade/theme persist and clamp to 0.5 steps', () async {
     await repository.saveLanguage(LanguageChoice.english);
     await repository.saveCrossfade(enabled: true, seconds: 9);
-    var settings = await repository.watch().first;
-    expect(settings.language, LanguageChoice.english);
-    expect(settings.crossfadeEnabled, isTrue);
-    expect(settings.crossfadeSeconds, 5);
-
     await repository.saveThemeMode(ThemeModeChoice.dark);
-    await repository.saveMaterial(ThemeMaterialChoice.glass);
-    await repository.saveAccent(AccentChoice.wallpaper, wallpaperAccentValue: 0xFF336699);
-    settings = await repository.watch().first;
-    expect(settings.themeMode, ThemeModeChoice.dark);
-    expect(settings.material, ThemeMaterialChoice.glass);
-    expect(settings.accent, AccentChoice.wallpaper);
-    expect(settings.accentColorValue, 0xFF336699);
-
+    var s = await repository.watch().first;
+    expect(s.language, LanguageChoice.english);
+    expect(s.crossfadeSeconds, 5);
+    expect(s.themeMode, ThemeModeChoice.dark);
     await repository.saveCrossfade(enabled: false, seconds: 1.3);
-    settings = await repository.watch().first;
-    expect(settings.crossfadeEnabled, isFalse);
-    expect(settings.crossfadeSeconds, 1.5);
-  });
-
-  test('storage values follow spec tokens and read legacy values', () async {
-    expect(LanguageChoice.simplifiedChinese.storageValue, 'zh-Hans');
-    expect(LanguageChoice.traditionalChinese.storageValue, 'zh-Hant');
-    expect(ThemeMaterialChoice.neumorphic.storageValue, 'mimic');
-
-    await database.saveSetting('language', 'zh_Hant');
-    await database.saveSetting('theme_material', 'neumorphic');
-    var settings = await repository.watch().first;
-    expect(settings.language, LanguageChoice.traditionalChinese);
-    expect(settings.material, ThemeMaterialChoice.neumorphic);
-
-    await database.saveSetting('language', 'zh-Hans');
-    await database.saveSetting('theme_material', 'mimic');
-    settings = await repository.watch().first;
-    expect(settings.language, LanguageChoice.simplifiedChinese);
-    expect(settings.material, ThemeMaterialChoice.neumorphic);
+    s = await repository.watch().first;
+    expect(s.crossfadeSeconds, 1.5);
   });
 }

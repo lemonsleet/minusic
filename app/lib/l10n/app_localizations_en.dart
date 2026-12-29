@@ -632,7 +632,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsAboutGroup => 'About';
 
   @override
-  String get settingsPlaybackGroup => 'Playback experience';
+  String get settingsPlaybackGroup => 'Playback';
 
   @override
   String get languageTitle => 'Language';
@@ -675,7 +675,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get playlistItemsLabel => 'Playlist items';
 
   @override
-  String get backupRestoreNote => 'Export or restore favorites, playlists, history and settings';
+  String get backupRestoreNote => 'Favorites, playlists, recent and settings';
 
   @override
   String get aboutTitle => 'About';
@@ -852,10 +852,10 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get accentWallpaperFallback => 'Could not read the wallpaper color; using Celadon';
+  String get accentWallpaperFallback => 'Could not read wallpaper color; using Qingyu';
 
   @override
-  String get aboutLicensesTitle => 'About & third-party licenses';
+  String get aboutLicensesTitle => 'About & open-source licenses';
 
   @override
   String get mineLoadingSubtitle => 'Organizing favorites and library…';
@@ -1012,4 +1012,156 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get playlistMoreActions => 'Playlist actions';
+
+  @override
+  String get languageChinese => '中文';
+
+  @override
+  String languageCurrentSystem(String name) {
+    return 'Follow system (currently $name)';
+  }
+
+  @override
+  String settingsPlaybackNote(String name) {
+    return 'Transition · $name';
+  }
+
+  @override
+  String settingsPlaybackNoteLyrics(String name) {
+    return 'Transition · $name · Auto lyrics on';
+  }
+
+  @override
+  String get accentZhuxian => 'Zhuxian';
+
+  @override
+  String get accentXinghua => 'Xinghua';
+
+  @override
+  String get accentHuangying => 'Huangying';
+
+  @override
+  String get accentLvyao => 'Lvyao';
+
+  @override
+  String get accentQingyu => 'Qingyu';
+
+  @override
+  String get accentCanglang => 'Canglang';
+
+  @override
+  String get accentZizhu => 'Zizhu';
+
+  @override
+  String get accentCustom => 'Custom';
+
+  @override
+  String get playbackTitle => 'Playback experience';
+
+  @override
+  String get playbackGeneralGroup => 'General';
+
+  @override
+  String get playbackTransitionGroup => 'Song transition';
+
+  @override
+  String get playbackSoundGroup => 'Sound';
+
+  @override
+  String get autoPlayTitle => 'Auto-play on launch';
+
+  @override
+  String get autoPlayNote => 'Restore the last song and keep playing';
+
+  @override
+  String get skipErrorsTitle => 'Skip unplayable songs';
+
+  @override
+  String get skipErrorsNote => 'Move to the next song when one cannot play';
+
+  @override
+  String get autoLyricsTitle => 'Fetch lyrics automatically';
+
+  @override
+  String get autoLyricsNote =>
+      'Fetch and cache lyrics online when none are local (service pending)';
+
+  @override
+  String get lyricsServiceUrl => 'Service address';
+
+  @override
+  String get lyricsToken => 'Token';
+
+  @override
+  String get lyricsTokenHint => 'Stored only on this device, never in backups';
+
+  @override
+  String get transitionRhythm => 'Beat blend';
+
+  @override
+  String get transitionNatural => 'Natural blend';
+
+  @override
+  String get transitionCrossfade => 'Crossfade';
+
+  @override
+  String get transitionGapless => 'Gapless';
+
+  @override
+  String get transitionOff => 'Off';
+
+  @override
+  String get transitionRhythmNote =>
+      'Align beats and overlap (hard; pending decision, not active yet)';
+
+  @override
+  String get transitionNaturalNote =>
+      'Analyze head/tail volume to find a natural join (engine pending)';
+
+  @override
+  String get transitionCrossfadeNote =>
+      'Previous fades out, next fades in, fixed overlap (engine pending)';
+
+  @override
+  String get transitionGaplessNote => 'Remove gaps between songs (engine pending)';
+
+  @override
+  String get transitionOffNote => 'Play to the end, then cut to the next song';
+
+  @override
+  String get transitionSecondsLabel => 'Overlap';
+
+  @override
+  String get transitionMaxSecondsLabel => 'Max overlap';
+
+  @override
+  String get playFadeTitle => 'Play fade in/out';
+
+  @override
+  String get playFadeNote => 'Fade in on play, fade out on pause';
+
+  @override
+  String get vinylNoiseTitle => 'Vinyl noise';
+
+  @override
+  String get vinylNoiseNote => 'Vinyl crackle while playing (noise source pending, not active yet)';
+
+  @override
+  String get vinylNoiseWeak => 'Subtle';
+
+  @override
+  String get vinylNoiseMedium => 'Medium';
+
+  @override
+  String get vinylNoiseRich => 'Rich';
+
+  @override
+  String vinylNoiseValue(String level, int percent) {
+    return '$level · $percent%';
+  }
+
+  @override
+  String secondsValue(String seconds) {
+    return '$seconds s';
+  }
 }

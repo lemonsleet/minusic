@@ -85,11 +85,7 @@ abstract class AppLocalizations {
       <LocalizationsDelegate<dynamic>>[delegate, ...GlobalMaterialLocalizations.delegates];
 
   /// A list of this localizations delegate's supported locales.
-  static const List<Locale> supportedLocales = <Locale>[
-    Locale('en'),
-    Locale('zh'),
-    Locale.fromSubtags(languageCode: 'zh', scriptCode: 'Hant'),
-  ];
+  static const List<Locale> supportedLocales = <Locale>[Locale('en'), Locale('zh')];
 
   /// Application name
   ///
@@ -1180,13 +1176,13 @@ abstract class AppLocalizations {
   /// No description provided for @settingsPlaybackGroup.
   ///
   /// In zh, this message translates to:
-  /// **'播放体验'**
+  /// **'播放'**
   String get settingsPlaybackGroup;
 
   /// No description provided for @languageTitle.
   ///
   /// In zh, this message translates to:
-  /// **'多语言'**
+  /// **'语言'**
   String get languageTitle;
 
   /// No description provided for @languageSystem.
@@ -1258,7 +1254,7 @@ abstract class AppLocalizations {
   /// No description provided for @backupRestoreNote.
   ///
   /// In zh, this message translates to:
-  /// **'导出或恢复收藏、歌单、最近播放和设置'**
+  /// **'收藏、歌单、最近和设置'**
   String get backupRestoreNote;
 
   /// No description provided for @aboutTitle.
@@ -1582,13 +1578,13 @@ abstract class AppLocalizations {
   /// No description provided for @accentWallpaperFallback.
   ///
   /// In zh, this message translates to:
-  /// **'无法读取壁纸主色，已回退青瓷'**
+  /// **'读不到壁纸颜色，已回退青玉案'**
   String get accentWallpaperFallback;
 
   /// No description provided for @aboutLicensesTitle.
   ///
   /// In zh, this message translates to:
-  /// **'关于与第三方许可'**
+  /// **'关于与开源许可'**
   String get aboutLicensesTitle;
 
   /// No description provided for @mineLoadingSubtitle.
@@ -1878,6 +1874,282 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'歌单操作'**
   String get playlistMoreActions;
+
+  /// No description provided for @languageChinese.
+  ///
+  /// In zh, this message translates to:
+  /// **'中文'**
+  String get languageChinese;
+
+  /// No description provided for @languageCurrentSystem.
+  ///
+  /// In zh, this message translates to:
+  /// **'跟随系统（当前为{name}）'**
+  String languageCurrentSystem(String name);
+
+  /// No description provided for @settingsPlaybackNote.
+  ///
+  /// In zh, this message translates to:
+  /// **'过渡 · {name}'**
+  String settingsPlaybackNote(String name);
+
+  /// No description provided for @settingsPlaybackNoteLyrics.
+  ///
+  /// In zh, this message translates to:
+  /// **'过渡 · {name} · 自动歌词开'**
+  String settingsPlaybackNoteLyrics(String name);
+
+  /// No description provided for @accentZhuxian.
+  ///
+  /// In zh, this message translates to:
+  /// **'朱弦'**
+  String get accentZhuxian;
+
+  /// No description provided for @accentXinghua.
+  ///
+  /// In zh, this message translates to:
+  /// **'杏花天'**
+  String get accentXinghua;
+
+  /// No description provided for @accentHuangying.
+  ///
+  /// In zh, this message translates to:
+  /// **'黄莺儿'**
+  String get accentHuangying;
+
+  /// No description provided for @accentLvyao.
+  ///
+  /// In zh, this message translates to:
+  /// **'绿腰'**
+  String get accentLvyao;
+
+  /// No description provided for @accentQingyu.
+  ///
+  /// In zh, this message translates to:
+  /// **'青玉案'**
+  String get accentQingyu;
+
+  /// No description provided for @accentCanglang.
+  ///
+  /// In zh, this message translates to:
+  /// **'沧浪'**
+  String get accentCanglang;
+
+  /// No description provided for @accentZizhu.
+  ///
+  /// In zh, this message translates to:
+  /// **'紫竹调'**
+  String get accentZizhu;
+
+  /// No description provided for @accentCustom.
+  ///
+  /// In zh, this message translates to:
+  /// **'自定义'**
+  String get accentCustom;
+
+  /// No description provided for @playbackTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'播放体验'**
+  String get playbackTitle;
+
+  /// No description provided for @playbackGeneralGroup.
+  ///
+  /// In zh, this message translates to:
+  /// **'通用'**
+  String get playbackGeneralGroup;
+
+  /// No description provided for @playbackTransitionGroup.
+  ///
+  /// In zh, this message translates to:
+  /// **'歌曲过渡效果'**
+  String get playbackTransitionGroup;
+
+  /// No description provided for @playbackSoundGroup.
+  ///
+  /// In zh, this message translates to:
+  /// **'音效'**
+  String get playbackSoundGroup;
+
+  /// No description provided for @autoPlayTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'打开应用后自动播放'**
+  String get autoPlayTitle;
+
+  /// No description provided for @autoPlayNote.
+  ///
+  /// In zh, this message translates to:
+  /// **'恢复上次的歌曲并继续播放'**
+  String get autoPlayNote;
+
+  /// No description provided for @skipErrorsTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'自动跳过错误音乐'**
+  String get skipErrorsTitle;
+
+  /// No description provided for @skipErrorsNote.
+  ///
+  /// In zh, this message translates to:
+  /// **'无法播放时自动切到下一首'**
+  String get skipErrorsNote;
+
+  /// No description provided for @autoLyricsTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'允许自动获取歌词'**
+  String get autoLyricsTitle;
+
+  /// No description provided for @autoLyricsNote.
+  ///
+  /// In zh, this message translates to:
+  /// **'没有本地歌词时联网获取并缓存（获取服务待接入）'**
+  String get autoLyricsNote;
+
+  /// No description provided for @lyricsServiceUrl.
+  ///
+  /// In zh, this message translates to:
+  /// **'服务地址'**
+  String get lyricsServiceUrl;
+
+  /// No description provided for @lyricsToken.
+  ///
+  /// In zh, this message translates to:
+  /// **'令牌'**
+  String get lyricsToken;
+
+  /// No description provided for @lyricsTokenHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'只保存在本机，不随备份导出'**
+  String get lyricsTokenHint;
+
+  /// No description provided for @transitionRhythm.
+  ///
+  /// In zh, this message translates to:
+  /// **'节奏融合'**
+  String get transitionRhythm;
+
+  /// No description provided for @transitionNatural.
+  ///
+  /// In zh, this message translates to:
+  /// **'自然衔接'**
+  String get transitionNatural;
+
+  /// No description provided for @transitionCrossfade.
+  ///
+  /// In zh, this message translates to:
+  /// **'淡入淡出'**
+  String get transitionCrossfade;
+
+  /// No description provided for @transitionGapless.
+  ///
+  /// In zh, this message translates to:
+  /// **'无缝播放'**
+  String get transitionGapless;
+
+  /// No description provided for @transitionOff.
+  ///
+  /// In zh, this message translates to:
+  /// **'关闭'**
+  String get transitionOff;
+
+  /// No description provided for @transitionRhythmNote.
+  ///
+  /// In zh, this message translates to:
+  /// **'按节拍对齐两首歌，交叠过渡（难做，待拍板，暂未生效）'**
+  String get transitionRhythmNote;
+
+  /// No description provided for @transitionNaturalNote.
+  ///
+  /// In zh, this message translates to:
+  /// **'分析每首歌首尾的音量，智能找衔接点（引擎待接入）'**
+  String get transitionNaturalNote;
+
+  /// No description provided for @transitionCrossfadeNote.
+  ///
+  /// In zh, this message translates to:
+  /// **'上一首渐出、下一首渐入，固定时长交叠（引擎待接入）'**
+  String get transitionCrossfadeNote;
+
+  /// No description provided for @transitionGaplessNote.
+  ///
+  /// In zh, this message translates to:
+  /// **'去掉歌曲之间的间隔，连续播放（引擎待接入）'**
+  String get transitionGaplessNote;
+
+  /// No description provided for @transitionOffNote.
+  ///
+  /// In zh, this message translates to:
+  /// **'一首播完，直接切到下一首'**
+  String get transitionOffNote;
+
+  /// No description provided for @transitionSecondsLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'交叠时长'**
+  String get transitionSecondsLabel;
+
+  /// No description provided for @transitionMaxSecondsLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'最长交叠'**
+  String get transitionMaxSecondsLabel;
+
+  /// No description provided for @playFadeTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'播放淡入淡出'**
+  String get playFadeTitle;
+
+  /// No description provided for @playFadeNote.
+  ///
+  /// In zh, this message translates to:
+  /// **'点播放渐入，点暂停渐出'**
+  String get playFadeNote;
+
+  /// No description provided for @vinylNoiseTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'唱片底噪'**
+  String get vinylNoiseTitle;
+
+  /// No description provided for @vinylNoiseNote.
+  ///
+  /// In zh, this message translates to:
+  /// **'黑胶的沙沙声。播放时叠加黑胶底噪（噪声源待定，暂未生效）'**
+  String get vinylNoiseNote;
+
+  /// No description provided for @vinylNoiseWeak.
+  ///
+  /// In zh, this message translates to:
+  /// **'微弱'**
+  String get vinylNoiseWeak;
+
+  /// No description provided for @vinylNoiseMedium.
+  ///
+  /// In zh, this message translates to:
+  /// **'适中'**
+  String get vinylNoiseMedium;
+
+  /// No description provided for @vinylNoiseRich.
+  ///
+  /// In zh, this message translates to:
+  /// **'浓郁'**
+  String get vinylNoiseRich;
+
+  /// No description provided for @vinylNoiseValue.
+  ///
+  /// In zh, this message translates to:
+  /// **'{level} · {percent}%'**
+  String vinylNoiseValue(String level, int percent);
+
+  /// No description provided for @secondsValue.
+  ///
+  /// In zh, this message translates to:
+  /// **'{seconds} 秒'**
+  String secondsValue(String seconds);
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
@@ -1896,18 +2168,6 @@ class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> 
 }
 
 AppLocalizations lookupAppLocalizations(Locale locale) {
-  // Lookup logic when language+script codes are specified.
-  switch (locale.languageCode) {
-    case 'zh':
-      {
-        switch (locale.scriptCode) {
-          case 'Hant':
-            return AppLocalizationsZhHant();
-        }
-        break;
-      }
-  }
-
   // Lookup logic when only language code is specified.
   switch (locale.languageCode) {
     case 'en':

@@ -514,6 +514,20 @@ void main() {
     expect(audio.loadCalls.map((call) => call.track.id), ['a', 'x', 'b']);
   });
 
+  test('skipErrors off: natural decode failure stops instead of advancing', () async {
+    controller.skipErrors = false;
+    await controller.play('r1', 'a', const TrackQuery());
+    await controller.appendQueue('x');
+    audio.failingTracks.add('x');
+
+    audio.emit(event(PlaybackAudioEventType.completed, 'r1', 2, 'a'));
+    await pumpEventQueue();
+
+    expect(controller.snapshot.currentTrackId, 'x');
+    expect(controller.snapshot.status, PlaybackStatus.error);
+    expect(audio.loadCalls.map((call) => call.track.id), ['a', 'x']);
+  });
+
   test('natural failures inspect a looping queue at most once per entry', () async {
     await controller.play('r1', 'a', const TrackQuery());
     await controller.setMode('r2', PlaybackMode.list);

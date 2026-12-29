@@ -6,23 +6,21 @@ import 'package:minusic/app.dart';
 void main() {
   const supported = [Locale('en'), Locale('zh')];
 
-  test('zh-TW / zh-HK without scriptCode resolve to Traditional Chinese', () {
-    for (final region in ['TW', 'HK', 'MO']) {
-      final resolved = resolveAppLocale(Locale('zh', region), supported);
-      expect(resolved.scriptCode, 'Hant', reason: region);
-      expect(resolved.languageCode, 'zh');
-    }
-  });
-
-  test('explicit zh_Hant stays Traditional and zh-CN stays Simplified', () {
-    final hant = resolveAppLocale(
-      const Locale.fromSubtags(languageCode: 'zh', scriptCode: 'Hant'),
-      supported,
-    );
-    expect(hant.scriptCode, 'Hant');
-    expect(resolveAppLocale(const Locale('zh', 'CN'), supported).languageCode, 'zh');
-    expect(resolveAppLocale(const Locale('zh', 'CN'), supported).scriptCode, isNull);
-  });
+  test(
+    'any zh incl. TW/HK/MO and explicit Hant resolves to Simplified (no Traditional option)',
+    () {
+      for (final locale in [
+        const Locale('zh', 'TW'),
+        const Locale('zh', 'HK'),
+        const Locale('zh', 'MO'),
+        const Locale('zh', 'CN'),
+        const Locale.fromSubtags(languageCode: 'zh', scriptCode: 'Hant'),
+      ]) {
+        final resolved = resolveAppLocale(locale, supported);
+        expect(resolved, const Locale('zh'), reason: '$locale');
+      }
+    },
+  );
 
   test('English maps to en and unsupported language falls back to Chinese', () {
     expect(resolveAppLocale(const Locale('en', 'US'), supported), const Locale('en'));

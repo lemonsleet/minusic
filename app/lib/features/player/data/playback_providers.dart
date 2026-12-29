@@ -56,7 +56,19 @@ final playbackEngineProvider = FutureProvider<PlaybackEngine>((ref) async {
     ),
   );
   ref.onDispose(controller.dispose);
+  void applySettings(AppSettings? settings) {
+    if (settings == null) return;
+    controller.skipErrors = settings.skipErrors;
+  }
+
+  applySettings(ref.read(appSettingsProvider).value);
+  ref.listen(appSettingsProvider, (_, next) => applySettings(next.value));
   await controller.restore();
+  // PAGE-PLAYBACK 打开应用后自动播放: resume the restored track once.
+  final settings = ref.read(appSettingsProvider).value;
+  if (settings?.autoPlayOnLaunch == true && controller.currentTrack != null) {
+    await controller.togglePlayPause('autoplay-on-launch');
+  }
   return controller;
 });
 

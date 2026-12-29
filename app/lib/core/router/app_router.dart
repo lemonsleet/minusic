@@ -23,6 +23,7 @@ import 'package:minusic/features/player/ui/player_disc_flight.dart';
 import 'package:minusic/features/player/ui/player_page.dart';
 import 'package:minusic/features/settings/ui/about_page.dart';
 import 'package:minusic/features/settings/ui/appearance_page.dart';
+import 'package:minusic/features/settings/ui/playback_settings_page.dart';
 import 'package:minusic/features/settings/ui/settings_page.dart';
 
 GoRouter createAppRouter({required Ref ref, required Listenable refreshListenable}) {
@@ -135,6 +136,10 @@ GoRouter createAppRouter({required Ref ref, required Listenable refreshListenabl
           GoRoute(
             path: 'appearance',
             pageBuilder: (context, state) => fadePage(state, const AppearancePage()),
+          ),
+          GoRoute(
+            path: 'playback',
+            pageBuilder: (context, state) => fadePage(state, const PlaybackSettingsPage()),
           ),
           GoRoute(
             path: 'about',

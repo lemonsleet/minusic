@@ -89,9 +89,9 @@ class AppColors extends ThemeExtension<AppColors> {
     text: Color(0xFFECF2F5),
     muted: Color(0xFFA5B2BA),
     line: Color(0xFF2D3A43),
-    accent: Color(0xFF477585),
-    accentFg: Color(0xFF8CCBDC),
-    accentSoft: Color(0xFF223740),
+    accent: Color(0xFF206864),
+    accentFg: Color(0xFF9FD3CE),
+    accentSoft: Color(0xFF1E3336),
     danger: Color(0xFFD97568),
     vinyl: Color(0xFF0B0F12),
   );
@@ -102,9 +102,9 @@ class AppColors extends ThemeExtension<AppColors> {
     text: Color(0xFF172027),
     muted: Color(0xFF66727A),
     line: Color(0xFFE4E9EC),
-    accent: Color(0xFF477585),
-    accentFg: Color(0xFF477585),
-    accentSoft: Color(0xFFE8F0F2),
+    accent: Color(0xFF206864),
+    accentFg: Color(0xFF206864),
+    accentSoft: Color(0xFFEAF2F1),
     danger: Color(0xFFB4483C),
     vinyl: Color(0xFF101418),
   );
@@ -218,7 +218,7 @@ abstract final class AppTheme {
 
   static ThemeData build({
     required Brightness brightness,
-    Color accent = const Color(0xFF477585),
+    Color accent = const Color(0xFF206864),
     AppMaterial material = AppMaterial.standard,
   }) {
     final dark = brightness == Brightness.dark;

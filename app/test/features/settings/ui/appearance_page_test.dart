@@ -55,43 +55,65 @@ Future<void> _pumpAppearance(
   await tester.pump(const Duration(milliseconds: 100));
 }
 
-Future<void> _tapWallpaperRow(WidgetTester tester) async {
+Future<void> _tapWallpaperSwitch(WidgetTester tester) async {
   await tester.scrollUntilVisible(
     find.text('跟随壁纸', skipOffstage: false),
     200,
     scrollable: find.byType(Scrollable).first,
   );
   await tester.pump();
-  await tester.tap(find.text('跟随壁纸').first);
+  await tester.tap(find.byType(Switch));
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 100));
 }
 
 void main() {
-  testWidgets('failed wallpaper read falls back to celadon even with cached color', (tester) async {
+  testWidgets('failed wallpaper read falls back to 青玉案 even with cached color', (tester) async {
     final db = AppDatabase.forTest(NativeDatabase.memory());
     final repo = DriftAppSettingsRepository(db);
-    await repo.saveAccent(AccentChoice.wallpaper, wallpaperAccentValue: 0xFF112233);
+    await repo.saveFollowWallpaper(true, wallpaperAccentValue: 0xFF112233);
     await _pumpAppearance(tester, db: db, wallpaperRepo: _FakeWallpaperRepo(null));
 
-    await _tapWallpaperRow(tester);
+    await _tapWallpaperSwitch(tester); // off
+    await _tapWallpaperSwitch(tester); // on again, read fails
 
     final settings = (await tester.runAsync(() => repo.watch().first))!;
-    expect(settings.accent, AccentChoice.celadon);
-    expect(settings.accentColorValue, AccentChoice.celadon.colorValue);
-    expect(find.text('无法读取壁纸主色，已回退青瓷'), findsOneWidget);
+    expect(settings.accent, AccentChoice.qingyu);
+    expect(settings.followWallpaper, isFalse);
+    expect(settings.accentColorValue, AccentChoice.qingyu.colorValue);
+    expect(find.text('读不到壁纸颜色，已回退青玉案'), findsOneWidget);
   });
 
-  testWidgets('wallpaper success shows hex before name from generated l10n', (tester) async {
+  testWidgets('wallpaper switch on applies wallpaper color, dots unselected', (tester) async {
     final db = AppDatabase.forTest(NativeDatabase.memory());
     await _pumpAppearance(tester, db: db, wallpaperRepo: _FakeWallpaperRepo(0xFF123456));
 
-    await _tapWallpaperRow(tester);
+    await _tapWallpaperSwitch(tester);
 
     final settings = (await tester.runAsync(() => DriftAppSettingsRepository(db).watch().first))!;
-    expect(settings.accent, AccentChoice.wallpaper);
+    expect(settings.followWallpaper, isTrue);
     expect(settings.accentColorValue, 0xFF123456);
-    expect(find.text('当前配色：跟随壁纸 #123456', skipOffstage: false), findsOneWidget);
+  });
+
+  testWidgets('seven palettes + custom strip select and persist', (tester) async {
+    final db = AppDatabase.forTest(NativeDatabase.memory());
+    await _pumpAppearance(tester, db: db, wallpaperRepo: _FakeWallpaperRepo(null));
+    for (final name in ['朱弦', '杏花天', '黄莺儿', '绿腰', '青玉案', '沧浪', '紫竹调', '自定义']) {
+      expect(find.text(name, skipOffstage: false), findsOneWidget, reason: name);
+    }
+    await tester.scrollUntilVisible(
+      find.text('自定义', skipOffstage: false),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pump();
+    await tester.tap(find.text('自定义'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.text('石绿'), findsOneWidget, reason: 'default custom segment name');
+    var settings = (await tester.runAsync(() => DriftAppSettingsRepository(db).watch().first))!;
+    expect(settings.accent, AccentChoice.custom);
+    expect(settings.customAccentIndex, 10);
   });
 
   for (final width in [360.0, 480.0]) {

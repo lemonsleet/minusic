@@ -8,16 +8,11 @@ import 'package:minusic/features/settings/data/app_settings_repository.dart';
 import 'package:minusic/l10n/app_localizations.dart';
 import 'package:minusic/shared/widgets/app_message_overlay.dart';
 
-/// Resolves supported app locales: zh-TW/HK/MO or explicit Hant map to zh_Hant,
-/// other zh map to Simplified, en maps to English, unsupported fallback to zh.
+/// Resolves supported app locales: any zh (incl. zh-TW/HK/MO) maps to
+/// Simplified Chinese (no Traditional option, 2026-12-29 定版), en maps to
+/// English, unsupported fallback to zh.
 Locale resolveAppLocale(Locale? locale, Iterable<Locale> supportedLocales) {
-  if (locale != null && locale.languageCode == 'zh') {
-    final hant =
-        locale.scriptCode == 'Hant' || const {'TW', 'HK', 'MO'}.contains(locale.countryCode);
-    return hant
-        ? const Locale.fromSubtags(languageCode: 'zh', scriptCode: 'Hant')
-        : const Locale('zh');
-  }
+  if (locale != null && locale.languageCode == 'zh') return const Locale('zh');
   if (locale != null && locale.languageCode == 'en') return const Locale('en');
   return const Locale('zh');
 }
@@ -75,10 +70,6 @@ class _MinusicAppState extends ConsumerState<MinusicApp> with WidgetsBindingObse
             LanguageChoice.system => null,
             LanguageChoice.simplifiedChinese => const Locale('zh'),
             LanguageChoice.english => const Locale('en'),
-            LanguageChoice.traditionalChinese => const Locale.fromSubtags(
-              languageCode: 'zh',
-              scriptCode: 'Hant',
-            ),
           },
       title: 'minusic',
       debugShowCheckedModeBanner: false,

@@ -88,6 +88,10 @@ class PlaybackController implements PlaybackEngine {
   Object? _persistenceError;
   final _naturalAttempted = <String>{};
 
+  /// PAGE-PLAYBACK 自动跳过错误音乐 (default on): when off, a natural-end
+  /// load failure stops on the failed track instead of advancing.
+  var skipErrors = true;
+
   @override
   PlaybackSnapshot get snapshot => _snapshot;
 
@@ -708,6 +712,7 @@ class PlaybackController implements PlaybackEngine {
         error: 'decode_failed',
       ),
     );
+    if (!skipErrors) return _snapshot;
     return next(_internalRequest('natural-failure'), naturalEnd: true);
   }
 

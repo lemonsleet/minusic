@@ -261,32 +261,38 @@ void main() {
     expect(await database.favoriteDao.isFavorite('track-fab096379bd8eb3636966d5649a975de'), isTrue);
   });
 
-  test('permission request markers are excluded from backup and survive restore', () async {
-    await database.saveSetting('audio_permission_requested', 'true');
-    await database.saveSetting('notification_permission_requested', 'true');
-    await database.saveSetting('appearance', 'light');
-    final exported = await repository.readCurrentPayload();
-    expect(exported.settings.map((s) => s.key), ['appearance']);
-    final payload = BackupPayload(
-      createdAt: DateTime.utc(2026, 12, 24),
-      favorites: const [],
-      playlists: const [],
-      playlistItems: const [],
-      history: const [],
-      settings: const [
-        SettingBackup(key: 'appearance', value: 'dark', schemaVersion: 4),
-        SettingBackup(key: 'audio_permission_requested', value: 'false'),
-      ],
-    );
-    await service.replaceAll('r-perm', payload);
-    expect(await database.readSetting('audio_permission_requested'), 'true');
-    expect(await database.readSetting('notification_permission_requested'), 'true');
-    final appearanceRow = (await database.select(database.settingsEntries).get()).firstWhere(
-      (r) => r.key == 'appearance',
-    );
-    expect(appearanceRow.value, 'dark');
-    expect(appearanceRow.schemaVersion, 4);
-  });
+  test(
+    'permission markers and lyrics token are excluded from backup and survive restore',
+    () async {
+      await database.saveSetting('audio_permission_requested', 'true');
+      await database.saveSetting('notification_permission_requested', 'true');
+      await database.saveSetting('appearance', 'light');
+      await database.saveSetting('lyrics_token', 'local-secret');
+      final exported = await repository.readCurrentPayload();
+      expect(exported.settings.map((s) => s.key), ['appearance']);
+      final payload = BackupPayload(
+        createdAt: DateTime.utc(2026, 12, 24),
+        favorites: const [],
+        playlists: const [],
+        playlistItems: const [],
+        history: const [],
+        settings: const [
+          SettingBackup(key: 'appearance', value: 'dark', schemaVersion: 4),
+          SettingBackup(key: 'audio_permission_requested', value: 'false'),
+          SettingBackup(key: 'lyrics_token', value: 'foreign-secret'),
+        ],
+      );
+      await service.replaceAll('r-perm', payload);
+      expect(await database.readSetting('audio_permission_requested'), 'true');
+      expect(await database.readSetting('notification_permission_requested'), 'true');
+      expect(await database.readSetting('lyrics_token'), 'local-secret');
+      final appearanceRow = (await database.select(database.settingsEntries).get()).firstWhere(
+        (r) => r.key == 'appearance',
+      );
+      expect(appearanceRow.value, 'dark');
+      expect(appearanceRow.schemaVersion, 4);
+    },
+  );
 
   test('restore validates references again and refuses ghost tracks', () async {
     final payload = BackupPayload(

@@ -12,10 +12,10 @@ void main() {
     expect(colors, isNotNull);
     expect(colors!.background, const Color(0xFFF4F6F7));
     expect(colors.surface, const Color(0xFFFFFFFF));
-    expect(colors.accent, const Color(0xFF477585));
+    expect(colors.accent, const Color(0xFF206864));
     expect(colors.danger, const Color(0xFFB4483C));
     expect(AppColors.dark.danger, const Color(0xFFD97568));
-    expect(AppColors.dark.accentFg, const Color(0xFF8CCBDC));
+    expect(AppColors.dark.accentFg, const Color(0xFF9FD3CE));
   });
 
   test('copyWith overrides only requested semantic colors', () {
@@ -50,7 +50,36 @@ void main() {
   });
 
   test('all materials and presets keep accentFg and accentSoft >=4.5 contrast', () {
-    const presets = [0xFF477585, 0xFF3D7656, 0xFFA25620, 0xFFA63F4E, 0xFF6353A3];
+    // Seven Chinese palettes + all 24 custom segment colors.
+    const presets = [
+      0xFF9D2933,
+      0xFFB05E08,
+      0xFF8F6B0E,
+      0xFF4F6B45,
+      0xFF206864,
+      0xFF065279,
+      0xFF5F4B8B,
+      0xFFED5736,
+      0xFFB36D61,
+      0xFFD9820B,
+      0xFFA88462,
+      0xFFC08A10,
+      0xFFB7A642,
+      0xFF5F7A52,
+      0xFF8FAE6B,
+      0xFF7FA08C,
+      0xFF3E8E87,
+      0xFF6E97B8,
+      0xFF177CB0,
+      0xFF2E4E7E,
+      0xFF9B7EB8,
+      0xFF8C4356,
+      0xFFC49BB4,
+      0xFF5A3A34,
+      0xFF50616D,
+      0xFF3A4149,
+      0xFF622A1D,
+    ];
     for (final brightness in Brightness.values) {
       for (final material in AppMaterial.values) {
         for (final preset in presets) {
