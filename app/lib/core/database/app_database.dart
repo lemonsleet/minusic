@@ -251,6 +251,10 @@ class AppDatabase extends _$AppDatabase {
     },
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON');
+      // Idempotent (IF NOT EXISTS): heals databases that reached v10
+      // before the A5 index recreation existed, where the tracks
+      // rebuild had dropped its indexes and no migration runs again.
+      await _createLibraryIndexes();
     },
   );
 

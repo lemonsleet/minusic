@@ -32,8 +32,14 @@ class FakePlayer implements PlaybackPlayer {
   final _events = StreamController<PlaybackPlayerEvent>.broadcast(sync: true);
   final setTrackCalls = <LoadCall>[];
   final failingTracks = <String>{};
+  // Fail only the next setTrack for these ids (consumed on use), so a
+  // restore can fail after the same track loaded fine before.
+  final failNextTracks = <String>{};
   Completer<void>? loadGate;
   final loadGates = <String, Completer<void>>{};
+  // Gates consumed one per setTrack call for an id, so only a later
+  // restore of an already-loaded track can be made to hang.
+  final loadGateQueues = <String, List<Completer<void>>>{};
   var pauseCalls = 0;
   var playCalls = 0;
   var playing = false;
@@ -59,8 +65,12 @@ class FakePlayer implements PlaybackPlayer {
   @override
   Future<int> setTrack(Track track, int initialPositionMs) async {
     setTrackCalls.add(LoadCall(track.id, initialPositionMs));
-    final gate = loadGates[track.id] ?? loadGate;
+    final queue = loadGateQueues[track.id];
+    final gate = (queue != null && queue.isNotEmpty)
+        ? queue.removeAt(0)
+        : loadGates[track.id] ?? loadGate;
     if (gate != null) await gate.future;
+    if (failNextTracks.remove(track.id)) throw Exception('decode');
     if (failingTracks.contains(track.id)) throw Exception('decode');
     return track.durationMs ?? 0;
   }
@@ -650,5 +660,103 @@ void main() {
 
     expect(player.setTrackCalls.map((call) => call.trackId), ['a', 'b', 'c', 'c']);
     expect(player.pauseCalls, 0);
+  });
+
+  // Regression (review B2): discard's restore must go through the load
+  // timeout too; a hung restore used to hang the whole load chain.
+  test('discard restore timeout frees the load chain and late landing is recovered', () async {
+    final timedGateway = JustAudioPlaybackGateway(
+      factory: factory,
+      session: session,
+      loadTimeout: const Duration(milliseconds: 30),
+    );
+    addTearDown(timedGateway.dispose);
+    await timedGateway.load(track: track('a'), requestId: 'r1', queueVersion: 1);
+    await timedGateway.play('r1', 1);
+    final player = factory.players.single;
+    player.emitPosition(4000);
+    await timedGateway.load(track: track('b'), requestId: 'r2', queueVersion: 2);
+    final gate = Completer<void>();
+    player.loadGateQueues['a'] = [gate];
+
+    await expectLater(timedGateway.discard('r2'), throwsA(isA<TimeoutException>()));
+
+    // Source invalidated explicitly: play fails instead of playing b.
+    expect(player.pauseCalls, 1);
+    expect(session.activeCalls.last, isFalse);
+    await expectLater(timedGateway.play('r1', 1), throwsStateError);
+
+    // The chain is free: a later load proceeds despite the hung restore.
+    await timedGateway.load(track: track('c'), requestId: 'r3', queueVersion: 3);
+    expect(player.setTrackCalls.map((call) => call.trackId), ['a', 'b', 'a', 'c']);
+
+    // The hung restore lands late over c; recovery puts c back.
+    gate.complete();
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    expect(player.setTrackCalls.map((call) => call.trackId), ['a', 'b', 'a', 'c', 'c']);
+  });
+
+  // Regression (review B2): when putting the expected source back after
+  // a late landing fails, the wrong source must be invalidated even
+  // while playing, so a later play cannot play it under expected tags.
+  test('late-source recovery restore failure invalidates source while playing', () async {
+    final timedGateway = JustAudioPlaybackGateway(
+      factory: factory,
+      session: session,
+      loadTimeout: const Duration(milliseconds: 30),
+    );
+    addTearDown(timedGateway.dispose);
+    await timedGateway.load(track: track('a'), requestId: 'r1', queueVersion: 1);
+    await timedGateway.play('r1', 1);
+    final player = factory.players.single;
+    player.emitPosition(4000);
+    final gate = Completer<void>();
+    player.loadGates['b'] = gate;
+    await expectLater(
+      timedGateway.load(track: track('b'), requestId: 'r2', queueVersion: 2),
+      throwsA(isA<TimeoutException>()),
+    );
+    expect(player.playCalls, 2);
+
+    player.failNextTracks.add('a');
+    gate.complete();
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+
+    expect(player.setTrackCalls.map((call) => call.trackId), ['a', 'b', 'a', 'a']);
+    expect(player.pauseCalls, 1);
+    expect(player.volumeCalls.last, 1);
+    expect(session.activeCalls.last, isFalse);
+    await expectLater(timedGateway.play('r1', 1), throwsStateError);
+    expect(player.playCalls, 2);
+  });
+
+  // Same, paused: cleanup must not be skipped just because _playing
+  // was already false.
+  test('late-source recovery restore failure invalidates source while paused', () async {
+    final timedGateway = JustAudioPlaybackGateway(
+      factory: factory,
+      session: session,
+      loadTimeout: const Duration(milliseconds: 30),
+    );
+    addTearDown(timedGateway.dispose);
+    await timedGateway.load(track: track('a'), requestId: 'r1', queueVersion: 1);
+    final player = factory.players.single;
+    final gate = Completer<void>();
+    player.loadGates['b'] = gate;
+    await expectLater(
+      timedGateway.load(track: track('b'), requestId: 'r2', queueVersion: 2),
+      throwsA(isA<TimeoutException>()),
+    );
+    expect(player.playCalls, 0);
+
+    player.failNextTracks.add('a');
+    gate.complete();
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+
+    expect(player.setTrackCalls.map((call) => call.trackId), ['a', 'b', 'a', 'a']);
+    expect(player.pauseCalls, 1);
+    expect(session.activeCalls.last, isFalse);
+    await expectLater(timedGateway.play('r1', 1), throwsStateError);
+    expect(player.playCalls, 0);
   });
 }

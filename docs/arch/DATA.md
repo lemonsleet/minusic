@@ -58,7 +58,7 @@ tags: [drift, sqlite, migration, backup, android]
 
 ## 5. 查询与性能
 
-- audio_files(identityKey)、audio_files(trackId)、tracks(primaryFileId)、tracks(artistId)、playlist_items(playlistId, position)、play_history(trackId, playedAt)、play_history(playedAt DESC, id DESC) 建索引（与 `app_database.dart` 的 `_create*Indexes` 一致）。
+- audio_files(identityKey)、audio_files(trackId)、tracks(primaryFileId)、tracks(artistId)、tracks(identityKey)、playlist_items(playlistId, position)、play_history(trackId, playedAt)、play_history(playedAt DESC, id DESC) 建索引（与 `app_database.dart` 的 `_create*Indexes` 一致）。
 - 曲库分页与虚拟列表使用同一稳定排序；搜索/筛选变更重置分页，返回恢复查询与滚动。
 - 大库先以索引和分页实测；需要 FTS 时另建可重建搜索索引，tracks 仍是权威数据。
 - 封面缓存与缩略图不进入主数据或备份，只保存可重建引用。

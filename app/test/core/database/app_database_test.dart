@@ -62,4 +62,29 @@ void main() {
     // The refusal must not have rewritten or wiped the database file.
     expect(await file.readAsBytes(), bytesBefore);
   });
+
+  // A database that reached v10 before the A5 index recreation has no
+  // migration left to run; beforeOpen must heal the missing indexes.
+  test('reopening heals missing track indexes idempotently', () async {
+    final dir = await Directory.systemTemp.createTemp('minusic-index-heal-');
+    addTearDown(() => dir.delete(recursive: true));
+    final file = File('${dir.path}/minusic.sqlite');
+
+    final first = AppDatabase.forTest(NativeDatabase(file));
+    await first.ensureOpen();
+    await first.customStatement('DROP INDEX idx_tracks_identity');
+    await first.customStatement('DROP INDEX idx_tracks_artist');
+    await first.close();
+
+    final reopened = AppDatabase.forTest(NativeDatabase(file));
+    addTearDown(reopened.close);
+    await reopened.ensureOpen();
+    final indexes = await reopened
+        .customSelect("SELECT name FROM sqlite_master WHERE type = 'index' AND tbl_name = 'tracks'")
+        .get();
+    expect(
+      indexes.map((row) => row.read<String>('name')),
+      containsAll(<String>['idx_tracks_primary_file', 'idx_tracks_artist', 'idx_tracks_identity']),
+    );
+  });
 }

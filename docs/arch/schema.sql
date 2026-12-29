@@ -20,6 +20,7 @@ CREATE INDEX idx_audio_files_identity ON audio_files(identity_key);
 CREATE INDEX idx_audio_files_track ON audio_files(track_id);
 CREATE INDEX idx_tracks_primary_file ON tracks(primary_file_id);
 CREATE INDEX idx_tracks_artist ON tracks(artist_id);
+CREATE INDEX idx_tracks_identity ON tracks(identity_key);
 CREATE INDEX idx_playlist_items_position ON playlist_items(playlist_id, position);
 CREATE INDEX idx_play_history_track ON play_history(track_id, played_at);
 CREATE INDEX idx_play_history_time ON play_history(played_at DESC, id DESC);

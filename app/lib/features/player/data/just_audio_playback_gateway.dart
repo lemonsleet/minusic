@@ -410,6 +410,39 @@ class JustAudioPlaybackGateway implements PlaybackAudioGateway {
     }
   }
 
+  /// Marks the loaded source unusable after a restore failed while the
+  /// player still holds a different (wrong) source: forget the current
+  /// track so a later play() fails explicitly instead of playing the
+  /// wrong source under the expected tags, and stop/release like a
+  /// failed start. Only while [serial] is still current; a newer
+  /// command owns the player and its state.
+  Future<void> _invalidateSource(PlaybackPlayer player, int serial) async {
+    if (serial != _transportSerial || _disposed) return;
+    _currentTrack = null;
+    _expectedSourceCall = 0;
+    _playing = false;
+    _pauseFadePending = false;
+    _cancelFade();
+    _volume = 1;
+    try {
+      await player.pause();
+    } catch (_) {
+      // Best-effort stop of the wrong source.
+    }
+    if (serial != _transportSerial || _disposed || _playing) return;
+    try {
+      await _applyVolume(player);
+    } catch (_) {
+      // Volume restoration is best-effort on a torn-down player.
+    }
+    if (serial != _transportSerial || _disposed || _playing) return;
+    try {
+      await _session.setActive(false);
+    } catch (_) {
+      // Releasing audio focus is best-effort here.
+    }
+  }
+
   @override
   Stream<PlaybackAudioEvent> get events => _events.stream;
 
@@ -528,12 +561,24 @@ class JustAudioPlaybackGateway implements PlaybackAudioGateway {
         }
         return;
       }
-      final (_, restoreCallId) = await _setTrackWithLoadTimeout(
-        player,
-        expected,
-        _currentPositionMs,
-        isRestore: true,
-      );
+      final int restoreCallId;
+      try {
+        (_, restoreCallId) = await _setTrackWithLoadTimeout(
+          player,
+          expected,
+          _currentPositionMs,
+          isRestore: true,
+        );
+      } catch (_) {
+        // The expected source could not be put back and the player
+        // still holds the late (wrong) source. Invalidate it even
+        // when paused: otherwise a later play() would play the wrong
+        // track under the expected tags. (A restore that timed out
+        // also lands here; its late landing then finds no expected
+        // source and is paused by the branch above.)
+        await _invalidateSource(player, serial);
+        return;
+      }
       if (_disposed) return;
       _expectedSourceCall = restoreCallId;
       // A newer transport command during the restore owns playback now;
@@ -553,9 +598,11 @@ class JustAudioPlaybackGateway implements PlaybackAudioGateway {
       }
     } catch (_) {
       // Recovery is background best-effort and must never leak an
-      // unhandled error. If it failed while still current and supposedly
-      // playing, stop the wrong source rather than leave it audible; a
-      // restore that timed out schedules its own late recovery above.
+      // unhandled error. Reaching here means the expected source is
+      // loaded (or was adopted) and only resuming/applying state
+      // failed, so the source stays valid; a failed restore setTrack
+      // is handled separately above and invalidates the wrong source.
+      // If supposedly playing, stop rather than leave it audible.
       if (serial == _transportSerial && !_disposed && _playing) {
         _playing = false;
         _pauseFadePending = false;
@@ -821,16 +868,25 @@ class JustAudioPlaybackGateway implements PlaybackAudioGateway {
       await player.pause();
       return;
     }
-    // Track the landing like a load does, so a timed-out load settling
-    // after this restore is still recognised as the wrong source.
-    final callId = ++_sourceCallSerial;
-    final future = player.setTrack(previousTrack, _previousPositionMs);
-    unawaited(
-      future.then((_) {
-        _lastLandedSourceCall = callId;
-      }, onError: (Object _) {}),
-    );
-    await future;
+    // Go through the load timeout like every other source change: a
+    // hung restore must not hang the load chain forever. A timeout or
+    // failure invalidates the source (the player may still hold the
+    // discarded track) and surfaces explicitly; the restore landing
+    // late is then paused by late-source recovery, and later loads
+    // queued on the chain can proceed.
+    final int callId;
+    try {
+      (_, callId) = await _setTrackWithLoadTimeout(
+        player,
+        previousTrack,
+        _previousPositionMs,
+        isRestore: true,
+      );
+    } catch (_) {
+      _previousTrack = null;
+      await _invalidateSource(player, serial);
+      rethrow;
+    }
     _expectedSourceCall = callId;
     _volume = 1;
     await _applyVolume(player);
