@@ -87,12 +87,19 @@ class _AlbumDetailPageState extends ConsumerState<AlbumDetailPage> {
       final startTrackId = shuffle
           ? tracks[math.Random().nextInt(tracks.length)].id
           : tracks.first.id;
-      await engine.playTracks(
+      final snapshot = await engine.playTracks(
         'album-play-${DateTime.now().microsecondsSinceEpoch}',
         tracks,
         startTrackId,
       );
-      if (mounted) _openPlayer(context);
+      if (!mounted) return;
+      if (snapshot.error != null) {
+        setState(
+          () => _feedback = playbackErrorMessage(AppLocalizations.of(context)!, snapshot.error),
+        );
+        return;
+      }
+      _openPlayer(context);
     } catch (_) {
       if (mounted) {
         final l10n = AppLocalizations.of(context)!;

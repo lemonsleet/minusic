@@ -239,6 +239,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get playbackFailed => 'This audio can\'t be played right now';
 
   @override
+  String get playbackFailedRestoredPaused =>
+      'Couldn\'t start playback; restored the previous track, paused';
+
+  @override
   String get playbackPreparing => 'Preparing the player, then playing your song';
 
   @override

@@ -260,7 +260,6 @@ class JustAudioPlaybackGateway implements PlaybackAudioGateway {
   var _previousPositionMs = 0;
   var _previousRequestId = '';
   var _previousQueueVersion = 0;
-  var _previousWasPlaying = false;
 
   // 歌曲淡入淡出 (PAGE-SETTINGS): start fade-in / pause fade-out volume
   // envelope, not dual-track crossfade mixing (docs/design DESIGN.md).
@@ -675,7 +674,6 @@ class JustAudioPlaybackGateway implements PlaybackAudioGateway {
     final previousPositionMs = _currentPositionMs;
     final previousRequestId = _requestId;
     final previousQueueVersion = _queueVersion;
-    final wasPlaying = _playing;
     try {
       final (durationMs, sourceCall) = await _setTrackWithLoadTimeout(
         player,
@@ -689,7 +687,6 @@ class JustAudioPlaybackGateway implements PlaybackAudioGateway {
       _previousPositionMs = previousPositionMs;
       _previousRequestId = previousRequestId;
       _previousQueueVersion = previousQueueVersion;
-      _previousWasPlaying = wasPlaying;
       _expectedSourceCall = sourceCall;
       _currentTrack = track;
       _currentPositionMs = initialPositionMs;
@@ -731,12 +728,27 @@ class JustAudioPlaybackGateway implements PlaybackAudioGateway {
           // under the failed request's id.
           _requestId = previousRequestId;
           _queueVersion = previousQueueVersion;
-          // A pause/device-loss during the load wins over resuming. The
-          // resume goes through _playWithFade so a start timeout/failure
-          // gets the same cleanup, and a superseding command turns it
-          // into a stale failure instead of a second play.
-          _playing = wasPlaying && _playing;
-          if (_playing) await _playWithFade(player, serial);
+          // Maintainer-confirmed: after a failed load the previous
+          // source is restored but stays paused, never auto-resumed;
+          // the caller toasts that playback failed and was restored
+          // paused. Only tear down when still current, so a newer
+          // command that took over during the restore keeps its state.
+          if (serial == _transportSerial && !_disposed) {
+            _playing = false;
+            _pauseFadePending = false;
+            try {
+              await player.pause();
+            } catch (_) {
+              // Best-effort: the load failure is what the caller sees.
+            }
+            if (serial == _transportSerial && !_disposed && !_playing) {
+              try {
+                await _session.setActive(false);
+              } catch (_) {
+                // Releasing audio focus is best-effort here.
+              }
+            }
+          }
         } catch (_) {
           // The previous source is gone as well; the caller reports the failure.
         }
@@ -894,12 +906,26 @@ class JustAudioPlaybackGateway implements PlaybackAudioGateway {
     _currentPositionMs = _previousPositionMs;
     _requestId = _previousRequestId;
     _queueVersion = _previousQueueVersion;
-    // A pause/device-loss during the discarded load wins over resuming.
-    // The resume goes through _playWithFade for its start cleanup and
-    // generation re-check.
-    _playing = _previousWasPlaying && _playing;
+    // Same confirmed behaviour as a failed load: the restored previous
+    // source stays paused instead of auto-resuming (start failure of
+    // the discarded track is toasted by the caller as restored-paused).
     _previousTrack = null;
-    if (_playing) await _playWithFade(player, serial);
+    if (serial == _transportSerial && !_disposed) {
+      _playing = false;
+      _pauseFadePending = false;
+      try {
+        await player.pause();
+      } catch (_) {
+        // Best-effort stop; discard must not fail the newer intent.
+      }
+      if (serial == _transportSerial && !_disposed && !_playing) {
+        try {
+          await _session.setActive(false);
+        } catch (_) {
+          // Releasing audio focus is best-effort here.
+        }
+      }
+    }
   }
 
   void _onPlayerEvent(PlaybackPlayerEvent event) {

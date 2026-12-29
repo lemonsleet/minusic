@@ -475,6 +475,12 @@ abstract class AppLocalizations {
   /// **'音频暂时无法播放'**
   String get playbackFailed;
 
+  /// No description provided for @playbackFailedRestoredPaused.
+  ///
+  /// In zh, this message translates to:
+  /// **'起播失败，已恢复上一首并暂停'**
+  String get playbackFailedRestoredPaused;
+
   /// No description provided for @playbackPreparing.
   ///
   /// In zh, this message translates to:

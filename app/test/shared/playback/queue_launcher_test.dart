@@ -16,6 +16,7 @@ Track track(String id, {String availability = 'offline'}) =>
 
 class _Engine implements PlaybackEngine {
   final calls = <List<String>>[];
+  PlaybackSnapshot result = const PlaybackSnapshot();
   @override
   PlaybackSnapshot get snapshot => const PlaybackSnapshot();
   @override
@@ -28,7 +29,7 @@ class _Engine implements PlaybackEngine {
   }) async {
     calls.add(tracks.map((e) => e.id).toList());
     expect(trackId, 'b');
-    return snapshot;
+    return result;
   }
 
   @override
@@ -56,6 +57,23 @@ void main() {
     expect(engine.calls, [
       ['b', 'a', 'c'],
     ]);
+  });
+
+  test('restored-paused failure toasts localized text, never the raw code', () async {
+    final engine = _Engine()
+      ..result = const PlaybackSnapshot(
+        currentTrackId: 'a',
+        status: PlaybackStatus.paused,
+        error: 'playback_failed_restored_paused',
+      );
+    final container = ProviderContainer(
+      overrides: [playbackEngineProvider.overrideWith((ref) async => engine)],
+    );
+    addTearDown(container.dispose);
+    await launchPlaybackFromTracks(container, tracks: [track('b')], trackId: 'b');
+    final message = container.read(undoControllerProvider)?.message;
+    expect(message, '起播失败，已恢复上一首并暂停');
+    expect(container.read(undoControllerProvider)?.tone, UndoTone.warning);
   });
 
   test('revoked tracks are blocked consistently before touching the engine', () async {

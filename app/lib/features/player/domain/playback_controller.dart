@@ -436,14 +436,20 @@ class PlaybackController implements PlaybackEngine {
       _emit(
         _snapshot.copyWith(
           requestId: _activeRequestId,
+          // The gateway restored the previous source paused (confirmed
+          // behaviour, no auto-resume); say so in status and error code
+          // so the UI can toast exactly that.
           status: _snapshot.currentTrackId == null
               ? PlaybackStatus.error
               : _blockedByInterruption(intent)
               ? _interruptionStatus()
-              : _statusBeforeLoading,
+              : PlaybackStatus.paused,
           queueVersion: _queue.snapshot.version,
           mode: _queue.snapshot.mode,
-          error: 'decode_failed',
+          // Same-track resume failure is not "restored previous".
+          error: _snapshot.currentTrackId == null || _snapshot.currentTrackId == entry.track.id
+              ? 'decode_failed'
+              : 'playback_failed_restored_paused',
         ),
       );
       if (completedWhileLoading) {
@@ -500,10 +506,13 @@ class PlaybackController implements PlaybackEngine {
       _emit(
         _snapshot.copyWith(
           requestId: _activeRequestId,
-          status: _snapshot.currentTrackId == null ? PlaybackStatus.error : _statusBeforeLoading,
+          status: _snapshot.currentTrackId == null ? PlaybackStatus.error : PlaybackStatus.paused,
           queueVersion: _queue.snapshot.version,
           mode: _queue.snapshot.mode,
-          error: 'decode_failed',
+          // Same-track resume failure is not "restored previous".
+          error: _snapshot.currentTrackId == null || _snapshot.currentTrackId == entry.track.id
+              ? 'decode_failed'
+              : 'playback_failed_restored_paused',
         ),
       );
       return _snapshot;

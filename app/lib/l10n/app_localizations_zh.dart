@@ -236,6 +236,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get playbackFailed => '音频暂时无法播放';
 
   @override
+  String get playbackFailedRestoredPaused => '起播失败，已恢复上一首并暂停';
+
+  @override
   String get playbackPreparing => '正在准备播放器，随后播放所选歌曲';
 
   @override
@@ -1222,6 +1225,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get playbackFailed => '音訊暫時無法播放';
+
+  @override
+  String get playbackFailedRestoredPaused => '起播失敗，已恢復上一首並暫停';
 
   @override
   String get playbackPreparing => '正在準備播放器，隨後播放所選歌曲';

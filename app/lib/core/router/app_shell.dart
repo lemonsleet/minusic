@@ -11,6 +11,9 @@ import 'package:minusic/features/player/domain/playback_engine.dart';
 import 'package:minusic/features/player/domain/playback_models.dart';
 import 'package:minusic/features/player/domain/playback_start_order.dart';
 import 'package:minusic/features/player/ui/player_disc_flight.dart';
+import 'package:minusic/l10n/app_localizations.dart';
+import 'package:minusic/shared/feedback/undo_controller.dart';
+import 'package:minusic/shared/playback/queue_launcher.dart';
 import 'package:minusic/shared/widgets/floating_nav_bar.dart';
 
 const _playerEntryCurve = Cubic(0.23, 1, 0.32, 1);
@@ -127,7 +130,15 @@ class _AppShellState extends ConsumerState<AppShell> with SingleTickerProviderSt
       }
       final ordered = orderAllMusicForMode(tracks, rechecked.mode);
       if (ordered.isEmpty) return;
-      await engine.playTracks(_request('play-all'), ordered, ordered.first.id);
+      final snapshot = await engine.playTracks(_request('play-all'), ordered, ordered.first.id);
+      if (snapshot.error != null && mounted) {
+        ref
+            .read(undoControllerProvider.notifier)
+            .pushMessage(
+              playbackErrorMessage(AppLocalizations.of(context)!, snapshot.error),
+              tone: UndoTone.warning,
+            );
+      }
     } finally {
       _startingAllMusic = false;
     }

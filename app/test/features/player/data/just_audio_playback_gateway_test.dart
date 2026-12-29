@@ -172,7 +172,7 @@ void main() {
     await gateway.dispose();
   });
 
-  test('a failed load restores the previous source at its position and resumes', () async {
+  test('a failed load restores the previous source at its position, paused', () async {
     await gateway.load(track: track('a'), requestId: 'r1', queueVersion: 1);
     await gateway.play('r1', 1);
     final player = factory.players.single;
@@ -185,8 +185,10 @@ void main() {
     );
 
     expect(player.setTrackCalls, const [LoadCall('a', 0), LoadCall('b', 0), LoadCall('a', 4000)]);
-    expect(player.playCalls, 2);
-    expect(player.pauseCalls, 0);
+    // Confirmed behaviour: restored previous stays paused, no resume.
+    expect(player.playCalls, 1);
+    expect(player.pauseCalls, 1);
+    expect(session.activeCalls.last, isFalse);
   });
 
   test('a failed load keeps a paused previous track paused', () async {
@@ -296,7 +298,7 @@ void main() {
     await expectLater(gateway.play('r1', 1), throwsStateError);
   });
 
-  test('discard restores the previous source and resumes it', () async {
+  test('discard restores the previous source and keeps it paused', () async {
     await gateway.load(track: track('a'), requestId: 'r1', queueVersion: 1);
     await gateway.play('r1', 1);
     final player = factory.players.single;
@@ -306,7 +308,8 @@ void main() {
     await gateway.discard('r2');
 
     expect(player.setTrackCalls, const [LoadCall('a', 0), LoadCall('b', 0), LoadCall('a', 4000)]);
-    expect(player.playCalls, 2);
+    expect(player.playCalls, 1);
+    expect(player.pauseCalls, 1);
     final events = <PlaybackAudioEvent>[];
     final subscription = gateway.events.listen(events.add);
     player.emitPosition(4500);
@@ -583,11 +586,13 @@ void main() {
 
     // Timed out, previous source restored at its position and resumed.
     expect(player.setTrackCalls, const [LoadCall('a', 0), LoadCall('b', 0), LoadCall('a', 4000)]);
-    expect(player.playCalls, 2);
-    expect(player.pauseCalls, 0);
+    // Confirmed behaviour: restored previous stays paused, no resume.
+    expect(player.playCalls, 1);
+    expect(player.pauseCalls, 1);
+    expect(session.activeCalls.last, isFalse);
 
     // b lands late, overwriting the restored source; recovery puts the
-    // expected source back and resumes it.
+    // expected source back, still paused (no auto-resume after failure).
     gate.complete();
     await Future<void>.delayed(const Duration(milliseconds: 20));
 
@@ -597,8 +602,8 @@ void main() {
       LoadCall('a', 4000),
       LoadCall('a', 4000),
     ]);
-    expect(player.playCalls, 3);
-    expect(player.pauseCalls, 0);
+    expect(player.playCalls, 1);
+    expect(player.pauseCalls, greaterThanOrEqualTo(1));
     expect(player.volumeCalls.last, 1);
   });
 
@@ -716,18 +721,19 @@ void main() {
       timedGateway.load(track: track('b'), requestId: 'r2', queueVersion: 2),
       throwsA(isA<TimeoutException>()),
     );
-    expect(player.playCalls, 2);
+    expect(player.playCalls, 1);
 
     player.failNextTracks.add('a');
     gate.complete();
     await Future<void>.delayed(const Duration(milliseconds: 20));
 
     expect(player.setTrackCalls.map((call) => call.trackId), ['a', 'b', 'a', 'a']);
-    expect(player.pauseCalls, 1);
+    // One pause from the failure restore, one from invalidation.
+    expect(player.pauseCalls, 2);
     expect(player.volumeCalls.last, 1);
     expect(session.activeCalls.last, isFalse);
     await expectLater(timedGateway.play('r1', 1), throwsStateError);
-    expect(player.playCalls, 2);
+    expect(player.playCalls, 1);
   });
 
   // Same, paused: cleanup must not be skipped just because _playing
@@ -754,7 +760,8 @@ void main() {
     await Future<void>.delayed(const Duration(milliseconds: 20));
 
     expect(player.setTrackCalls.map((call) => call.trackId), ['a', 'b', 'a', 'a']);
-    expect(player.pauseCalls, 1);
+    // One pause from the failure restore, one from invalidation.
+    expect(player.pauseCalls, 2);
     expect(session.activeCalls.last, isFalse);
     await expectLater(timedGateway.play('r1', 1), throwsStateError);
     expect(player.playCalls, 0);

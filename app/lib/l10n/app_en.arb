@@ -64,6 +64,7 @@
   "retry": "Retry",
   "loadMore": "Load more",
   "playbackFailed": "This audio can't be played right now",
+  "playbackFailedRestoredPaused": "Couldn't start playback; restored the previous track, paused",
   "playbackPreparing": "Preparing the player, then playing your song",
   "deviceLost": "Output device disconnected. Playback paused",
   "resume": "Resume",

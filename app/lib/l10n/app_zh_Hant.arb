@@ -64,6 +64,7 @@
   "retry": "重試",
   "loadMore": "載入更多",
   "playbackFailed": "音訊暫時無法播放",
+  "playbackFailedRestoredPaused": "起播失敗，已恢復上一首並暫停",
   "playbackPreparing": "正在準備播放器，隨後播放所選歌曲",
   "deviceLost": "輸出裝置已中斷連線，播放已暫停",
   "resume": "繼續播放",

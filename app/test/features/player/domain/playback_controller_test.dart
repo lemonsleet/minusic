@@ -241,8 +241,22 @@ void main() {
     final failed = await controller.play('r2', 'b', const TrackQuery());
 
     expect(failed.currentTrackId, 'a');
-    expect(failed.status, PlaybackStatus.playing);
-    expect(failed.error, 'decode_failed');
+    // Confirmed: previous restored paused, no auto-resume; error code
+    // lets the UI toast "起播失败，已恢复上一首并暂停".
+    expect(failed.status, PlaybackStatus.paused);
+    expect(failed.error, 'playback_failed_restored_paused');
+  });
+
+  test('start failure after load restores previous paused with toast code', () async {
+    await controller.play('r1', 'a', const TrackQuery());
+    audio.failPlay = true;
+
+    final failed = await controller.play('r2', 'b', const TrackQuery());
+
+    expect(failed.currentTrackId, 'a');
+    expect(failed.status, PlaybackStatus.paused);
+    expect(failed.error, 'playback_failed_restored_paused');
+    expect(audio.discardCalls, contains('r2'));
   });
 
   test('stale audio events are ignored', () async {
