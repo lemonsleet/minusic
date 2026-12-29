@@ -172,6 +172,13 @@ void main() {
     await gateway.dispose();
   });
 
+  Future<void> waitUntil(bool Function() condition) async {
+    for (var i = 0; i < 200 && !condition(); i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+    }
+    expect(condition(), isTrue);
+  }
+
   test('a failed load restores the previous source at its position, paused', () async {
     await gateway.load(track: track('a'), requestId: 'r1', queueVersion: 1);
     await gateway.play('r1', 1);
@@ -684,7 +691,16 @@ void main() {
     final gate = Completer<void>();
     player.loadGateQueues['a'] = [gate];
 
-    await expectLater(timedGateway.discard('r2'), throwsA(isA<TimeoutException>()));
+    await expectLater(
+      timedGateway.discard('r2'),
+      throwsA(
+        isA<PlaybackRestoreFailedException>().having(
+          (e) => e.cause,
+          'cause',
+          isA<TimeoutException>(),
+        ),
+      ),
+    );
 
     // Source invalidated explicitly: play fails instead of playing b.
     expect(player.pauseCalls, 1);
@@ -704,7 +720,7 @@ void main() {
   // Regression (review B2): when putting the expected source back after
   // a late landing fails, the wrong source must be invalidated even
   // while playing, so a later play cannot play it under expected tags.
-  test('late-source recovery restore failure invalidates source while playing', () async {
+  test('late-source recovery restore failure invalidates after restored-paused failure', () async {
     final timedGateway = JustAudioPlaybackGateway(
       factory: factory,
       session: session,
@@ -765,5 +781,287 @@ void main() {
     expect(session.activeCalls.last, isFalse);
     await expectLater(timedGateway.play('r1', 1), throwsStateError);
     expect(player.playCalls, 0);
+  });
+
+  // Regression (final review 2): load + restore double failure must
+  // invalidate, notify, and throw a distinct type, never look restored.
+  test('load and restore double failure invalidates and notifies', () async {
+    await gateway.load(track: track('a'), requestId: 'r1', queueVersion: 1);
+    await gateway.play('r1', 1);
+    final player = factory.players.single;
+    final events = <PlaybackAudioEvent>[];
+    final subscription = gateway.events.listen(events.add);
+    addTearDown(subscription.cancel);
+    player.failingTracks.add('b');
+    player.failNextTracks.add('a');
+
+    await expectLater(
+      gateway.load(track: track('b'), requestId: 'r2', queueVersion: 2),
+      throwsA(isA<PlaybackRestoreFailedException>()),
+    );
+
+    expect(player.playing, isFalse);
+    expect(session.activeCalls.last, isFalse);
+    expect(events.where((e) => e.type == PlaybackAudioEventType.failure).single.trackId, 'a');
+    expect(
+      events.where((e) => e.type == PlaybackAudioEventType.failure).single.error,
+      isA<PlaybackSourceInvalidatedException>(),
+    );
+    await expectLater(gateway.play('r1', 1), throwsStateError);
+  });
+
+  test('discard restore double failure invalidates and throws distinct type', () async {
+    await gateway.load(track: track('a'), requestId: 'r1', queueVersion: 1);
+    await gateway.play('r1', 1);
+    final player = factory.players.single;
+    await gateway.load(track: track('b'), requestId: 'r2', queueVersion: 2);
+    player.failNextTracks.add('a');
+
+    await expectLater(gateway.discard('r2'), throwsA(isA<PlaybackRestoreFailedException>()));
+    expect(player.playing, isFalse);
+    await expectLater(gateway.play('r1', 1), throwsStateError);
+  });
+
+  test('discard distinguishes restored, cleared and superseded', () async {
+    await gateway.load(track: track('a'), requestId: 'r1', queueVersion: 1);
+    expect(await gateway.discard('r1'), PlaybackDiscardResult.cleared);
+    await gateway.load(track: track('a'), requestId: 'r2', queueVersion: 2);
+    await gateway.load(track: track('b'), requestId: 'r3', queueVersion: 3);
+    expect(await gateway.discard('r2'), PlaybackDiscardResult.superseded);
+    expect(await gateway.discard('r3'), PlaybackDiscardResult.restored);
+  });
+
+  // Regression (final review 2): a restore that times out and lands
+  // late must not auto-resume the previous track.
+  test('load restore timeout late landing does not auto-resume', () async {
+    final timedGateway = JustAudioPlaybackGateway(
+      factory: factory,
+      session: session,
+      loadTimeout: const Duration(milliseconds: 30),
+    );
+    addTearDown(timedGateway.dispose);
+    await timedGateway.load(track: track('a'), requestId: 'r1', queueVersion: 1);
+    await timedGateway.play('r1', 1);
+    final player = factory.players.single;
+    player.failingTracks.add('b');
+    final gate = Completer<void>();
+    player.loadGateQueues['a'] = [gate];
+
+    await expectLater(
+      timedGateway.load(track: track('b'), requestId: 'r2', queueVersion: 2),
+      throwsA(
+        isA<PlaybackRestoreFailedException>().having(
+          (e) => e.cause,
+          'cause',
+          isA<TimeoutException>(),
+        ),
+      ),
+    );
+    expect(player.playing, isFalse);
+    gate.complete();
+    await Future<void>.delayed(const Duration(milliseconds: 30));
+    expect(player.playCalls, 1);
+    expect(player.playing, isFalse);
+    await expectLater(timedGateway.play('r1', 1), throwsStateError);
+  });
+
+  // Regression (final review 1): play/pause during a gated recovery
+  // restore must not veto invalidation when the restore then fails.
+  for (final intervenePlay in [true, false]) {
+    test(
+      'recovery restore failure invalidates despite ${intervenePlay ? 'play' : 'pause'} intervening',
+      () async {
+        final timedGateway = JustAudioPlaybackGateway(
+          factory: factory,
+          session: session,
+          loadTimeout: const Duration(milliseconds: 30),
+        );
+        addTearDown(timedGateway.dispose);
+        await timedGateway.load(track: track('a'), requestId: 'r1', queueVersion: 1);
+        await timedGateway.play('r1', 1);
+        final player = factory.players.single;
+        final bGate = Completer<void>();
+        player.loadGates['b'] = bGate;
+        await expectLater(
+          timedGateway.load(track: track('b'), requestId: 'r2', queueVersion: 2),
+          throwsA(isA<TimeoutException>()),
+        );
+        final recoveryGate = Completer<void>();
+        player.loadGateQueues['a'] = [recoveryGate];
+        player.failNextTracks.add('a');
+        bGate.complete();
+        await waitUntil(() => player.setTrackCalls.length == 4);
+        if (intervenePlay) {
+          // Starts the wrong (late-landed b) source under a's tags.
+          await timedGateway.play('r1', 1);
+          expect(player.playing, isTrue);
+        } else {
+          await timedGateway.pause('r1', 1, immediate: true);
+        }
+        recoveryGate.complete();
+        await waitUntil(() => !player.playing && session.activeCalls.last == false);
+        await expectLater(timedGateway.play('r1', 1), throwsStateError);
+      },
+    );
+  }
+
+  test('load queued during recovery proceeds after restore failure', () async {
+    final timedGateway = JustAudioPlaybackGateway(
+      factory: factory,
+      session: session,
+      loadTimeout: const Duration(milliseconds: 30),
+    );
+    addTearDown(timedGateway.dispose);
+    await timedGateway.load(track: track('a'), requestId: 'r1', queueVersion: 1);
+    await timedGateway.play('r1', 1);
+    final player = factory.players.single;
+    final bGate = Completer<void>();
+    player.loadGates['b'] = bGate;
+    await expectLater(
+      timedGateway.load(track: track('b'), requestId: 'r2', queueVersion: 2),
+      throwsA(isA<TimeoutException>()),
+    );
+    final recoveryGate = Completer<void>();
+    player.loadGateQueues['a'] = [recoveryGate];
+    player.failNextTracks.add('a');
+    bGate.complete();
+    await waitUntil(() => player.setTrackCalls.length == 4);
+    final queued = timedGateway.load(track: track('c'), requestId: 'r3', queueVersion: 3);
+    recoveryGate.complete();
+    await queued;
+    await timedGateway.play('r3', 3);
+    expect(player.playing, isTrue);
+    expect(player.setTrackCalls.map((c) => c.trackId), ['a', 'b', 'a', 'a', 'c']);
+  });
+
+  test('failed load queued behind discard does not revive discarded source', () async {
+    final timedGateway = JustAudioPlaybackGateway(
+      factory: factory,
+      session: session,
+      loadTimeout: const Duration(milliseconds: 30),
+    );
+    addTearDown(timedGateway.dispose);
+    await timedGateway.load(track: track('a'), requestId: 'r1', queueVersion: 1);
+    await timedGateway.play('r1', 1);
+    final player = factory.players.single;
+    await timedGateway.load(track: track('b'), requestId: 'r2', queueVersion: 2);
+    final gate = Completer<void>();
+    player.loadGateQueues['a'] = [gate];
+    player.failNextTracks.add('a');
+    player.failingTracks.add('c');
+    final discarding = timedGateway.discard('r2');
+    await waitUntil(() => player.setTrackCalls.length == 3);
+    final queued = timedGateway.load(track: track('c'), requestId: 'r3', queueVersion: 3);
+    gate.complete();
+    await expectLater(discarding, throwsA(isA<PlaybackRestoreFailedException>()));
+    await expectLater(queued, throwsException);
+    expect(player.setTrackCalls.map((c) => c.trackId), ['a', 'b', 'a', 'c']);
+    expect(player.playing, isFalse);
+    await expectLater(timedGateway.play('r1', 1), throwsStateError);
+  });
+
+  // Regression (final review 4): truly playing when recovery runs.
+  test('recovery restore failure invalidates while truly playing newer track', () async {
+    final timedGateway = JustAudioPlaybackGateway(
+      factory: factory,
+      session: session,
+      loadTimeout: const Duration(milliseconds: 30),
+    );
+    addTearDown(timedGateway.dispose);
+    await timedGateway.load(track: track('a'), requestId: 'r1', queueVersion: 1);
+    await timedGateway.play('r1', 1);
+    final player = factory.players.single;
+    final bGate = Completer<void>();
+    player.loadGates['b'] = bGate;
+    await expectLater(
+      timedGateway.load(track: track('b'), requestId: 'r2', queueVersion: 2),
+      throwsA(isA<TimeoutException>()),
+    );
+    await timedGateway.load(track: track('c'), requestId: 'r3', queueVersion: 3);
+    await timedGateway.play('r3', 3);
+    expect(player.playing, isTrue);
+    player.failNextTracks.add('c');
+    bGate.complete();
+    await waitUntil(() => !player.playing);
+    expect(player.setTrackCalls.map((c) => c.trackId), ['a', 'b', 'a', 'c', 'c']);
+    await expectLater(timedGateway.play('r3', 3), throwsStateError);
+  });
+
+  test('recovery succeeds then resume play fails keeps source valid for retry', () async {
+    final timedGateway = JustAudioPlaybackGateway(
+      factory: factory,
+      session: session,
+      loadTimeout: const Duration(milliseconds: 30),
+    );
+    addTearDown(timedGateway.dispose);
+    await timedGateway.load(track: track('a'), requestId: 'r1', queueVersion: 1);
+    await timedGateway.play('r1', 1);
+    final player = factory.players.single;
+    final bGate = Completer<void>();
+    player.loadGates['b'] = bGate;
+    await expectLater(
+      timedGateway.load(track: track('b'), requestId: 'r2', queueVersion: 2),
+      throwsA(isA<TimeoutException>()),
+    );
+    await timedGateway.load(track: track('c'), requestId: 'r3', queueVersion: 3);
+    await timedGateway.play('r3', 3);
+    final playsBefore = player.playCalls;
+    player.playError = StateError('playback_did_not_start');
+    bGate.complete();
+    await waitUntil(() => player.playCalls > playsBefore && !player.playing);
+    expect(player.setTrackCalls.map((c) => c.trackId), ['a', 'b', 'a', 'c', 'c']);
+    expect(session.activeCalls.last, isFalse);
+    // Source was restored successfully, so retry plays it directly
+    // with no extra setTrack and no invalidation.
+    player.playError = null;
+    await timedGateway.play('r3', 3);
+    expect(player.playing, isTrue);
+    expect(player.setTrackCalls.map((c) => c.trackId), ['a', 'b', 'a', 'c', 'c']);
+  });
+
+  test('recovery restore failure invalidates despite device loss intervening', () async {
+    final timedGateway = JustAudioPlaybackGateway(
+      factory: factory,
+      session: session,
+      loadTimeout: const Duration(milliseconds: 30),
+    );
+    addTearDown(timedGateway.dispose);
+    await timedGateway.load(track: track('a'), requestId: 'r1', queueVersion: 1);
+    await timedGateway.play('r1', 1);
+    final player = factory.players.single;
+    final bGate = Completer<void>();
+    player.loadGates['b'] = bGate;
+    await expectLater(
+      timedGateway.load(track: track('b'), requestId: 'r2', queueVersion: 2),
+      throwsA(isA<TimeoutException>()),
+    );
+    final recoveryGate = Completer<void>();
+    player.loadGateQueues['a'] = [recoveryGate];
+    player.failNextTracks.add('a');
+    bGate.complete();
+    await waitUntil(() => player.setTrackCalls.length == 4);
+    session.emit(PlaybackAudioEventType.deviceLost);
+    await Future<void>.delayed(Duration.zero);
+    recoveryGate.complete();
+    await waitUntil(() => !player.playing && session.activeCalls.last == false);
+    await expectLater(timedGateway.play('r1', 1), throwsStateError);
+  });
+
+  test('discard restore failure stops concurrent play of discarded source', () async {
+    await gateway.load(track: track('a'), requestId: 'r1', queueVersion: 1);
+    await gateway.play('r1', 1);
+    final player = factory.players.single;
+    await gateway.load(track: track('b'), requestId: 'r2', queueVersion: 2);
+    final gate = Completer<void>();
+    player.loadGateQueues['a'] = [gate];
+    player.failNextTracks.add('a');
+    final discarding = gateway.discard('r2');
+    await waitUntil(() => player.setTrackCalls.length == 3);
+    await gateway.play('r2', 2);
+    expect(player.playing, isTrue);
+    gate.complete();
+    await expectLater(discarding, throwsA(isA<PlaybackRestoreFailedException>()));
+    expect(player.playing, isFalse);
+    await expectLater(gateway.play('r1', 1), throwsStateError);
   });
 }

@@ -15,6 +15,12 @@ import 'package:minusic/features/player/domain/queue_engine.dart';
 /// intent never pollutes it and the still-current track keeps receiving
 /// its position/completed events. Seek and mode changes are not intents
 /// at all, so they cannot cancel an in-flight load or track change.
+/// What discarding a failed/superseded load actually did to the
+/// previous source. Only [restored] may be reported as
+/// restored-paused; [restoreFailed] is a double failure and
+/// [superseded]/[cleared] mean nothing was restored either.
+enum _DiscardOutcome { restored, cleared, superseded, restoreFailed }
+
 class _Intent {
   const _Intent(this.serial, this.requestId, this.order, {required this.explicit});
 
@@ -422,11 +428,23 @@ class PlaybackController implements PlaybackEngine {
         queueVersion: candidate.snapshot.version,
         initialPositionMs: initialPositionMs,
       );
-    } catch (_) {
+    } catch (error) {
       if (_loadingIntentSerial == intent.serial) _loadingIntentSerial = null;
       if (!_isLatest(intent)) return _snapshot;
       if (naturalEnd) {
         return _commitNaturalFailure(intent, candidate, entry, baseVersion);
+      }
+      // Double failure (load + restore both failed, source
+      // invalidated): nothing was restored paused, so report a plain
+      // decode failure and require a reload on retry instead of the
+      // restored-paused toast.
+      final restoreFailed = error is PlaybackSourceInvalidatedException;
+      if (restoreFailed ||
+          _snapshot.currentTrackId == null ||
+          _snapshot.currentTrackId == entry.track.id) {
+        _needsAudioLoad = _snapshot.currentTrackId != null;
+      } else {
+        _needsAudioLoad = false;
       }
       // The gateway restored the previous source under its original
       // request id and _activeRequestId never moved, so the current track
@@ -439,15 +457,19 @@ class PlaybackController implements PlaybackEngine {
           // The gateway restored the previous source paused (confirmed
           // behaviour, no auto-resume); say so in status and error code
           // so the UI can toast exactly that.
-          status: _snapshot.currentTrackId == null
+          status: _snapshot.currentTrackId == null || restoreFailed
               ? PlaybackStatus.error
               : _blockedByInterruption(intent)
               ? _interruptionStatus()
               : PlaybackStatus.paused,
           queueVersion: _queue.snapshot.version,
           mode: _queue.snapshot.mode,
-          // Same-track resume failure is not "restored previous".
-          error: _snapshot.currentTrackId == null || _snapshot.currentTrackId == entry.track.id
+          // Same-track resume failure is not "restored previous", and
+          // a double failure restored nothing at all.
+          error:
+              restoreFailed ||
+                  _snapshot.currentTrackId == null ||
+                  _snapshot.currentTrackId == entry.track.id
               ? 'decode_failed'
               : 'playback_failed_restored_paused',
         ),
@@ -498,21 +520,29 @@ class PlaybackController implements PlaybackEngine {
         return _commitBlocked(intent, candidate, entry, positionMs, durationMs);
       }
       // Explicit start failure: put the previous source back and report it
-      // instead of claiming the new track is playing.
-      await _discardAndRetag(intent.requestId);
+      // instead of claiming the new track is playing. Only a discard
+      // that really restored the previous source may say so; a double
+      // failure (restore also failed), a superseded discard and a
+      // cleared source all report decode_failed and need a reload.
+      final discardOutcome = await _discardAndRetag(intent.requestId);
       if (naturalEnd) {
         return _commitNaturalFailure(intent, candidate, entry, baseVersion);
       }
+      final restored = discardOutcome == _DiscardOutcome.restored;
+      final restoredPrevious =
+          restored &&
+          _snapshot.currentTrackId != null &&
+          _snapshot.currentTrackId != entry.track.id;
+      _needsAudioLoad = !restored && _snapshot.currentTrackId != null;
       _emit(
         _snapshot.copyWith(
           requestId: _activeRequestId,
-          status: _snapshot.currentTrackId == null ? PlaybackStatus.error : PlaybackStatus.paused,
+          status: _snapshot.currentTrackId == null || !restored
+              ? PlaybackStatus.error
+              : PlaybackStatus.paused,
           queueVersion: _queue.snapshot.version,
           mode: _queue.snapshot.mode,
-          // Same-track resume failure is not "restored previous".
-          error: _snapshot.currentTrackId == null || _snapshot.currentTrackId == entry.track.id
-              ? 'decode_failed'
-              : 'playback_failed_restored_paused',
+          error: restoredPrevious ? 'playback_failed_restored_paused' : 'decode_failed',
         ),
       );
       return _snapshot;
@@ -582,6 +612,8 @@ class PlaybackController implements PlaybackEngine {
     }
     _queue = candidate;
     _activeRequestId = intent.requestId;
+    // The failed track has no usable source loaded; a retry must load.
+    _needsAudioLoad = true;
     _emit(
       _snapshot.copyWith(
         requestId: intent.requestId,
@@ -686,12 +718,27 @@ class PlaybackController implements PlaybackEngine {
     }
   }
 
-  Future<void> _discardAndRetag(String requestId) async {
+  Future<_DiscardOutcome> _discardAndRetag(String requestId) async {
     try {
-      await _audioGateway.discard(requestId);
-      await _audioGateway.retag(_activeRequestId, _snapshot.queueVersion);
+      final result = await _audioGateway.discard(requestId);
+      try {
+        await _audioGateway.retag(_activeRequestId, _snapshot.queueVersion);
+      } catch (_) {
+        // Retagging is best-effort; the discard outcome stands.
+      }
+      return switch (result) {
+        PlaybackDiscardResult.restored => _DiscardOutcome.restored,
+        PlaybackDiscardResult.cleared => _DiscardOutcome.cleared,
+        PlaybackDiscardResult.superseded => _DiscardOutcome.superseded,
+      };
+    } on PlaybackSourceInvalidatedException {
+      // Double failure: the previous source could not be put back and
+      // the wrong source was invalidated. Distinct from superseded,
+      // where a newer load owns the player.
+      return _DiscardOutcome.restoreFailed;
     } catch (_) {
       // A newer intent owns the player; discarding must not fail it.
+      return _DiscardOutcome.superseded;
     }
   }
 
@@ -727,6 +774,26 @@ class PlaybackController implements PlaybackEngine {
         return;
       default:
         break;
+    }
+    // Source invalidation is not silent: the gateway cleared the
+    // expected source (wrong source may still be on the player), so
+    // surface error/decode_failed and require a reload on toggle,
+    // even when the event's request tag predates a concurrent
+    // play/pause retag. A stale invalidation for a track that is no
+    // longer current is dropped by the track check.
+    if (event.type == PlaybackAudioEventType.failure &&
+        event.error is PlaybackSourceInvalidatedException &&
+        event.trackId == _snapshot.currentTrackId &&
+        _snapshot.currentTrackId != null) {
+      _needsAudioLoad = true;
+      _emit(
+        _snapshot.copyWith(
+          requestId: _activeRequestId,
+          status: PlaybackStatus.error,
+          error: 'decode_failed',
+        ),
+      );
+      return;
     }
     final queueVersion = _queue.snapshot.version;
     if (event.requestId != _activeRequestId ||
@@ -767,6 +834,7 @@ class PlaybackController implements PlaybackEngine {
         unawaited(next(_internalRequest('completed'), naturalEnd: true));
       case PlaybackAudioEventType.failure:
         if (_loadingIntentSerial == null || _loadingIntentSerial != _intentSerial) {
+          _needsAudioLoad = true;
           _emit(_snapshot.copyWith(status: PlaybackStatus.error, error: 'decode_failed'));
         }
       case PlaybackAudioEventType.deviceLost:

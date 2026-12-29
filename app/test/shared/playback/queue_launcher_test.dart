@@ -116,4 +116,19 @@ void main() {
       ['b'],
     ]);
   });
+
+  test('double failure decode_failed toasts generic text, not restored-paused', () async {
+    final engine = _Engine()
+      ..result = const PlaybackSnapshot(
+        currentTrackId: 'a',
+        status: PlaybackStatus.error,
+        error: 'decode_failed',
+      );
+    final container = ProviderContainer(
+      overrides: [playbackEngineProvider.overrideWith((ref) async => engine)],
+    );
+    addTearDown(container.dispose);
+    await launchPlaybackFromTracks(container, tracks: [track('b')], trackId: 'b');
+    expect(container.read(undoControllerProvider)?.message, '音频暂时无法播放');
+  });
 }

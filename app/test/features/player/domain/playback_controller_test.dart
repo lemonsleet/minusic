@@ -88,6 +88,9 @@ class FakeAudioGateway implements PlaybackAudioGateway {
   var deferLoads = false;
   var failSeek = false;
   var failPlay = false;
+  var discardResult = PlaybackDiscardResult.restored;
+  var failDiscardRestore = false;
+  var failLoadRestore = false;
   Completer<void>? playGate;
   var deferRetag = false;
   final retagGates = <Completer<void>>[];
@@ -108,6 +111,14 @@ class FakeAudioGateway implements PlaybackAudioGateway {
       final completer = Completer<int>();
       _pendingLoads[requestId] = completer;
       return completer.future;
+    }
+    if (failLoadRestore) {
+      return Future.error(
+        PlaybackRestoreFailedException(
+          originalError: Exception('decode'),
+          restoreError: Exception('restore decode'),
+        ),
+      );
     }
     if (failingTracks.contains(track.id)) return Future.error(Exception('decode'));
     return Future.value(track.durationMs ?? 0);
@@ -156,8 +167,15 @@ class FakeAudioGateway implements PlaybackAudioGateway {
   void completeRetag(int index) => retagGates[index].complete();
 
   @override
-  Future<void> discard(String requestId) async {
+  Future<PlaybackDiscardResult> discard(String requestId) async {
     discardCalls.add(requestId);
+    if (failDiscardRestore) {
+      throw PlaybackRestoreFailedException(
+        originalError: StateError('discarded_load'),
+        restoreError: Exception('restore decode'),
+      );
+    }
+    return discardResult;
   }
 
   @override
@@ -172,12 +190,14 @@ PlaybackAudioEvent event(
   int version,
   String trackId, {
   int positionMs = 0,
+  Object? error,
 }) => PlaybackAudioEvent(
   type: type,
   requestId: requestId,
   queueVersion: version,
   trackId: trackId,
   positionMs: positionMs,
+  error: error,
 );
 
 void main() {
@@ -763,5 +783,67 @@ void main() {
 
     expect(audio.pauseCalls, pausesBefore);
     expect(controller.snapshot.status, PlaybackStatus.playing);
+  });
+
+  // Regression (final review 2): double failures must not toast
+  // restored-paused; they report decode_failed and reload on toggle.
+  test('load double failure reports decode_failed and toggle reloads', () async {
+    await controller.play('r1', 'a', const TrackQuery());
+    audio.failLoadRestore = true;
+    final failed = await controller.play('r2', 'b', const TrackQuery());
+    expect(failed.currentTrackId, 'a');
+    expect(failed.status, PlaybackStatus.error);
+    expect(failed.error, 'decode_failed');
+    audio.failLoadRestore = false;
+    final resumed = await controller.togglePlayPause('r3');
+    expect(audio.loadCalls.last.track.id, 'a');
+    expect(resumed.status, PlaybackStatus.playing);
+    expect(resumed.error, isNull);
+  });
+
+  test('start double failure reports decode_failed and toggle reloads', () async {
+    await controller.play('r1', 'a', const TrackQuery());
+    audio.failPlay = true;
+    audio.failDiscardRestore = true;
+    final failed = await controller.play('r2', 'b', const TrackQuery());
+    expect(failed.currentTrackId, 'a');
+    expect(failed.status, PlaybackStatus.error);
+    expect(failed.error, 'decode_failed');
+    audio.failPlay = false;
+    audio.failDiscardRestore = false;
+    final resumed = await controller.togglePlayPause('r3');
+    expect(audio.loadCalls.last.track.id, 'a');
+    expect(resumed.status, PlaybackStatus.playing);
+  });
+
+  test('superseded discard on start failure is not restored-paused', () async {
+    await controller.play('r1', 'a', const TrackQuery());
+    audio.failPlay = true;
+    audio.discardResult = PlaybackDiscardResult.superseded;
+    final failed = await controller.play('r2', 'b', const TrackQuery());
+    expect(failed.error, 'decode_failed');
+    expect(failed.status, PlaybackStatus.error);
+  });
+
+  // Regression (final review 3): invalidation reaches the controller.
+  test('source invalidation sets error and toggle reloads current track', () async {
+    await controller.play('r1', 'a', const TrackQuery());
+    audio.emit(
+      event(
+        PlaybackAudioEventType.failure,
+        'stale-request',
+        1,
+        'a',
+        error: const PlaybackSourceInvalidatedException(),
+      ),
+    );
+    expect(controller.snapshot.status, PlaybackStatus.error);
+    expect(controller.snapshot.error, 'decode_failed');
+    final loadsBefore = audio.loadCalls.length;
+    final resumed = await controller.togglePlayPause('r2');
+    expect(audio.loadCalls.length, loadsBefore + 1);
+    expect(audio.loadCalls.last.track.id, 'a');
+    expect(resumed.status, PlaybackStatus.playing);
+    expect(resumed.error, isNull);
   });
 }

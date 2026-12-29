@@ -270,6 +270,19 @@ class JustAudioPlaybackGateway implements PlaybackAudioGateway {
   var _fadeSerial = 0;
   var _transportSerial = 0;
   var _pauseFadePending = false;
+  // Source ownership is separate from the transport generation: play,
+  // pause and device loss bump _transportSerial without producing a new
+  // expected source, so they must never veto invalidating a wrong
+  // source. _sourceGeneration only moves when a source is committed,
+  // restored, adopted, cleared or invalidated; source changes are
+  // serialized on _loadChain, so a queued load cannot commit (and move
+  // it) while a discard/recovery is still running.
+  var _sourceGeneration = 0;
+  // Explicit play() calls only, so a restore can tell "the user pressed
+  // play while I was restoring" (resume the restored source) from
+  // "was playing before the failure" (stay paused, confirmed toast
+  // behaviour) and from a merely queued load bumping transport serial.
+  var _explicitPlaySerial = 0;
 
   double get _effectiveVolume => _ducked ? _volume * 0.2 : _volume;
 
@@ -412,34 +425,73 @@ class JustAudioPlaybackGateway implements PlaybackAudioGateway {
   /// Marks the loaded source unusable after a restore failed while the
   /// player still holds a different (wrong) source: forget the current
   /// track so a later play() fails explicitly instead of playing the
-  /// wrong source under the expected tags, and stop/release like a
-  /// failed start. Only while [serial] is still current; a newer
-  /// command owns the player and its state.
-  Future<void> _invalidateSource(PlaybackPlayer player, int serial) async {
-    if (serial != _transportSerial || _disposed) return;
+  /// wrong source under the expected tags, stop it even if a concurrent
+  /// play already started it, release the session, and notify listeners
+  /// with a failure event tagged for [notifyTrack] (the track the
+  /// controller still shows) so it can mark itself error/needs-reload
+  /// instead of silently dropping later events for a cleared track.
+  ///
+  /// Guarded only by source ownership ([generation]), never by the
+  /// transport serial: play/pause/device-loss during a gated restore
+  /// produce no new expected source and must not skip the clear. A
+  /// newer source committed in the meantime (generation moved) is left
+  /// alone. Returns whether this call invalidated the source.
+  Future<bool> _invalidateSource(
+    PlaybackPlayer player, {
+    required int generation,
+    Track? notifyTrack,
+    Object? cause,
+  }) async {
+    if (_disposed || generation != _sourceGeneration) return false;
+    final notify = notifyTrack ?? _currentTrack;
+    _sourceGeneration++;
     _currentTrack = null;
     _expectedSourceCall = 0;
     _playing = false;
     _pauseFadePending = false;
     _cancelFade();
     _volume = 1;
+    if (notify != null && !_events.isClosed) {
+      _events.add(
+        PlaybackAudioEvent(
+          type: PlaybackAudioEventType.failure,
+          requestId: _requestId,
+          queueVersion: _queueVersion,
+          trackId: notify.id,
+          error: PlaybackSourceInvalidatedException(cause),
+        ),
+      );
+    }
     try {
       await player.pause();
     } catch (_) {
       // Best-effort stop of the wrong source.
     }
-    if (serial != _transportSerial || _disposed || _playing) return;
+    // A play that started the wrong source during the pause above, or
+    // any newer explicit play, must not survive invalidation: the
+    // source it would play is not the expected one. (A queued load is
+    // unaffected; it commits its own source when its turn comes.)
+    if (_playing) {
+      _playing = false;
+      try {
+        await player.pause();
+      } catch (_) {
+        // Best-effort stop of the wrong source.
+      }
+    }
+    if (_disposed || _playing) return true;
     try {
       await _applyVolume(player);
     } catch (_) {
       // Volume restoration is best-effort on a torn-down player.
     }
-    if (serial != _transportSerial || _disposed || _playing) return;
+    if (_disposed || _playing) return true;
     try {
       await _session.setActive(false);
     } catch (_) {
       // Releasing audio focus is best-effort here.
     }
+    return true;
   }
 
   @override
@@ -508,17 +560,23 @@ class JustAudioPlaybackGateway implements PlaybackAudioGateway {
   /// Otherwise the late source is what the player now holds, under tags
   /// that belong to [_currentTrack]: put the expected source back (or
   /// pause when there is none) so the wrong track cannot play, or keep
-  /// playing, under the current request.
+  /// playing, under the current request. Runs on the load chain, so a
+  /// newer load can only queue behind it, never commit mid-recovery;
+  /// play/pause/device-loss may intervene and are matched by transport
+  /// state, but they never veto invalidating a wrong source.
   Future<void> _recoverLateSource(int callId, Track track, {required bool isRestore}) async {
     if (_disposed || _lastLandedSourceCall != callId || _expectedSourceCall == callId) {
       return;
     }
     final player = _player;
     if (player == null) return;
-    final serial = _transportSerial;
+    final generation = _sourceGeneration;
     final expected = _currentTrack;
     try {
       if (expected == null) {
+        // No expected source (e.g. a restore already timed out and
+        // invalidated): the late landing must stay silent and must not
+        // auto-resume, even if a concurrent play started it.
         _playing = false;
         _pauseFadePending = false;
         _cancelFade();
@@ -528,13 +586,13 @@ class JustAudioPlaybackGateway implements PlaybackAudioGateway {
         } catch (_) {
           // Best-effort: nothing is expected to be audible.
         }
-        if (serial != _transportSerial || _disposed || _playing) return;
+        if (_disposed || _playing) return;
         try {
           await _applyVolume(player);
         } catch (_) {
           // Volume restoration is best-effort on a torn-down player.
         }
-        if (serial != _transportSerial || _disposed || _playing) return;
+        if (_disposed || _playing) return;
         try {
           await _session.setActive(false);
         } catch (_) {
@@ -545,19 +603,9 @@ class JustAudioPlaybackGateway implements PlaybackAudioGateway {
       if (isRestore && track.id == expected.id) {
         // The expected source itself landed late; adopt it and match the
         // transport state instead of reloading it.
+        _sourceGeneration++;
         _expectedSourceCall = callId;
-        if (_playing) {
-          await _playWithFade(player, serial);
-        } else if (serial == _transportSerial && !_disposed) {
-          _cancelFade();
-          _pauseFadePending = false;
-          _volume = 1;
-          await _applyVolume(player);
-          if (serial == _transportSerial && !_disposed && !_playing) {
-            await player.pause();
-            await _session.setActive(false);
-          }
-        }
+        await _matchTransportAfterRestore(player, resumeIfPlaying: true);
         return;
       }
       final int restoreCallId;
@@ -568,41 +616,36 @@ class JustAudioPlaybackGateway implements PlaybackAudioGateway {
           _currentPositionMs,
           isRestore: true,
         );
-      } catch (_) {
+      } catch (error) {
         // The expected source could not be put back and the player
         // still holds the late (wrong) source. Invalidate it even
-        // when paused: otherwise a later play() would play the wrong
-        // track under the expected tags. (A restore that timed out
-        // also lands here; its late landing then finds no expected
-        // source and is paused by the branch above.)
-        await _invalidateSource(player, serial);
+        // when paused, and even if play/pause/device-loss intervened
+        // during the gated restore: otherwise a later play() would
+        // play the wrong track under the expected tags. (A restore
+        // that timed out also lands here; its late landing then finds
+        // no expected source and is paused by the branch above.)
+        await _invalidateSource(
+          player,
+          generation: generation,
+          notifyTrack: expected,
+          cause: error,
+        );
         return;
       }
       if (_disposed) return;
+      _sourceGeneration++;
       _expectedSourceCall = restoreCallId;
-      // A newer transport command during the restore owns playback now;
-      // the restored source is the expected one either way.
-      if (serial != _transportSerial) return;
-      if (_playing) {
-        await _playWithFade(player, serial);
-      } else {
-        _cancelFade();
-        _pauseFadePending = false;
-        _volume = 1;
-        await _applyVolume(player);
-        if (serial == _transportSerial && !_disposed && !_playing) {
-          await player.pause();
-          await _session.setActive(false);
-        }
-      }
+      await _matchTransportAfterRestore(player, resumeIfPlaying: true);
     } catch (_) {
       // Recovery is background best-effort and must never leak an
       // unhandled error. Reaching here means the expected source is
       // loaded (or was adopted) and only resuming/applying state
-      // failed, so the source stays valid; a failed restore setTrack
-      // is handled separately above and invalidates the wrong source.
-      // If supposedly playing, stop rather than leave it audible.
-      if (serial == _transportSerial && !_disposed && _playing) {
+      // failed, so the source stays valid and a retry play() can use
+      // it; a failed restore setTrack is handled separately above and
+      // invalidates the wrong source. _playWithFade already cleaned
+      // up a failed resume; if still marked playing, stop rather than
+      // leave it audible under a failed state.
+      if (!_disposed && _playing) {
         _playing = false;
         _pauseFadePending = false;
         _cancelFade();
@@ -610,21 +653,59 @@ class JustAudioPlaybackGateway implements PlaybackAudioGateway {
         try {
           await player.pause();
         } catch (_) {
-          // Best-effort stop of the wrong source.
+          // Best-effort stop after a failed resume.
         }
-        if (serial != _transportSerial || _disposed || _playing) return;
+        if (_disposed || _playing) return;
         try {
           await _applyVolume(player);
         } catch (_) {
           // Volume restoration is best-effort on a torn-down player.
         }
-        if (serial != _transportSerial || _disposed || _playing) return;
+        if (_disposed || _playing) return;
         try {
           await _session.setActive(false);
         } catch (_) {
           // Releasing audio focus is best-effort here.
         }
       }
+    }
+  }
+
+  /// After the expected/previous source is back on the player, match
+  /// the current transport intent: resume it when [resumeIfPlaying]
+  /// and playback is (still, or newly explicitly) wanted, otherwise
+  /// keep it paused and release the session. Uses the transport serial
+  /// current at settle time, so a play/pause that intervened during a
+  /// gated restore is honoured instead of being treated as stale.
+  Future<void> _matchTransportAfterRestore(
+    PlaybackPlayer player, {
+    required bool resumeIfPlaying,
+  }) async {
+    if (_disposed) return;
+    if (resumeIfPlaying && _playing) {
+      await _playWithFade(player, _transportSerial);
+      return;
+    }
+    _playing = false;
+    _pauseFadePending = false;
+    _cancelFade();
+    _volume = 1;
+    try {
+      await player.pause();
+    } catch (_) {
+      // Best-effort stop; the restored source stays paused.
+    }
+    if (_disposed || _playing) return;
+    try {
+      await _applyVolume(player);
+    } catch (_) {
+      // Volume restoration is best-effort on a torn-down player.
+    }
+    if (_disposed || _playing) return;
+    try {
+      await _session.setActive(false);
+    } catch (_) {
+      // Releasing audio focus is best-effort here.
     }
   }
 
@@ -667,6 +748,7 @@ class JustAudioPlaybackGateway implements PlaybackAudioGateway {
   }) async {
     if (_disposed) throw StateError('stale_request');
     final needsVolumeRestore = _volume != 1 || _pauseFadePending;
+    final explicitPlayAtStart = _explicitPlaySerial;
     _cancelFade();
     _pauseFadePending = false;
     final player = _requirePlayer();
@@ -687,6 +769,7 @@ class JustAudioPlaybackGateway implements PlaybackAudioGateway {
       _previousPositionMs = previousPositionMs;
       _previousRequestId = previousRequestId;
       _previousQueueVersion = previousQueueVersion;
+      _sourceGeneration++;
       _expectedSourceCall = sourceCall;
       _currentTrack = track;
       _currentPositionMs = initialPositionMs;
@@ -703,56 +786,79 @@ class JustAudioPlaybackGateway implements PlaybackAudioGateway {
         if (needsVolumeRestore) await _applyVolume(player);
       }
       return durationMs;
-    } catch (_) {
-      // A stale load belongs to a newer request, which owns the player. Only
-      // the latest load may put the previous source back.
+    } catch (error) {
+      // A stale load belongs to a newer queued load, which owns the
+      // player next on the chain. Only the latest load may put the
+      // previous source back. Play/pause/device-loss intervening do
+      // not make this load stale for source purposes: they produce no
+      // new expected source.
       if (_disposed) rethrow;
       if (loadSerial != _loadSerial) throw StateError('stale_request');
       if (previousTrack != null) {
+        final generationBeforeRestore = _sourceGeneration;
+        final int restoreCall;
         try {
-          final (_, restoreCall) = await _setTrackWithLoadTimeout(
+          (_, restoreCall) = await _setTrackWithLoadTimeout(
             player,
             previousTrack,
             previousPositionMs,
             isRestore: true,
           );
-          _expectedSourceCall = restoreCall;
-          _cancelFade();
-          _volume = 1;
-          await _applyVolume(player);
-          _currentTrack = previousTrack;
-          _currentPositionMs = previousPositionMs;
-          // Tag the restored audio with the request that was playing it
-          // before this failed load, so its position/completed events keep
-          // flowing to the still-current track instead of being dropped
-          // under the failed request's id.
+        } catch (restoreError) {
+          // Double failure: neither the requested nor the previous
+          // source is usable. Invalidate whatever wrong source the
+          // player holds (stopping a concurrent play of it), notify
+          // listeners, and throw a distinct type so the caller reports
+          // decode_failed/needs-reload, never restored-paused. A
+          // restore that timed out lands late into no expected source
+          // and is paused by late-source recovery, never auto-resumed.
+          await _invalidateSource(
+            player,
+            generation: generationBeforeRestore,
+            notifyTrack: previousTrack,
+            cause: restoreError,
+          );
+          throw PlaybackRestoreFailedException(originalError: error, restoreError: restoreError);
+        }
+        _sourceGeneration++;
+        _expectedSourceCall = restoreCall;
+        _currentTrack = previousTrack;
+        _currentPositionMs = previousPositionMs;
+        // Tag the restored audio with the request that was playing it
+        // before this failed load, so its position/completed events
+        // keep flowing to the still-current track instead of being
+        // dropped under the failed request's id. An explicit play that
+        // intervened already retagged it; keep that newer tag.
+        if (_explicitPlaySerial == explicitPlayAtStart) {
           _requestId = previousRequestId;
           _queueVersion = previousQueueVersion;
-          // Maintainer-confirmed: after a failed load the previous
-          // source is restored but stays paused, never auto-resumed;
-          // the caller toasts that playback failed and was restored
-          // paused. Only tear down when still current, so a newer
-          // command that took over during the restore keeps its state.
-          if (serial == _transportSerial && !_disposed) {
-            _playing = false;
-            _pauseFadePending = false;
-            try {
-              await player.pause();
-            } catch (_) {
-              // Best-effort: the load failure is what the caller sees.
-            }
-            if (serial == _transportSerial && !_disposed && !_playing) {
-              try {
-                await _session.setActive(false);
-              } catch (_) {
-                // Releasing audio focus is best-effort here.
-              }
-            }
-          }
-        } catch (_) {
-          // The previous source is gone as well; the caller reports the failure.
         }
+        // Maintainer-confirmed: after a failed load the previous
+        // source is restored but stays paused, never auto-resumed;
+        // the caller toasts that playback failed and was restored
+        // paused. Only an explicit play pressed during the load/
+        // restore resumes the restored source.
+        try {
+          await _matchTransportAfterRestore(
+            player,
+            resumeIfPlaying: _explicitPlaySerial != explicitPlayAtStart,
+          );
+        } catch (_) {
+          // Resuming the restored source failed; it stays valid and
+          // paused for a retry, and the original load error is what
+          // the caller sees.
+        }
+      } else if (_currentTrack != null) {
+        // The new source committed but starting it failed and there is
+        // no previous source to restore: clear it explicitly.
+        await _invalidateSource(
+          player,
+          generation: _sourceGeneration,
+          notifyTrack: track,
+          cause: error,
+        );
       } else {
+        _sourceGeneration++;
         _expectedSourceCall = 0;
         _currentTrack = null;
         _playing = false;
@@ -764,6 +870,7 @@ class JustAudioPlaybackGateway implements PlaybackAudioGateway {
   @override
   Future<void> play(String requestId, int queueVersion) async {
     final serial = ++_transportSerial;
+    _explicitPlaySerial++;
     final player = _player;
     if (player == null || _currentTrack == null) {
       throw StateError('no_audio_loaded');
@@ -853,39 +960,62 @@ class JustAudioPlaybackGateway implements PlaybackAudioGateway {
     _queueVersion = queueVersion;
   }
 
-  /// Drops a load that finished after its request was superseded: the
-  /// source it replaced goes back at its last position (resuming if it was
-  /// playing), so a later failure of the newer request cannot strand the
-  /// listener with the discarded track loaded. No-op when a newer load has
-  /// already taken over the player.
+  /// Drops a load that finished after its request was superseded (or
+  /// whose start failed): the source it replaced goes back at its last
+  /// position, paused, so a later failure cannot strand the listener
+  /// with the discarded track loaded. Returns [PlaybackDiscardResult]
+  /// distinguishing restored/cleared from superseded (a newer load
+  /// owns the player); a restore that itself fails invalidates the
+  /// wrong source and throws [PlaybackRestoreFailedException], so the
+  /// caller cannot toast restored-paused for a double failure.
+  /// Serialized on the load chain: a newer load queues behind it.
   @override
-  Future<void> discard(String requestId) {
+  Future<PlaybackDiscardResult> discard(String requestId) {
     final result = _loadChain.then((_) => _discardNow(requestId));
     _loadChain = result.then<void>((_) {}, onError: (Object _) {});
     return result;
   }
 
-  Future<void> _discardNow(String requestId) async {
-    if (_disposed || _requestId != requestId) return;
+  Future<PlaybackDiscardResult> _discardNow(String requestId) async {
+    if (_disposed || _requestId != requestId) {
+      return PlaybackDiscardResult.superseded;
+    }
     final player = _player;
-    if (player == null) return;
-    final serial = ++_transportSerial;
+    if (player == null) return PlaybackDiscardResult.superseded;
+    ++_transportSerial;
+    final explicitPlayAtStart = _explicitPlaySerial;
+    final generation = _sourceGeneration;
     _cancelFade();
     _pauseFadePending = false;
     final previousTrack = _previousTrack;
     if (previousTrack == null) {
+      _sourceGeneration++;
       _expectedSourceCall = 0;
       _playing = false;
       _currentTrack = null;
-      await player.pause();
-      return;
+      _volume = 1;
+      try {
+        await player.pause();
+      } catch (_) {
+        // Best-effort stop of the discarded source.
+      }
+      if (!_disposed && !_playing) {
+        try {
+          await _applyVolume(player);
+          await _session.setActive(false);
+        } catch (_) {
+          // Best-effort teardown after clearing the source.
+        }
+      }
+      return PlaybackDiscardResult.cleared;
     }
     // Go through the load timeout like every other source change: a
     // hung restore must not hang the load chain forever. A timeout or
     // failure invalidates the source (the player may still hold the
-    // discarded track) and surfaces explicitly; the restore landing
-    // late is then paused by late-source recovery, and later loads
-    // queued on the chain can proceed.
+    // discarded track, possibly started by a concurrent play) and
+    // surfaces explicitly; the restore landing late is then paused by
+    // late-source recovery, and later loads queued on the chain can
+    // proceed without reviving the discarded source.
     final int callId;
     try {
       (_, callId) = await _setTrackWithLoadTimeout(
@@ -894,38 +1024,42 @@ class JustAudioPlaybackGateway implements PlaybackAudioGateway {
         _previousPositionMs,
         isRestore: true,
       );
-    } catch (_) {
+    } catch (restoreError) {
       _previousTrack = null;
-      await _invalidateSource(player, serial);
-      rethrow;
+      await _invalidateSource(
+        player,
+        generation: generation,
+        notifyTrack: previousTrack,
+        cause: restoreError,
+      );
+      throw PlaybackRestoreFailedException(
+        originalError: StateError('discarded_load'),
+        restoreError: restoreError,
+      );
     }
+    _sourceGeneration++;
     _expectedSourceCall = callId;
-    _volume = 1;
-    await _applyVolume(player);
     _currentTrack = previousTrack;
     _currentPositionMs = _previousPositionMs;
-    _requestId = _previousRequestId;
-    _queueVersion = _previousQueueVersion;
+    if (_explicitPlaySerial == explicitPlayAtStart) {
+      _requestId = _previousRequestId;
+      _queueVersion = _previousQueueVersion;
+    }
     // Same confirmed behaviour as a failed load: the restored previous
     // source stays paused instead of auto-resuming (start failure of
     // the discarded track is toasted by the caller as restored-paused).
+    // Only an explicit play pressed during the discard resumes it.
     _previousTrack = null;
-    if (serial == _transportSerial && !_disposed) {
-      _playing = false;
-      _pauseFadePending = false;
-      try {
-        await player.pause();
-      } catch (_) {
-        // Best-effort stop; discard must not fail the newer intent.
-      }
-      if (serial == _transportSerial && !_disposed && !_playing) {
-        try {
-          await _session.setActive(false);
-        } catch (_) {
-          // Releasing audio focus is best-effort here.
-        }
-      }
+    try {
+      await _matchTransportAfterRestore(
+        player,
+        resumeIfPlaying: _explicitPlaySerial != explicitPlayAtStart,
+      );
+    } catch (_) {
+      // Resuming the restored source failed; it stays valid and paused
+      // for a retry. Discard itself restored the source.
     }
+    return PlaybackDiscardResult.restored;
   }
 
   void _onPlayerEvent(PlaybackPlayerEvent event) {
