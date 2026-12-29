@@ -1,6 +1,6 @@
 # 状态板
 
-> 更新时间：2026-12-29。`main = 4a05d1e`（merge: sync artists/albums, favorites and track edit design）。已合入 main：`fix/main-health-2026-12-28`（00caf40）、`design/prototype-sync-2026-12-29`（e9fa66a）、`feat/mine-settings-2026-12-29`（1042321）、`design/artists-albums-sync-2026-12-29`（85ce57c/4a05d1e）。第 0 步主干健康修复已完成：设计校验门禁、CI format 门禁与状态文档已同步。tag 与正式发布仍冻结。旧记录：`main = d2f580d`：已合入 v1.11「我的+设置」、v1.12 弹窗设计、歌曲编辑/歌词导入/大黑胶（`c8852a5`）、Tab 栏三态/小唱片飞入（`5637654`）与 v1.13 原型（`a89e12c`）；`d2f580d` 为 `-s ours` 合并，`698e21f` 非 Tab 栏对齐内容被整体丢弃（冻结清单与恢复/残余见 `docs/qa/reports/2026-12-28-main-health-batch-d.md`）。本地批次 D 分支 `batch-d-ui`（自 d2f580d，未推送/未合并）修复搜索回潮、契约组件与 P2，版本 `0.2.0+8`，真机未测。tag 与正式发布仍冻结。
+> 更新时间：2026-12-29。`main` 基线 `4a05d1e`（merge: sync artists/albums, favorites and track edit design）；第 0 步提交 `0f680eb`、`5664740`，后续文档提交以其自身 CI 为准。已合入 main：`fix/main-health-2026-12-28`（00caf40）、`design/prototype-sync-2026-12-29`（e9fa66a）、`feat/mine-settings-2026-12-29`（1042321）、`design/artists-albums-sync-2026-12-29`（85ce57c/4a05d1e）。第 0 步主干健康修复已完成：设计校验门禁、CI format 门禁与状态文档已同步。tag 与正式发布仍冻结。旧记录：`main = d2f580d`：已合入 v1.11「我的+设置」、v1.12 弹窗设计、歌曲编辑/歌词导入/大黑胶（`c8852a5`）、Tab 栏三态/小唱片飞入（`5637654`）与 v1.13 原型（`a89e12c`）；`d2f580d` 为 `-s ours` 合并，`698e21f` 非 Tab 栏对齐内容被整体丢弃（冻结清单与恢复/残余见 `docs/qa/reports/2026-12-28-main-health-batch-d.md`）。本地批次 D 分支 `batch-d-ui`（自 d2f580d，未推送/未合并）修复搜索回潮、契约组件与 P2，版本 `0.2.0+8`，真机未测。tag 与正式发布仍冻结。
 
 | 项 | 状态 | 下一步 |
 |---|---|---|
