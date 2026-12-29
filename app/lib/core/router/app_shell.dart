@@ -4,16 +4,10 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:minusic/features/library/data/library_models.dart';
 import 'package:minusic/features/library/ui/library_controller.dart';
 import 'package:minusic/features/player/data/playback_providers.dart';
-import 'package:minusic/features/player/domain/playback_engine.dart';
 import 'package:minusic/features/player/domain/playback_models.dart';
-import 'package:minusic/features/player/domain/playback_start_order.dart';
 import 'package:minusic/features/player/ui/player_disc_flight.dart';
-import 'package:minusic/l10n/app_localizations.dart';
-import 'package:minusic/shared/feedback/undo_controller.dart';
-import 'package:minusic/shared/playback/queue_launcher.dart';
 import 'package:minusic/shared/widgets/floating_nav_bar.dart';
 
 const _playerEntryCurve = Cubic(0.23, 1, 0.32, 1);
@@ -45,7 +39,6 @@ class _AppShellState extends ConsumerState<AppShell> with SingleTickerProviderSt
   late final AnimationController _discFlightController;
   var _serial = 0;
   var _openingPlayer = false;
-  var _startingAllMusic = false;
   var _discFlying = false;
   var _flightStarted = false;
 
@@ -99,85 +92,9 @@ class _AppShellState extends ConsumerState<AppShell> with SingleTickerProviderSt
     _flightStarted = false;
   }
 
-  /// Cold start from the mini vinyl: all music in library order, with a
-  /// random lead track for shuffle so every track stays reachable.
-  Future<void> _startAllMusic(PlaybackEngine engine) async {
-    if (_startingAllMusic) return;
-    _startingAllMusic = true;
-    try {
-      final tracks = await ref
-          .read(libraryRepositoryProvider)
-          .loadTracks(const TrackQuery(limit: 100000));
-      if (!mounted || tracks.isEmpty) return;
-      // TOCTOU recheck: while loading, another action may have started
-      // playback or set a current track; never stomp it with all-music.
-      final now = engine.snapshot;
-      if (now.currentTrackId != null ||
-          now.status == PlaybackStatus.playing ||
-          now.status == PlaybackStatus.loading ||
-          now.status == PlaybackStatus.seeking) {
-        return;
-      }
-      // Let the disc-flight first frame render before O(n) ordering/queue
-      // building on a large library blocks the animation.
-      await WidgetsBinding.instance.endOfFrame;
-      if (!mounted) return;
-      final rechecked = engine.snapshot;
-      if (rechecked.currentTrackId != null ||
-          rechecked.status == PlaybackStatus.playing ||
-          rechecked.status == PlaybackStatus.loading) {
-        return;
-      }
-      final ordered = orderAllMusicForMode(tracks, rechecked.mode);
-      if (ordered.isEmpty) return;
-      final snapshot = await engine.playTracks(_request('play-all'), ordered, ordered.first.id);
-      if (snapshot.error != null && mounted) {
-        ref
-            .read(undoControllerProvider.notifier)
-            .pushMessage(
-              playbackErrorMessage(AppLocalizations.of(context)!, snapshot.error),
-              tone: UndoTone.warning,
-            );
-      }
-    } finally {
-      _startingAllMusic = false;
-    }
-  }
-
-  /// Non-player tap must actually start music when it is not playing:
-  /// paused/error with a current track resumes it; no current track starts all
-  /// music in the active playback mode; already playing/loading is left alone.
-  Future<void> _ensurePlaybackStarted() async {
-    try {
-      final engine = await ref.read(playbackEngineProvider.future);
-      final snapshot = engine.snapshot;
-      if (snapshot.status == PlaybackStatus.playing ||
-          snapshot.status == PlaybackStatus.loading ||
-          snapshot.status == PlaybackStatus.seeking) {
-        return;
-      }
-      if (snapshot.currentTrackId != null) {
-        // togglePlayPause is not idempotent: recheck after the await above
-        // so a track that started meanwhile is not paused by this tap.
-        final now = engine.snapshot;
-        if (now.status == PlaybackStatus.playing ||
-            now.status == PlaybackStatus.loading ||
-            now.status == PlaybackStatus.seeking ||
-            now.currentTrackId != snapshot.currentTrackId) {
-          return;
-        }
-        await engine.togglePlayPause(_request('resume'));
-      } else {
-        await _startAllMusic(engine);
-      }
-    } catch (_) {
-      // PlaybackController reports decode/load failures through its snapshot;
-      // a provider/plugin failure must not crash navigation.
-    }
-  }
-
-  /// Any page other than the player opens Now Playing without pausing a
-  /// playing track. When not playing, playback starts/resumes concurrently.
+  /// Any page other than the player opens Now Playing only: tapping
+  /// the mini disc never resumes playback or starts all music
+  /// (lemon decision B, pure enter-page).
   void _openPlayerFromNav() {
     if (_openingPlayer) return;
     _openingPlayer = true;
@@ -186,7 +103,6 @@ class _AppShellState extends ConsumerState<AppShell> with SingleTickerProviderSt
     if (animate) _beginDiscFlight();
     Future<void> open() async {
       try {
-        unawaited(_ensurePlaybackStarted());
         if (!mounted) return;
         await context.push('$prefix/player');
       } catch (_) {
@@ -220,10 +136,12 @@ class _AppShellState extends ConsumerState<AppShell> with SingleTickerProviderSt
             .update(location.startsWith('/mine') ? '/mine' : '/library');
       }
     });
-    final inPlayer = location.endsWith('/player');
+    final inPlayer = RegExp(r'^/(library|mine)/player$').hasMatch(location);
     final root = location == '/library' || location == '/mine';
     final mode = inPlayer ? NavMode.player : (root ? NavMode.tabbar : NavMode.fab);
-    final inSettings = location.endsWith('/settings');
+    // Only the exact settings home hides the nav; settings subpages
+    // (appearance / playback experience) keep the fab mini disc.
+    final inSettings = RegExp(r'^/(library|mine)/settings$').hasMatch(location);
     final hasTrack = snapshot.currentTrackId != null;
     final isPlaying = snapshot.status == PlaybackStatus.playing;
     final isLoading =

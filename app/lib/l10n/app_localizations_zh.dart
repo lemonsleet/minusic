@@ -1145,4 +1145,29 @@ class AppLocalizationsZh extends AppLocalizations {
   String secondsValue(String seconds) {
     return '$seconds 秒';
   }
+
+  @override
+  String get playingFrom => '播放自';
+
+  @override
+  String get sourceMyLibrary => '我的音乐库';
+
+  @override
+  String get sourceSearchResults => '搜索结果';
+
+  @override
+  String get currentPlaylist => '当前播放列表';
+
+  @override
+  String currentPlaylistCount(int count) {
+    return '当前播放列表 · $count 首';
+  }
+
+  @override
+  String removeFromQueue(String title) {
+    return '从播放列表移除$title';
+  }
+
+  @override
+  String get back => '返回';
 }

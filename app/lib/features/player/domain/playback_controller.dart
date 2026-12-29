@@ -69,14 +69,44 @@ class PlaybackController implements PlaybackEngine {
   // this load instead of being dropped or flashing an error early.
   String? _loadingRequestId;
   String? _loadingTrackId;
+  String? _loadingEntryId;
+  // Intent serial whose incoming entry was removed from the queue
+  // while loading: that load is superseded and must not commit or
+  // resurrect the removed entry / stale highlight on completion.
+  int? _loadingEntryRemovedSerial;
   // Track whose source was invalidated while the latest load is in
   // flight. Only marked here; the load result emits the unified
   // outcome (success commits, failure reports decode_failed).
   String? _invalidatedWhileLoadingTrackId;
   int? _pendingSeekMs;
+  // Snapshot position is an optimistic seek target aimed at the
+  // incoming track; superseding the load must restore the outgoing
+  // position instead of persisting the target on the outgoing track.
+  var _optimisticSeekActive = false;
+  int? _pauseAfterLoadSerial;
+  // Serial whose pause-after-load arm was already consumed in the
+  // gateway-play window; toggle still flips against it.
+  int? _pauseConsumedSerial;
+  int? _playAfterLoadSerial;
+  // Candidate queue of the latest in-flight load. Queue edits made
+  // while it loads are mirrored into it, and next/previous derive
+  // from it, so a deleted entry can never resurrect through the
+  // still-uncommitted candidate and edits are never lost on commit.
+  QueueEngine? _pendingCandidate;
+  int? _pendingCandidateSerial;
+  var _pendingRemoveCurrent = false;
+  var _pendingAutoplay = true;
+  // Position of the outgoing track when the load began, restored if
+  // a seek aimed at the incoming track must be abandoned.
+  var _outgoingPositionMs = 0;
+  // Transport epoch: a non-transport explicit intent (next/play/...)
+  // invalidates transport actions still queued behind an in-flight
+  // one, so a queued pause cannot land on the new track.
+  var _transportEpoch = 0;
   var _completedWhileLoading = false;
   var _statusBeforeLoading = PlaybackStatus.paused;
   var _seekSerial = 0;
+  var _seekingFromPlaying = false;
   var _modeSerial = 0;
   var _internalRequestSerial = 0;
   var _needsAudioLoad = false;
@@ -85,6 +115,12 @@ class PlaybackController implements PlaybackEngine {
   var _lastPersistedPositionMs = 0;
   Future<void> _writeQueue = Future.value();
   Future<void> _queueEditChain = Future.value();
+  Future<void> _transportChain = Future.value();
+  // Last transport desire tapped (true=play, false=pause) while it is
+  // queued/in flight, so a queue removal in between picks the
+  // successor autoplay state the user actually asked for.
+  bool? _transportDesiredPlaying;
+  var _transportDesiredSerial = 0;
   Object? _persistenceError;
   final _naturalAttempted = <String>{};
 
@@ -97,6 +133,12 @@ class PlaybackController implements PlaybackEngine {
 
   @override
   Track? get currentTrack => _queue.current?.track;
+
+  @override
+  QueueSnapshot get queueSnapshot => _queue.snapshot;
+
+  @override
+  String? get currentEntryId => _queue.current?.entryId;
 
   Object? get persistenceError => _persistenceError;
   @override
@@ -122,6 +164,8 @@ class PlaybackController implements PlaybackEngine {
     _snapshot = stored.snapshot.copyWith(
       status: PlaybackStatus.paused,
       requestId: '',
+      currentTrackId: current?.track.id,
+      currentEntryId: current?.entryId,
       positionMs: positionMs,
       error: null,
     );
@@ -208,10 +252,41 @@ class PlaybackController implements PlaybackEngine {
   }
 
   @override
-  Future<PlaybackSnapshot> togglePlayPause(String requestId) async {
+  Future<PlaybackSnapshot> togglePlayPause(String requestId) => _serializeTransport(
+    () => _togglePlayPauseNow(requestId),
+    desiredPlaying:
+        !(_transportDesiredPlaying ??
+            (_snapshot.status == PlaybackStatus.playing ||
+                _snapshot.status == PlaybackStatus.loading)),
+  );
+
+  Future<PlaybackSnapshot> _togglePlayPauseNow(String requestId) async {
+    if (_snapshot.status == PlaybackStatus.loading &&
+        _pendingCandidateSerial != null &&
+        _pendingCandidateSerial == _intentSerial &&
+        _pendingRemoveCurrent) {
+      // The outgoing entry was deleted; toggling flips the
+      // successor's effective playing state, never cancels the load
+      // and resurrects the deleted track paused. An autoplay=false
+      // successor toggles to playing, and a second toggle flips back.
+      final serial = _intentSerial;
+      final effectivePlaying =
+          (_pendingAutoplay || _playAfterLoadSerial == serial) &&
+          _pauseAfterLoadSerial != serial &&
+          _pauseConsumedSerial != serial;
+      if (effectivePlaying) {
+        _pauseAfterLoadSerial = serial;
+        _playAfterLoadSerial = null;
+      } else {
+        _pauseAfterLoadSerial = null;
+        _pauseConsumedSerial = null;
+        _playAfterLoadSerial = serial;
+      }
+      return _snapshot;
+    }
     final current = _queue.current;
     if (current == null) return _snapshot;
-    final intent = _beginIntent(requestId);
+    final intent = _beginIntent(requestId, fromTransport: true);
     _naturalAttempted.clear();
     if (_snapshot.status == PlaybackStatus.playing || _snapshot.status == PlaybackStatus.loading) {
       // Toggling while a load is in flight cancels that load (it becomes a
@@ -258,34 +333,313 @@ class PlaybackController implements PlaybackEngine {
   }
 
   @override
-  Future<PlaybackSnapshot> next(String requestId, {bool naturalEnd = false}) async {
+  Future<PlaybackSnapshot> playExplicit(String requestId) =>
+      _serializeTransport(() => _playExplicitNow(requestId), desiredPlaying: true);
+
+  Future<PlaybackSnapshot> _playExplicitNow(String requestId) async {
+    if (_snapshot.status == PlaybackStatus.playing) return _snapshot;
+    if (_snapshot.status == PlaybackStatus.loading &&
+        _loadingIntentSerial != null &&
+        _loadingIntentSerial == _intentSerial) {
+      // The in-flight load will start playing; just cancel any pending
+      // pause-after-load. Never toggle it off. An autoplay=false load
+      // (paused removal successor) needs an explicit play-after-load
+      // arm, or it would still commit muted.
+      _pauseAfterLoadSerial = null;
+      _pauseConsumedSerial = null;
+      // Always arm: besides starting an autoplay=false load, the arm
+      // is the signal that overrides a pause-after-load already
+      // consumed in the gateway-play window.
+      _playAfterLoadSerial = _loadingIntentSerial;
+      return _snapshot;
+    }
+    if (_queue.current == null) return _snapshot;
+    // Paused / seeking / error / deviceLost: reuse the toggle resume
+    // path, which is safe here because status is not playing/loading.
+    return _togglePlayPauseNow(requestId);
+  }
+
+  @override
+  Future<PlaybackSnapshot> pauseExplicit(String requestId) =>
+      _serializeTransport(() => _pauseExplicitNow(requestId), desiredPlaying: false);
+
+  Future<PlaybackSnapshot> _pauseExplicitNow(String requestId) async {
+    switch (_snapshot.status) {
+      case PlaybackStatus.paused:
+      case PlaybackStatus.idle:
+      case PlaybackStatus.error:
+      case PlaybackStatus.deviceLost:
+        // An explicit pause after a focus-loss pause must not be
+        // undone by focus regain auto-resume.
+        _resumeOnFocusGain = false;
+        return _snapshot;
+      case PlaybackStatus.loading:
+        // Commit the incoming track paused; do not cancel the change.
+        // An explicit pause must not be undone by focus regain, even
+        // when the resume flag was set before this load began.
+        _resumeOnFocusGain = false;
+        if (_loadingIntentSerial != null && _loadingIntentSerial == _intentSerial) {
+          _pauseAfterLoadSerial = _loadingIntentSerial;
+          _playAfterLoadSerial = null;
+          return _snapshot;
+        }
+        return _snapshot;
+      case PlaybackStatus.playing:
+      case PlaybackStatus.seeking:
+        _seekSerial += 1; // invalidate any in-flight seek emit
+        final intent = _beginIntent(requestId, fromTransport: true);
+        _naturalAttempted.clear();
+        return _pauseCurrent(intent);
+    }
+  }
+
+  @override
+  Future<PlaybackSnapshot> jumpToEntry(String requestId, String entryId) =>
+      _serializeQueueEdit(() async {
+        final derivedFromPending =
+            _pendingCandidateSerial == _intentSerial && _pendingCandidate != null;
+        final capturedRemoveCurrent = derivedFromPending && _pendingRemoveCurrent;
+        final capturedAutoplay = _pendingAutoplay;
+        final base = derivedFromPending ? _pendingCandidate! : _queue;
+        if (base.current?.entryId == entryId && identical(base, _queue)) {
+          final intent = _beginIntent(requestId);
+          _naturalAttempted.clear();
+          return _restart(intent);
+        }
+        final candidate = QueueEngine.fromSnapshot(base.snapshot);
+        final navigation = candidate.jumpTo(entryId);
+        if (navigation == null) return _snapshot;
+        final intent = _beginIntent(requestId);
+        _naturalAttempted.clear();
+        // A restart derived from the pending candidate is still the
+        // uncommitted successor load: keep its captured autoplay /
+        // remove-current semantics instead of restarting the live
+        // (possibly deleted) current entry.
+        return _loadCandidate(
+          intent,
+          candidate,
+          navigation.entry,
+          0,
+          autoplay: navigation.restart && derivedFromPending ? capturedAutoplay : true,
+          removeCurrent: capturedRemoveCurrent,
+        );
+      });
+
+  @override
+  Future<QueueRemoveResult> removeQueueEntry(String requestId, String entryId) =>
+      _serializeQueueEdit(() async {
+        final wasPlaying =
+            _snapshot.status == PlaybackStatus.playing ||
+            (_snapshot.status == PlaybackStatus.seeking && _seekingFromPlaying);
+        final wasLoading =
+            _snapshot.status == PlaybackStatus.loading &&
+            _loadingIntentSerial != null &&
+            _loadingIntentSerial == _intentSerial;
+        // A pause armed for the in-flight load (drag-out / pause
+        // during loading) must also silence the successor: removing
+        // the current entry must not turn it back into autoplay.
+        final pauseAfterLoadArmed = wasLoading && _pauseAfterLoadSerial == _loadingIntentSerial;
+        final intentSerialAtStart = _intentSerial;
+        final candidate = QueueEngine.fromSnapshot(_queue.snapshot);
+        final result = candidate.removeEntry(entryId);
+        if (!result.removed) {
+          return QueueRemoveResult(removed: false, removedCurrent: false, snapshot: _snapshot);
+        }
+        // Any queue removal invalidates an in-flight seek emit.
+        _seekSerial += 1;
+        if (!result.removedCurrent) {
+          // Removing the incoming entry supersedes its load: mark it
+          // so completion discards instead of resurrecting the entry
+          // and writing back the stale highlight.
+          if (wasLoading && _loadingEntryId == entryId) {
+            _loadingEntryRemovedSerial = _loadingIntentSerial;
+          }
+          // In-place only: never reload the current track, so paused
+          // stays silent and history/manual/shuffle are untouched.
+          _queue = candidate;
+          // Mirror into the pending candidate so its commit cannot
+          // resurrect the removed entry.
+          final pending = _pendingCandidate;
+          if (pending != null && pending.current?.entryId != entryId) {
+            pending.removeEntry(entryId);
+          }
+          await _audioGateway.retag(_activeRequestId, candidate.snapshot.version);
+          // A newer intent that committed during the retag owns the
+          // snapshot; do not emit the pre-removal highlight over it.
+          if (_intentSerial == intentSerialAtStart) {
+            _emit(
+              _snapshot.copyWith(
+                queueVersion: candidate.snapshot.version,
+                currentEntryId: candidate.current?.entryId,
+              ),
+            );
+          }
+          return QueueRemoveResult(removed: true, removedCurrent: false, snapshot: _snapshot);
+        }
+        final successor = result.successor;
+        if (successor == null) {
+          final intent = _beginIntent(requestId, keepTransportDesired: true);
+          _queue = candidate;
+          // Optimistically clear the deleted highlight before the
+          // pause await, so next/previous/pause in between cannot
+          // re-emit the deleted track from the stale snapshot.
+          _emit(
+            _snapshot.copyWith(
+              requestId: intent.requestId,
+              currentTrackId: null,
+              currentEntryId: null,
+              status: PlaybackStatus.paused,
+              positionMs: 0,
+              durationMs: 0,
+              queueVersion: candidate.snapshot.version,
+              error: null,
+            ),
+            persist: false,
+          );
+          Object? pauseError;
+          try {
+            await _audioGateway.pause(intent.requestId, candidate.snapshot.version);
+          } catch (error) {
+            pauseError = error;
+          }
+          // A newer play that committed while pausing owns the
+          // snapshot; never overwrite it with paused/current=null.
+          if (!_isLatest(intent)) {
+            return QueueRemoveResult(removed: true, removedCurrent: true, snapshot: _snapshot);
+          }
+          _needsAudioLoad = false;
+          _activeRequestId = intent.requestId;
+          _emit(
+            _snapshot.copyWith(
+              requestId: intent.requestId,
+              currentTrackId: null,
+              currentEntryId: null,
+              status: PlaybackStatus.paused,
+              positionMs: 0,
+              durationMs: 0,
+              queueVersion: candidate.snapshot.version,
+              error: pauseError == null ? null : 'decode_failed',
+            ),
+          );
+          return QueueRemoveResult(removed: true, removedCurrent: true, snapshot: _snapshot);
+        }
+        final intent = _beginIntent(requestId, keepTransportDesired: true);
+        _naturalAttempted.clear();
+        final snapshot = await _loadCandidate(
+          intent,
+          candidate,
+          successor,
+          0,
+          autoplay: pauseAfterLoadArmed
+              ? false
+              : (_transportDesiredPlaying ?? (wasPlaying || wasLoading)),
+          removeCurrent: true,
+        );
+        return QueueRemoveResult(removed: true, removedCurrent: true, snapshot: snapshot);
+      });
+
+  @override
+  Future<PlaybackSnapshot> next(
+    String requestId, {
+    bool naturalEnd = false,
+    bool pauseAfterLoad = false,
+  }) async {
+    final derivedFromPending =
+        _pendingCandidateSerial == _intentSerial && _pendingCandidate != null;
+    final capturedRemoveCurrent = derivedFromPending && _pendingRemoveCurrent;
+    final capturedAutoplay = _pendingAutoplay;
     final intent = _beginIntent(requestId, explicit: !naturalEnd);
+    if (pauseAfterLoad) _pauseAfterLoadSerial = intent.serial;
     if (naturalEnd) {
-      final current = _queue.current;
+      final current = _pendingCandidate?.current ?? _queue.current;
       if (current != null) _naturalAttempted.add(current.entryId);
     } else {
       _naturalAttempted.clear();
     }
-    final candidate = QueueEngine.fromSnapshot(_queue.snapshot);
+    // Derive from the pending candidate while a load is uncommitted:
+    // the live queue still contains entries the candidate deleted.
+    final candidate = QueueEngine.fromSnapshot(
+      (derivedFromPending ? _pendingCandidate! : _queue).snapshot,
+    );
     final navigation = candidate.next(naturalEnd: naturalEnd);
-    if (navigation == null) return _pauseCurrent(intent);
-    if (navigation.restart) return _restart(intent);
+    if (navigation == null) {
+      // Empty queue (e.g. delete-empty pause still in flight): align
+      // with the empty snapshot instead of pausing a deleted track.
+      if (candidate.current == null) return _snapshot;
+      return _pauseCurrent(intent);
+    }
+    if (navigation.restart) {
+      // A restart derived from the pending candidate must load that
+      // candidate entry, never restart the live current entry (which
+      // the candidate may have deleted).
+      if (derivedFromPending) {
+        return _loadCandidate(
+          intent,
+          candidate,
+          navigation.entry,
+          0,
+          naturalEnd: naturalEnd,
+          autoplay: capturedAutoplay,
+          removeCurrent: capturedRemoveCurrent,
+        );
+      }
+      return _restart(intent);
+    }
     if (naturalEnd && _naturalAttempted.contains(navigation.entry.entryId)) {
       return _pauseCurrent(intent);
     }
     if (naturalEnd) _naturalAttempted.add(navigation.entry.entryId);
-    return _loadCandidate(intent, candidate, navigation.entry, 0, naturalEnd: naturalEnd);
+    return _loadCandidate(
+      intent,
+      candidate,
+      navigation.entry,
+      0,
+      naturalEnd: naturalEnd,
+      removeCurrent: capturedRemoveCurrent,
+    );
   }
 
   @override
   Future<PlaybackSnapshot> previous(String requestId) async {
+    final derivedFromPending =
+        _pendingCandidateSerial == _intentSerial && _pendingCandidate != null;
+    final capturedRemoveCurrent = derivedFromPending && _pendingRemoveCurrent;
+    final capturedAutoplay = _pendingAutoplay;
+    final positionMs = _snapshot.positionMs;
     final intent = _beginIntent(requestId);
     _naturalAttempted.clear();
-    final candidate = QueueEngine.fromSnapshot(_queue.snapshot);
-    final navigation = candidate.previous(_snapshot.positionMs);
+    // Derive from the pending candidate while a load is uncommitted:
+    // the live queue still contains entries the candidate deleted.
+    final candidate = QueueEngine.fromSnapshot(
+      (derivedFromPending ? _pendingCandidate! : _queue).snapshot,
+    );
+    final navigation = candidate.previous(positionMs);
     if (navigation == null) return _snapshot;
-    if (navigation.restart) return _restart(intent);
-    return _loadCandidate(intent, candidate, navigation.entry, 0);
+    if (navigation.restart) {
+      // Restarting the pending candidate entry (first entry, or
+      // position past the restart threshold) goes through the
+      // candidate load with its captured semantics; _restart would
+      // seek+play the live current entry, resurrecting a deleted
+      // outgoing track.
+      if (derivedFromPending) {
+        return _loadCandidate(
+          intent,
+          candidate,
+          navigation.entry,
+          0,
+          autoplay: capturedAutoplay,
+          removeCurrent: capturedRemoveCurrent,
+        );
+      }
+      return _restart(intent);
+    }
+    return _loadCandidate(
+      intent,
+      candidate,
+      navigation.entry,
+      0,
+      removeCurrent: capturedRemoveCurrent,
+    );
   }
 
   @override
@@ -298,6 +652,7 @@ class PlaybackController implements PlaybackEngine {
     if (_loadingIntentSerial != null && _loadingIntentSerial == _intentSerial) {
       // Apply to the incoming track once it has loaded, before it starts.
       _pendingSeekMs = targetMs;
+      _optimisticSeekActive = true;
       _emit(_snapshot.copyWith(positionMs: targetMs), persist: false);
       return _snapshot;
     }
@@ -306,6 +661,7 @@ class PlaybackController implements PlaybackEngine {
       return _snapshot;
     }
     final previousStatus = _snapshot.status;
+    _seekingFromPlaying = previousStatus == PlaybackStatus.playing;
     final previousPositionMs = _snapshot.positionMs;
     _emit(_snapshot.copyWith(status: PlaybackStatus.seeking), persist: false);
     try {
@@ -336,9 +692,13 @@ class PlaybackController implements PlaybackEngine {
     // the same reason as seek; a load in flight rebases the new mode into
     // its candidate queue when it commits.
     final serial = ++_modeSerial;
+    final intentSerialAtStart = _intentSerial;
     _queue.setMode(mode);
+    _pendingCandidate?.setMode(mode);
     await _audioGateway.retag(_activeRequestId, _queue.snapshot.version);
-    if (serial != _modeSerial || _disposed) return _snapshot;
+    if (serial != _modeSerial || _disposed || _intentSerial != intentSerialAtStart) {
+      return _snapshot;
+    }
     _emit(
       _snapshot.copyWith(
         requestId: _activeRequestId,
@@ -374,12 +734,47 @@ class PlaybackController implements PlaybackEngine {
   Future<QueueEditResult?> undoQueueEdit(String entryId) => _serializeQueueEdit(() async {
     // QueueEngine enforces the contract: only the most recent queue edit
     // can be undone; anything else returns null and changes nothing.
+    final intentSerialAtStart = _intentSerial;
     final result = _queue.removeManual(entryId);
     if (result == null) return null;
+    _pendingCandidate?.removeManualEntry(entryId);
+    if (_loadingIntentSerial != null &&
+        _loadingIntentSerial == _intentSerial &&
+        _loadingEntryId == entryId) {
+      _loadingEntryRemovedSerial = _loadingIntentSerial;
+    }
     await _audioGateway.retag(_activeRequestId, result.queueVersion);
-    _emit(_snapshot.copyWith(queueVersion: result.queueVersion));
+    if (_intentSerial == intentSerialAtStart && _queue.snapshot.version == result.queueVersion) {
+      _emit(_snapshot.copyWith(queueVersion: result.queueVersion));
+    }
     return result;
   });
+
+  /// Transport intents (toggle / explicit play / explicit pause) run
+  /// strictly in call order, last writer wins: a play tapped while a
+  /// pause is still in flight (snapshot still says playing) is queued
+  /// behind it and then actually plays, instead of being swallowed
+  /// by the idempotence check, and vice versa.
+  Future<T> _serializeTransport<T>(Future<T> Function() action, {required bool desiredPlaying}) {
+    final serial = ++_transportDesiredSerial;
+    final epoch = _transportEpoch;
+    _transportDesiredPlaying = desiredPlaying;
+    final result = _transportChain.then((_) async {
+      try {
+        // A non-transport explicit intent (next/play/remove...) since
+        // this was queued supersedes it: skip instead of landing a
+        // stale pause/play on the new track.
+        if (epoch != _transportEpoch) return _snapshot as T;
+        return await action();
+      } finally {
+        if (_transportDesiredSerial == serial) {
+          _transportDesiredPlaying = null;
+        }
+      }
+    });
+    _transportChain = result.then<void>((_) {}, onError: (Object _) {});
+    return result;
+  }
 
   /// Queue edits run strictly in call order, so rapid "play next" taps
   /// cannot be reordered by a slow track lookup finishing after a fast one.
@@ -392,9 +787,17 @@ class PlaybackController implements PlaybackEngine {
   Future<QueueEditResult> _editQueue(String trackId, {required bool playNext}) async {
     final track = await _trackResolver.findById(trackId);
     if (track == null) throw StateError('source_offline');
+    final intentSerialAtStart = _intentSerial;
     final result = playNext ? _queue.playNext(track) : _queue.appendQueue(track);
+    // Mirror into the pending candidate so committing it cannot lose
+    // this edit (and a failed load keeps it in the live queue).
+    _pendingCandidate?.insertManualEntry(result.entryId, track, playNext: playNext);
     await _audioGateway.retag(_activeRequestId, result.queueVersion);
-    _emit(_snapshot.copyWith(queueVersion: result.queueVersion));
+    // Do not write back a stale queueVersion over a newer intent/edit
+    // that committed during the retag.
+    if (_intentSerial == intentSerialAtStart && _queue.snapshot.version == result.queueVersion) {
+      _emit(_snapshot.copyWith(queueVersion: result.queueVersion));
+    }
     return result;
   }
 
@@ -422,6 +825,61 @@ class PlaybackController implements PlaybackEngine {
     QueueEntry entry,
     int initialPositionMs, {
     bool naturalEnd = false,
+    bool autoplay = true,
+    bool removeCurrent = false,
+  }) async {
+    _pendingCandidate = candidate;
+    _pendingCandidateSerial = intent.serial;
+    _pendingRemoveCurrent = removeCurrent;
+    _pendingAutoplay = autoplay;
+    _outgoingPositionMs = _snapshot.positionMs;
+    try {
+      return await _loadCandidateInner(
+        intent,
+        candidate,
+        entry,
+        initialPositionMs,
+        naturalEnd: naturalEnd,
+        autoplay: autoplay,
+        removeCurrent: removeCurrent,
+      );
+    } finally {
+      if (_pendingCandidateSerial == intent.serial) {
+        _pendingCandidate = null;
+        _pendingCandidateSerial = null;
+        _pendingRemoveCurrent = false;
+        _pendingAutoplay = true;
+      }
+    }
+  }
+
+  /// Rebase the candidate onto live-queue edits that landed after the
+  /// last rebase point. Called before every commit point (load,
+  /// pending-seek and gateway-play windows), not just once, so edits
+  /// during any await survive the commit. Edits are also mirrored
+  /// into the candidate as they happen; rebase is the safety net for
+  /// paths that replaced the live queue wholesale. A candidate whose
+  /// source was replaced wholesale must not be rebased against the
+  /// old live source (it would drop the new source), so only rebase
+  /// when the candidate current entry exists in the live queue or the
+  /// live queue is the candidate's own base.
+  void _rebaseCandidate(QueueEngine candidate, int baseVersion) {
+    if (_queue.snapshot.version == baseVersion) return;
+    if (identical(_queue, candidate)) return;
+    final liveById = {for (final e in _queue.snapshot.source) e.entryId: e.track.id};
+    final sameSource = candidate.snapshot.source.every((e) => liveById[e.entryId] == e.track.id);
+    if (!sameSource) return;
+    candidate.rebasePendingFrom(_queue.snapshot);
+  }
+
+  Future<PlaybackSnapshot> _loadCandidateInner(
+    _Intent intent,
+    QueueEngine candidate,
+    QueueEntry entry,
+    int initialPositionMs, {
+    bool naturalEnd = false,
+    bool autoplay = true,
+    bool removeCurrent = false,
   }) async {
     final baseVersion = _queue.snapshot.version;
     if (_snapshot.status != PlaybackStatus.loading) {
@@ -430,8 +888,11 @@ class PlaybackController implements PlaybackEngine {
     _loadingIntentSerial = intent.serial;
     _loadingRequestId = intent.requestId;
     _loadingTrackId = entry.track.id;
+    _loadingEntryId = entry.entryId;
+    _loadingEntryRemovedSerial = null;
     _invalidatedWhileLoadingTrackId = null;
     _pendingSeekMs = null;
+    _optimisticSeekActive = false;
     _completedWhileLoading = false;
     _emit(
       _snapshot.copyWith(requestId: intent.requestId, status: PlaybackStatus.loading, error: null),
@@ -447,11 +908,21 @@ class PlaybackController implements PlaybackEngine {
       );
     } catch (error) {
       final invalidatedWhileLoading = _invalidatedWhileLoadingTrackId != null;
+      final removedWhileLoading = _loadingEntryRemovedSerial == intent.serial;
       if (_loadingIntentSerial == intent.serial) {
         _invalidatedWhileLoadingTrackId = null;
       }
       _clearLoading(intent);
       if (!_isLatest(intent)) return _snapshot;
+      if (removedWhileLoading) {
+        return _finishRemovedLoading(
+          intent,
+          restoreFailed: error is PlaybackSourceInvalidatedException,
+        );
+      }
+      if (removeCurrent) {
+        return _commitRemoveFailure(intent, candidate, entry, baseVersion);
+      }
       if (naturalEnd) {
         return _commitNaturalFailure(intent, candidate, entry, baseVersion);
       }
@@ -475,8 +946,11 @@ class PlaybackController implements PlaybackEngine {
       // current track keeps its progress and completion events.
       final completedWhileLoading = _completedWhileLoading;
       _completedWhileLoading = false;
+      _pendingSeekMs = null;
+      _optimisticSeekActive = false;
       _emit(
         _snapshot.copyWith(
+          positionMs: _outgoingPositionMs,
           requestId: _activeRequestId,
           // The gateway restored the previous source paused (confirmed
           // behaviour, no auto-resume); say so in status and error code
@@ -508,23 +982,38 @@ class PlaybackController implements PlaybackEngine {
       await _discardAndRetag(intent.requestId);
       return _snapshot;
     }
+    if (_loadingEntryRemovedSerial == intent.serial) {
+      _clearLoading(intent);
+      await _discardAndRetag(intent.requestId);
+      if (!_isLatest(intent)) return _snapshot;
+      return _finishRemovedLoading(intent);
+    }
     if (_invalidatedWhileLoadingTrackId == entry.track.id) {
       // The incoming source was invalidated while loading; do not
       // start/commit it. The load result emits the unified error.
       _invalidatedWhileLoadingTrackId = null;
       _clearLoading(intent);
-      return _failInvalidatedLoad(intent, candidate, entry, baseVersion, naturalEnd: naturalEnd);
+      return _failInvalidatedLoad(
+        intent,
+        candidate,
+        entry,
+        baseVersion,
+        naturalEnd: naturalEnd,
+        removeCurrent: removeCurrent,
+      );
     }
     // Invalidation of the outgoing source only: the new source is
     // valid, so committing it is the unified outcome, no error flash.
     _invalidatedWhileLoadingTrackId = null;
-    if (_queue.snapshot.version != baseVersion) {
-      candidate.rebasePendingFrom(_queue.snapshot);
-    }
+    _rebaseCandidate(candidate, baseVersion);
     var positionMs = initialPositionMs;
-    final pendingSeekMs = _pendingSeekMs;
-    _pendingSeekMs = null;
-    if (pendingSeekMs != null) {
+    // Loop: a seek landing during the gateway-seek window re-pends
+    // and must be applied too, not swallowed by the commit below.
+    // The optimistic mark stays until a terminal commit so a
+    // superseding intent can still restore the outgoing position.
+    while (_pendingSeekMs != null) {
+      final pendingSeekMs = _pendingSeekMs!;
+      _pendingSeekMs = null;
       try {
         await _audioGateway.seek(intent.requestId, candidate.snapshot.version, pendingSeekMs);
         positionMs = pendingSeekMs;
@@ -537,21 +1026,83 @@ class PlaybackController implements PlaybackEngine {
         return _snapshot;
       }
     }
+    if (_loadingEntryRemovedSerial == intent.serial) {
+      _clearLoading(intent);
+      await _discardAndRetag(intent.requestId);
+      if (!_isLatest(intent)) return _snapshot;
+      return _finishRemovedLoading(intent);
+    }
+    // Edits during the pending-seek window must survive too.
+    _rebaseCandidate(candidate, baseVersion);
+    final explicitPause = _pauseAfterLoadSerial == intent.serial;
+    final explicitPlay = _playAfterLoadSerial == intent.serial;
     if (_blockedByInterruption(intent)) {
       // Headphones were unplugged (or focus lost) while loading: commit
-      // the new track paused instead of starting it on the loudspeaker.
-      return _commitBlocked(intent, candidate, entry, positionMs, durationMs);
+      // blocked (deviceLost / focus-paused), never plain paused, and
+      // never start on the loudspeaker. An explicit pause during
+      // loading still wins over focus-regain auto-resume.
+      _pauseAfterLoadSerial = null;
+      return _commitBlocked(
+        intent,
+        candidate,
+        entry,
+        positionMs,
+        durationMs,
+        resumeOnFocusGain: (autoplay || explicitPlay) && !explicitPause,
+      );
     }
+    if ((!autoplay && !explicitPlay) || explicitPause) {
+      _pauseAfterLoadSerial = null;
+      _playAfterLoadSerial = null;
+      return _commitPaused(intent, candidate, entry, positionMs, durationMs);
+    }
+    _playAfterLoadSerial = null;
     try {
       await _audioGateway.play(intent.requestId, candidate.snapshot.version);
     } catch (_) {
+      final removedWhileLoading = _loadingEntryRemovedSerial == intent.serial;
       _clearLoading(intent);
       if (!_isLatest(intent)) {
         await _discardAndRetag(intent.requestId);
         return _snapshot;
       }
+      if (removedWhileLoading) {
+        await _discardAndRetag(intent.requestId);
+        if (!_isLatest(intent)) return _snapshot;
+        return _finishRemovedLoading(intent);
+      }
       if (_blockedByInterruption(intent)) {
-        return _commitBlocked(intent, candidate, entry, positionMs, durationMs);
+        // A seek aimed at the incoming track during the play window
+        // still applies to the blocked commit's resume position.
+        while (_pendingSeekMs != null) {
+          final pendingSeekMs = _pendingSeekMs!;
+          _pendingSeekMs = null;
+          try {
+            await _audioGateway.seek(intent.requestId, candidate.snapshot.version, pendingSeekMs);
+            positionMs = pendingSeekMs;
+          } catch (_) {
+            // Keep the load position; the blocked commit stands.
+          }
+          if (!_isLatest(intent)) {
+            await _discardAndRetag(intent.requestId);
+            return _snapshot;
+          }
+        }
+        return _commitBlocked(
+          intent,
+          candidate,
+          entry,
+          positionMs,
+          durationMs,
+          resumeOnFocusGain:
+              (autoplay || explicitPlay || _playAfterLoadSerial == intent.serial) &&
+              _pauseAfterLoadSerial != intent.serial,
+        );
+      }
+      if (removeCurrent) {
+        // Successor failed to start: commit it as current/error.
+        // Discarding would restore the deleted track's source.
+        return _commitRemoveFailure(intent, candidate, entry, baseVersion);
       }
       // Explicit start failure: put the previous source back and report it
       // instead of claiming the new track is playing. Only a discard
@@ -576,8 +1127,11 @@ class PlaybackController implements PlaybackEngine {
           _snapshot.currentTrackId != null &&
           _snapshot.currentTrackId != entry.track.id;
       _needsAudioLoad = !restored && _snapshot.currentTrackId != null;
+      _pendingSeekMs = null;
+      _optimisticSeekActive = false;
       _emit(
         _snapshot.copyWith(
+          positionMs: _outgoingPositionMs,
           requestId: _activeRequestId,
           status: _snapshot.currentTrackId == null || !restored
               ? PlaybackStatus.error
@@ -589,24 +1143,100 @@ class PlaybackController implements PlaybackEngine {
       );
       return _snapshot;
     }
-    if (_invalidatedWhileLoadingTrackId == entry.track.id) {
-      // Invalidated during the play/commit window, when the snapshot
-      // still showed the outgoing track: do not commit the new track
-      // as playing on a source the gateway already forgot.
-      _invalidatedWhileLoadingTrackId = null;
-      _clearLoading(intent);
-      if (!_isLatest(intent)) {
+    // Play succeeded, but a seek or pause arm may have landed during
+    // the gateway-play window (or during the seek/pause windows
+    // below): loop rechecking both so neither is swallowed by the
+    // playing commit. A consumed pause arm is remembered locally;
+    // an explicit play arm landing afterwards overrides it.
+    var pauseAfterPlay = false;
+    while (true) {
+      if (_loadingEntryRemovedSerial == intent.serial) {
+        _clearLoading(intent);
         await _discardAndRetag(intent.requestId);
-        return _snapshot;
+        if (!_isLatest(intent)) return _snapshot;
+        return _finishRemovedLoading(intent);
       }
-      return _failInvalidatedLoad(intent, candidate, entry, baseVersion, naturalEnd: naturalEnd);
+      if (_invalidatedWhileLoadingTrackId == entry.track.id) {
+        // Invalidated during the play/commit window, when the snapshot
+        // still showed the outgoing track: do not commit the new track
+        // as playing on a source the gateway already forgot.
+        _invalidatedWhileLoadingTrackId = null;
+        _clearLoading(intent);
+        if (!_isLatest(intent)) {
+          await _discardAndRetag(intent.requestId);
+          return _snapshot;
+        }
+        return _failInvalidatedLoad(
+          intent,
+          candidate,
+          entry,
+          baseVersion,
+          naturalEnd: naturalEnd,
+          removeCurrent: removeCurrent,
+        );
+      }
+      _invalidatedWhileLoadingTrackId = null;
+      if (_playAfterLoadSerial == intent.serial) {
+        _playAfterLoadSerial = null;
+        if (pauseAfterPlay) {
+          // Explicit play overrode a consumed pause arm after the
+          // gateway was already paused: start it again.
+          pauseAfterPlay = false;
+          try {
+            await _audioGateway.play(intent.requestId, candidate.snapshot.version);
+          } catch (_) {
+            pauseAfterPlay = true;
+            _needsAudioLoad = true;
+          }
+          continue;
+        }
+      }
+      if (_pendingSeekMs != null && _isLatest(intent)) {
+        final pendingSeekMs = _pendingSeekMs!;
+        _pendingSeekMs = null;
+        try {
+          await _audioGateway.seek(intent.requestId, candidate.snapshot.version, pendingSeekMs);
+          positionMs = pendingSeekMs;
+        } catch (_) {
+          // Keep the current position; playback itself is unaffected.
+        }
+        continue;
+      }
+      if (_pauseAfterLoadSerial == intent.serial && _isLatest(intent)) {
+        // Pause armed during the gateway-play window (tonearm
+        // drag-out landing here): silence and commit paused, never
+        // audible. Loop afterwards: a seek during the pause window
+        // still applies before the paused commit.
+        _pauseAfterLoadSerial = null;
+        _pauseConsumedSerial = intent.serial;
+        pauseAfterPlay = true;
+        try {
+          await _audioGateway.pause(intent.requestId, candidate.snapshot.version);
+        } catch (_) {
+          // Commit paused regardless; resume reloads if needed.
+          _needsAudioLoad = true;
+        }
+        if (!_isLatest(intent)) {
+          _clearLoading(intent);
+          await _discardAndRetag(intent.requestId);
+          return _snapshot;
+        }
+        continue;
+      }
+      break;
     }
-    _invalidatedWhileLoadingTrackId = null;
+    if (pauseAfterPlay && _isLatest(intent)) {
+      _rebaseCandidate(candidate, baseVersion);
+      return _commitPaused(intent, candidate, entry, positionMs, durationMs);
+    }
+    _pendingSeekMs = null;
+    _optimisticSeekActive = false;
     _clearLoading(intent);
     if (!_isLatest(intent)) {
       await _discardAndRetag(intent.requestId);
       return _snapshot;
     }
+    _rebaseCandidate(candidate, baseVersion);
     _queue = candidate;
     _activeRequestId = intent.requestId;
     // Only a successful start clears the need to (re)load the source.
@@ -617,6 +1247,7 @@ class PlaybackController implements PlaybackEngine {
       _snapshot.copyWith(
         requestId: intent.requestId,
         currentTrackId: entry.track.id,
+        currentEntryId: entry.entryId,
         status: PlaybackStatus.playing,
         positionMs: positionMs,
         durationMs: durationMs,
@@ -638,18 +1269,25 @@ class PlaybackController implements PlaybackEngine {
     QueueEntry entry,
     int baseVersion, {
     required bool naturalEnd,
+    bool removeCurrent = false,
   }) async {
     await _discardAndRetag(intent.requestId);
     if (!_isLatest(intent)) {
       _needsAudioLoad = _snapshot.currentTrackId != null;
       return _snapshot;
     }
+    if (removeCurrent) {
+      return _commitRemoveFailure(intent, candidate, entry, baseVersion);
+    }
     if (naturalEnd) {
       return _commitNaturalFailure(intent, candidate, entry, baseVersion);
     }
     _needsAudioLoad = _snapshot.currentTrackId != null;
+    _pendingSeekMs = null;
+    _optimisticSeekActive = false;
     _emit(
       _snapshot.copyWith(
+        positionMs: _outgoingPositionMs,
         requestId: _activeRequestId,
         status: PlaybackStatus.error,
         queueVersion: _queue.snapshot.version,
@@ -660,7 +1298,74 @@ class PlaybackController implements PlaybackEngine {
     return _snapshot;
   }
 
-  PlaybackSnapshot _commitBlocked(
+  /// The incoming entry was removed while loading: the load is
+  /// superseded, the live queue (without the removed entry) stays
+  /// authoritative, and the outgoing track reports paused/blocked
+  /// with its live entry id instead of the removed highlight.
+  PlaybackSnapshot _finishRemovedLoading(_Intent intent, {bool restoreFailed = false}) {
+    final current = _queue.current;
+    _needsAudioLoad = restoreFailed && current != null;
+    _completedWhileLoading = false;
+    // A seek aimed at the removed incoming track must not leak into
+    // the outgoing track's resume position.
+    _pendingSeekMs = null;
+    _optimisticSeekActive = false;
+    _emit(
+      _snapshot.copyWith(
+        requestId: _activeRequestId,
+        currentTrackId: current?.track.id,
+        currentEntryId: current?.entryId,
+        positionMs: _outgoingPositionMs,
+        status: restoreFailed
+            ? PlaybackStatus.error
+            : _blockedByInterruption(intent)
+            ? _interruptionStatus()
+            : PlaybackStatus.paused,
+        queueVersion: _queue.snapshot.version,
+        mode: _queue.snapshot.mode,
+        error: restoreFailed ? 'decode_failed' : null,
+      ),
+    );
+    return _snapshot;
+  }
+
+  /// Removing the current entry: the successor load/start failed.
+  /// Commit the candidate queue with the successor as current in
+  /// error state (retry reloads it); the deleted entry must never
+  /// be restored as current by the generic failure path.
+  PlaybackSnapshot _commitRemoveFailure(
+    _Intent intent,
+    QueueEngine candidate,
+    QueueEntry entry,
+    int baseVersion,
+  ) {
+    _rebaseCandidate(candidate, baseVersion);
+    _queue = candidate;
+    _activeRequestId = intent.requestId;
+    _needsAudioLoad = true;
+    _pendingSeekMs = null;
+    _optimisticSeekActive = false;
+    _completedWhileLoading = false;
+    _emit(
+      _snapshot.copyWith(
+        requestId: intent.requestId,
+        currentTrackId: entry.track.id,
+        currentEntryId: entry.entryId,
+        status: PlaybackStatus.error,
+        positionMs: 0,
+        durationMs: entry.track.durationMs ?? 0,
+        queueVersion: candidate.snapshot.version,
+        mode: candidate.snapshot.mode,
+        error: 'decode_failed',
+      ),
+    );
+    return _snapshot;
+  }
+
+  /// Commit a loaded track paused (explicit pause during loading, or
+  /// removing the current entry while paused): source stays loaded so
+  /// resume does not reload, and nothing sounds.
+  PlaybackSnapshot _commitPaused(
     _Intent intent,
     QueueEngine candidate,
     QueueEntry entry,
@@ -668,16 +1373,58 @@ class PlaybackController implements PlaybackEngine {
     int durationMs,
   ) {
     _invalidatedWhileLoadingTrackId = null;
+    _pendingSeekMs = null;
+    _optimisticSeekActive = false;
+    _clearLoading(intent);
+    _queue = candidate;
+    _activeRequestId = intent.requestId;
+    _needsAudioLoad = false;
+    _completedWhileLoading = false;
+    // A paused commit is still a new playback entry: resume must
+    // count listening from here, not keep the previous track's
+    // history session.
+    history?.beginTrack(entryId: entry.entryId, trackId: entry.track.id);
+    _emit(
+      _snapshot.copyWith(
+        requestId: intent.requestId,
+        currentTrackId: entry.track.id,
+        currentEntryId: entry.entryId,
+        status: PlaybackStatus.paused,
+        positionMs: positionMs,
+        durationMs: durationMs,
+        queueVersion: candidate.snapshot.version,
+        mode: candidate.snapshot.mode,
+        error: null,
+      ),
+    );
+    return _snapshot;
+  }
+
+  PlaybackSnapshot _commitBlocked(
+    _Intent intent,
+    QueueEngine candidate,
+    QueueEntry entry,
+    int positionMs,
+    int durationMs, {
+    bool resumeOnFocusGain = true,
+  }) {
+    _invalidatedWhileLoadingTrackId = null;
+    _pendingSeekMs = null;
+    _optimisticSeekActive = false;
     _clearLoading(intent);
     _queue = candidate;
     _activeRequestId = intent.requestId;
     // Playback never started, so the source still needs loading on resume.
     _needsAudioLoad = true;
-    if (_focusLostOrder > intent.order) _resumeOnFocusGain = true;
+    history?.beginTrack(entryId: entry.entryId, trackId: entry.track.id);
+    // Assign, never only set: a residue flag from before this intent
+    // must not survive a blocked commit that should not auto-resume.
+    _resumeOnFocusGain = resumeOnFocusGain && _focusLostOrder > intent.order;
     _emit(
       _snapshot.copyWith(
         requestId: intent.requestId,
         currentTrackId: entry.track.id,
+        currentEntryId: entry.entryId,
         status: _interruptionStatus(),
         positionMs: positionMs,
         durationMs: durationMs,
@@ -695,25 +1442,29 @@ class PlaybackController implements PlaybackEngine {
     QueueEntry entry,
     int baseVersion,
   ) async {
-    if (_queue.snapshot.version != baseVersion) {
-      candidate.rebasePendingFrom(_queue.snapshot);
-    }
+    _rebaseCandidate(candidate, baseVersion);
     _queue = candidate;
     _activeRequestId = intent.requestId;
     // The failed track has no usable source loaded; a retry must load.
     _needsAudioLoad = true;
+    _pendingSeekMs = null;
+    _optimisticSeekActive = false;
+    final pauseArmed = _pauseAfterLoadSerial == intent.serial;
     _emit(
       _snapshot.copyWith(
         requestId: intent.requestId,
         currentTrackId: entry.track.id,
+        currentEntryId: entry.entryId,
         status: PlaybackStatus.error,
+        positionMs: 0,
         queueVersion: candidate.snapshot.version,
         mode: candidate.snapshot.mode,
         error: 'decode_failed',
       ),
     );
     if (!skipErrors) return _snapshot;
-    return next(_internalRequest('natural-failure'), naturalEnd: true);
+    // A pause armed during the failed load carries to the skip target.
+    return next(_internalRequest('natural-failure'), naturalEnd: true, pauseAfterLoad: pauseArmed);
   }
 
   Future<PlaybackSnapshot> _restart(_Intent intent) async {
@@ -777,7 +1528,33 @@ class PlaybackController implements PlaybackEngine {
     return _snapshot;
   }
 
-  _Intent _beginIntent(String requestId, {bool explicit = true}) {
+  _Intent _beginIntent(
+    String requestId, {
+    bool explicit = true,
+    bool fromTransport = false,
+    bool keepTransportDesired = false,
+  }) {
+    // A new intent supersedes any in-flight seek emit (jump/remove/
+    // next/play/pause must not let an old seek overwrite the new
+    // state) and any pause-after-load armed for the superseded load.
+    _seekSerial += 1;
+    _pauseAfterLoadSerial = null;
+    _playAfterLoadSerial = null;
+    _pendingSeekMs = null;
+    if (_optimisticSeekActive) {
+      // The snapshot position is an optimistic target aimed at the
+      // superseded incoming track; the outgoing track keeps its own
+      // position in the next emit/persist instead of the target.
+      _optimisticSeekActive = false;
+      _snapshot = _snapshot.copyWith(positionMs: _outgoingPositionMs);
+    }
+    if (explicit && !fromTransport) {
+      // Queued transport actions no longer describe this track.
+      _transportEpoch += 1;
+      // Removal keeps the desire: it decides successor autoplay, and
+      // the queued transport action itself is epoch-skipped.
+      if (!keepTransportDesired) _transportDesiredPlaying = null;
+    }
     final intent = _Intent(++_intentSerial, requestId, ++_orderSerial, explicit: explicit);
     if (explicit) {
       _lastExplicitOrder = intent.order;
@@ -795,6 +1572,10 @@ class PlaybackController implements PlaybackEngine {
     _loadingIntentSerial = null;
     _loadingRequestId = null;
     _loadingTrackId = null;
+    _loadingEntryId = null;
+    if (_loadingEntryRemovedSerial == intent.serial) {
+      _loadingEntryRemovedSerial = null;
+    }
   }
 
   bool _blockedByInterruption(_Intent intent) {

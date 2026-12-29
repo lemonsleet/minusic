@@ -358,5 +358,26 @@
   "vinylNoiseMedium": "Medium",
   "vinylNoiseRich": "Rich",
   "vinylNoiseValue": "{level} · {percent}%",
-  "secondsValue": "{seconds} s"
+  "secondsValue": "{seconds} s",
+  "playingFrom": "Playing from",
+  "sourceMyLibrary": "My library",
+  "sourceSearchResults": "Search results",
+  "currentPlaylist": "Current playlist",
+  "currentPlaylistCount": "Current playlist · {count} songs",
+  "removeFromQueue": "Remove {title} from playlist",
+  "back": "Back",
+  "@currentPlaylistCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@removeFromQueue": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  }
 }

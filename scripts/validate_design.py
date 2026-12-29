@@ -77,7 +77,7 @@ for required in ["204dp", "58dp", "72dp", "60dp", "66×52dp", "620ms", "56dp", "
     require(required in design, f"missing compact navigation dimension: {required}")
 require("播放页仅保留中央主按钮" in pages, "player must keep only the persistent central primary button")
 require("Tab 栏只在首页与我的页显示" in pages, "tab bar visibility contract missing")
-require("小唱片除设置页外始终显示" in pages, "small disc visibility contract missing")
+require("小唱片除设置主页外始终显示" in pages, "small disc visibility contract missing")
 for required in ["启动即请求", "顺序播放 → 随机播放 → 列表循环 → 单曲循环", "外观 → 本地备份与恢复 → 关于与第三方许可"]:
     require(required in design, f"missing density/startup/settings contract: {required}")
 for forbidden in ["| Snackbar |", "提供“前进 10 秒 / 后退 10 秒”按钮", "循环在关闭/列表循环/单曲循环间切换"]:

@@ -77,4 +77,32 @@ void main() {
     expect(size.width, greaterThanOrEqualTo(48));
     expect(size.height, greaterThanOrEqualTo(48));
   });
+  testWidgets('TrackTile isCurrent highlights the title with accentFg semibold', (tester) async {
+    Widget tile(bool current) => MaterialApp(
+      theme: AppTheme.light,
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      locale: const Locale('zh'),
+      supportedLocales: AppLocalizations.supportedLocales,
+      home: Scaffold(
+        body: TrackTile(
+          data: const TrackTileData(
+            trackId: 't1',
+            title: '当前歌曲',
+            artistName: '歌手',
+            availability: 'available',
+          ),
+          isCurrent: current,
+          onTap: () {},
+        ),
+      ),
+    );
+    await tester.pumpWidget(tile(true));
+    var style = tester.widget<Text>(find.text('当前歌曲')).style!;
+    expect(style.color, const Color(0xFF206864));
+    expect(style.fontWeight, FontWeight.w600);
+    await tester.pumpWidget(tile(false));
+    style = tester.widget<Text>(find.text('当前歌曲')).style ?? const TextStyle();
+    expect(style.color, isNot(const Color(0xFF206864)));
+    expect(style.fontWeight, isNot(FontWeight.w600));
+  });
 }

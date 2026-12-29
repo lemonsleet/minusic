@@ -8,6 +8,7 @@ import 'package:minusic/features/library/data/library_models.dart';
 import 'package:minusic/features/player/data/playback_providers.dart';
 import 'package:minusic/features/player/domain/playback_engine.dart';
 import 'package:minusic/features/player/domain/playback_models.dart';
+import 'package:minusic/features/player/ui/player_providers.dart';
 import 'package:minusic/shared/feedback/undo_controller.dart';
 import 'package:minusic/shared/playback/queue_launcher.dart';
 
@@ -130,5 +131,33 @@ void main() {
     addTearDown(container.dispose);
     await launchPlaybackFromTracks(container, tracks: [track('b')], trackId: 'b');
     expect(container.read(undoControllerProvider)?.message, '音频暂时无法播放');
+  });
+  test('launch reason maps to playback origin for the player top bar', () async {
+    final engine = _Engine();
+    final container = ProviderContainer(
+      overrides: [playbackEngineProvider.overrideWith((ref) async => engine)],
+    );
+    addTearDown(container.dispose);
+    const cases = {
+      'favorites': PlaybackOrigin.favorites,
+      'recent': PlaybackOrigin.recent,
+      'playlist': PlaybackOrigin.playlist,
+      'search': PlaybackOrigin.search,
+      'album-detail': PlaybackOrigin.album,
+      'album-search': PlaybackOrigin.album,
+      'artist': PlaybackOrigin.artist,
+      'artist-detail': PlaybackOrigin.artist,
+      'list': PlaybackOrigin.library,
+      'tracks': PlaybackOrigin.library,
+    };
+    for (final entry in cases.entries) {
+      await launchPlaybackFromTracks(
+        container,
+        tracks: [track('b')],
+        trackId: 'b',
+        reason: entry.key,
+      );
+      expect(container.read(playbackOriginProvider), entry.value, reason: entry.key);
+    }
   });
 }

@@ -107,6 +107,33 @@ class QueueEngine {
     return QueueEditResult(entryId: entryId, queueVersion: _version);
   }
 
+  /// Mirror a manual edit made on the live queue into a pending
+  /// candidate queue with the same entry id, so committing the
+  /// candidate cannot lose edits made while it was loading.
+  void insertManualEntry(String entryId, Track track, {required bool playNext}) {
+    if (containsEntry(entryId)) return;
+    final entry = QueueEntry(entryId: entryId, track: track);
+    if (playNext) {
+      _manual.insert(0, entry);
+    } else {
+      _manual.add(entry);
+    }
+    _lastManualEditId = entryId;
+    final serial = int.tryParse(entryId.split(':').last);
+    if (serial != null && serial > _manualSerial) _manualSerial = serial;
+    _version += 1;
+  }
+
+  /// Mirror an undo/removal of a manual entry into a pending candidate.
+  bool removeManualEntry(String entryId) {
+    final index = _manual.indexWhere((entry) => entry.entryId == entryId);
+    if (index < 0) return false;
+    _manual.removeAt(index);
+    if (_lastManualEditId == entryId) _lastManualEditId = null;
+    _version += 1;
+    return true;
+  }
+
   void setMode(PlaybackMode mode) {
     if (_mode == mode) return;
     // The cursor identifies the source position playback resumes from after
@@ -135,6 +162,23 @@ class QueueEngine {
     // the live snapshot was taken). Copying it back would resurrect and
     // replay it, so the current entry is always excluded.
     final consumedEntryId = _current?.entryId;
+    // In-place removals that landed while this candidate was loading
+    // must not resurrect: drop source entries the live queue no longer
+    // has (except the candidate's own current entry).
+    final liveSourceIds = latest.source.map((e) => e.entryId).toSet();
+    // Resume point after rebase: count surviving source entries at or
+    // before the old cursor. If the cursor entry itself was deleted
+    // while loading, the cursor steps back one so next() lands on the
+    // following surviving entry instead of skipping it.
+    final survivingPrefix = _source
+        .take(_sourceCursor + 1)
+        .where((e) => e.entryId == consumedEntryId || liveSourceIds.contains(e.entryId))
+        .length;
+    _source.removeWhere((e) => e.entryId != consumedEntryId && !liveSourceIds.contains(e.entryId));
+    _originalSource.removeWhere(
+      (e) => e.entryId != consumedEntryId && !liveSourceIds.contains(e.entryId),
+    );
+    _sourceCursor = (survivingPrefix - 1).clamp(-1, _source.length - 1);
     _manual
       ..clear()
       ..addAll(latest.manual.where((entry) => entry.entryId != consumedEntryId));
@@ -153,6 +197,131 @@ class QueueEngine {
       }
     }
     _version = (latest.version > _version ? latest.version : _version) + 1;
+  }
+
+  /// Playback/display order: source order with manual entries inserted
+  /// after the cursor, and a manual current entry at its playing slot.
+  List<QueueEntry> get displayEntries {
+    final current = _current;
+    final currentIsManual =
+        current != null &&
+        (_sourceCursor < 0 ||
+            _sourceCursor >= _source.length ||
+            _source[_sourceCursor].entryId != current.entryId);
+    final entries = <QueueEntry>[];
+    if (_sourceCursor < 0) {
+      // Manual segment sits before the whole source (e.g. the source
+      // entry under the cursor was removed): current/manual first.
+      if (currentIsManual) entries.add(current);
+      entries.addAll(_manual);
+      entries.addAll(_source);
+      return entries;
+    }
+    for (var i = 0; i < _source.length; i++) {
+      entries.add(_source[i]);
+      if (i == _sourceCursor) {
+        if (currentIsManual) entries.add(current);
+        entries.addAll(_manual);
+      }
+    }
+    if (_sourceCursor >= _source.length) {
+      if (currentIsManual) entries.add(current);
+      entries.addAll(_manual);
+    }
+    return entries;
+  }
+
+  bool containsEntry(String entryId) =>
+      _current?.entryId == entryId ||
+      _manual.any((e) => e.entryId == entryId) ||
+      _source.any((e) => e.entryId == entryId);
+
+  /// Jump in place to [entryId]. Manual entries scheduled before the
+  /// target in display order are consumed; manual/source distinction and
+  /// shuffle order of everything after the target are preserved.
+  QueueNavigation? jumpTo(String entryId) {
+    if (_current?.entryId == entryId) return QueueNavigation(_current!, restart: true);
+    final manualIndex = _manual.indexWhere((e) => e.entryId == entryId);
+    if (manualIndex >= 0) {
+      final target = _manual[manualIndex];
+      _manual.removeRange(0, manualIndex + 1);
+      if (_lastManualEditId != null && !_manual.any((e) => e.entryId == _lastManualEditId)) {
+        _lastManualEditId = null;
+      }
+      _current = target;
+      _version += 1;
+      return QueueNavigation(target);
+    }
+    final sourceIndex = _source.indexWhere((e) => e.entryId == entryId);
+    if (sourceIndex < 0) return null;
+    if (_current?.entryId == entryId) return QueueNavigation(_current!, restart: true);
+    // Manual entries sit after the old cursor in display order; jumping
+    // past them consumes them, jumping at/before the cursor keeps them.
+    if (sourceIndex > _sourceCursor) {
+      _manual.clear();
+      _lastManualEditId = null;
+    }
+    _sourceCursor = sourceIndex;
+    _current = _source[sourceIndex];
+    _version += 1;
+    return QueueNavigation(_current!);
+  }
+
+  /// Remove [entryId] in place. Returns the successor entry when the
+  /// current entry was removed (next in display order, else the new
+  /// last), the unchanged current entry for a non-current removal, or
+  /// null when nothing was removed / the queue became empty.
+  ({bool removed, bool removedCurrent, QueueEntry? successor}) removeEntry(String entryId) {
+    if (!containsEntry(entryId)) {
+      return (removed: false, removedCurrent: false, successor: _current);
+    }
+    final removedCurrent = _current?.entryId == entryId;
+    QueueEntry? successor;
+    if (removedCurrent) {
+      final display = displayEntries;
+      final index = display.indexWhere((e) => e.entryId == entryId);
+      if (display.length > 1) {
+        successor = index + 1 < display.length ? display[index + 1] : display[index - 1];
+      }
+    }
+    final manualIndex = _manual.indexWhere((e) => e.entryId == entryId);
+    if (manualIndex >= 0) _manual.removeAt(manualIndex);
+    if (_lastManualEditId == entryId) _lastManualEditId = null;
+    final sourceIndex = _source.indexWhere((e) => e.entryId == entryId);
+    if (sourceIndex >= 0) {
+      _source.removeAt(sourceIndex);
+      _originalSource.removeWhere((e) => e.entryId == entryId);
+      if (sourceIndex < _sourceCursor) {
+        _sourceCursor -= 1;
+      } else if (sourceIndex == _sourceCursor && !removedCurrent) {
+        // Cursor entry removed under a manual current: resume from the
+        // entry before it so next() lands on the following source entry.
+        _sourceCursor -= 1;
+      } else if (sourceIndex == _sourceCursor &&
+          removedCurrent &&
+          (successor == null || _manual.any((e) => e.entryId == successor!.entryId))) {
+        // Current source removed and the successor is manual (or none):
+        // step the cursor back so after the manual segment next()
+        // lands on the following source entry instead of past it.
+        // A source successor remaps the cursor via jumpTo below.
+        _sourceCursor -= 1;
+      }
+    }
+    if (removedCurrent) {
+      _current = null;
+      if (successor != null) {
+        // Reuse jump semantics on the successor (consumes manual entries
+        // scheduled before it, remaps the cursor), then fix the version
+        // bump below to count removal+jump as one edit.
+        final versionBeforeJump = _version;
+        jumpTo(successor.entryId);
+        _version = versionBeforeJump;
+      } else if (_sourceCursor >= _source.length) {
+        _sourceCursor = _source.length - 1;
+      }
+    }
+    _version += 1;
+    return (removed: true, removedCurrent: removedCurrent, successor: _current);
   }
 
   QueueNavigation? next({bool naturalEnd = false}) {

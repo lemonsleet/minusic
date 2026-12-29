@@ -1167,4 +1167,29 @@ class AppLocalizationsEn extends AppLocalizations {
   String secondsValue(String seconds) {
     return '$seconds s';
   }
+
+  @override
+  String get playingFrom => 'Playing from';
+
+  @override
+  String get sourceMyLibrary => 'My library';
+
+  @override
+  String get sourceSearchResults => 'Search results';
+
+  @override
+  String get currentPlaylist => 'Current playlist';
+
+  @override
+  String currentPlaylistCount(int count) {
+    return 'Current playlist · $count songs';
+  }
+
+  @override
+  String removeFromQueue(String title) {
+    return 'Remove $title from playlist';
+  }
+
+  @override
+  String get back => 'Back';
 }

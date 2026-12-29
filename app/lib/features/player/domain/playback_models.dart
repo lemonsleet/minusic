@@ -10,6 +10,7 @@ class PlaybackSnapshot {
   const PlaybackSnapshot({
     this.requestId = '',
     this.currentTrackId,
+    this.currentEntryId,
     this.status = PlaybackStatus.idle,
     this.positionMs = 0,
     this.durationMs = 0,
@@ -21,6 +22,10 @@ class PlaybackSnapshot {
 
   final String requestId;
   final String? currentTrackId;
+
+  /// Live queue entry id of the current track. Distinct from
+  /// [currentTrackId] when the same track appears more than once.
+  final String? currentEntryId;
   final PlaybackStatus status;
   final int positionMs;
   final int durationMs;
@@ -32,6 +37,7 @@ class PlaybackSnapshot {
   PlaybackSnapshot copyWith({
     String? requestId,
     Object? currentTrackId = _unchanged,
+    Object? currentEntryId = _unchanged,
     PlaybackStatus? status,
     int? positionMs,
     int? durationMs,
@@ -45,6 +51,9 @@ class PlaybackSnapshot {
       currentTrackId: identical(currentTrackId, _unchanged)
           ? this.currentTrackId
           : currentTrackId as String?,
+      currentEntryId: identical(currentEntryId, _unchanged)
+          ? this.currentEntryId
+          : currentEntryId as String?,
       status: status ?? this.status,
       positionMs: positionMs ?? this.positionMs,
       durationMs: durationMs ?? this.durationMs,
@@ -182,6 +191,19 @@ class QueueNavigation {
 
   final QueueEntry entry;
   final bool restart;
+}
+
+/// Outcome of an in-place queue-entry removal.
+class QueueRemoveResult {
+  const QueueRemoveResult({
+    required this.removed,
+    required this.removedCurrent,
+    required this.snapshot,
+  });
+
+  final bool removed;
+  final bool removedCurrent;
+  final PlaybackSnapshot snapshot;
 }
 
 class QueueEditResult {

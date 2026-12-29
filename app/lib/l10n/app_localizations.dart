@@ -2156,6 +2156,48 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'{seconds} 秒'**
   String secondsValue(String seconds);
+
+  /// No description provided for @playingFrom.
+  ///
+  /// In zh, this message translates to:
+  /// **'播放自'**
+  String get playingFrom;
+
+  /// No description provided for @sourceMyLibrary.
+  ///
+  /// In zh, this message translates to:
+  /// **'我的音乐库'**
+  String get sourceMyLibrary;
+
+  /// No description provided for @sourceSearchResults.
+  ///
+  /// In zh, this message translates to:
+  /// **'搜索结果'**
+  String get sourceSearchResults;
+
+  /// No description provided for @currentPlaylist.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前播放列表'**
+  String get currentPlaylist;
+
+  /// No description provided for @currentPlaylistCount.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前播放列表 · {count} 首'**
+  String currentPlaylistCount(int count);
+
+  /// No description provided for @removeFromQueue.
+  ///
+  /// In zh, this message translates to:
+  /// **'从播放列表移除{title}'**
+  String removeFromQueue(String title);
+
+  /// No description provided for @back.
+  ///
+  /// In zh, this message translates to:
+  /// **'返回'**
+  String get back;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

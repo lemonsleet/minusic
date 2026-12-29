@@ -10,10 +10,9 @@ import 'package:minusic/l10n/app_localizations.dart';
 const navShellKey = Key('nav-shell');
 const navTabbarLayerKey = Key('nav-tabbar-layer');
 const navLeftKey = Key('nav-left');
-const navLeftCapsuleKey = Key('nav-left-capsule');
+const navActiveBgKey = Key('nav-active-bg');
 const navCenterKey = Key('nav-center');
 const navRightKey = Key('nav-right');
-const navRightCapsuleKey = Key('nav-right-capsule');
 const navDiscProgressKey = Key('nav-disc-progress');
 const navDiscSurfaceKey = Key('nav-disc-surface');
 const navDiscCoverKey = Key('nav-disc-cover');
@@ -21,21 +20,23 @@ const navPlayerButtonKey = Key('nav-player-button');
 const vinylRotationKey = Key('vinyl-rotation');
 
 /// Prototype geometry (docs/design/prototype.html, .nav / .disc / .disc-progress).
-const double navShellWidth = 208;
-const double navShellHeight = 62;
+const double navShellWidth = 204;
+const double navShellHeight = 58;
+const double navShellRadius = 29;
 const double navBottomGap = 12;
-const double navSlotWidth = 56;
-const double navSlotHeight = 48;
-const double navSlotTop = 7;
-const double navSlotInset = 8;
-const double navCapsuleWidth = 44;
-const double navCapsuleHeight = 34;
+const double navSlotWidth = 72;
+const double navSlotHeight = 58;
+const double navActiveBgWidth = 66;
+const double navActiveBgHeight = 52;
+const double navActiveBgInset = 3;
+const double navActiveBgRadius = 26;
 const double navDiscSize = 56;
-const double navDiscLeft = 76;
-const double navDiscTop = -28;
-const double navDiscCoverInset = 4;
-const double navRingDiameter = 76;
-const double navRingRadius = 30.5;
+const double navDiscLeft = 74;
+const double navDiscTop = -17;
+const double navDiscCoverInset = 3;
+const double navRingDiameter = 56;
+const double navRingRadius = 26.5;
+const Duration navSqueezeDuration = Duration(milliseconds: 620);
 const double navRingTrackStroke = 3.6;
 const double navRingProgressStroke = 2.6;
 const int navSpinPeriodSeconds = 24;
@@ -44,23 +45,42 @@ const int navSpinPeriodSeconds = 24;
 /// Settings hides the whole widget from [AppShell] instead of using a mode.
 enum NavMode { tabbar, fab, player }
 
-/// Shell silhouette: 208x62 capsule with the R34 cradle and cubic shoulders.
+/// Shell silhouette: 204x58 plain capsule (radius 29), no cradle cut-out.
 Path buildNavShellPath() {
-  return Path()
-    ..moveTo(42, 0)
-    ..cubicTo(66, 0, 72.10, 12.43, 73.98, 15.96)
-    ..arcToPoint(const Offset(134.02, 15.96), radius: const Radius.circular(34), clockwise: false)
-    ..cubicTo(135.90, 12.43, 142, 0, 166, 0)
-    ..lineTo(177, 0)
-    ..arcToPoint(const Offset(208, 31), radius: const Radius.circular(31), clockwise: true)
-    ..arcToPoint(const Offset(177, 62), radius: const Radius.circular(31), clockwise: true)
-    ..lineTo(31, 62)
-    ..arcToPoint(const Offset(0, 31), radius: const Radius.circular(31), clockwise: true)
-    ..arcToPoint(const Offset(31, 0), radius: const Radius.circular(31), clockwise: true)
-    ..close();
+  return Path()..addRRect(
+    RRect.fromRectAndRadius(
+      const Rect.fromLTWH(0, 0, navShellWidth, navShellHeight),
+      const Radius.circular(navShellRadius),
+    ),
+  );
 }
 
-class FloatingNavBar extends StatelessWidget {
+/// Active-background squeeze keyframes (DESIGN.md / MOTION.md, 620ms):
+/// returns (translateX factor of the old->new delta, scaleX, scaleY) at
+/// eased progress [t]. The disc itself never moves; the background squashes
+/// under the disc's blank area and recovers at the target slot.
+(double, double, double) navSqueezeKeyframe(double t) {
+  const stops = <(double, double, double, double)>[
+    (0.0, 1.0, 1.0, 1.0),
+    (0.32, 0.725, 1.22, 0.78),
+    (0.5, 0.5, 1.42, 0.52),
+    (0.68, 0.275, 1.22, 0.78),
+    (0.88, 0.0, 1.03, 0.97),
+    (1.0, 0.0, 1.0, 1.0),
+  ];
+  final clamped = t.clamp(0.0, 1.0).toDouble();
+  for (var i = 1; i < stops.length; i++) {
+    if (clamped <= stops[i].$1) {
+      final a = stops[i - 1];
+      final b = stops[i];
+      final f = (clamped - a.$1) / (b.$1 - a.$1);
+      return (a.$2 + (b.$2 - a.$2) * f, a.$3 + (b.$3 - a.$3) * f, a.$4 + (b.$4 - a.$4) * f);
+    }
+  }
+  return (0, 1, 1);
+}
+
+class FloatingNavBar extends StatefulWidget {
   const FloatingNavBar({
     super.key,
     required this.mode,
@@ -88,7 +108,7 @@ class FloatingNavBar extends StatelessWidget {
   final VoidCallback onLibrary;
   final VoidCallback onMine;
 
-  /// Tabbar/fab: open Now Playing (starting all music when cold).
+  /// Tabbar/fab: enter Now Playing only (never starts/resumes playback).
   /// Player: toggle play/pause for the current track.
   final VoidCallback onCenter;
   final String trackTitle;
@@ -98,21 +118,63 @@ class FloatingNavBar extends StatelessWidget {
   final double progress;
 
   @override
+  State<FloatingNavBar> createState() => _FloatingNavBarState();
+}
+
+class _FloatingNavBarState extends State<FloatingNavBar> with SingleTickerProviderStateMixin {
+  late final AnimationController _squeeze = AnimationController(
+    vsync: this,
+    duration: navSqueezeDuration,
+  );
+  double _squeezeDelta = 0;
+
+  @override
+  void didUpdateWidget(covariant FloatingNavBar oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final wasRoot = oldWidget.mode == NavMode.tabbar;
+    final isRoot = widget.mode == NavMode.tabbar;
+    if (wasRoot && isRoot && oldWidget.mineActive != widget.mineActive) {
+      // Latest switch wins: cancel any in-flight squeeze and restart.
+      _squeezeDelta = _activeBgLeft(oldWidget.mineActive) - _activeBgLeft(widget.mineActive);
+      if (MediaQuery.disableAnimationsOf(context)) {
+        _squeeze.value = 1;
+      } else {
+        _squeeze.forward(from: 0);
+      }
+    } else if (!isRoot) {
+      _squeeze.stop();
+      _squeeze.value = 1;
+    }
+  }
+
+  @override
+  void dispose() {
+    _squeeze.dispose();
+    super.dispose();
+  }
+
+  double _activeBgLeft(bool mine) =>
+      mine ? navShellWidth - navActiveBgInset - navActiveBgWidth : navActiveBgInset;
+
+  @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
+    final colors = theme.extension<AppColors>()!;
     final material = theme.extension<AppMaterialStyle>()?.material ?? AppMaterial.standard;
     final reducedMotion = MediaQuery.disableAnimationsOf(context);
-    final inPlayer = mode == NavMode.player;
-    final root = mode == NavMode.tabbar;
+    final inPlayer = widget.mode == NavMode.player;
+    final root = widget.mode == NavMode.tabbar;
     final shellColors = _shellColors(theme.brightness, material);
     final centerLabel = _centerLabel(l10n);
     final canTapCenter = inPlayer
-        ? (hasTrack && !isLoading && !isUnavailable)
-        : (hasTrack || !isLoading);
-    final centerTap = canTapCenter ? onCenter : null;
+        ? (widget.hasTrack && !widget.isLoading && !widget.isUnavailable)
+        : (widget.hasTrack || !widget.isLoading);
+    final centerTap = canTapCenter ? widget.onCenter : null;
     final shellFade = reducedMotion ? Duration.zero : const Duration(milliseconds: 160);
     final slotMotion = reducedMotion ? Duration.zero : const Duration(milliseconds: 140);
+    // Light active background: accent mixed 13% into the surface (DESIGN.md).
+    final activeBgColor = Color.lerp(shellColors.fill, colors.accent, 0.13)!;
 
     return Padding(
       padding: EdgeInsets.only(bottom: navBottomGap + MediaQuery.viewPaddingOf(context).bottom),
@@ -120,9 +182,8 @@ class FloatingNavBar extends StatelessWidget {
         alignment: Alignment.bottomCenter,
         child: SizedBox(
           width: navShellWidth,
-          // Include the protruding top half of the 56dp disc in this widget's
-          // bounds so the whole disc is hit-testable, not just the part that
-          // overlaps the 62dp shell.
+          // Include the protruding part of the 56dp disc (top:-17dp) in this
+          // widget's bounds so the whole disc stays hit-testable.
           height: navShellHeight - navDiscTop,
           child: Stack(
             clipBehavior: Clip.none,
@@ -155,34 +216,66 @@ class FloatingNavBar extends StatelessWidget {
                                 ),
                               ),
                             ),
+                            if (widget.libraryActive || widget.mineActive)
+                              Positioned(
+                                left: _activeBgLeft(widget.mineActive),
+                                top: navActiveBgInset,
+                                width: navActiveBgWidth,
+                                height: navActiveBgHeight,
+                                child: AnimatedBuilder(
+                                  animation: _squeeze,
+                                  builder: (context, child) {
+                                    final t = const Cubic(
+                                      0.45,
+                                      0,
+                                      0.25,
+                                      1,
+                                    ).transform(_squeeze.value);
+                                    final (factor, scaleX, scaleY) = navSqueezeKeyframe(t);
+                                    return Transform.translate(
+                                      offset: Offset(_squeezeDelta * factor, 0),
+                                      child: Transform(
+                                        alignment: Alignment.bottomCenter,
+                                        transform: Matrix4.diagonal3Values(scaleX, scaleY, 1),
+                                        child: child,
+                                      ),
+                                    );
+                                  },
+                                  child: DecoratedBox(
+                                    key: navActiveBgKey,
+                                    decoration: BoxDecoration(
+                                      color: activeBgColor,
+                                      borderRadius: BorderRadius.circular(navActiveBgRadius),
+                                    ),
+                                  ),
+                                ),
+                              ),
                             Positioned(
-                              left: navSlotInset,
-                              top: navSlotTop,
+                              left: 0,
+                              top: 0,
                               width: navSlotWidth,
                               height: navSlotHeight,
                               child: _NavTabButton(
                                 key: navLeftKey,
-                                capsuleKey: navLeftCapsuleKey,
                                 label: l10n.navMusic,
                                 glyph: _NavGlyphType.music,
-                                active: libraryActive,
+                                active: widget.libraryActive,
                                 duration: slotMotion,
-                                onTap: root ? onLibrary : null,
+                                onTap: root ? widget.onLibrary : null,
                               ),
                             ),
                             Positioned(
-                              right: navSlotInset,
-                              top: navSlotTop,
+                              right: 0,
+                              top: 0,
                               width: navSlotWidth,
                               height: navSlotHeight,
                               child: _NavTabButton(
                                 key: navRightKey,
-                                capsuleKey: navRightCapsuleKey,
                                 label: l10n.navMine,
                                 glyph: _NavGlyphType.user,
-                                active: mineActive,
+                                active: widget.mineActive,
                                 duration: slotMotion,
-                                onTap: root ? onMine : null,
+                                onTap: root ? widget.onMine : null,
                               ),
                             ),
                           ],
@@ -202,14 +295,14 @@ class FloatingNavBar extends StatelessWidget {
                   enabled: canTapCenter,
                   label: centerLabel,
                   onTap: centerTap,
-                  mode: mode,
-                  hasTrack: hasTrack,
-                  isPlaying: isPlaying,
-                  isLoading: isLoading,
-                  isUnavailable: isUnavailable,
-                  artworkPath: artworkPath,
-                  trackTitle: trackTitle,
-                  progress: progress,
+                  mode: widget.mode,
+                  hasTrack: widget.hasTrack,
+                  isPlaying: widget.isPlaying,
+                  isLoading: widget.isLoading,
+                  isUnavailable: widget.isUnavailable,
+                  artworkPath: widget.artworkPath,
+                  trackTitle: widget.trackTitle,
+                  progress: widget.progress,
                   reducedMotion: reducedMotion,
                 ),
               ),
@@ -221,14 +314,19 @@ class FloatingNavBar extends StatelessWidget {
   }
 
   String _centerLabel(AppLocalizations l10n) {
-    if (mode == NavMode.player) {
-      if (!hasTrack) return l10n.openPlayerEmpty;
-      if (isLoading) return l10n.loadingTrack(trackTitle);
-      if (isUnavailable) return l10n.unavailableTrack(trackTitle);
-      return isPlaying ? l10n.pauseTrack(trackTitle) : l10n.playTrack(trackTitle);
+    if (widget.mode == NavMode.player) {
+      if (!widget.hasTrack) return l10n.openPlayerEmpty;
+      if (widget.isLoading) return l10n.loadingTrack(widget.trackTitle);
+      if (widget.isUnavailable) return l10n.unavailableTrack(widget.trackTitle);
+      return widget.isPlaying
+          ? l10n.pauseTrack(widget.trackTitle)
+          : l10n.playTrack(widget.trackTitle);
     }
-    if (!hasTrack) return l10n.playAllMusic;
-    return l10n.openPlayerForState(trackTitle, isPlaying ? l10n.nowPlaying : l10n.pausedState);
+    if (!widget.hasTrack) return l10n.openPlayerEmpty;
+    return l10n.openPlayerForState(
+      widget.trackTitle,
+      widget.isPlaying ? l10n.nowPlaying : l10n.pausedState,
+    );
   }
 }
 
@@ -250,15 +348,15 @@ class FloatingNavBar extends StatelessWidget {
   }
 }
 
-/// Paints the prototype's 208x62 navigation shell: path fill, 1dp stroke and
-/// drop-shadow(0 10px 18px rgba(25,43,51,.18)).
+/// Paints the 204x58 plain capsule: fill, hairline stroke and the design
+/// shadow 0 16px 34px rgba(36,58,54,.22), 0 2px 8px rgba(36,58,54,.10).
 class NavShellPainter extends CustomPainter {
   const NavShellPainter({
     required this.fillColor,
     required this.strokeColor,
-    this.shadowColor = const Color(0x2E192B33),
-    this.shadowOffset = const Offset(0, 10),
-    this.shadowSigma = 9,
+    this.shadowColor = const Color(0x38243A36),
+    this.shadowOffset = const Offset(0, 16),
+    this.shadowSigma = 17,
   });
 
   final Color fillColor;
@@ -281,6 +379,15 @@ class NavShellPainter extends CustomPainter {
       Paint()
         ..color = shadowColor
         ..maskFilter = MaskFilter.blur(BlurStyle.normal, shadowSigma),
+    );
+    canvas.restore();
+    canvas.save();
+    canvas.translate(0, 2);
+    canvas.drawPath(
+      path,
+      Paint()
+        ..color = const Color(0x1A243A36)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4),
     );
     canvas.restore();
     canvas.drawPath(
@@ -314,7 +421,6 @@ class NavShellPainter extends CustomPainter {
 class _NavTabButton extends StatefulWidget {
   const _NavTabButton({
     super.key,
-    required this.capsuleKey,
     required this.label,
     required this.glyph,
     required this.active,
@@ -322,7 +428,6 @@ class _NavTabButton extends StatefulWidget {
     required this.onTap,
   });
 
-  final Key capsuleKey;
   final String label;
   final _NavGlyphType glyph;
   final bool active;
@@ -340,7 +445,7 @@ class _NavTabButtonState extends State<_NavTabButton> {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).extension<AppColors>()!;
     final enabled = widget.onTap != null;
-    final foreground = widget.active ? const Color(0xFFFFFFFF) : colors.muted;
+    final foreground = widget.active ? colors.accentFg : colors.muted;
     return FocusableActionDetector(
       enabled: enabled,
       onShowFocusHighlight: (value) {
@@ -371,19 +476,20 @@ class _NavTabButtonState extends State<_NavTabButton> {
               width: navSlotWidth,
               height: navSlotHeight,
               child: Center(
-                child: AnimatedContainer(
-                  key: widget.capsuleKey,
-                  width: navCapsuleWidth,
-                  height: navCapsuleHeight,
-                  duration: widget.duration,
-                  curve: Curves.easeOut,
+                child: Container(
+                  width: navActiveBgWidth,
+                  height: navActiveBgHeight,
                   decoration: BoxDecoration(
-                    color: widget.active ? colors.accent : Colors.transparent,
-                    borderRadius: BorderRadius.circular(999),
+                    borderRadius: BorderRadius.circular(navActiveBgRadius),
                     border: _focused ? Border.all(color: colors.text, width: 2) : null,
                   ),
                   child: Center(
-                    child: _NavGlyph(type: widget.glyph, color: foreground, size: 24),
+                    child: AnimatedScale(
+                      scale: widget.active ? 1.05 : 1.0,
+                      duration: widget.duration,
+                      curve: Curves.easeOut,
+                      child: _NavGlyph(type: widget.glyph, color: foreground, size: 24),
+                    ),
                   ),
                 ),
               ),
@@ -674,7 +780,10 @@ class _VinylButtonState extends State<_VinylButton>
     final canTap = widget.onTap != null;
     final shadow = elevated
         ? const [BoxShadow(color: Color(0x47101418), blurRadius: 22, offset: Offset(0, 6))]
-        : const [BoxShadow(color: Color(0x33101418), blurRadius: 10, offset: Offset(0, 3))];
+        : [
+            BoxShadow(color: colors.background, spreadRadius: 5),
+            const BoxShadow(color: Color(0x47243A36), blurRadius: 24, offset: Offset(0, 12)),
+          ];
 
     return ExcludeSemantics(
       child: GestureDetector(
@@ -792,7 +901,7 @@ class _DiscArtwork extends StatelessWidget {
   }
 }
 
-/// Progress ring: r=30.5, track 3.6dp, progress 2.6dp with round caps.
+/// Progress ring inside the 56dp disc: r=26.5, track 3.6dp, progress 2.6dp.
 /// In floating (fab/player) states it carries the prototype's soft drop-shadow.
 class NavProgressRingPainter extends CustomPainter {
   const NavProgressRingPainter({

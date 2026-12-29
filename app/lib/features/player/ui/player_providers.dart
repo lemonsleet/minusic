@@ -10,6 +10,57 @@ import 'package:minusic/features/player/domain/playback_models.dart';
 
 enum PlayerActionFeedback { favorited, unfavorited, undone, playlistAdded }
 
+/// Where the current queue was started from, for the player top bar
+/// ("播放自 / 来源名", DESIGN.md B scheme). Set by the queue launcher;
+/// the playback snapshot itself carries no origin.
+enum PlaybackOrigin { library, favorites, recent, playlist, search, album, artist }
+
+final playbackOriginProvider = NotifierProvider<PlaybackOriginController, PlaybackOrigin>(
+  PlaybackOriginController.new,
+);
+
+class PlaybackOriginController extends Notifier<PlaybackOrigin> {
+  @override
+  PlaybackOrigin build() => PlaybackOrigin.library;
+  void update(PlaybackOrigin origin) {
+    if (state != origin) state = origin;
+  }
+}
+
+/// Display order for the current-playlist sheet: source order with manual
+/// (play-next / appended) entries inserted after the cursor, and a manual
+/// current entry shown at its playing position.
+List<QueueEntry> queueDisplayEntries(QueueSnapshot queue) {
+  final source = queue.source;
+  final cursor = queue.sourceCursor;
+  final current = queue.current;
+  final currentIsManual =
+      current != null &&
+      (cursor < 0 || cursor >= source.length || source[cursor].entryId != current.entryId);
+  final entries = <QueueEntry>[];
+  if (cursor < 0) {
+    // Manual segment sits before the whole source (e.g. the source
+    // entry under the cursor was removed): current/manual first.
+    // Matches QueueEngine.displayEntries.
+    if (currentIsManual) entries.add(current);
+    entries.addAll(queue.manual);
+    entries.addAll(source);
+    return entries;
+  }
+  for (var i = 0; i < source.length; i++) {
+    entries.add(source[i]);
+    if (i == cursor) {
+      if (currentIsManual) entries.add(current);
+      entries.addAll(queue.manual);
+    }
+  }
+  if (cursor >= source.length) {
+    if (currentIsManual) entries.add(current);
+    entries.addAll(queue.manual);
+  }
+  return entries;
+}
+
 class PlayerUiState {
   const PlayerUiState({
     required this.snapshot,
@@ -99,6 +150,24 @@ class PlayerUiController extends Notifier<PlayerUiState> {
   Future<void> previous() => _engine.previous(_request('previous'));
   Future<void> seek(int positionMs) => _engine.seek(_request('seek'), positionMs);
   Future<void> retry() => _engine.retryCurrent(_request('retry'));
+
+  Future<void> playExplicit() => _engine.playExplicit(_request('play'));
+  Future<void> pauseExplicit() => _engine.pauseExplicit(_request('pause'));
+
+  /// Current queue in display order from the engine's live in-memory
+  /// snapshot, so removals and natural track changes are never stale.
+  ({List<QueueEntry> entries, String? currentEntryId}) loadQueueEntries() {
+    final queue = _engine.queueSnapshot;
+    return (entries: queueDisplayEntries(queue), currentEntryId: _engine.currentEntryId);
+  }
+
+  /// Jump in place to a queue entry by id.
+  Future<PlaybackSnapshot> playQueueEntry(QueueEntry entry) =>
+      _engine.jumpToEntry(_request('queue-pick'), entry.entryId);
+
+  /// Remove a queue entry in place by id, preserving play state.
+  Future<QueueRemoveResult> removeQueueEntry(QueueEntry entry) =>
+      _engine.removeQueueEntry(_request('queue-remove'), entry.entryId);
 
   Future<void> cycleMode() async {
     final previousMode = _pendingMode ?? state.snapshot.mode;

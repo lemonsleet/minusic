@@ -7,6 +7,7 @@ import 'package:minusic/features/library/data/library_models.dart';
 import 'package:minusic/features/library/ui/browse_providers.dart';
 import 'package:minusic/features/player/data/playback_providers.dart';
 import 'package:minusic/features/player/domain/playback_engine.dart';
+import 'package:minusic/features/player/ui/player_providers.dart';
 import 'package:minusic/l10n/app_localizations.dart';
 import 'package:minusic/shared/feedback/undo_controller.dart';
 
@@ -35,6 +36,16 @@ void _feedback(ProviderContainer container, String message, {UndoTone tone = Und
   }
 }
 
+PlaybackOrigin _originForReason(String reason) => switch (reason) {
+  'favorites' => PlaybackOrigin.favorites,
+  'recent' => PlaybackOrigin.recent,
+  'playlist' => PlaybackOrigin.playlist,
+  'search' => PlaybackOrigin.search,
+  'album-detail' || 'album-search' => PlaybackOrigin.album,
+  'artist' || 'artist-detail' => PlaybackOrigin.artist,
+  _ => PlaybackOrigin.library,
+};
+
 Future<PlaybackEngine> _engine(ProviderContainer container, Locale locale) async {
   final ready = container.read(playbackEngineProvider).value;
   if (ready == null) {
@@ -58,6 +69,7 @@ Future<void> launchPlayback(
   final container = _container(source);
   final locale = _locale(source);
   final request = 'launch-$reason-${DateTime.now().microsecondsSinceEpoch}';
+  container.read(playbackOriginProvider.notifier).update(_originForReason(reason));
   try {
     final engine = await _engine(container, locale);
     final snapshot = await engine.play(request, trackId, params.toQuery(limit: 100000));
@@ -93,6 +105,7 @@ Future<void> launchPlaybackFromTracks(
     return;
   }
   final request = 'launch-$reason-${DateTime.now().microsecondsSinceEpoch}';
+  container.read(playbackOriginProvider.notifier).update(_originForReason(reason));
   try {
     final engine = await _engine(container, locale);
     final snapshot = await engine.playTracks(

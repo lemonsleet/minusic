@@ -7,7 +7,7 @@ import 'package:minusic/core/theme/app_theme.dart';
 import 'package:minusic/l10n/app_localizations.dart';
 import 'package:minusic/shared/widgets/floating_nav_bar.dart';
 
-Widget _host({required Widget child, ThemeData? theme}) {
+Widget _host({required Widget child, ThemeData? theme, bool reducedMotion = false}) {
   return MaterialApp(
     locale: const Locale('zh'),
     localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -15,7 +15,10 @@ Widget _host({required Widget child, ThemeData? theme}) {
     theme: theme ?? AppTheme.light,
     themeAnimationDuration: Duration.zero,
     home: Scaffold(
-      body: Stack(children: [Positioned(left: 0, right: 0, bottom: 0, child: child)]),
+      body: MediaQuery(
+        data: MediaQueryData(disableAnimations: reducedMotion),
+        child: Stack(children: [Positioned(left: 0, right: 0, bottom: 0, child: child)]),
+      ),
     ),
   );
 }
@@ -24,10 +27,11 @@ FloatingNavBar _nav({
   NavMode mode = NavMode.tabbar,
   bool hasTrack = false,
   bool isPlaying = false,
+  bool mineActive = false,
 }) => FloatingNavBar(
   mode: mode,
-  libraryActive: true,
-  mineActive: false,
+  libraryActive: !mineActive,
+  mineActive: mineActive,
   hasTrack: hasTrack,
   isPlaying: isPlaying,
   isLoading: false,
@@ -39,19 +43,29 @@ FloatingNavBar _nav({
 );
 
 void main() {
-  test('shell path keeps prototype bounds and the concave R34 cradle', () {
+  test('shell path is the 204x58 plain capsule with no cradle cut-out', () {
     final path = buildNavShellPath();
     final bounds = path.getBounds();
     expect(bounds.left, closeTo(0, 0.05));
     expect(bounds.top, closeTo(0, 0.05));
-    expect(bounds.right, closeTo(208, 0.05));
-    expect(bounds.bottom, closeTo(62, 0.05));
-    expect(path.contains(const Offset(104, 20)), isFalse, reason: 'cradle interior is open');
-    expect(path.contains(const Offset(104, 0)), isFalse);
-    expect(path.contains(const Offset(104, 40)), isTrue);
-    expect(path.contains(const Offset(10, 30)), isTrue);
-    expect(path.contains(const Offset(198, 30)), isTrue);
-    expect(path.contains(const Offset(104, -5)), isFalse);
+    expect(bounds.right, closeTo(204, 0.05));
+    expect(bounds.bottom, closeTo(58, 0.05));
+    expect(path.contains(const Offset(102, 4)), isTrue, reason: 'plain capsule, no notch');
+    expect(path.contains(const Offset(102, 29)), isTrue);
+    expect(path.contains(const Offset(10, 29)), isTrue);
+    expect(path.contains(const Offset(194, 29)), isTrue);
+    expect(path.contains(const Offset(102, -5)), isFalse);
+    expect(path.contains(const Offset(2, 2)), isFalse, reason: 'radius 29 corners');
+  });
+
+  test('squeeze keyframes match the 620ms light-squeeze contract', () {
+    expect(navSqueezeDuration, const Duration(milliseconds: 620));
+    expect(navSqueezeKeyframe(0), (1.0, 1.0, 1.0));
+    final mid = navSqueezeKeyframe(0.5);
+    expect(mid.$1, closeTo(0.5, 0.001));
+    expect(mid.$2, closeTo(1.42, 0.001));
+    expect(mid.$3, closeTo(0.52, 0.001));
+    expect(navSqueezeKeyframe(1), (0.0, 1.0, 1.0));
   });
 
   test('painters repaint only when their inputs change', () {
@@ -106,7 +120,7 @@ void main() {
     );
   });
 
-  testWidgets('progress ring draws r30.5 track 3.6 and progress 2.6 at the prototype colors', (
+  testWidgets('progress ring draws r26.5 track 3.6 and progress 2.6 inside the disc', (
     tester,
   ) async {
     final recorder = ui.PictureRecorder();
@@ -118,27 +132,27 @@ void main() {
     );
     painter.paint(canvas, const Size.square(navRingDiameter));
     final picture = recorder.endRecording();
-    final image = await tester.runAsync(() => picture.toImage(76, 76));
+    final image = await tester.runAsync(() => picture.toImage(56, 56));
     expect(image, isNotNull);
     addTearDown(image!.dispose);
     final bytes = await tester.runAsync(() => image.toByteData(format: ui.ImageByteFormat.rawRgba));
     expect(bytes, isNotNull);
     int pixelAt(int x, int y) {
-      final offset = (y * 76 + x) * 4;
+      final offset = (y * 56 + x) * 4;
       return bytes!.getUint32(offset);
     }
 
     // rawRgba is read big-endian: R G B A.
-    final top = pixelAt(38, 7);
-    final bottom = pixelAt(38, 68);
-    final left = pixelAt(7, 38);
+    final top = pixelAt(28, 1);
+    final bottom = pixelAt(28, 54);
+    final left = pixelAt(1, 28);
     expect((top >> 24) & 0xFF, closeTo(71, 4));
     expect((top >> 16) & 0xFF, closeTo(117, 4));
     expect((top >> 8) & 0xFF, closeTo(133, 4));
     expect(top & 0xFF, 255);
     expect(bottom, 0xFFFFFFFF);
     expect(left, 0xFFFFFFFF);
-    expect(pixelAt(38, 38), 0x00000000, reason: 'ring stays hollow');
+    expect(pixelAt(28, 28), 0x00000000, reason: 'ring stays hollow');
   });
 
   testWidgets('shell and ring colors follow light, dark, neumorphic and glass tokens', (
@@ -189,6 +203,28 @@ void main() {
     expect(glassDark.shell.strokeColor, const Color(0x29FFFFFF));
   });
 
+  testWidgets('active background is 66x52 light block 3dp from the edge, disc protrudes -17dp', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_host(child: _nav(hasTrack: true)));
+    await tester.pump();
+    final shell = tester.getRect(find.byKey(navShellKey));
+    final bg = tester.getRect(find.byKey(navActiveBgKey));
+    final disc = tester.getRect(find.byKey(navCenterKey));
+    expect(shell.size, const Size(204, 58));
+    expect(bg.size, const Size(66, 52));
+    expect(bg.left - shell.left, 3);
+    expect(bg.top - shell.top, 3);
+    expect(shell.bottom - bg.bottom, 3);
+    expect(disc.top, shell.top - 17);
+    expect(disc.center.dx, shell.center.dx);
+    final decoration =
+        tester.widget<DecoratedBox>(find.byKey(navActiveBgKey)).decoration as BoxDecoration;
+    expect(decoration.color, Color.lerp(const Color(0xFAFFFFFF), AppColors.light.accent, 0.13));
+    expect(find.text('音乐'), findsNothing);
+    expect(find.text('我的'), findsNothing);
+  });
+
   testWidgets('player mode shows only a solid accent play/pause button at the disc anchor', (
     tester,
   ) async {
@@ -205,9 +241,76 @@ void main() {
     expect(tester.getSize(find.byKey(navCenterKey)), const Size(56, 56));
     expect(tester.getSize(find.byKey(navPlayerButtonKey)), const Size(56, 56));
     final button = tester.widget<AnimatedContainer>(find.byKey(navPlayerButtonKey));
-    final decoration = button.decoration! as BoxDecoration;
+    final decoration = button.decoration as BoxDecoration;
     expect(decoration.shape, BoxShape.circle);
     expect(decoration.color, AppColors.light.accent);
     expect(tester.getSemantics(find.byKey(navCenterKey)).label, '暂停');
+  });
+  testWidgets('active icon uses exact accentFg in light and dark themes', (tester) async {
+    Color glyphColor() {
+      final paint = tester.widget<CustomPaint>(
+        find.descendant(of: find.byKey(navLeftKey), matching: find.byType(CustomPaint)),
+      );
+      return (paint.painter as dynamic).color as Color;
+    }
+
+    await tester.pumpWidget(_host(child: _nav()));
+    await tester.pump();
+    expect(glyphColor(), const Color(0xFF206864));
+    await tester.pumpWidget(
+      _host(
+        theme: AppTheme.build(brightness: Brightness.dark),
+        child: _nav(),
+      ),
+    );
+    await tester.pump();
+    // Dark accentFg is palette-derived in AppTheme.build; exact value
+    // guards the >=3:1 active-icon contrast fix (was accent ~2.71:1).
+    expect(glyphColor(), const Color(0xFF34A9A2));
+  });
+
+  testWidgets('squeeze intermediate frame squashes under the disc then settles', (tester) async {
+    await tester.pumpWidget(_host(child: _nav()));
+    await tester.pump();
+    final shell = tester.getRect(find.byKey(navShellKey));
+    await tester.pumpWidget(_host(child: _nav(mineActive: true)));
+    await tester.pump(const Duration(milliseconds: 310));
+    final mid = tester.getRect(find.byKey(navActiveBgKey));
+    // 310ms is half of the 620ms squeeze; theory from the cubic +
+    // keyframes is about 77.4 x 43.0 (scaleX ~1.17, scaleY ~0.83).
+    expect(mid.width, closeTo(77.4, 1.5));
+    expect(mid.height, closeTo(43.0, 1.5));
+    expect(mid.center.dx, greaterThan(shell.left + 40));
+    expect(mid.center.dx, lessThan(shell.right - 40));
+    await tester.pump(const Duration(milliseconds: 400));
+    final settled = tester.getRect(find.byKey(navActiveBgKey));
+    expect(settled.size, const Size(navActiveBgWidth, navActiveBgHeight));
+    expect(shell.right - settled.right, navActiveBgInset);
+  });
+
+  testWidgets('rapid tab switching restarts squeeze and lands on latest tab', (tester) async {
+    await tester.pumpWidget(_host(child: _nav()));
+    await tester.pump();
+    final shell = tester.getRect(find.byKey(navShellKey));
+    await tester.pumpWidget(_host(child: _nav(mineActive: true)));
+    await tester.pump(const Duration(milliseconds: 120));
+    await tester.pumpWidget(_host(child: _nav()));
+    await tester.pump(const Duration(milliseconds: 120));
+    expect(tester.takeException(), isNull);
+    await tester.pump(const Duration(milliseconds: 600));
+    final settled = tester.getRect(find.byKey(navActiveBgKey));
+    expect(settled.left - shell.left, navActiveBgInset);
+    expect(settled.size, const Size(navActiveBgWidth, navActiveBgHeight));
+  });
+
+  testWidgets('reduced motion switches tabs without squeeze frames', (tester) async {
+    await tester.pumpWidget(_host(reducedMotion: true, child: _nav()));
+    await tester.pump();
+    final shell = tester.getRect(find.byKey(navShellKey));
+    await tester.pumpWidget(_host(reducedMotion: true, child: _nav(mineActive: true)));
+    await tester.pump();
+    final settled = tester.getRect(find.byKey(navActiveBgKey));
+    expect(settled.size, const Size(navActiveBgWidth, navActiveBgHeight));
+    expect(shell.right - settled.right, navActiveBgInset);
   });
 }

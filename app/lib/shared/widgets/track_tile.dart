@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:math' as math;
 
 // ignore: deprecated_member_use — 待设计重做迁移 material_ui
 import 'package:flutter/material.dart';
@@ -85,6 +86,8 @@ class TrackTile extends StatelessWidget {
     this.selecting = false,
     this.selected = false,
     this.onSelect,
+    this.isCurrent = false,
+    this.isPlaying = false,
   });
 
   final TrackTileData data;
@@ -94,6 +97,11 @@ class TrackTile extends StatelessWidget {
   final bool selecting;
   final bool selected;
   final VoidCallback? onSelect;
+
+  /// Current queue track: cover vinyl scrim + equalizer bars, accent title
+  /// (DESIGN.md current-playing row; no text badge).
+  final bool isCurrent;
+  final bool isPlaying;
 
   @override
   Widget build(BuildContext context) {
@@ -129,8 +137,13 @@ class TrackTile extends StatelessWidget {
       selected: selected && selecting,
       leading: selecting
           ? AppCheckbox(value: selected, onChanged: (_) => onSelect?.call())
-          : _Artwork(data.artworkRef),
-      title: Text(data.title, maxLines: 2, overflow: TextOverflow.ellipsis),
+          : _Artwork(data.artworkRef, isCurrent: isCurrent, isPlaying: isPlaying),
+      title: Text(
+        data.title,
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+        style: isCurrent ? TextStyle(color: colors.accentFg, fontWeight: FontWeight.w600) : null,
+      ),
       subtitle: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -163,27 +176,120 @@ class TrackTile extends StatelessWidget {
 }
 
 class _Artwork extends StatelessWidget {
-  const _Artwork(this.path);
+  const _Artwork(this.path, {this.isCurrent = false, this.isPlaying = false});
 
   final String? path;
+  final bool isCurrent;
+  final bool isPlaying;
 
   @override
   Widget build(BuildContext context) {
     final ref = path;
-    if (ref == null) {
-      return const SizedBox(width: 44, height: 44, child: Icon(Icons.music_note_outlined));
+    final cover = ref == null
+        ? const SizedBox(width: 44, height: 44, child: Icon(Icons.music_note_outlined))
+        : ClipRRect(
+            borderRadius: BorderRadius.circular(8),
+            child: Image.file(
+              File(ref),
+              width: 44,
+              height: 44,
+              cacheWidth: 144,
+              cacheHeight: 144,
+              fit: BoxFit.cover,
+              errorBuilder: (context, error, stackTrace) =>
+                  const SizedBox(width: 44, height: 44, child: Icon(Icons.music_note_outlined)),
+            ),
+          );
+    if (!isCurrent) return cover;
+    return Stack(
+      children: [
+        cover,
+        Positioned.fill(
+          child: ExcludeSemantics(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: const Color(0x80101418),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Center(child: _EqualizerBars(playing: isPlaying)),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// 4 bars, 3dp wide, 2dp gap, max 16dp high; static heights when paused or
+/// reduced-motion (DESIGN.md cover equalizer).
+class _EqualizerBars extends StatefulWidget {
+  const _EqualizerBars({required this.playing});
+  final bool playing;
+
+  @override
+  State<_EqualizerBars> createState() => _EqualizerBarsState();
+}
+
+class _EqualizerBarsState extends State<_EqualizerBars> with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(seconds: 1),
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _sync();
+  }
+
+  @override
+  void didUpdateWidget(covariant _EqualizerBars oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _sync();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _sync() {
+    final reduced = MediaQuery.disableAnimationsOf(context);
+    if (widget.playing && !reduced) {
+      if (!_controller.isAnimating) _controller.repeat();
+    } else if (_controller.isAnimating) {
+      _controller.stop();
     }
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(8),
-      child: Image.file(
-        File(ref),
-        width: 44,
-        height: 44,
-        cacheWidth: 144,
-        cacheHeight: 144,
-        fit: BoxFit.cover,
-        errorBuilder: (context, error, stackTrace) =>
-            const SizedBox(width: 44, height: 44, child: Icon(Icons.music_note_outlined)),
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    const staticScales = [0.3, 0.8, 0.55, 1.0];
+    return AnimatedBuilder(
+      animation: _controller,
+      builder: (context, _) => Row(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          for (var i = 0; i < 4; i++) ...[
+            if (i > 0) const SizedBox(width: 2),
+            Container(
+              width: 3,
+              height:
+                  16 *
+                  (widget.playing && !MediaQuery.disableAnimationsOf(context)
+                      ? 0.25 +
+                            0.75 *
+                                (0.5 + 0.5 * math.sin((_controller.value + i * 0.18) * math.pi * 2))
+                      : staticScales[i]),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+          ],
+        ],
       ),
     );
   }

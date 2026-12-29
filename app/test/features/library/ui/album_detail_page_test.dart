@@ -49,6 +49,20 @@ class _FakeEngine implements PlaybackEngine {
 
   @override
   Future<PlaybackSnapshot> togglePlayPause(String requestId) async => snapshot;
+
+  @override
+  QueueSnapshot get queueSnapshot => QueueSnapshot.empty();
+  @override
+  String? get currentEntryId => snapshot.currentEntryId;
+  @override
+  Future<PlaybackSnapshot> playExplicit(String requestId) async => snapshot;
+  @override
+  Future<PlaybackSnapshot> pauseExplicit(String requestId) async => snapshot;
+  @override
+  Future<PlaybackSnapshot> jumpToEntry(String requestId, String entryId) async => snapshot;
+  @override
+  Future<QueueRemoveResult> removeQueueEntry(String requestId, String entryId) async =>
+      QueueRemoveResult(removed: false, removedCurrent: false, snapshot: snapshot);
   @override
   Future<PlaybackSnapshot> next(String requestId) async => snapshot;
   @override

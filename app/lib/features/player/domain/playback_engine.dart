@@ -17,8 +17,32 @@ abstract interface class PlaybackEngine {
 
   PlaybackSnapshot get snapshot;
   Track? get currentTrack;
+
+  /// Live in-memory queue snapshot (never the persisted copy).
+  QueueSnapshot get queueSnapshot;
+
+  /// Live current queue entry id, distinct for duplicate tracks.
+  String? get currentEntryId;
   Stream<PlaybackSnapshot> watchSnapshot();
   Future<PlaybackSnapshot> togglePlayPause(String requestId);
+
+  /// Idempotent explicit play: already playing/loading is a no-op and
+  /// never pauses. Paused/error resumes or reloads the current entry.
+  Future<PlaybackSnapshot> playExplicit(String requestId);
+
+  /// Idempotent explicit pause: already paused is a no-op and never
+  /// starts playback. During loading it commits the incoming track
+  /// paused instead of cancelling the track change.
+  Future<PlaybackSnapshot> pauseExplicit(String requestId);
+
+  /// Jump in place to a queue entry by id, preserving manual/source
+  /// distinction and shuffle order of the remaining queue.
+  Future<PlaybackSnapshot> jumpToEntry(String requestId, String entryId);
+
+  /// Remove a queue entry in place by id. Removing a non-current entry
+  /// never reloads the current track; removing the current entry moves
+  /// to the next display entry (or the new last) preserving play state.
+  Future<QueueRemoveResult> removeQueueEntry(String requestId, String entryId);
   Future<PlaybackSnapshot> next(String requestId);
   Future<PlaybackSnapshot> previous(String requestId);
   Future<PlaybackSnapshot> seek(String requestId, int positionMs);

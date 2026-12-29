@@ -92,6 +92,8 @@ class FakeAudioGateway implements PlaybackAudioGateway {
   var failDiscardRestore = false;
   var failLoadRestore = false;
   Completer<void>? playGate;
+  Completer<void>? pauseGate;
+  Completer<void>? seekGate;
   Completer<void>? discardGate;
   final retagCalls = <String>[];
   var deferRetag = false;
@@ -149,11 +151,15 @@ class FakeAudioGateway implements PlaybackAudioGateway {
   Future<void> pause(String requestId, int queueVersion, {bool immediate = false}) async {
     pauseCalls += 1;
     pauseImmediateFlags.add(immediate);
+    final gate = pauseGate;
+    if (gate != null) await gate.future;
   }
 
   @override
   Future<void> seek(String requestId, int queueVersion, int positionMs) async {
     seekCalls.add(positionMs);
+    final gate = seekGate;
+    if (gate != null) await gate.future;
     if (failSeek) throw StateError('seek_failed');
   }
 
@@ -1052,5 +1058,745 @@ void main() {
     final failed = await controller.play('r2', 'b', const TrackQuery());
     expect(failed.error, 'decode_failed');
     expect(audio.retagCalls, isEmpty);
+  });
+
+  test('explicit play and pause are idempotent', () async {
+    await controller.play('r1', 'a', const TrackQuery());
+    final plays = audio.playCalls;
+    await controller.playExplicit('r2');
+    expect(audio.playCalls, plays);
+    expect(controller.snapshot.status, PlaybackStatus.playing);
+    await controller.pauseExplicit('r3');
+    expect(controller.snapshot.status, PlaybackStatus.paused);
+    final pauses = audio.pauseCalls;
+    await controller.pauseExplicit('r4');
+    expect(audio.pauseCalls, pauses);
+    await controller.playExplicit('r5');
+    expect(controller.snapshot.status, PlaybackStatus.playing);
+  });
+
+  test('pause during loading commits the incoming track paused', () async {
+    audio.deferLoads = true;
+    final loading = controller.play('r1', 'a', const TrackQuery());
+    while (audio.loadCalls.isEmpty) {
+      await pumpEventQueue();
+    }
+    expect(controller.snapshot.status, PlaybackStatus.loading);
+    await controller.pauseExplicit('r2');
+    audio.completeLoad('r1');
+    final snapshot = await loading;
+    expect(snapshot.currentTrackId, 'a');
+    expect(snapshot.status, PlaybackStatus.paused);
+    expect(audio.playCalls, 0);
+    audio.deferLoads = false;
+    await controller.playExplicit('r3');
+    expect(controller.snapshot.status, PlaybackStatus.playing);
+  });
+
+  test('play during loading does not cancel the track change', () async {
+    audio.deferLoads = true;
+    final loading = controller.play('r1', 'a', const TrackQuery());
+    while (audio.loadCalls.isEmpty) {
+      await pumpEventQueue();
+    }
+    await controller.playExplicit('r2');
+    audio.completeLoad('r1');
+    final snapshot = await loading;
+    expect(snapshot.currentTrackId, 'a');
+    expect(snapshot.status, PlaybackStatus.playing);
+  });
+
+  test('paused remove non-current is in-place and silent', () async {
+    await controller.playTracks('r1', [track('a'), track('b'), track('x')], 'a');
+    await controller.appendQueue('y');
+    await controller.pauseExplicit('r2');
+    final loads = audio.loadCalls.length;
+    final plays = audio.playCalls;
+    final b = controller.queueSnapshot.source[1];
+    final result = await controller.removeQueueEntry('r3', b.entryId);
+    expect(result.removed, isTrue);
+    expect(result.removedCurrent, isFalse);
+    expect(audio.loadCalls.length, loads);
+    expect(audio.playCalls, plays);
+    expect(controller.snapshot.status, PlaybackStatus.paused);
+    expect(controller.snapshot.currentTrackId, 'a');
+    expect(controller.queueSnapshot.manual.single.track.id, 'y');
+    expect(controller.queueSnapshot.source.map((e) => e.track.id), ['a', 'x']);
+  });
+
+  test('paused remove current loads successor paused by entryId', () async {
+    await controller.playTracks(
+      'r1',
+      [track('a'), track('a'), track('b')],
+      'a',
+      entryIds: ['item-1', 'item-2', 'item-3'],
+      selectedEntryId: 'item-2',
+    );
+    expect(controller.currentEntryId, 'item-2');
+    expect(controller.snapshot.currentEntryId, 'item-2');
+    await controller.pauseExplicit('r2');
+    final plays = audio.playCalls;
+    final result = await controller.removeQueueEntry('r3', 'item-2');
+    expect(result.removedCurrent, isTrue);
+    expect(controller.currentEntryId, 'item-3');
+    expect(controller.snapshot.currentTrackId, 'b');
+    expect(controller.snapshot.status, PlaybackStatus.paused);
+    expect(audio.playCalls, plays);
+  });
+
+  test('jumpToEntry targets duplicate entry and failed jump keeps current', () async {
+    await controller.playTracks(
+      'r1',
+      [track('a'), track('a'), track('b')],
+      'a',
+      entryIds: ['item-1', 'item-2', 'item-3'],
+      selectedEntryId: 'item-1',
+    );
+    await controller.jumpToEntry('r2', 'item-2');
+    expect(controller.currentEntryId, 'item-2');
+    audio.failingTracks.add('b');
+    final failed = await controller.jumpToEntry('r3', 'item-3');
+    expect(failed.currentEntryId, 'item-2');
+    expect(controller.currentEntryId, 'item-2');
+    // Retryable: clearing the failure lets the same entry play.
+    audio.failingTracks.remove('b');
+    await controller.jumpToEntry('r4', 'item-3');
+    expect(controller.currentEntryId, 'item-3');
+  });
+
+  // Round-2 review 2: removing the incoming entry while it loads
+  // supersedes the load; it must not resurrect or steal highlight.
+  test('removing incoming entry during loading supersedes the load', () async {
+    await controller.play('r1', 'a', const TrackQuery());
+    audio.deferLoads = true;
+    final switching = controller.next('r2');
+    await pumpEventQueue();
+    expect(controller.snapshot.status, PlaybackStatus.loading);
+    final b = controller.queueSnapshot.source[1];
+    final removed = await controller.removeQueueEntry('r3', b.entryId);
+    expect(removed.removed, isTrue);
+    expect(removed.removedCurrent, isFalse);
+    final plays = audio.playCalls;
+    audio.completeLoad('r2');
+    final result = await switching;
+    expect(result.currentTrackId, 'a');
+    expect(result.currentEntryId, controller.queueSnapshot.source.single.entryId);
+    expect(result.status, PlaybackStatus.paused);
+    expect(controller.queueSnapshot.source.map((e) => e.track.id), ['a']);
+    expect(audio.discardCalls, contains('r2'));
+    expect(audio.playCalls, plays);
+  });
+
+  test('removing incoming entry during loading then load failure stays on current', () async {
+    await controller.play('r1', 'a', const TrackQuery());
+    audio.deferLoads = true;
+    final switching = controller.next('r2');
+    await pumpEventQueue();
+    final b = controller.queueSnapshot.source[1];
+    await controller.removeQueueEntry('r3', b.entryId);
+    audio.completeLoad('r2', fail: true);
+    final result = await switching;
+    expect(result.currentTrackId, 'a');
+    expect(result.status, PlaybackStatus.paused);
+    expect(result.error, isNull);
+    expect(controller.queueSnapshot.source.map((e) => e.track.id), ['a']);
+  });
+
+  test('pause-after-load then removing current keeps successor silent', () async {
+    await controller.play('r1', 'a', const TrackQuery());
+    audio.deferLoads = true;
+    final switching = controller.next('r2');
+    await pumpEventQueue();
+    await controller.pauseExplicit('r3');
+    final a = controller.queueSnapshot.source.first;
+    final removing = controller.removeQueueEntry('r4', a.entryId);
+    await pumpEventQueue();
+    expect(audio.loadCalls.last.requestId, 'r4');
+    final plays = audio.playCalls;
+    audio.completeLoad('r4');
+    final result = await removing;
+    audio.completeLoad('r2');
+    await switching;
+    expect(result.removedCurrent, isTrue);
+    expect(controller.snapshot.currentTrackId, 'b');
+    expect(controller.snapshot.status, PlaybackStatus.paused);
+    expect(audio.playCalls, plays);
+  });
+
+  // Round-2 review 3: successor load/start failure commits the
+  // successor as current/error, never resurrects the deleted track.
+  test('remove current successor load failure commits successor error', () async {
+    await controller.play('r1', 'a', const TrackQuery());
+    audio.failingTracks.add('b');
+    final a = controller.queueSnapshot.source.first;
+    final result = await controller.removeQueueEntry('r2', a.entryId);
+    expect(result.removed, isTrue);
+    expect(result.removedCurrent, isTrue);
+    expect(controller.snapshot.currentTrackId, 'b');
+    expect(controller.currentEntryId, controller.queueSnapshot.source.single.entryId);
+    expect(controller.snapshot.status, PlaybackStatus.error);
+    expect(controller.snapshot.error, 'decode_failed');
+    expect(controller.queueSnapshot.source.map((e) => e.track.id), ['b']);
+    audio.failingTracks.remove('b');
+    final resumed = await controller.togglePlayPause('r3');
+    expect(resumed.currentTrackId, 'b');
+    expect(resumed.status, PlaybackStatus.playing);
+  });
+
+  test('remove current successor start failure commits successor error', () async {
+    await controller.play('r1', 'a', const TrackQuery());
+    audio.failPlay = true;
+    final a = controller.queueSnapshot.source.first;
+    final result = await controller.removeQueueEntry('r2', a.entryId);
+    expect(result.removedCurrent, isTrue);
+    expect(controller.snapshot.currentTrackId, 'b');
+    expect(controller.snapshot.status, PlaybackStatus.error);
+    expect(controller.queueSnapshot.source.map((e) => e.track.id), ['b']);
+    expect(audio.discardCalls, isNot(contains('r2')));
+  });
+
+  // Round-2 review 4: explicit play/pause are last-writer-wins even
+  // while the opposite transport is still in flight.
+  test('playExplicit during in-flight pause is not swallowed', () async {
+    await controller.play('r1', 'a', const TrackQuery());
+    final gate = Completer<void>();
+    audio.pauseGate = gate;
+    final pausing = controller.pauseExplicit('r2');
+    await pumpEventQueue();
+    final playing = controller.playExplicit('r3');
+    await pumpEventQueue();
+    gate.complete();
+    await Future.wait([pausing, playing]);
+    expect(controller.snapshot.status, PlaybackStatus.playing);
+  });
+
+  test('pauseExplicit during in-flight play is not swallowed', () async {
+    await controller.play('r1', 'a', const TrackQuery());
+    await controller.pauseExplicit('r2');
+    final gate = Completer<void>();
+    audio.playGate = gate;
+    final playing = controller.playExplicit('r3');
+    await pumpEventQueue();
+    final pausing = controller.pauseExplicit('r4');
+    await pumpEventQueue();
+    gate.complete();
+    await Future.wait([playing, pausing]);
+    expect(controller.snapshot.status, PlaybackStatus.paused);
+  });
+
+  test('in-flight seek cannot overwrite a later explicit play', () async {
+    await controller.play('r1', 'a', const TrackQuery());
+    await controller.pauseExplicit('r2');
+    final gate = Completer<void>();
+    audio.seekGate = gate;
+    final seeking = controller.seek('r3', 5000);
+    await pumpEventQueue();
+    expect(controller.snapshot.status, PlaybackStatus.seeking);
+    await controller.playExplicit('r4');
+    expect(controller.snapshot.status, PlaybackStatus.playing);
+    gate.complete();
+    await seeking;
+    expect(controller.snapshot.status, PlaybackStatus.playing);
+    expect(controller.snapshot.positionMs, isNot(5000));
+  });
+
+  test('in-flight seek cannot overwrite a later next', () async {
+    await controller.play('r1', 'a', const TrackQuery());
+    final gate = Completer<void>();
+    audio.seekGate = gate;
+    final seeking = controller.seek('r2', 5000);
+    await pumpEventQueue();
+    await controller.next('r3');
+    expect(controller.snapshot.currentTrackId, 'b');
+    gate.complete();
+    await seeking;
+    expect(controller.snapshot.currentTrackId, 'b');
+    expect(controller.snapshot.status, PlaybackStatus.playing);
+    expect(controller.snapshot.positionMs, 0);
+  });
+
+  // Round-2 review 6: paused/blocked commits start a history entry
+  // and respect interruption state.
+  test('paused commit then resume records history for the new entry', () async {
+    final recorded = <int>[];
+    controller = PlaybackController(
+      trackResolver: resolver,
+      audioGateway: audio,
+      snapshotRepository: store,
+      notificationPermission: notifications,
+      history: PlayHistoryTracker(record: (_, listenedMs) async => recorded.add(listenedMs)),
+    );
+    await controller.play('r1', 'a', const TrackQuery());
+    for (var second = 1; second <= 5; second += 1) {
+      audio.emit(event(PlaybackAudioEventType.position, 'r1', 1, 'a', positionMs: second * 1000));
+    }
+    expect(recorded, hasLength(1));
+    audio.deferLoads = true;
+    final switching = controller.next('r2');
+    await pumpEventQueue();
+    await controller.pauseExplicit('r3');
+    audio.completeLoad('r2');
+    await switching;
+    expect(controller.snapshot.currentTrackId, 'b');
+    expect(controller.snapshot.status, PlaybackStatus.paused);
+    audio.deferLoads = false;
+    await controller.playExplicit('r4');
+    final version = controller.snapshot.queueVersion;
+    for (var second = 1; second <= 5; second += 1) {
+      audio.emit(
+        event(PlaybackAudioEventType.position, 'r4', version, 'b', positionMs: second * 1000),
+      );
+    }
+    expect(recorded, hasLength(2));
+  });
+
+  test('deviceLost during loading with pause-after-load commits blocked', () async {
+    await controller.play('r1', 'a', const TrackQuery());
+    audio.deferLoads = true;
+    final switching = controller.next('r2');
+    await pumpEventQueue();
+    audio.emit(event(PlaybackAudioEventType.deviceLost, 'r1', 1, 'a'));
+    await pumpEventQueue();
+    await controller.pauseExplicit('r3');
+    audio.completeLoad('r2');
+    final result = await switching;
+    expect(result.currentTrackId, 'b');
+    expect(result.status, PlaybackStatus.deviceLost);
+  });
+
+  test('focusLost with explicit pause does not auto-resume on regain', () async {
+    await controller.play('r1', 'a', const TrackQuery());
+    audio.deferLoads = true;
+    final switching = controller.next('r2');
+    await pumpEventQueue();
+    audio.emit(event(PlaybackAudioEventType.focusLost, 'r1', 1, 'a'));
+    await pumpEventQueue();
+    await controller.pauseExplicit('r3');
+    audio.completeLoad('r2');
+    await switching;
+    expect(controller.snapshot.currentTrackId, 'b');
+    expect(controller.snapshot.status, PlaybackStatus.paused);
+    final plays = audio.playCalls;
+    audio.emit(event(PlaybackAudioEventType.focusRegained, 'r2', 2, 'b'));
+    await pumpEventQueue();
+    expect(audio.playCalls, plays);
+    expect(controller.snapshot.status, PlaybackStatus.paused);
+  });
+
+  // Round-2 review 7: delete-empty awaiting pause must not overwrite
+  // a newer play that committed meanwhile.
+  test('delete-empty pause completion does not overwrite newer play', () async {
+    await controller.playTracks('r1', [track('a')], 'a');
+    final gate = Completer<void>();
+    audio.pauseGate = gate;
+    final removing = controller.removeQueueEntry('r2', controller.currentEntryId!);
+    await pumpEventQueue();
+    await controller.playTracks('r3', [track('b')], 'b');
+    expect(controller.snapshot.currentTrackId, 'b');
+    expect(controller.snapshot.status, PlaybackStatus.playing);
+    gate.complete();
+    final result = await removing;
+    expect(result.removed, isTrue);
+    expect(controller.snapshot.currentTrackId, 'b');
+    expect(controller.snapshot.status, PlaybackStatus.playing);
+    expect(controller.currentEntryId, isNotNull);
+  });
+
+  test('in-flight pause then removing current keeps successor silent', () async {
+    await controller.play('r1', 'a', const TrackQuery());
+    final gate = Completer<void>();
+    audio.pauseGate = gate;
+    final pausing = controller.pauseExplicit('r2');
+    await pumpEventQueue();
+    final a = controller.queueSnapshot.source.first;
+    final result = await controller.removeQueueEntry('r3', a.entryId);
+    expect(result.removedCurrent, isTrue);
+    expect(controller.snapshot.currentTrackId, 'b');
+    expect(controller.snapshot.status, PlaybackStatus.paused);
+    gate.complete();
+    await pausing;
+    expect(controller.snapshot.currentTrackId, 'b');
+    expect(controller.snapshot.status, PlaybackStatus.paused);
+  });
+
+  // Round-3 M2: edits during the gateway-play window survive commit.
+  test('edits during gateway play window are mirrored into candidate', () async {
+    await controller.playTracks('r1', [track('a'), track('b'), track('x')], 'a');
+    audio.deferLoads = true;
+    final switching = controller.next('r2');
+    await pumpEventQueue();
+    final gate = Completer<void>();
+    audio.playGate = gate;
+    audio.completeLoad('r2');
+    await pumpEventQueue();
+    final x = controller.queueSnapshot.source.last;
+    await controller.removeQueueEntry('r3', x.entryId);
+    await controller.queueNext('y');
+    await controller.setMode('r4', PlaybackMode.one);
+    gate.complete();
+    audio.playGate = null;
+    audio.deferLoads = false;
+    await switching;
+    expect(controller.snapshot.currentTrackId, 'b');
+    expect(controller.snapshot.status, PlaybackStatus.playing);
+    expect(controller.snapshot.mode, PlaybackMode.one);
+    expect(controller.queueSnapshot.source.map((e) => e.track.id), ['a', 'b']);
+    expect(controller.queueSnapshot.manual.map((e) => e.track.id), ['y']);
+    await controller.next('r5');
+    expect(controller.snapshot.currentTrackId, 'y');
+  });
+
+  // Round-3 M3: toggle/next during remove-current load.
+  test('toggle during remove-current load pauses successor', () async {
+    await controller.play('r1', 'a', const TrackQuery());
+    audio.deferLoads = true;
+    final a = controller.queueSnapshot.source.first;
+    final removing = controller.removeQueueEntry('r2', a.entryId);
+    await pumpEventQueue();
+    await controller.togglePlayPause('r3');
+    audio.completeLoad('r2');
+    final result = await removing;
+    expect(result.removedCurrent, isTrue);
+    expect(controller.snapshot.currentTrackId, 'b');
+    expect(controller.snapshot.status, PlaybackStatus.paused);
+  });
+
+  test('next during remove-current load derives from pending candidate', () async {
+    await controller.playTracks('r1', [track('a'), track('b'), track('x')], 'a');
+    audio.deferLoads = true;
+    final a = controller.queueSnapshot.source.first;
+    final removing = controller.removeQueueEntry('r2', a.entryId);
+    await pumpEventQueue();
+    final nexting = controller.next('r3');
+    await pumpEventQueue();
+    audio.completeLoad('r3');
+    await nexting;
+    audio.completeLoad('r2');
+    await removing;
+    expect(controller.snapshot.currentTrackId, 'x');
+    expect(controller.snapshot.status, PlaybackStatus.playing);
+    expect(controller.queueSnapshot.source.map((e) => e.track.id), ['b', 'x']);
+  });
+
+  // Round-3 M4: double toggle desired + queued transport epoch.
+  test('double toggle while pause in flight ends playing', () async {
+    await controller.play('r1', 'a', const TrackQuery());
+    final gate = Completer<void>();
+    audio.pauseGate = gate;
+    final first = controller.togglePlayPause('r2');
+    await pumpEventQueue();
+    final second = controller.togglePlayPause('r3');
+    gate.complete();
+    audio.pauseGate = null;
+    await first;
+    await second;
+    expect(controller.snapshot.status, PlaybackStatus.playing);
+  });
+
+  test('queued pause does not land after next', () async {
+    await controller.play('r1', 'a', const TrackQuery());
+    final gate = Completer<void>();
+    audio.pauseGate = gate;
+    final first = controller.pauseExplicit('r2');
+    await pumpEventQueue();
+    final queued = controller.pauseExplicit('r3');
+    await controller.next('r4');
+    expect(controller.snapshot.currentTrackId, 'b');
+    gate.complete();
+    audio.pauseGate = null;
+    await first;
+    await queued;
+    expect(controller.snapshot.currentTrackId, 'b');
+    expect(controller.snapshot.status, PlaybackStatus.playing);
+  });
+
+  // Round-3 M5: pause/play arms in play window and autoplay=false.
+  test('pause armed during gateway play window commits paused', () async {
+    await controller.play('r1', 'a', const TrackQuery());
+    final gate = Completer<void>();
+    audio.playGate = gate;
+    final switching = controller.next('r2');
+    await pumpEventQueue();
+    await controller.pauseExplicit('r3');
+    gate.complete();
+    audio.playGate = null;
+    await switching;
+    expect(controller.snapshot.currentTrackId, 'b');
+    expect(controller.snapshot.status, PlaybackStatus.paused);
+  });
+
+  test('playExplicit during autoplay=false load starts successor', () async {
+    await controller.play('r1', 'a', const TrackQuery());
+    await controller.togglePlayPause('r2');
+    audio.deferLoads = true;
+    final a = controller.queueSnapshot.source.first;
+    final removing = controller.removeQueueEntry('r3', a.entryId);
+    await pumpEventQueue();
+    await controller.playExplicit('r4');
+    audio.completeLoad('r3');
+    await removing;
+    expect(controller.snapshot.currentTrackId, 'b');
+    expect(controller.snapshot.status, PlaybackStatus.playing);
+  });
+
+  test('pause armed during natural load carries through skipErrors', () async {
+    await controller.play('r1', 'a', const TrackQuery());
+    await controller.appendQueue('x');
+    audio.deferLoads = true;
+    audio.emit(event(PlaybackAudioEventType.completed, 'r1', 2, 'a'));
+    await pumpEventQueue();
+    await controller.pauseExplicit('r2');
+    final failedRequest = audio.loadCalls.last.requestId;
+    audio.completeLoad(failedRequest, fail: true);
+    await pumpEventQueue();
+    final skipRequest = audio.loadCalls.last.requestId;
+    expect(skipRequest, isNot(failedRequest));
+    audio.completeLoad(skipRequest);
+    await pumpEventQueue();
+    expect(controller.snapshot.currentTrackId, 'b');
+    expect(controller.snapshot.status, PlaybackStatus.paused);
+  });
+
+  // Round-3 M6: seek during loading abandoned on failure.
+  test('seek during loading failure restores outgoing position', () async {
+    await controller.play('r1', 'a', const TrackQuery());
+    audio.emit(event(PlaybackAudioEventType.position, 'r1', 1, 'a', positionMs: 3000));
+    audio.deferLoads = true;
+    final switching = controller.next('r2');
+    await pumpEventQueue();
+    await controller.seek('r3', 8000);
+    expect(controller.snapshot.positionMs, 8000);
+    audio.completeLoad('r2', fail: true);
+    await switching;
+    expect(controller.snapshot.currentTrackId, 'a');
+    expect(controller.snapshot.positionMs, 3000);
+  });
+
+  // Round-3 M7: delete-empty optimistic clear.
+  test('delete-empty clears highlight before pause completes', () async {
+    await controller.playTracks('r1', [track('a')], 'a');
+    final gate = Completer<void>();
+    audio.pauseGate = gate;
+    final removing = controller.removeQueueEntry('r2', controller.currentEntryId!);
+    await pumpEventQueue();
+    expect(controller.snapshot.currentTrackId, isNull);
+    await controller.next('r3');
+    await controller.pauseExplicit('r4');
+    expect(controller.snapshot.currentTrackId, isNull);
+    gate.complete();
+    audio.pauseGate = null;
+    await removing;
+    expect(controller.snapshot.currentTrackId, isNull);
+    expect(controller.snapshot.status, PlaybackStatus.paused);
+  });
+
+  // Round-3 M8/M9: focus regain must not undo explicit/autoplay=false.
+  test('explicit pause after focus loss is not undone by regain', () async {
+    await controller.play('r1', 'a', const TrackQuery());
+    audio.emit(event(PlaybackAudioEventType.focusLost, 'r1', 1, 'a'));
+    await pumpEventQueue();
+    expect(controller.snapshot.status, PlaybackStatus.paused);
+    await controller.pauseExplicit('r2');
+    final plays = audio.playCalls;
+    audio.emit(event(PlaybackAudioEventType.focusRegained, 'r1', 1, 'a'));
+    await pumpEventQueue();
+    expect(audio.playCalls, plays);
+    expect(controller.snapshot.status, PlaybackStatus.paused);
+  });
+
+  test('autoplay=false blocked successor does not resume on regain', () async {
+    await controller.play('r1', 'a', const TrackQuery());
+    await controller.togglePlayPause('r2');
+    audio.deferLoads = true;
+    final a = controller.queueSnapshot.source.first;
+    final removing = controller.removeQueueEntry('r3', a.entryId);
+    await pumpEventQueue();
+    audio.emit(event(PlaybackAudioEventType.focusLost, 'r2', 1, 'a'));
+    await pumpEventQueue();
+    audio.completeLoad('r3');
+    await removing;
+    expect(controller.snapshot.currentTrackId, 'b');
+    expect(controller.snapshot.status, PlaybackStatus.paused);
+    final plays = audio.playCalls;
+    audio.emit(event(PlaybackAudioEventType.focusRegained, 'r3', 2, 'b'));
+    await pumpEventQueue();
+    expect(audio.playCalls, plays);
+    expect(controller.snapshot.status, PlaybackStatus.paused);
+  });
+
+  // Round-4: previous restart derived from a remove-current candidate
+  // must not resurrect the deleted outgoing track.
+  test('previous during remove-current load restarts successor not deleted', () async {
+    await controller.play('r1', 'a', const TrackQuery());
+    audio.deferLoads = true;
+    final a = controller.queueSnapshot.source.first;
+    final removing = controller.removeQueueEntry('r2', a.entryId);
+    await pumpEventQueue();
+    final previousing = controller.previous('r3');
+    await pumpEventQueue();
+    audio.completeLoad('r3');
+    await previousing;
+    audio.completeLoad('r2');
+    await removing;
+    expect(controller.snapshot.currentTrackId, 'b');
+    expect(controller.snapshot.status, PlaybackStatus.playing);
+    expect(controller.queueSnapshot.source.map((e) => e.track.id), ['b']);
+  });
+
+  test('previous past restart threshold during remove-current load keeps successor', () async {
+    await controller.playTracks('r1', [track('x'), track('a'), track('b')], 'a');
+    audio.emit(event(PlaybackAudioEventType.position, 'r1', 1, 'a', positionMs: 4000));
+    audio.deferLoads = true;
+    final a = controller.queueSnapshot.source[1];
+    final removing = controller.removeQueueEntry('r2', a.entryId);
+    await pumpEventQueue();
+    final previousing = controller.previous('r3');
+    await pumpEventQueue();
+    audio.completeLoad('r3');
+    await previousing;
+    audio.completeLoad('r2');
+    await removing;
+    expect(controller.snapshot.currentTrackId, 'b');
+    expect(controller.snapshot.status, PlaybackStatus.playing);
+    expect(controller.queueSnapshot.source.map((e) => e.track.id), ['x', 'b']);
+  });
+
+  // Round-4: toggle during remove-current load flips effective state.
+  test('toggle during autoplay=false remove-current load plays successor', () async {
+    await controller.play('r1', 'a', const TrackQuery());
+    await controller.togglePlayPause('r2');
+    audio.deferLoads = true;
+    final a = controller.queueSnapshot.source.first;
+    final removing = controller.removeQueueEntry('r3', a.entryId);
+    await pumpEventQueue();
+    await controller.togglePlayPause('r4');
+    audio.completeLoad('r3');
+    await removing;
+    expect(controller.snapshot.currentTrackId, 'b');
+    expect(controller.snapshot.status, PlaybackStatus.playing);
+  });
+
+  test('double toggle during remove-current load ends playing successor', () async {
+    await controller.play('r1', 'a', const TrackQuery());
+    audio.deferLoads = true;
+    final a = controller.queueSnapshot.source.first;
+    final removing = controller.removeQueueEntry('r2', a.entryId);
+    await pumpEventQueue();
+    await controller.togglePlayPause('r3');
+    await controller.togglePlayPause('r4');
+    audio.completeLoad('r2');
+    await removing;
+    expect(controller.snapshot.currentTrackId, 'b');
+    expect(controller.snapshot.status, PlaybackStatus.playing);
+  });
+
+  // Round-4: resume-on-focus-gain residue / explicitPlay blocked.
+  test('focusLost flag then natural load pauseExplicit is not resumed on regain', () async {
+    await controller.play('r1', 'a', const TrackQuery());
+    audio.emit(event(PlaybackAudioEventType.focusLost, 'r1', 1, 'a'));
+    await pumpEventQueue();
+    expect(controller.snapshot.status, PlaybackStatus.paused);
+    audio.deferLoads = true;
+    audio.emit(event(PlaybackAudioEventType.completed, 'r1', 1, 'a'));
+    await pumpEventQueue();
+    await controller.pauseExplicit('r2');
+    final loadRequest = audio.loadCalls.last.requestId;
+    audio.completeLoad(loadRequest);
+    await pumpEventQueue();
+    expect(controller.snapshot.currentTrackId, 'b');
+    expect(controller.snapshot.status, PlaybackStatus.paused);
+    final plays = audio.playCalls;
+    audio.emit(event(PlaybackAudioEventType.focusRegained, loadRequest, 2, 'b'));
+    await pumpEventQueue();
+    expect(audio.playCalls, plays);
+    expect(controller.snapshot.status, PlaybackStatus.paused);
+  });
+
+  test('explicitPlay play-failure blocked commit resumes on focus regain', () async {
+    await controller.play('r1', 'a', const TrackQuery());
+    await controller.togglePlayPause('r2');
+    audio.deferLoads = true;
+    final a = controller.queueSnapshot.source.first;
+    final removing = controller.removeQueueEntry('r3', a.entryId);
+    await pumpEventQueue();
+    await controller.playExplicit('r4');
+    final gate = Completer<void>();
+    audio.playGate = gate;
+    audio.completeLoad('r3');
+    await pumpEventQueue();
+    audio.emit(event(PlaybackAudioEventType.focusLost, 'r3', 2, 'b'));
+    await pumpEventQueue();
+    audio.failPlay = true;
+    gate.complete();
+    audio.playGate = null;
+    await removing;
+    expect(controller.snapshot.currentTrackId, 'b');
+    expect(controller.snapshot.status, PlaybackStatus.paused);
+    audio.failPlay = false;
+    final plays = audio.playCalls;
+    audio.emit(event(PlaybackAudioEventType.focusRegained, 'r3', 2, 'b'));
+    await pumpEventQueue();
+    expect(audio.playCalls, plays + 1);
+    expect(controller.snapshot.status, PlaybackStatus.playing);
+  });
+
+  // Round-4: optimistic seek supersede restore + play-window seek.
+  test('seek during loading then toggle restores outgoing position', () async {
+    await controller.play('r1', 'a', const TrackQuery());
+    audio.emit(event(PlaybackAudioEventType.position, 'r1', 1, 'a', positionMs: 3000));
+    audio.deferLoads = true;
+    final switching = controller.next('r2');
+    await pumpEventQueue();
+    await controller.seek('r3', 8000);
+    expect(controller.snapshot.positionMs, 8000);
+    await controller.togglePlayPause('r4');
+    expect(controller.snapshot.currentTrackId, 'a');
+    expect(controller.snapshot.status, PlaybackStatus.paused);
+    expect(controller.snapshot.positionMs, 3000);
+    await pumpEventQueue();
+    expect(store.stored?.snapshot.positionMs, 3000);
+    audio.completeLoad('r2');
+    await switching;
+    expect(controller.snapshot.currentTrackId, 'a');
+    expect(controller.snapshot.positionMs, 3000);
+  });
+
+  test('seek during gateway play window is applied before playing commit', () async {
+    await controller.play('r1', 'a', const TrackQuery());
+    final gate = Completer<void>();
+    audio.playGate = gate;
+    final switching = controller.next('r2');
+    await pumpEventQueue();
+    await controller.seek('r3', 8000);
+    expect(controller.snapshot.positionMs, 8000);
+    gate.complete();
+    audio.playGate = null;
+    await switching;
+    expect(controller.snapshot.currentTrackId, 'b');
+    expect(controller.snapshot.status, PlaybackStatus.playing);
+    expect(controller.snapshot.positionMs, 8000);
+    expect(audio.seekCalls, contains(8000));
+  });
+
+  test('seek during pause-after-play window applies before paused commit', () async {
+    await controller.play('r1', 'a', const TrackQuery());
+    final playGate = Completer<void>();
+    audio.playGate = playGate;
+    final switching = controller.next('r2');
+    await pumpEventQueue();
+    await controller.pauseExplicit('r3');
+    final pauseGate = Completer<void>();
+    audio.pauseGate = pauseGate;
+    playGate.complete();
+    audio.playGate = null;
+    await pumpEventQueue();
+    await controller.seek('r4', 6000);
+    pauseGate.complete();
+    audio.pauseGate = null;
+    await switching;
+    expect(controller.snapshot.currentTrackId, 'b');
+    expect(controller.snapshot.status, PlaybackStatus.paused);
+    expect(controller.snapshot.positionMs, 6000);
+    expect(audio.seekCalls, contains(6000));
   });
 }

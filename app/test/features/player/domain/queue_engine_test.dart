@@ -181,4 +181,121 @@ void main() {
     expect(candidate.next()!.entry.track.id, 'y');
     expect(candidate.next()!.entry.track.id, 'b');
   });
+
+  test('jumpTo manual consumes up to target and preserves source order', () {
+    final engine = QueueEngine()..replaceSource([track('a'), track('b')], 'a');
+    final first = engine.appendQueue(track('x'));
+    final second = engine.appendQueue(track('y'));
+    final nav = engine.jumpTo(second.entryId)!;
+    expect(nav.entry.entryId, second.entryId);
+    expect(engine.current!.entryId, second.entryId);
+    expect(engine.snapshot.manual, isEmpty);
+    expect(engine.next()!.entry.track.id, 'b');
+    expect(first.entryId, isNot(second.entryId));
+  });
+
+  test('jumpTo source past cursor consumes manual, jump back preserves manual', () {
+    final engine = QueueEngine()..replaceSource([track('a'), track('b'), track('c')], 'a');
+    engine.appendQueue(track('x'));
+    final c = engine.snapshot.source[2];
+    engine.jumpTo(c.entryId);
+    expect(engine.current!.track.id, 'c');
+    expect(engine.snapshot.manual, isEmpty);
+    engine.appendQueue(track('y'));
+    final a = engine.snapshot.source[0];
+    engine.jumpTo(a.entryId);
+    expect(engine.current!.track.id, 'a');
+    expect(engine.snapshot.manual.single.track.id, 'y');
+    expect(engine.next()!.entry.track.id, 'y');
+  });
+
+  test('removeEntry non-current preserves manual/source distinction', () {
+    final engine = QueueEngine()..replaceSource([track('a'), track('b'), track('c')], 'a');
+    final manual = engine.appendQueue(track('x'));
+    final b = engine.snapshot.source[1];
+    var result = engine.removeEntry(b.entryId);
+    expect(result.removed, isTrue);
+    expect(result.removedCurrent, isFalse);
+    expect(engine.current!.track.id, 'a');
+    expect(engine.snapshot.manual.single.entryId, manual.entryId);
+    expect(engine.displayEntries.map((e) => e.track.id), ['a', 'x', 'c']);
+    result = engine.removeEntry(manual.entryId);
+    expect(result.removedCurrent, isFalse);
+    expect(engine.displayEntries.map((e) => e.track.id), ['a', 'c']);
+    expect(engine.next()!.entry.track.id, 'c');
+  });
+
+  test('removeEntry current picks display successor, last picks previous', () {
+    final engine = QueueEngine()..replaceSource([track('a'), track('b')], 'a');
+    engine.appendQueue(track('x'));
+    var result = engine.removeEntry(engine.current!.entryId);
+    expect(result.removedCurrent, isTrue);
+    expect(result.successor!.track.id, 'x');
+    expect(engine.current!.track.id, 'x');
+    result = engine.removeEntry(engine.current!.entryId);
+    expect(result.successor!.track.id, 'b');
+    result = engine.removeEntry(engine.current!.entryId);
+    expect(result.successor, isNull);
+    expect(engine.current, isNull);
+    expect(engine.displayEntries, isEmpty);
+  });
+
+  test('removeEntry duplicate track removes only the named entry', () {
+    final engine = QueueEngine()
+      ..replaceSource(
+        [track('a'), track('a'), track('b')],
+        'a',
+        entryIds: ['item-1', 'item-2', 'item-3'],
+        selectedEntryId: 'item-1',
+      );
+    final result = engine.removeEntry('item-2');
+    expect(result.removedCurrent, isFalse);
+    expect(engine.displayEntries.map((e) => e.entryId), ['item-1', 'item-3']);
+    expect(engine.current!.entryId, 'item-1');
+  });
+
+  // Round-2 review 1: removing the current source entry whose
+  // successor is manual must step the cursor back, or the following
+  // source entry is skipped forever.
+  test('removeEntry current source with manual successor keeps next source', () {
+    final engine = QueueEngine()..replaceSource([track('a'), track('b')], 'a');
+    engine.appendQueue(track('x'));
+    final result = engine.removeEntry(engine.current!.entryId);
+    expect(result.successor!.track.id, 'x');
+    expect(engine.displayEntries.map((e) => e.track.id), ['x', 'b']);
+    expect(engine.next()!.entry.track.id, 'b');
+    expect(engine.next(), isNull);
+  });
+
+  test('removeEntry cursor source under manual current keeps display and next', () {
+    final engine = QueueEngine()..replaceSource([track('a'), track('b')], 'a');
+    engine.appendQueue(track('x'));
+    expect(engine.next()!.entry.track.id, 'x');
+    final a = engine.snapshot.source.first;
+    engine.removeEntry(a.entryId);
+    expect(engine.displayEntries.map((e) => e.track.id), ['x', 'b']);
+    expect(engine.next()!.entry.track.id, 'b');
+  });
+
+  test('rebasePendingFrom with deleted cursor entry does not skip next source', () {
+    final live = QueueEngine()..replaceSource([track('a'), track('b')], 'a');
+    live.appendQueue(track('x'));
+    final candidate = QueueEngine.fromSnapshot(live.snapshot);
+    expect(candidate.next()!.entry.track.id, 'x');
+    // Live removes current a; successor is the manual x.
+    live.removeEntry(live.current!.entryId);
+    candidate.rebasePendingFrom(live.snapshot);
+    expect(candidate.displayEntries.map((e) => e.track.id), ['x', 'b']);
+    expect(candidate.next()!.entry.track.id, 'b');
+  });
+
+  test('jumpTo current manual entry restarts like a source entry', () {
+    final engine = QueueEngine()..replaceSource([track('a'), track('b')], 'a');
+    engine.appendQueue(track('x'));
+    final x = engine.next()!.entry;
+    final nav = engine.jumpTo(x.entryId)!;
+    expect(nav.restart, isTrue);
+    expect(engine.current!.entryId, x.entryId);
+    expect(engine.next()!.entry.track.id, 'b');
+  });
 }
