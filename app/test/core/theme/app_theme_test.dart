@@ -76,6 +76,16 @@ void main() {
     }
   });
 
+  test('custom palette values are pre-normalized for white foreground', () {
+    for (final (name, value) in customAccentColors) {
+      expect(
+        colorContrastRatio(Color(value), Colors.white),
+        greaterThanOrEqualTo(4.5),
+        reason: name,
+      );
+    }
+  });
+
   test('all materials and presets keep accentFg and accentSoft >=4.5 contrast', () {
     // Seven Chinese palettes + all 24 custom segment colors.
     const presets = [

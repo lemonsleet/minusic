@@ -75,7 +75,9 @@ for required in ["360", "480", "2.0", "整包替换", "歌单列表区", "新建
 design = text(DESIGN / "DESIGN.md")
 for required in ["204dp", "58dp", "72dp", "60dp", "66×52dp", "620ms", "56dp", "3dp", "朱弦", "青玉案", "紫竹调", "节奏融合", "自然衔接"]:
     require(required in design, f"missing compact navigation dimension: {required}")
-require("播放页仅保留中央主按钮" in pages, "player must keep only the persistent central primary button")
+require("控制行五键为播放模式·上一曲·播放/暂停大圆钮·下一曲·当前播放列表" in pages, "player must keep the current five-key control row")
+require("底部保留 56dp 纯色 accent 播放/暂停按钮" in pages, "player must keep the bottom persistent solid play button")
+require("非播放页点中央小唱片纯进入 PLAYER" in pages, "small disc must purely open player")
 require("Tab 栏只在首页与我的页显示" in pages, "tab bar visibility contract missing")
 require("小唱片除设置主页外始终显示" in pages, "small disc visibility contract missing")
 for required in ["启动即请求", "顺序播放 → 随机播放 → 列表循环 → 单曲循环", "外观 → 本地备份与恢复 → 关于与第三方许可"]:

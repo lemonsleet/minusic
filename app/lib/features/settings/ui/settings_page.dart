@@ -137,7 +137,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                 title: l10n.playbackTitle,
                 note:
                     '${appSettings.autoLyrics ? l10n.settingsPlaybackNoteLyrics(transitionName(l10n, appSettings.transition)) : l10n.settingsPlaybackNote(transitionName(l10n, appSettings.transition))}'
-                    '${appSettings.transition == TransitionChoice.rhythmFusion ? ' · ${l10n.transitionPendingBadge}' : ''}',
+                    '${appSettings.transition != TransitionChoice.off && !appSettings.autoLyrics ? ' · ${l10n.transitionPendingBadge}' : ''}',
                 onTap: () => _push(context, '/settings/playback'),
               ),
             ],

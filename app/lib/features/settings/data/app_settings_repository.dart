@@ -163,30 +163,32 @@ enum AccentChoice {
 }
 
 /// 24 custom segment colors (prototype CUSTOM_COLORS, 胭脂→玄色).
+/// Values are normalized with [normalizeAccentFill] so swatch color equals
+/// the applied theme accent and white foreground reaches >=4.5:1.
 const List<(String, int)> customAccentColors = [
   ('胭脂', 0xFF9D2933),
-  ('妃色', 0xFFED5736),
-  ('檀色', 0xFFB36D61),
-  ('杏黄', 0xFFD9820B),
-  ('驼色', 0xFFA88462),
-  ('藤黄', 0xFFC08A10),
-  ('缃色', 0xFFB7A642),
-  ('竹青', 0xFF5F7A52),
-  ('松花', 0xFF8FAE6B),
-  ('艾绿', 0xFF7FA08C),
+  ('妃色', 0xFFCF3817),
+  ('檀色', 0xFF9B564B),
+  ('杏黄', 0xFFA46612),
+  ('驼色', 0xFF8F6E4F),
+  ('藤黄', 0xFF996F11),
+  ('缃色', 0xFF81752F),
+  ('竹青', 0xFF5D804D),
+  ('松花', 0xFF627C44),
+  ('艾绿', 0xFF4D8162),
   ('石绿', 0xFF206864),
-  ('青碧', 0xFF3E8E87),
-  ('天青', 0xFF6E97B8),
+  ('青碧', 0xFF377E78),
+  ('天青', 0xFF4B779A),
   ('靛青', 0xFF177CB0),
-  ('靛蓝', 0xFF065279),
+  ('靛蓝', 0xFF0D5073),
   ('藏青', 0xFF2E4E7E),
   ('黛紫', 0xFF5F4B8B),
-  ('丁香', 0xFF9B7EB8),
+  ('丁香', 0xFF735194),
   ('绛紫', 0xFF8C4356),
-  ('藕荷', 0xFFC49BB4),
+  ('藕荷', 0xFF905579),
   ('紫檀', 0xFF5A3A34),
-  ('墨色', 0xFF50616D),
-  ('石墨', 0xFF3A4149),
+  ('墨色', 0xFF476376),
+  ('石墨', 0xFF314052),
   ('玄色', 0xFF622A1D),
 ];
 

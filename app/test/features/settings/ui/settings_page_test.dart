@@ -110,7 +110,7 @@ void main() {
     expect(find.text('繁體中文'), findsNothing);
     expect(find.text('中文'), findsOneWidget);
     expect(find.text('播放体验'), findsOneWidget);
-    expect(find.text('过渡 · 自然衔接'), findsOneWidget);
+    expect(find.text('过渡 · 自然衔接 · 待接入'), findsOneWidget);
     expect(find.text('歌曲淡入淡出'), findsNothing);
     expect(find.byType(Switch), findsNothing);
     expect(find.byType(Slider), findsNothing);

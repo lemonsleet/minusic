@@ -48,9 +48,9 @@ void main() {
     expect(find.text('打开应用后自动播放'), findsOneWidget);
     expect(find.text('自动跳过错误音乐'), findsOneWidget);
     expect(find.text('允许自动获取歌词'), findsOneWidget);
-    // Lyrics fields hidden while off; only transition slider visible.
+    // Pending lyrics/transition/noise controls are disabled; no sliders shown.
     expect(find.byType(TextField), findsNothing);
-    expect(find.byType(Slider), findsOneWidget);
+    expect(find.byType(Slider), findsNothing);
     for (final name in ['节奏融合', '自然衔接', '淡入淡出', '无缝播放', '关闭']) {
       expect(find.text(name, skipOffstage: false), findsWidgets, reason: name);
     }
@@ -62,24 +62,32 @@ void main() {
     await tester.pump();
     expect(find.text('播放淡入淡出'), findsOneWidget);
     expect(find.textContaining('暂未生效'), findsWidgets);
-    expect(find.text('待接入'), findsOneWidget, reason: 'rhythm fusion corner badge');
+    expect(find.text('待接入'), findsWidgets, reason: 'pending transition cards carry badge');
     final badgeOpacity = tester
         .widgetList<Opacity>(find.byType(Opacity))
         .any((o) => o.opacity == 0.55);
-    expect(badgeOpacity, isTrue, reason: 'rhythm fusion card greyed');
+    expect(badgeOpacity, isTrue, reason: 'pending transition cards greyed');
+    final switches = tester.widgetList<Switch>(find.byType(Switch, skipOffstage: false)).toList();
+    expect(switches, hasLength(5));
+    expect(switches[2].onChanged, isNull, reason: 'auto lyrics pending');
+    expect(switches[4].onChanged, isNull, reason: 'vinyl noise pending');
+    expect(switches[0].onChanged, isNotNull, reason: 'auto play available');
+    expect(switches[1].onChanged, isNotNull, reason: 'skip errors available');
+    expect(switches[3].onChanged, isNotNull, reason: 'play fade available');
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('toggles and transition selection persist; lyrics fields expand', (tester) async {
+  testWidgets('pending controls do not persist; off transition remains selectable', (tester) async {
     final db = await _pump(tester);
     final repo = DriftAppSettingsRepository(db);
-    // Turn auto-lyrics on (third switch).
-    await tester.tap(find.byType(Switch).at(2));
+    // Auto-lyrics is pending: tapping the disabled switch changes nothing.
+    await tester.tap(find.byType(Switch).at(2), warnIfMissed: false);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
-    expect(find.byType(TextField), findsNWidgets(2));
-    expect(find.text('lyrics.lemonsleet.com'), findsOneWidget);
-    // Select 关闭 transition: slider disappears.
+    expect(find.byType(TextField), findsNothing);
+    var settings = (await tester.runAsync(() => repo.watch().first))!;
+    expect(settings.autoLyrics, isFalse);
+    // Only 关闭 is a real transition; tapping a pending card does nothing.
     await tester.scrollUntilVisible(
       find.text('关闭', skipOffstage: false),
       200,
@@ -89,9 +97,25 @@ void main() {
     await tester.tap(find.text('关闭').first);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
-    final settings = (await tester.runAsync(() => repo.watch().first))!;
-    expect(settings.autoLyrics, isTrue);
+    settings = (await tester.runAsync(() => repo.watch().first))!;
     expect(settings.transition, TransitionChoice.off);
+    await tester.tap(find.text('节奏融合').first, warnIfMissed: false);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    settings = (await tester.runAsync(() => repo.watch().first))!;
+    expect(settings.transition, TransitionChoice.off);
+    // Vinyl noise is pending: tapping the disabled switch changes nothing.
+    await tester.scrollUntilVisible(
+      find.text('唱片底噪', skipOffstage: false),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pump();
+    await tester.tap(find.byType(Switch).last, warnIfMissed: false);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    settings = (await tester.runAsync(() => repo.watch().first))!;
+    expect(settings.vinylNoiseEnabled, isFalse);
   });
 
   for (final width in [360.0, 480.0]) {

@@ -217,6 +217,7 @@ class SettingsSwitchRow extends StatelessWidget {
     required this.value,
     required this.onChanged,
     this.expanded,
+    this.enabled = true,
   });
   final IconData icon;
   final String title;
@@ -224,6 +225,7 @@ class SettingsSwitchRow extends StatelessWidget {
   final bool value;
   final ValueChanged<bool> onChanged;
   final Widget? expanded;
+  final bool enabled;
   @override
   Widget build(BuildContext context) {
     final colors = appColorsOf(context);
@@ -255,7 +257,7 @@ class SettingsSwitchRow extends StatelessWidget {
               ),
               Semantics(
                 label: title,
-                child: Switch(value: value, onChanged: onChanged),
+                child: Switch(value: value, onChanged: enabled ? onChanged : null),
               ),
             ],
           ),

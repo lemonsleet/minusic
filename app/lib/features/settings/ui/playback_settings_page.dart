@@ -81,7 +81,7 @@ class _PlaybackSettingsPageState extends ConsumerState<PlaybackSettingsPage> {
                 note: l10n.autoLyricsNote,
                 value: settings.autoLyrics,
                 onChanged: (v) => _persist(() => repository.savePlayback(autoLyrics: v)),
-                expanded: _LyricsFields(settings: settings),
+                enabled: false,
               ),
             ],
           ),
@@ -93,22 +93,7 @@ class _PlaybackSettingsPageState extends ConsumerState<PlaybackSettingsPage> {
                 child: _TransitionPicker(
                   settings: settings,
                   onSelect: (choice) => _persist(() => repository.savePlayback(transition: choice)),
-                  slider:
-                      (settings.transition == TransitionChoice.crossfade ||
-                          settings.transition == TransitionChoice.natural)
-                      ? SettingsSliderRow(
-                          label: settings.transition == TransitionChoice.natural
-                              ? l10n.transitionMaxSecondsLabel
-                              : l10n.transitionSecondsLabel,
-                          value: settings.transitionSeconds,
-                          min: 0.5,
-                          max: 10,
-                          divisions: 19,
-                          valueLabel: seconds,
-                          onSave: (v) =>
-                              _persist(() => repository.savePlayback(transitionSeconds: v)),
-                        )
-                      : null,
+                  slider: null,
                 ),
               ),
             ],
@@ -141,86 +126,10 @@ class _PlaybackSettingsPageState extends ConsumerState<PlaybackSettingsPage> {
                 note: l10n.vinylNoiseNote,
                 value: settings.vinylNoiseEnabled,
                 onChanged: (v) => _persist(() => repository.savePlayback(vinylNoiseEnabled: v)),
-                expanded: SettingsSliderRow(
-                  label: l10n.vinylNoiseTitle,
-                  value: settings.vinylNoisePercent.toDouble(),
-                  min: 0,
-                  max: 100,
-                  divisions: 20,
-                  valueLabel: (v) => l10n.vinylNoiseValue(
-                    v <= 33
-                        ? l10n.vinylNoiseWeak
-                        : v <= 66
-                        ? l10n.vinylNoiseMedium
-                        : l10n.vinylNoiseRich,
-                    v.round(),
-                  ),
-                  onSave: (v) =>
-                      _persist(() => repository.savePlayback(vinylNoisePercent: v.round())),
-                ),
+                enabled: false,
               ),
             ],
           ),
-        ],
-      ),
-    );
-  }
-}
-
-class _LyricsFields extends ConsumerStatefulWidget {
-  const _LyricsFields({required this.settings});
-  final AppSettings settings;
-  @override
-  ConsumerState<_LyricsFields> createState() => _LyricsFieldsState();
-}
-
-class _LyricsFieldsState extends ConsumerState<_LyricsFields> {
-  late final _url = TextEditingController(text: widget.settings.lyricsServiceUrl);
-  late final _token = TextEditingController(text: widget.settings.lyricsToken);
-
-  @override
-  void dispose() {
-    _url.dispose();
-    _token.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    final colors = appColorsOf(context);
-    final repository = ref.watch(appSettingsRepositoryProvider);
-    InputDecoration decoration(String label, {String? hint}) => InputDecoration(
-      labelText: label,
-      hintText: hint,
-      isDense: true,
-      border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
-    );
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(50, 8, 0, 4),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          TextField(
-            controller: _url,
-            decoration: decoration(l10n.lyricsServiceUrl),
-            keyboardType: TextInputType.url,
-            autocorrect: false,
-            onSubmitted: (v) => repository.savePlayback(lyricsServiceUrl: v),
-            onTapOutside: (_) => repository.savePlayback(lyricsServiceUrl: _url.text),
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            controller: _token,
-            decoration: decoration(l10n.lyricsToken),
-            obscureText: true,
-            autocorrect: false,
-            enableSuggestions: false,
-            onSubmitted: (v) => repository.savePlayback(lyricsToken: v),
-            onTapOutside: (_) => repository.savePlayback(lyricsToken: _token.text),
-          ),
-          const SizedBox(height: 6),
-          Text(l10n.lyricsTokenHint, style: TextStyle(color: colors.muted, fontSize: 12)),
         ],
       ),
     );
@@ -254,7 +163,10 @@ class _TransitionPicker extends StatelessWidget {
     };
     Widget card(TransitionChoice choice) {
       final selected = settings.transition == choice;
-      final pending = choice == TransitionChoice.rhythmFusion;
+      // Transition engines (rhythm/natural/crossfade/gapless) are not wired yet;
+      // only "off" is a real, selectable behavior. Pending cards stay visible
+      // but disabled and labelled so users cannot persist a no-op choice.
+      final pending = choice != TransitionChoice.off;
       return Semantics(
         button: true,
         selected: selected,
@@ -271,7 +183,7 @@ class _TransitionPicker extends StatelessWidget {
                 borderRadius: BorderRadius.circular(14),
                 clipBehavior: Clip.antiAlias,
                 child: InkWell(
-                  onTap: () => onSelect(choice),
+                  onTap: pending ? null : () => onSelect(choice),
                   child: Container(
                     constraints: const BoxConstraints(minHeight: 64),
                     padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 10),
