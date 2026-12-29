@@ -1896,7 +1896,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingsPlaybackNoteLyrics.
   ///
   /// In zh, this message translates to:
-  /// **'过渡 · {name} · 自动歌词开'**
+  /// **'过渡 · {name} · 自动歌词开（待接入）'**
   String settingsPlaybackNoteLyrics(String name);
 
   /// No description provided for @accentZhuxian.

@@ -1010,7 +1010,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String settingsPlaybackNoteLyrics(String name) {
-    return '过渡 · $name · 自动歌词开';
+    return '过渡 · $name · 自动歌词开（待接入）';
   }
 
   @override

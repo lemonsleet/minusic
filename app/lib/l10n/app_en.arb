@@ -315,7 +315,7 @@
   "languageChinese": "中文",
   "languageCurrentSystem": "Follow system (currently {name})",
   "settingsPlaybackNote": "Transition · {name}",
-  "settingsPlaybackNoteLyrics": "Transition · {name} · Auto lyrics on",
+  "settingsPlaybackNoteLyrics": "Transition · {name} · Auto lyrics on (pending)",
   "accentZhuxian": "Zhuxian",
   "accentXinghua": "Xinghua",
   "accentHuangying": "Huangying",

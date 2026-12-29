@@ -1028,7 +1028,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String settingsPlaybackNoteLyrics(String name) {
-    return 'Transition · $name · Auto lyrics on';
+    return 'Transition · $name · Auto lyrics on (pending)';
   }
 
   @override

@@ -9,23 +9,33 @@ import 'package:minusic/core/database/app_database.dart';
 import 'package:minusic/core/di/providers.dart';
 import 'package:minusic/core/theme/app_theme.dart';
 import 'package:minusic/features/backup/ui/backup_page.dart';
+import 'package:minusic/features/settings/data/app_settings_repository.dart';
 import 'package:minusic/features/settings/ui/about_page.dart';
 import 'package:minusic/features/settings/ui/settings_page.dart';
 import 'package:minusic/l10n/app_localizations.dart';
 
-Future<void> _pump(WidgetTester tester, {double textScale = 1, double width = 390}) async {
+Future<void> _pump(
+  WidgetTester tester, {
+  double textScale = 1,
+  double width = 390,
+  Locale locale = const Locale('zh'),
+  bool autoLyrics = false,
+}) async {
   tester.view.physicalSize = Size(width, 844);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   final db = AppDatabase.forTest(NativeDatabase.memory());
   addTearDown(db.close);
+  if (autoLyrics) {
+    await tester.runAsync(() => DriftAppSettingsRepository(db).savePlayback(autoLyrics: true));
+  }
   await tester.pumpWidget(
     ProviderScope(
       overrides: [appDatabaseProvider.overrideWithValue(db)],
       child: MaterialApp(
         theme: AppTheme.light,
         localizationsDelegates: AppLocalizations.localizationsDelegates,
-        locale: const Locale('zh'),
+        locale: locale,
         supportedLocales: AppLocalizations.supportedLocales,
         home: MediaQuery(
           data: MediaQueryData(textScaler: TextScaler.linear(textScale)),
@@ -111,6 +121,18 @@ void main() {
     final backup = tester.getTopLeft(find.text('本地备份与恢复')).dy;
     final about = tester.getTopLeft(find.text('关于与开源许可')).dy;
     expect(appearance < backup && backup < about, isTrue);
+  });
+
+  testWidgets('playback note marks auto lyrics pending when on (zh)', (tester) async {
+    await _pump(tester, autoLyrics: true);
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.text('过渡 · 自然衔接 · 自动歌词开（待接入）'), findsOneWidget);
+  });
+
+  testWidgets('playback note marks auto lyrics pending when on (en)', (tester) async {
+    await _pump(tester, autoLyrics: true, locale: const Locale('en'));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.text('Transition · Natural blend · Auto lyrics on (pending)'), findsOneWidget);
   });
 
   testWidgets('settings has no source, filter, background or reduced-motion toggles', (

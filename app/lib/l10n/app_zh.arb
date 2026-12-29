@@ -645,7 +645,7 @@
       }
     }
   },
-  "settingsPlaybackNoteLyrics": "过渡 · {name} · 自动歌词开",
+  "settingsPlaybackNoteLyrics": "过渡 · {name} · 自动歌词开（待接入）",
   "@settingsPlaybackNoteLyrics": {
     "placeholders": {
       "name": {
