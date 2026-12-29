@@ -87,6 +87,22 @@ out.floatbarQuarters=dfW.length===4&&Math.max(...dfW)-Math.min(...dfW)<1;
 document.querySelector('[data-detail-confirm]').click();await wait(150);
 out.confirmExitsMulti=!detailMulti&&!!document.querySelector('[data-detail-multi]');
 
+go('favorites');await wait(250);
+out.favTile160=Math.round(document.querySelector('.dh-tile').getBoundingClientRect().width)===160&&document.querySelector('.dh-meta').innerText.includes('歌单 ·');
+out.favNoRouteNoDuration=!document.getElementById('page').innerText.includes('/favorites')&&!document.querySelector('#page .duration');
+document.querySelector('[data-detail-multi]').click();await wait(150);
+out.favFloatbar=[...document.querySelectorAll('.df-btn')].map(b=>b.innerText.trim()).join('/')==='加入播放列表/加入歌单/取消收藏/删除';
+out.favNavHidden=getComputedStyle(document.getElementById('nav')).display==='none';
+document.querySelector('[data-detail-confirm]').click();await wait(120);
+
+startTrackEdit(TRACKS[0].id);await wait(250);
+out.editCover160=Math.round(document.querySelector('.te-cover').getBoundingClientRect().width)===160&&Math.round(document.querySelector('.te-badge').getBoundingClientRect().width)===20;
+out.editSaveFlat=Math.round(document.querySelector('.te-save').getBoundingClientRect().height)===40&&!document.getElementById('page').innerText.includes('/tracks/');
+out.editNavHidden=getComputedStyle(document.getElementById('nav')).display==='none';
+document.querySelector('.te-lyric-entry').click();await wait(200);
+out.lyricSheet=!!document.querySelector('.lyric-sheet')&&!!document.getElementById('editLyrics');
+overlay=null;render();await wait(80);
+
 permissionState='granted';current='library';overlay=null;render();
 out.allPass=Object.values(out).every(v=>v===true);
 return JSON.stringify(out);
