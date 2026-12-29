@@ -121,6 +121,21 @@ for required in [
 ]:
     require(required in prototype, f"persistent navigation prototype regression: {required}")
 
+# 2026-12-29 artists/albums redesign contract: roster card, square sleeve grid, distinct detail heroes.
+for required in [
+    ".artist-roster{", ".artist-row{", ".artist-avatar{", ".album-grid{", ".album-art{",
+    ".artist-hero-avatar{", ".sleeve-stage{", ".sleeve-vinyl{", ".sleeve-cover{",
+    ".phone.immersive .da-playall{", "function artistPalette(", "function artistAvatarHtml(",
+    "function albumHeroMeta(", "artist-hero-halo", "function albumSkeletonHtml(",
+    "function artistSkeletonHtml(", "data-artist=", "data-album=",
+]:
+    require(required in prototype, f"missing artists/albums redesign contract: {required}")
+require(".circle-grid{" not in prototype, "legacy shared circle grid remains in prototype")
+require("artistMeta(artistName)" in prototype and "albumHeroMeta(title)" in prototype, "detail hero meta missing")
+for required in ["编辑式名录卡", "方形封套网格", "唱片标签", "黑胶唱片"]:
+    require(required in design, f"missing artists/albums redesign rule in DESIGN: {required}")
+
+
 for retired in ["青瓷", "森屿", "藤紫", "多语言", "繁體"]:
     require(retired not in prototype, f"retired 2026-12-29 prototype surface remains: {retired}")
 # v1.12.0 overlay toast/dialog contract (approved 2026-12-27)
