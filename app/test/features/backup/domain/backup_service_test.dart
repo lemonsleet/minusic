@@ -299,4 +299,43 @@ void main() {
     );
     await expectLater(service.replaceAll('r1', payload), throwsA(isA<UnresolvedReferences>()));
   });
+
+  // Regression (A3): trackMetadata references count in the restore
+  // guard. A legacy metadata id that is ambiguous between two copies
+  // stays unresolved and must block the restore, not be silently
+  // dropped while the rest of the payload replaces user data.
+  test('restore refuses ambiguous trackMetadata reference', () async {
+    // Second copy of the same content: identity 'recording-1' now
+    // names two tracks, so a legacy metadata reference to it is
+    // ambiguous.
+    await database.libraryDao.upsertAudio(
+      scannedAudio(
+        sourceId: 'saf:xyz',
+        sourceType: SourceType.saf,
+        externalId: 'doc-1',
+        identityKey: 'recording-1',
+      ),
+    );
+    expect(await database.select(database.tracks).get(), hasLength(2));
+    final spy = _SpyRepository(repository);
+    final localService = BackupService(repository: spy);
+    final payload = BackupPayload(
+      createdAt: DateTime.utc(2026, 12, 24),
+      favorites: const [],
+      playlists: const [],
+      playlistItems: const [],
+      history: const [],
+      settings: const [],
+      trackMetadata: const [TrackMetadataBackup(trackId: 'recording-1', title: '劫持标题')],
+    );
+    await expectLater(
+      localService.replaceAll('r1', payload),
+      throwsA(
+        isA<UnresolvedReferences>().having((error) => error.trackIds, 'trackIds', ['recording-1']),
+      ),
+    );
+    expect(spy.replaceCalls, 0);
+    final titles = (await database.select(database.tracks).get()).map((row) => row.title);
+    expect(titles, isNot(contains('劫持标题')));
+  });
 }

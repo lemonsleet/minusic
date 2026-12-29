@@ -32,6 +32,18 @@ abstract interface class BackupRepository {
   Future<void> replaceUserData(BackupPayload payload, {required BackupPayload expectedCurrent});
 }
 
+/// Every track id a payload references, across all sections including
+/// trackMetadata. The single shared definition for the preview, the
+/// legacy-reference resolver and the restore guard (A3): a section
+/// missing here would let an unresolved reference slip past one check
+/// while another reports it.
+Set<String> referencedTrackIds(BackupPayload payload) => <String>{
+  ...payload.favorites.map((f) => f.trackId),
+  ...payload.playlistItems.map((i) => i.trackId),
+  ...payload.history.map((h) => h.trackId),
+  ...?payload.trackMetadata?.map((m) => m.trackId),
+};
+
 class DriftBackupRepository implements BackupRepository {
   DriftBackupRepository({required this._database, required this._gateway});
 
@@ -63,7 +75,7 @@ class DriftBackupRepository implements BackupRepository {
     final payload = await resolveTrackReferences(BackupCodec.decode(raw));
     final current = await readCurrentPayload();
     final present = await existingTrackIds();
-    final unresolved = _referencedTracks(payload).difference(present).toList()..sort();
+    final unresolved = referencedTrackIds(payload).difference(present).toList()..sort();
     return RestorePreview(
       payload: payload,
       backupCounts: payload.counts,
@@ -348,7 +360,7 @@ class DriftBackupRepository implements BackupRepository {
   @override
   Future<BackupPayload> resolveTrackReferences(BackupPayload payload) async {
     final present = await existingTrackIds();
-    final referenced = _referencedTracks(payload);
+    final referenced = referencedTrackIds(payload);
     final missing = referenced.difference(present);
     if (missing.isEmpty) return payload;
     // Legacy track ids were the content identity itself. Map each
@@ -357,16 +369,21 @@ class DriftBackupRepository implements BackupRepository {
     // via the file->track link). Only unambiguous single matches map.
     final mapping = <String, String>{};
     for (final legacyId in missing) {
+      // Always take the union of both routes (A2): short-circuiting on
+      // a track-identity hit misses a second candidate reachable only
+      // through a file link (or vice versa), so an ambiguous legacy id
+      // would silently resolve to one of two copies. Only a union of
+      // exactly one candidate maps.
       final byTrack = await (_database.select(
         _database.tracks,
       )..where((row) => row.identityKey.equals(legacyId))).get();
-      final candidates = byTrack.map((row) => row.id).toSet();
-      if (candidates.isEmpty) {
-        final byFile = await (_database.select(
-          _database.audioFiles,
-        )..where((row) => row.identityKey.equals(legacyId))).get();
-        candidates.addAll(byFile.map((row) => row.trackId).whereType<String>());
-      }
+      final byFile = await (_database.select(
+        _database.audioFiles,
+      )..where((row) => row.identityKey.equals(legacyId))).get();
+      final candidates = <String>{
+        ...byTrack.map((row) => row.id),
+        ...byFile.map((row) => row.trackId).whereType<String>(),
+      };
       if (candidates.length == 1) mapping[legacyId] = candidates.single;
     }
     if (mapping.isEmpty) return payload;
@@ -454,13 +471,6 @@ class DriftBackupRepository implements BackupRepository {
         listEquals(a.settings, b.settings) &&
         listEquals(a.trackMetadata, b.trackMetadata);
   }
-
-  Set<String> _referencedTracks(BackupPayload payload) => <String>{
-    ...payload.favorites.map((f) => f.trackId),
-    ...payload.playlistItems.map((i) => i.trackId),
-    ...payload.history.map((h) => h.trackId),
-    ...?payload.trackMetadata?.map((m) => m.trackId),
-  };
 
   DateTime? _edgePlayedAt(BackupPayload payload, {required bool newest}) {
     if (payload.history.isEmpty) return null;

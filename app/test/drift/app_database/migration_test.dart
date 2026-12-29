@@ -781,6 +781,22 @@ void main() {
           (await newDb.select(newDb.playHistory).get()).single.trackId,
           'track-1',
         );
+        // Regression (A5): rebuilding tracks must not lose its indexes;
+        // the identity index replaces the old UNIQUE lookup.
+        final indexes = await newDb
+            .customSelect(
+              "SELECT name FROM sqlite_master WHERE type = 'index' "
+              "AND tbl_name = 'tracks'",
+            )
+            .get();
+        expect(
+          indexes.map((row) => row.read<String>('name')),
+          containsAll(<String>[
+            'idx_tracks_primary_file',
+            'idx_tracks_artist',
+            'idx_tracks_identity',
+          ]),
+        );
         // Duplicate content copies may now coexist (identity not unique).
         await newDb
             .into(newDb.tracks)
@@ -796,4 +812,196 @@ void main() {
       },
     );
   });
+
+  // Regression (A1): two copies of the same content. Copy B's file was
+  // tag-edited so its current identity equals copy A's track identity;
+  // the v8 -> v9 link backfill must follow each file's primary-file
+  // claimant, not the shared identity, or B's file cross-links to A.
+  test('migration from v8 to v9 backfills duplicate-copy links by primary claimant', () async {
+    await verifier.testWithDataIntegrity(
+      oldVersion: 8,
+      newVersion: 9,
+      createOld: v8.DatabaseAtV8.new,
+      createNew: v9.DatabaseAtV9.new,
+      openTestedDatabase: AppDatabase.new,
+      createItems: (batch, oldDb) {
+        batch.insertAll(oldDb.sources, [
+          const v8.SourcesData(
+            id: 'media-store',
+            type: 'mediaStore',
+            uri: 'content://media',
+            displayName: 'Device',
+            lastSeenAt: 1,
+            status: 'online',
+          ),
+        ]);
+        batch.insertAll(oldDb.audioFiles, [
+          const v8.AudioFilesData(
+            id: 'media-store:1',
+            sourceId: 'media-store',
+            externalId: '1',
+            uri: 'content://audio/1',
+            relativePath: '1.mp3',
+            identityKey: 'content-sha256:same',
+            availability: 'available',
+          ),
+          const v8.AudioFilesData(
+            id: 'media-store:2',
+            sourceId: 'media-store',
+            externalId: '2',
+            uri: 'content://audio/2',
+            relativePath: '2.mp3',
+            identityKey: 'content-sha256:same',
+            availability: 'available',
+          ),
+        ]);
+        batch.insertAll(oldDb.tracks, [
+          const v8.TracksData(
+            id: 'track-copy-a',
+            identityKey: 'content-sha256:same',
+            primaryFileId: 'media-store:1',
+            title: '副本甲',
+            titleSource: 'embedded',
+            artistSource: 'embedded',
+            albumSource: 'embedded',
+          ),
+          // Copy B still carries its pre-edit identity; its file now
+          // hashes to copy A's identity.
+          const v8.TracksData(
+            id: 'track-copy-b',
+            identityKey: 'content-sha256:pre-edit',
+            primaryFileId: 'media-store:2',
+            title: '副本乙',
+            titleSource: 'embedded',
+            artistSource: 'embedded',
+            albumSource: 'embedded',
+          ),
+        ]);
+      },
+      validateItems: (newDb) async {
+        final tracks = await newDb.select(newDb.tracks).get();
+        expect(tracks.map((track) => track.id).toSet(), {
+          'track-copy-a',
+          'track-copy-b',
+        });
+        final files = await newDb.select(newDb.audioFiles).get();
+        // No cross-linking: each file links to its primary claimant.
+        expect(
+          files.singleWhere((file) => file.id == 'media-store:1').trackId,
+          'track-copy-a',
+        );
+        expect(
+          files.singleWhere((file) => file.id == 'media-store:2').trackId,
+          'track-copy-b',
+        );
+      },
+    );
+  });
+
+  // Regression (A6): an offline bridge track must not transitively
+  // merge two available copies. A (available) chains to bridge B
+  // (offline) and B chains to C (available); pairwise each edge looks
+  // like a split pair, but the merged group would hold two available
+  // primaries, so the second union is skipped and C stays separate.
+  test(
+    'migration from v8 to v9 does not transitively merge available copies',
+    () async {
+      await verifier.testWithDataIntegrity(
+        oldVersion: 8,
+        newVersion: 9,
+        createOld: v8.DatabaseAtV8.new,
+        createNew: v9.DatabaseAtV9.new,
+        openTestedDatabase: AppDatabase.new,
+        createItems: (batch, oldDb) {
+          batch.insertAll(oldDb.sources, [
+            const v8.SourcesData(
+              id: 'media-store',
+              type: 'mediaStore',
+              uri: 'content://media',
+              displayName: 'Device',
+              lastSeenAt: 1,
+              status: 'online',
+            ),
+          ]);
+          batch.insertAll(oldDb.audioFiles, [
+            const v8.AudioFilesData(
+              id: 'media-store:1',
+              sourceId: 'media-store',
+              externalId: '1',
+              uri: 'content://audio/1',
+              relativePath: '1.mp3',
+              identityKey: 'content-sha256:file-one',
+              availability: 'available',
+            ),
+            const v8.AudioFilesData(
+              id: 'media-store:2',
+              sourceId: 'media-store',
+              externalId: '2',
+              uri: 'content://audio/2',
+              relativePath: '2.mp3',
+              identityKey: 'content-sha256:file-two',
+              availability: 'offline',
+            ),
+            const v8.AudioFilesData(
+              id: 'media-store:3',
+              sourceId: 'media-store',
+              externalId: '3',
+              uri: 'content://audio/3',
+              relativePath: '3.mp3',
+              identityKey: 'content-sha256:file-three',
+              availability: 'available',
+            ),
+          ]);
+          batch.insertAll(oldDb.tracks, [
+            // A's identity is B's primary file identity (A-B edge).
+            const v8.TracksData(
+              id: 'track-a',
+              identityKey: 'content-sha256:file-two',
+              primaryFileId: 'media-store:1',
+              title: '甲',
+              titleSource: 'embedded',
+              artistSource: 'embedded',
+              albumSource: 'embedded',
+            ),
+            // Bridge B: identity is C's primary file identity (B-C edge).
+            const v8.TracksData(
+              id: 'track-b',
+              identityKey: 'content-sha256:file-three',
+              primaryFileId: 'media-store:2',
+              title: '桥',
+              titleSource: 'embedded',
+              artistSource: 'embedded',
+              albumSource: 'embedded',
+            ),
+            const v8.TracksData(
+              id: 'track-c',
+              identityKey: 'content-sha256:unrelated',
+              primaryFileId: 'media-store:3',
+              title: '丙',
+              titleSource: 'embedded',
+              artistSource: 'embedded',
+              albumSource: 'embedded',
+            ),
+          ]);
+        },
+        validateItems: (newDb) async {
+          final tracks = await newDb.select(newDb.tracks).get();
+          // B merged into A (first side reached); C was not pulled in.
+          expect(tracks.map((track) => track.id).toSet(), {
+            'track-a',
+            'track-c',
+          });
+          final files = await newDb.select(newDb.audioFiles).get();
+          expect(
+            files.singleWhere((file) => file.id == 'media-store:1').trackId,
+            'track-a',
+          );
+          expect(
+            files.singleWhere((file) => file.id == 'media-store:3').trackId,
+            'track-c',
+          );
+        },
+      );
+    },
+  );
 }

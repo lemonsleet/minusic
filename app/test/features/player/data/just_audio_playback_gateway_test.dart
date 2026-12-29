@@ -33,12 +33,20 @@ class FakePlayer implements PlaybackPlayer {
   final setTrackCalls = <LoadCall>[];
   final failingTracks = <String>{};
   Completer<void>? loadGate;
+  final loadGates = <String, Completer<void>>{};
   var pauseCalls = 0;
   var playCalls = 0;
+  var playing = false;
   final volumeCalls = <double>[];
   var disposed = false;
   Future<void> Function(double volume)? onSetVolume;
   Completer<void>? playGate;
+  Object? playError;
+  // Models the platform start landing late, after play() already threw
+  // its start timeout: completing this gate flips [playing] on unless a
+  // pause was issued after the failure (just_audio pause semantics).
+  Completer<void>? lateStartGate;
+  var _pausedSincePlayError = false;
   final seekCalls = <int>[];
 
   @override
@@ -51,7 +59,7 @@ class FakePlayer implements PlaybackPlayer {
   @override
   Future<int> setTrack(Track track, int initialPositionMs) async {
     setTrackCalls.add(LoadCall(track.id, initialPositionMs));
-    final gate = loadGate;
+    final gate = loadGates[track.id] ?? loadGate;
     if (gate != null) await gate.future;
     if (failingTracks.contains(track.id)) throw Exception('decode');
     return track.durationMs ?? 0;
@@ -60,13 +68,29 @@ class FakePlayer implements PlaybackPlayer {
   @override
   Future<void> pause() async {
     pauseCalls += 1;
+    playing = false;
+    _pausedSincePlayError = true;
   }
 
   @override
   Future<void> play() async {
     playCalls += 1;
+    _pausedSincePlayError = false;
     final gate = playGate;
     if (gate != null) await gate.future;
+    final error = playError;
+    if (error != null) {
+      final lateStart = lateStartGate;
+      if (lateStart != null) {
+        unawaited(
+          lateStart.future.then((_) {
+            if (!_pausedSincePlayError) playing = true;
+          }),
+        );
+      }
+      throw error;
+    }
+    playing = true;
   }
 
   @override
@@ -89,10 +113,12 @@ class FakePlayer implements PlaybackPlayer {
 class FakePlayerFactory implements PlaybackPlayerFactory {
   final players = <FakePlayer>[];
   final failingOnCreate = <String>{};
+  void Function(FakePlayer player)? onCreate;
 
   @override
   PlaybackPlayer create() {
     final player = FakePlayer()..failingTracks.addAll(failingOnCreate);
+    onCreate?.call(player);
     players.add(player);
     return player;
   }
@@ -489,5 +515,140 @@ void main() {
     gate.complete();
     await expectLater(playing, throwsStateError);
     expect(player.pauseCalls, greaterThanOrEqualTo(1));
+  });
+
+  // Regression (review B1): a play start timeout while still current
+  // must clean up (_playing, fade-in volume, session, best-effort pause)
+  // and the pause must stop the platform start landing late, instead of
+  // audio starting under a state that already reported failure.
+  test('play start timeout cleans up and a late start does not flip state back', () async {
+    gateway.updateCrossfade(enabled: true, seconds: 0.5);
+    await gateway.load(track: track('a'), requestId: 'r1', queueVersion: 1);
+    final player = factory.players.single;
+    final lateStart = Completer<void>();
+    player.playError = StateError('playback_start_timeout');
+    player.lateStartGate = lateStart;
+
+    await expectLater(gateway.play('r1', 1), throwsStateError);
+
+    expect(player.playCalls, 1);
+    expect(player.pauseCalls, 1);
+    expect(player.volumeCalls.first, 0);
+    expect(player.volumeCalls.last, 1);
+    expect(session.activeCalls, [true, false]);
+    expect(player.playing, isFalse);
+
+    // The underlying start lands after the timeout; nothing flips back.
+    lateStart.complete();
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+
+    expect(player.playing, isFalse);
+    expect(player.playCalls, 1);
+    expect(player.pauseCalls, 1);
+    expect(player.volumeCalls.last, 1);
+    expect(session.activeCalls, [true, false]);
+  });
+
+  // Regression (review B2): the load timeout lives in the gateway, and a
+  // source landing after it must not overwrite the restored previous
+  // source under the previous request's tags.
+  test('load timeout restores previous and recovers its late landing', () async {
+    final timedGateway = JustAudioPlaybackGateway(
+      factory: factory,
+      session: session,
+      loadTimeout: const Duration(milliseconds: 30),
+    );
+    addTearDown(timedGateway.dispose);
+    await timedGateway.load(track: track('a'), requestId: 'r1', queueVersion: 1);
+    await timedGateway.play('r1', 1);
+    final player = factory.players.single;
+    player.emitPosition(4000);
+    final gate = Completer<void>();
+    player.loadGates['b'] = gate;
+
+    await expectLater(
+      timedGateway.load(track: track('b'), requestId: 'r2', queueVersion: 2),
+      throwsA(isA<TimeoutException>()),
+    );
+
+    // Timed out, previous source restored at its position and resumed.
+    expect(player.setTrackCalls, const [LoadCall('a', 0), LoadCall('b', 0), LoadCall('a', 4000)]);
+    expect(player.playCalls, 2);
+    expect(player.pauseCalls, 0);
+
+    // b lands late, overwriting the restored source; recovery puts the
+    // expected source back and resumes it.
+    gate.complete();
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+
+    expect(player.setTrackCalls, const [
+      LoadCall('a', 0),
+      LoadCall('b', 0),
+      LoadCall('a', 4000),
+      LoadCall('a', 4000),
+    ]);
+    expect(player.playCalls, 3);
+    expect(player.pauseCalls, 0);
+    expect(player.volumeCalls.last, 1);
+  });
+
+  test('load timeout with no previous pauses when the source lands late', () async {
+    final timedGateway = JustAudioPlaybackGateway(
+      factory: factory,
+      session: session,
+      loadTimeout: const Duration(milliseconds: 30),
+    );
+    addTearDown(timedGateway.dispose);
+    final gate = Completer<void>();
+    // The player only exists once the first load creates it, so install
+    // the gate through the factory hook.
+    factory.onCreate = (player) => player.loadGates['a'] = gate;
+
+    await expectLater(
+      timedGateway.load(track: track('a'), requestId: 'r1', queueVersion: 1),
+      throwsA(isA<TimeoutException>()),
+    );
+    final player = factory.players.single;
+    expect(player.setTrackCalls, const [LoadCall('a', 0)]);
+    expect(player.pauseCalls, 0);
+
+    gate.complete();
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+
+    // Nothing is expected to be loaded, so the late source is paused
+    // and the session released rather than left audible.
+    expect(player.pauseCalls, 1);
+    expect(player.volumeCalls.last, 1);
+    expect(session.activeCalls.last, isFalse);
+    await expectLater(timedGateway.play('r1', 1), throwsStateError);
+  });
+
+  test('timed-out load landing after a newer load restores the newer source', () async {
+    final timedGateway = JustAudioPlaybackGateway(
+      factory: factory,
+      session: session,
+      loadTimeout: const Duration(milliseconds: 30),
+    );
+    addTearDown(timedGateway.dispose);
+    await timedGateway.load(track: track('a'), requestId: 'r1', queueVersion: 1);
+    await timedGateway.play('r1', 1);
+    final player = factory.players.single;
+    final gate = Completer<void>();
+    player.loadGates['b'] = gate;
+
+    final older = timedGateway.load(track: track('b'), requestId: 'r2', queueVersion: 2);
+    final newer = timedGateway.load(track: track('c'), requestId: 'r3', queueVersion: 3);
+    // b times out but is already superseded, so it fails stale and the
+    // newer load owns the player.
+    await expectLater(older, throwsStateError);
+    await newer;
+    expect(player.setTrackCalls.map((call) => call.trackId), ['a', 'b', 'c']);
+
+    // b lands late over c; recovery restores c, not the pre-b source.
+    gate.complete();
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+
+    expect(player.setTrackCalls.map((call) => call.trackId), ['a', 'b', 'c', 'c']);
+    expect(player.pauseCalls, 0);
   });
 }

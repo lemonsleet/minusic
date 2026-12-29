@@ -564,9 +564,8 @@ class _AddSongsSheetState extends ConsumerState<_AddSongsSheet> {
     final l10n = AppLocalizations.of(context)!;
     final colors = Theme.of(context).extension<AppColors>()!;
     final query = _searchController.text.trim();
-    final tracksAsync = ref.watch(
-      pagedTracksProvider(TrackListParams(search: query, sort: TrackSort.title)),
-    );
+    final params = TrackListParams(search: query, sort: TrackSort.title);
+    final tracksAsync = ref.watch(pagedTracksProvider(params));
     final items =
         ref.watch(playlistItemsProvider(widget.playlistId)).value ?? const <PlaylistItemView>[];
     final inPlaylist = <String, int>{};
@@ -629,19 +628,64 @@ class _AddSongsSheetState extends ConsumerState<_AddSongsSheet> {
                     ? const Center(child: CircularProgressIndicator())
                     : tracks.isEmpty
                     ? BrowseMessage(icon: Icons.search_off_outlined, message: l10n.searchNoResults)
-                    : ListView.builder(
-                        itemCount: tracks.length,
-                        itemBuilder: (context, index) {
-                          final track = tracks[index];
-                          final count = inPlaylist[track.id] ?? 0;
-                          return TrackTile(
-                            key: ValueKey('playlist-add-${track.id}'),
-                            data: TrackTileData.fromTrack(track)
-                                .copyWith(trailingText: count == 0 ? null : '×$count'),
-                            onTap: () => _add(track),
-                            onMenu: () => _add(track),
-                          );
+                    : NotificationListener<ScrollNotification>(
+                        // Same bottom-trigger paging as album detail: the
+                        // first page is 60 tracks, loadMore widens the
+                        // window so the whole library stays reachable.
+                        onNotification: (notification) {
+                          if (notification.metrics.extentAfter < 240 &&
+                              ref.read(pagedTracksProvider(params).notifier).canLoadMore()) {
+                            ref.read(pagedTracksProvider(params).notifier).loadMore();
+                          }
+                          return false;
                         },
+                        child: ListView.builder(
+                          key: const Key('playlist-add-songs-list'),
+                          itemCount:
+                              tracks.length +
+                              (tracks.length >= 60 &&
+                                      ref.read(pagedTracksProvider(params).notifier).canLoadMore()
+                                  ? 1
+                                  : 0),
+                          itemBuilder: (context, index) {
+                            if (index == tracks.length) {
+                              return Padding(
+                                padding: const EdgeInsets.all(12),
+                                child: TextButton(
+                                  key: const Key('playlist-add-songs-load-more'),
+                                  onPressed: () =>
+                                      ref.read(pagedTracksProvider(params).notifier).loadMore(),
+                                  child: Text(l10n.loadMore),
+                                ),
+                              );
+                            }
+                            final track = tracks[index];
+                            final count = inPlaylist[track.id] ?? 0;
+                            // No TrackTile onMenu here: its "…" affordance
+                            // promises a menu, but this sheet only adds.
+                            // The trailing playlist-add button says so.
+                            return Row(
+                              children: [
+                                Expanded(
+                                  child: TrackTile(
+                                    key: ValueKey('playlist-add-${track.id}'),
+                                    data: TrackTileData.fromTrack(track)
+                                        .copyWith(trailingText: count == 0 ? null : '×$count'),
+                                    onTap: () => _add(track),
+                                  ),
+                                ),
+                                IconButton(
+                                  key: ValueKey('playlist-add-button-${track.id}'),
+                                  onPressed: _adding.contains(track.id) ? null : () => _add(track),
+                                  icon: const Icon(Icons.playlist_add_rounded),
+                                  color: colors.accentFg,
+                                  tooltip: '${l10n.addToPlaylist}：${track.title}',
+                                  constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+                                ),
+                              ],
+                            );
+                          },
+                        ),
                       ),
               ),
             ],

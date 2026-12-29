@@ -313,6 +313,10 @@ class AppDatabase extends _$AppDatabase {
       // Rebuild tracks without the identity_key unique constraint so
       // duplicate-content copies can coexist as separate tracks.
       await migrator.alterTable(TableMigration(schema.tracks));
+      // The rebuild drops every index on tracks (A5); recreate them,
+      // including the plain identity index that replaces the lookup
+      // the old UNIQUE constraint used to serve.
+      await _createLibraryIndexes();
     },
   );
 
@@ -324,6 +328,7 @@ class AppDatabase extends _$AppDatabase {
       'CREATE INDEX IF NOT EXISTS idx_tracks_primary_file ON tracks(primary_file_id)',
     );
     await customStatement('CREATE INDEX IF NOT EXISTS idx_tracks_artist ON tracks(artist_id)');
+    await customStatement('CREATE INDEX IF NOT EXISTS idx_tracks_identity ON tracks(identity_key)');
   }
 
   Future<void> _createFileTrackIndex() async {

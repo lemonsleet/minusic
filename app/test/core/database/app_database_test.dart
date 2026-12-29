@@ -23,6 +23,19 @@ void main() {
     expect(await database.readSetting('locale'), 'zh');
   });
 
+  // Regression (A5): a fresh database carries the same track indexes
+  // the v9 -> v10 migration recreates after rebuilding tracks.
+  test('fresh database creates track indexes', () async {
+    await database.ensureOpen();
+    final indexes = await database
+        .customSelect("SELECT name FROM sqlite_master WHERE type = 'index' AND tbl_name = 'tracks'")
+        .get();
+    expect(
+      indexes.map((row) => row.read<String>('name')),
+      containsAll(<String>['idx_tracks_primary_file', 'idx_tracks_artist', 'idx_tracks_identity']),
+    );
+  });
+
   test('opening a newer database refuses with a downgrade exception', () async {
     final dir = await Directory.systemTemp.createTemp('minusic-downgrade-');
     addTearDown(() => dir.delete(recursive: true));

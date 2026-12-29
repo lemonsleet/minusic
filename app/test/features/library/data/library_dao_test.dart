@@ -179,8 +179,81 @@ void main() {
     final tracks = await database.select(database.tracks).get();
     expect(tracks, hasLength(1));
     expect(await database.favoriteDao.isFavorite(tracks.single.id), isTrue);
-    expect(tracks.single.id, isNot('legacy-split'));
-    expect(survivor.id, tracks.single.id);
+    // A4 deterministic order: with the file link null there is no
+    // file-link target, so the claimant carrying the user reference
+    // (the favorite) survives instead of whichever row came first.
+    expect(tracks.single.id, 'legacy-split');
+    expect(survivor.id, isNot(tracks.single.id));
+  });
+
+  // Regression (A4): the file-link target outranks a primary claimant
+  // carrying more references, so a rescan never swaps the track id a
+  // file is already linked to.
+  test('split pair survivor prefers the file-link target over references', () async {
+    await database.libraryDao.upsertAudio(scannedAudio(identityKey: 'content-sha256:a'));
+    final file = await database.select(database.audioFiles).getSingle();
+    final linked = await database.select(database.tracks).getSingle();
+    await database
+        .into(database.tracks)
+        .insert(
+          TracksCompanion.insert(
+            id: 'legacy-split',
+            identityKey: 'content-sha256:stale',
+            primaryFileId: file.id,
+            title: '旧标题',
+          ),
+        );
+    await database.favoriteDao.setFavorite('legacy-split', true);
+    // File link stays pointing at the original track.
+    expect(file.trackId, linked.id);
+
+    await database.libraryDao.upsertAudio(scannedAudio(identityKey: 'content-sha256:a'));
+
+    final tracks = await database.select(database.tracks).get();
+    expect(tracks, hasLength(1));
+    expect(tracks.single.id, linked.id);
+    expect(await database.favoriteDao.isFavorite(linked.id), isTrue);
+  });
+
+  // Regression (A4): adoption among several identity matches whose
+  // copies are gone is deterministic -- references/manual first --
+  // not whichever candidate the storage order returns first.
+  test('identity adoption prefers the candidate with user references', () async {
+    await database.libraryDao.upsertAudio(scannedAudio(identityKey: 'content-sha256:same'));
+    await database.libraryDao.upsertAudio(
+      scannedAudio(
+        sourceId: 'saf:xyz',
+        sourceType: SourceType.saf,
+        externalId: 'doc-1',
+        identityKey: 'content-sha256:same',
+      ),
+    );
+    final referencedId = stableTrackIdForFile('saf:xyz:doc-1');
+    await database.favoriteDao.setFavorite(referencedId, true);
+    // Both copies vanish, so both tracks are adoptable.
+    await database
+        .update(database.audioFiles)
+        .write(const AudioFilesCompanion(availability: Value('offline')));
+
+    // The song returns under a third source/file.
+    await database.libraryDao.upsertAudio(
+      scannedAudio(
+        sourceId: 'saf:return',
+        sourceType: SourceType.saf,
+        externalId: 'doc-2',
+        identityKey: 'content-sha256:same',
+      ),
+    );
+
+    final tracks = await database.select(database.tracks).get();
+    expect(tracks, hasLength(2));
+    final returnedFile = await (database.select(
+      database.audioFiles,
+    )..where((row) => row.id.equals('saf:return:doc-2'))).getSingle();
+    expect(returnedFile.trackId, referencedId);
+    final adopted = tracks.singleWhere((track) => track.id == referencedId);
+    expect(adopted.primaryFileId, 'saf:return:doc-2');
+    expect(await database.favoriteDao.isFavorite(referencedId), isTrue);
   });
 
   // Regression (batch A review F2): when the donor is fresher, its

@@ -95,22 +95,23 @@ class JustAudioPlayer implements PlaybackPlayer {
   @override
   Future<int> setTrack(Track track, int initialPositionMs) async {
     final artwork = track.artworkRef == null ? null : Uri.tryParse(track.artworkRef!);
-    final duration = await _player
-        .setAudioSource(
-          AudioSource.uri(
-            Uri.parse(track.uri),
-            tag: MediaItem(
-              id: track.id,
-              title: track.title,
-              artist: track.artistName,
-              album: track.albumName,
-              duration: track.durationMs == null ? null : Duration(milliseconds: track.durationMs!),
-              artUri: artwork,
-            ),
-          ),
-          initialPosition: Duration(milliseconds: initialPositionMs),
-        )
-        .timeout(loadTimeout);
+    // No timeout here: the gateway owns the load timeout so it can also
+    // handle this future settling late, after the timeout already fired
+    // (see JustAudioPlaybackGateway._setTrackWithLoadTimeout).
+    final duration = await _player.setAudioSource(
+      AudioSource.uri(
+        Uri.parse(track.uri),
+        tag: MediaItem(
+          id: track.id,
+          title: track.title,
+          artist: track.artistName,
+          album: track.albumName,
+          duration: track.durationMs == null ? null : Duration(milliseconds: track.durationMs!),
+          artUri: artwork,
+        ),
+      ),
+      initialPosition: Duration(milliseconds: initialPositionMs),
+    );
     return duration?.inMilliseconds ?? track.durationMs ?? 0;
   }
 
@@ -131,9 +132,6 @@ class JustAudioPlayer implements PlaybackPlayer {
 
   /// How long [play] waits for playback to actually start before failing.
   static const Duration playStartTimeout = Duration(seconds: 10);
-
-  /// How long [setTrack] waits for the platform to load a source.
-  static const Duration loadTimeout = Duration(seconds: 15);
 
   @override
   Future<void> pause() => _player.pause();
@@ -208,9 +206,19 @@ class AndroidAudioSessionDriver implements AudioSessionDriver {
 }
 
 class JustAudioPlaybackGateway implements PlaybackAudioGateway {
-  JustAudioPlaybackGateway({required this._factory, required this._session}) {
+  JustAudioPlaybackGateway({
+    required this._factory,
+    required this._session,
+    this._loadTimeout = defaultLoadTimeout,
+  }) {
     _sessionSubscription = _session.events.listen(_onSessionEvent);
   }
+
+  /// How long a load waits for the platform to load a source before
+  /// failing. Enforced here, not in the player, so a source that lands
+  /// after the timeout can be recovered (see [_recoverLateSource]).
+  /// Injectable so tests can use a short timeout with a gated fake.
+  static const Duration defaultLoadTimeout = Duration(seconds: 15);
 
   static Future<JustAudioPlaybackGateway> create() async => JustAudioPlaybackGateway(
     factory: JustAudioPlayerFactory(),
@@ -223,6 +231,7 @@ class JustAudioPlaybackGateway implements PlaybackAudioGateway {
   /// source back at its last known position.
   final PlaybackPlayerFactory _factory;
   final AudioSessionDriver _session;
+  final Duration _loadTimeout;
   final _events = StreamController<PlaybackAudioEvent>.broadcast(sync: true);
   late final StreamSubscription<PlaybackAudioEventType> _sessionSubscription;
   PlaybackPlayer? _player;
@@ -233,6 +242,15 @@ class JustAudioPlaybackGateway implements PlaybackAudioGateway {
   var _requestId = '';
   var _queueVersion = 0;
   var _loadSerial = 0;
+  // Source-landing bookkeeping for loads that settle after their timeout:
+  // every gateway setTrack call gets an id, the last one to actually land
+  // on the player is recorded, and the call whose source the gateway
+  // currently expects is remembered. A late landing that is neither the
+  // expected source nor already overwritten by a newer landing must be
+  // recovered, or the wrong track stays loaded under the current tags.
+  var _sourceCallSerial = 0;
+  var _lastLandedSourceCall = 0;
+  var _expectedSourceCall = 0;
   var _disposed = false;
   var _ducked = false;
   Future<void> _loadChain = Future.value();
@@ -336,18 +354,59 @@ class JustAudioPlaybackGateway implements PlaybackAudioGateway {
       if (!isCurrent()) throw StateError('stale_request');
     }
 
-    requireCurrent();
+    try {
+      requireCurrent();
+      _cancelFade();
+      _volume = _crossfadeEnabled ? 0 : 1;
+      await _applyVolume(player);
+      requireCurrent();
+      await player.play();
+      // Both paths re-check the generation after the start await: a device
+      // loss (or pause/load) during start must turn this into an explicit
+      // stale failure, never a "playing" report on a vanished output.
+      requireCurrent();
+      if (_crossfadeEnabled) {
+        _fadeTo(player, 1);
+      }
+    } catch (_) {
+      // A start that timed out or failed while still current must not
+      // leave _playing set, the fade-in volume at 0, the session active,
+      // or the underlying player free to start late on its own. A stale
+      // failure is owned by the newer command and cleans up nothing here.
+      await _cleanupFailedPlay(player, serial);
+      rethrow;
+    }
+  }
+
+  /// Best-effort teardown after a failed start, only while [serial] is
+  /// still the current transport generation. The pause also cancels a
+  /// platform start that lands late, after the start timeout fired.
+  /// No-op once cleanup already ran (or a newer command took over), so
+  /// callers may layer it around [_playWithFade] safely.
+  Future<void> _cleanupFailedPlay(PlaybackPlayer player, int serial) async {
+    if (serial != _transportSerial || _disposed || !_playing) return;
+    _playing = false;
+    _pauseFadePending = false;
     _cancelFade();
-    _volume = _crossfadeEnabled ? 0 : 1;
-    await _applyVolume(player);
-    requireCurrent();
-    await player.play();
-    // Both paths re-check the generation after the start await: a device
-    // loss (or pause/load) during start must turn this into an explicit
-    // stale failure, never a "playing" report on a vanished output.
-    requireCurrent();
-    if (_crossfadeEnabled) {
-      _fadeTo(player, 1);
+    _volume = 1;
+    try {
+      await player.pause();
+    } catch (_) {
+      // Best-effort: the original start failure is what the caller sees.
+    }
+    // A newer command may have taken over during the pause; do not tear
+    // down its volume or session.
+    if (serial != _transportSerial || _disposed || _playing) return;
+    try {
+      await _applyVolume(player);
+    } catch (_) {
+      // Volume restoration is best-effort on a torn-down player.
+    }
+    if (serial != _transportSerial || _disposed || _playing) return;
+    try {
+      await _session.setActive(false);
+    } catch (_) {
+      // Releasing audio focus is best-effort after a failed start.
     }
   }
 
@@ -365,6 +424,162 @@ class JustAudioPlaybackGateway implements PlaybackAudioGateway {
       _onPlayerEvent(event);
     });
     return _player = created;
+  }
+
+  /// Loads [track] on [player] under the gateway load timeout, returning
+  /// the duration and this call's source id (committed to
+  /// [_expectedSourceCall] by the caller on success).
+  ///
+  /// The timeout does not cancel the underlying platform load: it may
+  /// still land afterwards and overwrite whatever source the failure
+  /// handling restored. So on timeout a settle handler is attached; a
+  /// late landing is recovered by [_recoverLateSource]. [isRestore]
+  /// marks calls that put the expected source back, whose late landing
+  /// is the desired source rather than a wrong one.
+  Future<(int, int)> _setTrackWithLoadTimeout(
+    PlaybackPlayer player,
+    Track track,
+    int positionMs, {
+    bool isRestore = false,
+  }) async {
+    final callId = ++_sourceCallSerial;
+    final future = player.setTrack(track, positionMs);
+    unawaited(
+      future.then((_) {
+        _lastLandedSourceCall = callId;
+      }, onError: (Object _) {}),
+    );
+    try {
+      final durationMs = await future.timeout(_loadTimeout);
+      return (durationMs, callId);
+    } on TimeoutException {
+      unawaited(
+        future.then(
+          (_) => _scheduleLateSourceRecovery(callId, track, isRestore: isRestore),
+          onError: (Object _) {},
+        ),
+      );
+      rethrow;
+    }
+  }
+
+  /// Queues late-source recovery on the load chain so it never races a
+  /// load/discard already in flight, and later loads wait for it.
+  void _scheduleLateSourceRecovery(int callId, Track track, {required bool isRestore}) {
+    if (_disposed) return;
+    final result = _loadChain.then((_) => _recoverLateSource(callId, track, isRestore: isRestore));
+    _loadChain = result.then<void>((_) {}, onError: (Object _) {});
+  }
+
+  /// A timed-out load landed late. If a newer source already landed after
+  /// it, the platform holds the right source and there is nothing to do.
+  /// Otherwise the late source is what the player now holds, under tags
+  /// that belong to [_currentTrack]: put the expected source back (or
+  /// pause when there is none) so the wrong track cannot play, or keep
+  /// playing, under the current request.
+  Future<void> _recoverLateSource(int callId, Track track, {required bool isRestore}) async {
+    if (_disposed || _lastLandedSourceCall != callId || _expectedSourceCall == callId) {
+      return;
+    }
+    final player = _player;
+    if (player == null) return;
+    final serial = _transportSerial;
+    final expected = _currentTrack;
+    try {
+      if (expected == null) {
+        _playing = false;
+        _pauseFadePending = false;
+        _cancelFade();
+        _volume = 1;
+        try {
+          await player.pause();
+        } catch (_) {
+          // Best-effort: nothing is expected to be audible.
+        }
+        if (serial != _transportSerial || _disposed || _playing) return;
+        try {
+          await _applyVolume(player);
+        } catch (_) {
+          // Volume restoration is best-effort on a torn-down player.
+        }
+        if (serial != _transportSerial || _disposed || _playing) return;
+        try {
+          await _session.setActive(false);
+        } catch (_) {
+          // Releasing audio focus is best-effort here.
+        }
+        return;
+      }
+      if (isRestore && track.id == expected.id) {
+        // The expected source itself landed late; adopt it and match the
+        // transport state instead of reloading it.
+        _expectedSourceCall = callId;
+        if (_playing) {
+          await _playWithFade(player, serial);
+        } else if (serial == _transportSerial && !_disposed) {
+          _cancelFade();
+          _pauseFadePending = false;
+          _volume = 1;
+          await _applyVolume(player);
+          if (serial == _transportSerial && !_disposed && !_playing) {
+            await player.pause();
+            await _session.setActive(false);
+          }
+        }
+        return;
+      }
+      final (_, restoreCallId) = await _setTrackWithLoadTimeout(
+        player,
+        expected,
+        _currentPositionMs,
+        isRestore: true,
+      );
+      if (_disposed) return;
+      _expectedSourceCall = restoreCallId;
+      // A newer transport command during the restore owns playback now;
+      // the restored source is the expected one either way.
+      if (serial != _transportSerial) return;
+      if (_playing) {
+        await _playWithFade(player, serial);
+      } else {
+        _cancelFade();
+        _pauseFadePending = false;
+        _volume = 1;
+        await _applyVolume(player);
+        if (serial == _transportSerial && !_disposed && !_playing) {
+          await player.pause();
+          await _session.setActive(false);
+        }
+      }
+    } catch (_) {
+      // Recovery is background best-effort and must never leak an
+      // unhandled error. If it failed while still current and supposedly
+      // playing, stop the wrong source rather than leave it audible; a
+      // restore that timed out schedules its own late recovery above.
+      if (serial == _transportSerial && !_disposed && _playing) {
+        _playing = false;
+        _pauseFadePending = false;
+        _cancelFade();
+        _volume = 1;
+        try {
+          await player.pause();
+        } catch (_) {
+          // Best-effort stop of the wrong source.
+        }
+        if (serial != _transportSerial || _disposed || _playing) return;
+        try {
+          await _applyVolume(player);
+        } catch (_) {
+          // Volume restoration is best-effort on a torn-down player.
+        }
+        if (serial != _transportSerial || _disposed || _playing) return;
+        try {
+          await _session.setActive(false);
+        } catch (_) {
+          // Releasing audio focus is best-effort here.
+        }
+      }
+    }
   }
 
   @override
@@ -415,7 +630,11 @@ class JustAudioPlaybackGateway implements PlaybackAudioGateway {
     final previousQueueVersion = _queueVersion;
     final wasPlaying = _playing;
     try {
-      final durationMs = await player.setTrack(track, initialPositionMs);
+      final (durationMs, sourceCall) = await _setTrackWithLoadTimeout(
+        player,
+        track,
+        initialPositionMs,
+      );
       if (_disposed || loadSerial != _loadSerial) {
         throw StateError('stale_request');
       }
@@ -424,6 +643,7 @@ class JustAudioPlaybackGateway implements PlaybackAudioGateway {
       _previousRequestId = previousRequestId;
       _previousQueueVersion = previousQueueVersion;
       _previousWasPlaying = wasPlaying;
+      _expectedSourceCall = sourceCall;
       _currentTrack = track;
       _currentPositionMs = initialPositionMs;
       _requestId = requestId;
@@ -446,7 +666,13 @@ class JustAudioPlaybackGateway implements PlaybackAudioGateway {
       if (loadSerial != _loadSerial) throw StateError('stale_request');
       if (previousTrack != null) {
         try {
-          await player.setTrack(previousTrack, previousPositionMs);
+          final (_, restoreCall) = await _setTrackWithLoadTimeout(
+            player,
+            previousTrack,
+            previousPositionMs,
+            isRestore: true,
+          );
+          _expectedSourceCall = restoreCall;
           _cancelFade();
           _volume = 1;
           await _applyVolume(player);
@@ -458,13 +684,17 @@ class JustAudioPlaybackGateway implements PlaybackAudioGateway {
           // under the failed request's id.
           _requestId = previousRequestId;
           _queueVersion = previousQueueVersion;
-          // A pause/device-loss during the load wins over resuming.
+          // A pause/device-loss during the load wins over resuming. The
+          // resume goes through _playWithFade so a start timeout/failure
+          // gets the same cleanup, and a superseding command turns it
+          // into a stale failure instead of a second play.
           _playing = wasPlaying && _playing;
-          if (_playing) await player.play();
+          if (_playing) await _playWithFade(player, serial);
         } catch (_) {
           // The previous source is gone as well; the caller reports the failure.
         }
       } else {
+        _expectedSourceCall = 0;
         _currentTrack = null;
         _playing = false;
       }
@@ -482,11 +712,18 @@ class JustAudioPlaybackGateway implements PlaybackAudioGateway {
     _retag(requestId, queueVersion);
     _playing = true;
     _pauseFadePending = false;
-    await _session.setActive(true);
-    if (serial != _transportSerial || _disposed || !_playing) {
-      throw StateError('stale_request');
+    try {
+      await _session.setActive(true);
+      if (serial != _transportSerial || _disposed || !_playing) {
+        throw StateError('stale_request');
+      }
+      await _playWithFade(player, serial);
+    } catch (_) {
+      // Session activation failing before _playWithFade gets the same
+      // cleanup; after _playWithFade already cleaned up this is a no-op.
+      await _cleanupFailedPlay(player, serial);
+      rethrow;
     }
-    await _playWithFade(player, serial);
   }
 
   @override
@@ -573,17 +810,28 @@ class JustAudioPlaybackGateway implements PlaybackAudioGateway {
     if (_disposed || _requestId != requestId) return;
     final player = _player;
     if (player == null) return;
-    ++_transportSerial;
+    final serial = ++_transportSerial;
     _cancelFade();
     _pauseFadePending = false;
     final previousTrack = _previousTrack;
     if (previousTrack == null) {
+      _expectedSourceCall = 0;
       _playing = false;
       _currentTrack = null;
       await player.pause();
       return;
     }
-    await player.setTrack(previousTrack, _previousPositionMs);
+    // Track the landing like a load does, so a timed-out load settling
+    // after this restore is still recognised as the wrong source.
+    final callId = ++_sourceCallSerial;
+    final future = player.setTrack(previousTrack, _previousPositionMs);
+    unawaited(
+      future.then((_) {
+        _lastLandedSourceCall = callId;
+      }, onError: (Object _) {}),
+    );
+    await future;
+    _expectedSourceCall = callId;
     _volume = 1;
     await _applyVolume(player);
     _currentTrack = previousTrack;
@@ -591,9 +839,11 @@ class JustAudioPlaybackGateway implements PlaybackAudioGateway {
     _requestId = _previousRequestId;
     _queueVersion = _previousQueueVersion;
     // A pause/device-loss during the discarded load wins over resuming.
+    // The resume goes through _playWithFade for its start cleanup and
+    // generation re-check.
     _playing = _previousWasPlaying && _playing;
     _previousTrack = null;
-    if (_playing) await player.play();
+    if (_playing) await _playWithFade(player, serial);
   }
 
   void _onPlayerEvent(PlaybackPlayerEvent event) {

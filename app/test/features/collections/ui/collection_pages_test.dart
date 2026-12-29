@@ -338,6 +338,83 @@ void main() {
     final items = await db.playlistDao.watchItems(id).first;
     expect(items, hasLength(3));
   });
+
+  testWidgets('add songs trailing playlist-add icon adds, no menu affordance', (tester) async {
+    final db = task5TestDatabase();
+    addTearDown(db.close);
+    await db.libraryDao.upsertAudio(scannedAudio(title: '夜航'));
+    await db.libraryDao.upsertAudio(
+      scannedAudio(externalId: '2', identityKey: 'track-2', title: '晚风'),
+    );
+    final id = await db.playlistDao.createPlaylist('通勤');
+    await db.playlistDao.addTrack(id, stableTrackIdForFile('media-store:1'));
+    await pumpTask5Page(
+      tester,
+      database: db,
+      path: '/mine/playlists/$id',
+      page: PlaylistDetailPage(playlistId: id),
+    );
+    await tester.pumpAndSettle();
+    // Detail rows keep their real "…" menu; the add sheet must not add more.
+    final menuIconsBefore = find.byIcon(Icons.more_horiz).evaluate().length;
+
+    await tester.tap(find.byKey(const Key('playlist-detail-more')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('添加歌曲'));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('playlist-add-songs-search')), findsOneWidget);
+    expect(find.byIcon(Icons.more_horiz).evaluate().length, menuIconsBefore);
+    expect(find.byIcon(Icons.playlist_add_rounded), findsWidgets);
+
+    // Tapping the trailing add icon (not the row) appends the track.
+    await tester.tap(find.byTooltip('加入歌单：晚风'));
+    await tester.pumpAndSettle();
+    final items = await db.playlistDao.watchItems(id).first;
+    expect(items, hasLength(2));
+    expect(items.last.trackId, stableTrackIdForFile('media-store:2'));
+  });
+
+  testWidgets('add songs sheet pages past the first 60 tracks', (tester) async {
+    final db = task5TestDatabase();
+    addTearDown(db.close);
+    for (var i = 1; i <= 65; i++) {
+      final label = i.toString().padLeft(2, '0');
+      await db.libraryDao.upsertAudio(
+        scannedAudio(externalId: '$i', identityKey: 'track-$i', title: '曲目$label'),
+      );
+    }
+    final id = await db.playlistDao.createPlaylist('长歌单');
+    await pumpTask5Page(
+      tester,
+      database: db,
+      path: '/mine/playlists/$id',
+      page: PlaylistDetailPage(playlistId: id),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('添加歌曲'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('playlist-add-songs-list')), findsOneWidget);
+    expect(find.text('曲目65'), findsNothing);
+
+    // Scrolling to the bottom triggers PagedTrackList.loadMore().
+    for (var attempt = 0; attempt < 30; attempt++) {
+      if (find.text('曲目65').evaluate().isNotEmpty) break;
+      await tester.fling(
+        find.byKey(const Key('playlist-add-songs-list')),
+        const Offset(0, -3000),
+        3000,
+      );
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+    expect(find.text('曲目65'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('加入歌单：曲目65'));
+    await tester.pumpAndSettle();
+    final items = await db.playlistDao.watchItems(id).first;
+    expect(items, hasLength(1));
+    expect(items.single.trackId, stableTrackIdForFile('media-store:65'));
+  });
 }
 
 Future<void> _flingUntilText(WidgetTester tester, String text) async {

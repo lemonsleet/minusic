@@ -1,4 +1,4 @@
-import 'package:drift/drift.dart' show Value;
+import 'package:drift/drift.dart' show InsertMode, Value;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:minusic/core/database/app_database.dart';
@@ -40,6 +40,53 @@ void main() {
   });
 
   tearDown(() async => database.close());
+
+  // Seeds one track + its primary file with independent identities, so
+  // the byTrack and byFile resolution routes can be made to disagree.
+  Future<void> seedTrack({
+    required String trackId,
+    required String trackIdentity,
+    required String fileId,
+    required String fileIdentity,
+  }) async {
+    await database
+        .into(database.sources)
+        .insert(
+          SourcesCompanion.insert(
+            id: 'media-store',
+            type: 'mediaStore',
+            uri: 'content://media',
+            displayName: 'Device',
+            lastSeenAt: 1,
+          ),
+          mode: InsertMode.insertOrIgnore,
+        );
+    await database
+        .into(database.audioFiles)
+        .insert(
+          AudioFilesCompanion.insert(
+            id: fileId,
+            sourceId: 'media-store',
+            externalId: fileId,
+            uri: 'content://audio/$fileId',
+            relativePath: '$fileId.mp3',
+            identityKey: fileIdentity,
+          ),
+        );
+    await database
+        .into(database.tracks)
+        .insert(
+          TracksCompanion.insert(
+            id: trackId,
+            identityKey: trackIdentity,
+            primaryFileId: fileId,
+            title: trackId,
+          ),
+        );
+    await (database.update(
+      database.audioFiles,
+    )..where((row) => row.id.equals(fileId))).write(AudioFilesCompanion(trackId: Value(trackId)));
+  }
 
   test('export captures all five user-data sets plus settings', () async {
     await database.libraryDao.upsertAudio(scannedAudio());
@@ -288,5 +335,63 @@ void main() {
     expect(await database.favoriteDao.isFavorite(trackId), isTrue);
     final detail = (await database.libraryDao.findTrackDetail(trackId))!;
     expect(detail.title, '旧手动标题');
+  });
+
+  // Regression (A2): two tracks sharing one content identity make a
+  // legacy reference to that identity ambiguous; it must stay
+  // unresolved instead of resolving to either copy.
+  test('legacy id shared by two tracks stays unresolved', () async {
+    await seedTrack(
+      trackId: 'track-a',
+      trackIdentity: 'content-sha256:same',
+      fileId: 'file-a',
+      fileIdentity: 'content-sha256:same',
+    );
+    await seedTrack(
+      trackId: 'track-b',
+      trackIdentity: 'content-sha256:same',
+      fileId: 'file-b',
+      fileIdentity: 'content-sha256:same',
+    );
+    final payload = BackupPayload(
+      createdAt: DateTime.utc(2026, 12, 24),
+      favorites: const [FavoriteBackup(trackId: 'content-sha256:same', addedAtMs: 1)],
+      playlists: const [],
+      playlistItems: const [],
+      history: const [],
+      settings: const [],
+    );
+    final resolved = await repository.resolveTrackReferences(payload);
+    expect(resolved.favorites.single.trackId, 'content-sha256:same');
+  });
+
+  // Regression (A2): mixed ambiguity -- the track-identity route names
+  // one track while a file link names another. Taking the union (not
+  // short-circuiting on the first route) keeps it unresolved.
+  test('legacy id ambiguous across track and file routes stays unresolved', () async {
+    await seedTrack(
+      trackId: 'track-a',
+      trackIdentity: 'content-sha256:legacy',
+      fileId: 'file-a',
+      fileIdentity: 'content-sha256:edited-a',
+    );
+    await seedTrack(
+      trackId: 'track-b',
+      trackIdentity: 'content-sha256:other',
+      fileId: 'file-b',
+      fileIdentity: 'content-sha256:legacy',
+    );
+    final payload = BackupPayload(
+      createdAt: DateTime.utc(2026, 12, 24),
+      favorites: const [FavoriteBackup(trackId: 'content-sha256:legacy', addedAtMs: 1)],
+      playlists: const [],
+      playlistItems: const [],
+      history: const [],
+      settings: const [],
+      trackMetadata: const [TrackMetadataBackup(trackId: 'content-sha256:legacy', title: '旧手动标题')],
+    );
+    final resolved = await repository.resolveTrackReferences(payload);
+    expect(resolved.favorites.single.trackId, 'content-sha256:legacy');
+    expect(resolved.trackMetadata!.single.trackId, 'content-sha256:legacy');
   });
 }

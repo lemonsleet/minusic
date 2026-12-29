@@ -109,9 +109,11 @@ class LibraryDao {
           : (_database.select(
               _database.tracks,
             )..where((row) => row.id.equals(id))).getSingleOrNull();
-      Future<List<TrackRow>> tracksByIdentity(String identityKey) => (_database.select(
-        _database.tracks,
-      )..where((row) => row.identityKey.equals(identityKey))).get();
+      Future<List<TrackRow>> tracksByIdentity(String identityKey) =>
+          (_database.select(_database.tracks)
+                ..where((row) => row.identityKey.equals(identityKey))
+                ..orderBy([(row) => OrderingTerm.asc(row.id)]))
+              .get();
 
       Future<bool> hasUsablePrimary(TrackRow track) async {
         if (track.primaryFileId == fileId) return true;
@@ -125,11 +127,20 @@ class LibraryDao {
       // Every track claiming this file as primary is a split pair for the
       // same file (legacy link-null rows included); collecting all of
       // them avoids a getSingleOrNull crash when two exist.
-      final byPrimaryFile = await (_database.select(
-        _database.tracks,
-      )..where((row) => row.primaryFileId.equals(fileId))).get();
+      final byPrimaryFile =
+          await (_database.select(_database.tracks)
+                ..where((row) => row.primaryFileId.equals(fileId))
+                ..orderBy([(row) => OrderingTerm.asc(row.id)]))
+              .get();
 
-      var existing = byFileLink ?? byPrimaryFile.firstOrNull;
+      // Deterministic survivor choice (A4), never storage order: the
+      // track the file link points at first, then the one carrying the
+      // most user references / manual edits, then the smallest id.
+      final splitPair = await _orderCandidates(
+        [byFileLink, ...byPrimaryFile].whereType<TrackRow>(),
+        fileLinkTrackId: byFileLink?.id,
+      );
+      var existing = splitPair.firstOrNull;
       if (existing == null) {
         // Content identity is only a weak hint. Adopt an identity match
         // solely when it has no other usable primary file (its copy is
@@ -137,17 +148,19 @@ class LibraryDao {
         // with a distinct available primary is a second copy of the same
         // content: it keeps its own track and references, and this file
         // gets a fresh track instead of hijacking the other copy.
+        // Among adoptable matches the same deterministic order applies
+        // (references/manual first, then id), so a returning file does
+        // not adopt a different track depending on row order.
         final identityCandidates = <TrackRow>[
           if (existingFile != null && existingFile.identityKey != file.identityKey)
             ...await tracksByIdentity(existingFile.identityKey),
           ...await tracksByIdentity(file.identityKey),
         ];
+        final adoptable = <TrackRow>[];
         for (final candidate in identityCandidates) {
-          if (!await hasUsablePrimary(candidate)) {
-            existing = candidate;
-            break;
-          }
+          if (!await hasUsablePrimary(candidate)) adoptable.add(candidate);
         }
+        existing = (await _orderCandidates(adoptable)).firstOrNull;
       }
       // Heal split pairs for this same file only: the file link and every
       // primary-file claimant merge into the located track. Identity
@@ -255,6 +268,45 @@ class LibraryDao {
           (existingSource.status == 'partial' || existingSource.status == 'offline')) {
         await _refreshReconcileStatus(source.id);
       }
+    });
+  }
+
+  /// Orders survivor/adoption candidates deterministically (A4): the
+  /// file-link target first, then more user references and manual
+  /// edits, then ascending id. Duplicates by id collapse to one entry.
+  /// The reference weighting mirrors the migration survivor pick in
+  /// data_repair.dart (genre tables no longer exist at v10).
+  Future<List<TrackRow>> _orderCandidates(
+    Iterable<TrackRow> candidates, {
+    String? fileLinkTrackId,
+  }) async {
+    final byId = <String, TrackRow>{for (final candidate in candidates) candidate.id: candidate};
+    final scores = <String, int>{};
+    for (final candidate in byId.values) {
+      final refs = await _database
+          .customSelect(
+            'SELECT '
+            '(SELECT COUNT(*) FROM favorites WHERE track_id = ?) + '
+            '(SELECT COUNT(*) FROM playlist_items WHERE track_id = ?) + '
+            '(SELECT COUNT(*) FROM play_history WHERE track_id = ?) AS c',
+            variables: List.filled(3, Variable.withString(candidate.id)),
+            readsFrom: {_database.favorites, _database.playlistItems, _database.playHistory},
+          )
+          .getSingle();
+      var score = refs.read<int>('c') * 10;
+      for (final source in [candidate.titleSource, candidate.artistSource, candidate.albumSource]) {
+        if (source == 'manual') score += 3;
+      }
+      if (candidate.lyricsText != null) score += 3;
+      scores[candidate.id] = score;
+    }
+    return byId.values.toList()..sort((a, b) {
+      final aLinked = a.id == fileLinkTrackId;
+      final bLinked = b.id == fileLinkTrackId;
+      if (aLinked != bLinked) return aLinked ? -1 : 1;
+      final byScore = scores[b.id]!.compareTo(scores[a.id]!);
+      if (byScore != 0) return byScore;
+      return a.id.compareTo(b.id);
     });
   }
 

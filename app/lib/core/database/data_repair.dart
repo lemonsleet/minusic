@@ -114,7 +114,12 @@ Future<void> _unpinManualUnknownArtist(GeneratedDatabase db) async {
 }
 
 Future<void> _mergeSplitTracks(GeneratedDatabase db) async {
-  final tracks = await _rows(db, 'SELECT id, identity_key, primary_file_id FROM tracks');
+  // Ordered by id so which edge wins under the A6 guard below is
+  // deterministic instead of depending on the storage order.
+  final tracks = await _rows(
+    db,
+    'SELECT id, identity_key, primary_file_id FROM tracks ORDER BY id ASC',
+  );
   if (tracks.length < 2) return;
   final files = await _rows(db, 'SELECT id, identity_key, availability FROM audio_files');
   final fileIdentity = <String, String>{
@@ -146,10 +151,32 @@ Future<void> _mergeSplitTracks(GeneratedDatabase db) async {
     return root;
   }
 
+  // Available primary files per group root. A group may hold at most
+  // one available copy: two distinct available primaries are two real
+  // copies of the same content, never one track.
+  final availablePrimaries = <String, Set<String>>{
+    for (final track in tracks)
+      track['id']! as String: {
+        if (fileAvailable[track['primary_file_id']] ?? false) track['primary_file_id']! as String,
+      },
+  };
+
   void union(String a, String b) {
     final ra = find(a);
     final rb = find(b);
-    if (ra != rb) parent[rb] = ra;
+    if (ra == rb) return;
+    // Transitive guard (A6): the pairwise check below only stops a
+    // direct edge between two available copies. An unavailable bridge
+    // track could still chain two available copies into one group
+    // (avail A - offline B - avail C), merging copies that must stay
+    // separate. Conservatively skip any union whose merged group
+    // would hold more than one distinct available primary file; the
+    // bridge then merges with only the first side it reached.
+    final merged = {...availablePrimaries[ra]!, ...availablePrimaries[rb]!};
+    if (merged.length > 1) return;
+    parent[rb] = ra;
+    availablePrimaries[ra] = merged;
+    availablePrimaries.remove(rb);
   }
 
   final byPrimaryFile = <String, String>{};
@@ -425,19 +452,35 @@ Future<void> _backfillFileTrackLinks(GeneratedDatabase db) async {
     'UPDATE audio_files SET track_id = NULL WHERE track_id IS NOT NULL '
     'AND track_id NOT IN (SELECT id FROM tracks)',
   );
-  final files = await _rows(db, 'SELECT id, identity_key FROM audio_files WHERE track_id IS NULL');
+  final files = await _rows(
+    db,
+    'SELECT id, identity_key FROM audio_files WHERE track_id IS NULL ORDER BY id ASC',
+  );
   for (final file in files) {
-    final byIdentity = await _rows(db, 'SELECT id FROM tracks WHERE identity_key = ?', [
-      Variable.withString(file['identity_key']! as String),
-    ]);
-    final byPrimary = byIdentity.isNotEmpty
-        ? byIdentity
-        : await _rows(db, 'SELECT id FROM tracks WHERE primary_file_id = ?', [
-            Variable.withString(file['id']! as String),
-          ]);
-    if (byPrimary.isEmpty) continue;
+    // The primary-file claimant wins (A1): with two copies of the same
+    // content, one track's identity equals both files' identity, so an
+    // identity-first lookup would cross-link the second copy's file to
+    // the first copy's track. Identity is only a fallback when no track
+    // claims this file as primary, and only when it names exactly one
+    // candidate -- an ambiguous identity stays unlinked rather than
+    // guessing.
+    final byPrimary = await _rows(
+      db,
+      'SELECT id FROM tracks WHERE primary_file_id = ? ORDER BY id ASC',
+      [Variable.withString(file['id']! as String)],
+    );
+    final String? trackId;
+    if (byPrimary.isNotEmpty) {
+      trackId = byPrimary.first['id']! as String;
+    } else {
+      final byIdentity = await _rows(db, 'SELECT id FROM tracks WHERE identity_key = ?', [
+        Variable.withString(file['identity_key']! as String),
+      ]);
+      trackId = byIdentity.length == 1 ? byIdentity.single['id']! as String : null;
+    }
+    if (trackId == null) continue;
     await db.customStatement('UPDATE audio_files SET track_id = ? WHERE id = ?', [
-      byPrimary.first['id'],
+      trackId,
       file['id'],
     ]);
   }
