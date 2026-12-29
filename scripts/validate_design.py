@@ -73,7 +73,7 @@ for required in ["360", "480", "2.0", "整包替换", "歌单列表区", "新建
     require(required in pages, f"missing approved page behavior: {required}")
 
 design = text(DESIGN / "DESIGN.md")
-for required in ["204dp", "70dp", "64dp", "56dp", "3dp", "朱弦", "青玉案", "紫竹调", "节奏融合", "自然衔接"]:
+for required in ["204dp", "58dp", "72dp", "60dp", "66×52dp", "620ms", "56dp", "3dp", "朱弦", "青玉案", "紫竹调", "节奏融合", "自然衔接"]:
     require(required in design, f"missing compact navigation dimension: {required}")
 require("播放页仅保留中央主按钮" in pages, "player must keep only the persistent central primary button")
 require("Tab 栏只在首页与我的页显示" in pages, "tab bar visibility contract missing")
@@ -111,8 +111,8 @@ require("function top(" not in prototype, "global top function can prevent proto
 for retired in ['data-screen="genres"', 'data-screen="playlists"', "genreCount", "分类变更预览", "手动分类 / 当前"]:
     require(retired not in prototype, f"retired category/genre prototype surface remains: {retired}")
 for required in [
-    "width:204px", "height:62px", "grid-template-columns:70px 64px 70px", "navActiveBg", "朱弦", "杏花天", "黄莺儿", "绿腰", "青玉案", "沧浪", "紫竹调", "节奏融合", "自然衔接", "唱片底噪", "tonearmArm",
-    "width:56px", "top:-28px", "bottom:12px", 'id="discBtn"',
+    "width:204px", "height:58px", "border-radius:29px", "grid-template-columns:72px 60px 72px", "navActiveBg", "width:66px;height:52px", "scale(1.42,0.52)", "duration:620", "朱弦", "杏花天", "黄莺儿", "绿腰", "青玉案", "沧浪", "紫竹调", "节奏融合", "自然衔接", "唱片底噪", "tonearmArm",
+    "width:56px", "top:-17px", "bottom:12px", 'id="discBtn"',
     "if(!navEl)buildNav()", 'setAttribute("data-action","play")',
     "discEl.disabled=loading||unavailable", 'value="no-cover"', "if(entering||leaving)",
     'id="navLeft"', 'id="navRight"', "animation:spin 24s linear infinite",
