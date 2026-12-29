@@ -62,6 +62,31 @@ go('appearance');await wait(60);
 document.getElementById('narrowBtn').click();document.getElementById('fontBtn').click();await wait(120);
 out.narrowLargeNoOverflow=phone.scrollWidth<=phone.getBoundingClientRect().width+1;
 document.getElementById('narrowBtn').click();document.getElementById('fontBtn').click();
+
+// 2026-12-29: artists/albums B gallery + Spotify-style detail
+go('artists');await wait(150);
+out.artistGrid3=getComputedStyle(document.querySelector('.artist-grid')).gridTemplateColumns.split(' ').length===3&&Math.round(document.querySelector('.artist-img').getBoundingClientRect().width)===84;
+out.artistHeader=!document.getElementById('page').innerText.includes('/artists')&&!!document.querySelector('.browse-search');
+go('albums');await wait(150);
+out.albumGrid2=getComputedStyle(document.querySelector('.album-grid')).gridTemplateColumns.split(' ').length===2&&getComputedStyle(document.querySelector('.album-img')).borderRadius==='18px';
+albumName='七里香（精选集）';go('album-detail');await wait(250);
+out.albumDetailNums=[...document.querySelectorAll('.ds-num')].map(e=>e.textContent).join(',')==='1,2,3';
+out.detailNoDuration=!document.querySelector('#page .duration');
+out.playAllFlat=Math.round(document.querySelector('.da-playall').getBoundingClientRect().height)===38;
+artistName='周杰伦';go('artist-detail');await wait(250);
+document.querySelector('[data-detail-multi]').click();await wait(150);
+out.multiZeroNoCount=!document.querySelector('.da-selcount')&&[...document.querySelectorAll('.df-btn')].every(b=>b.disabled);
+out.multiNavHidden=getComputedStyle(document.getElementById('nav')).display==='none';
+document.querySelector('[data-dsel]').click();await wait(150);
+const saC=document.querySelector('.da-selectall .sel-circle').getBoundingClientRect(),rowC=document.querySelector('[data-dsel] .sel-circle').getBoundingClientRect();
+out.selectAllAligned=Math.abs((saC.left+saC.width/2)-(rowC.left+rowC.width/2))<0.6;
+out.pickedNoBg=getComputedStyle(document.querySelector('[data-dsel]')).backgroundColor==='rgba(0, 0, 0, 0)';
+out.countShown=document.querySelector('.da-selcount')?.innerText.includes('已选 1 首');
+const dfW=[...document.querySelectorAll('.df-btn')].map(b=>b.getBoundingClientRect().width);
+out.floatbarQuarters=dfW.length===4&&Math.max(...dfW)-Math.min(...dfW)<1;
+document.querySelector('[data-detail-confirm]').click();await wait(150);
+out.confirmExitsMulti=!detailMulti&&!!document.querySelector('[data-detail-multi]');
+
 permissionState='granted';current='library';overlay=null;render();
 out.allPass=Object.values(out).every(v=>v===true);
 return JSON.stringify(out);

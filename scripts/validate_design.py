@@ -117,7 +117,7 @@ for required in [
     "discEl.disabled=loading||unavailable", 'value="no-cover"', "if(entering||leaving)",
     'id="navLeft"', 'id="navRight"', "animation:spin 24s linear infinite",
     'data-action="player-more"', "function feedbackBlock(",
-    ".nav-slot.transport-icon", 'data-action="playback-mode"', "permissionState", "MODES", "disc-progress-val", "detailSearchInput", "data-fade-switch",
+    ".nav-slot.transport-icon", 'data-action="playback-mode"', "permissionState", "MODES", "disc-progress-val", "detailSearchInput", "data-fade-switch", "artist-grid", "album-grid", "dh-avatar", "dh-cover", "da-selectall", "detail-floatbar", "data-detail-confirm", "加入播放列表", "取消全选",
 ]:
     require(required in prototype, f"persistent navigation prototype regression: {required}")
 
