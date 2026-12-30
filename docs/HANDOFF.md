@@ -1,5 +1,7 @@
 # 项目跨会话交接
 
+> **2026-12-30 真机补充（第 2 步已真机自测）**：release 包已装到主人手机（小米 2201122C / Android 15，`adb install -r` 一次成功保留原数据），媒体控制（系统媒体键前后台/熄屏、通知栏按钮）、全设置页隐藏小唱片、播放体验全量 UI 与冷启动持久化、新设计页面（含深色编辑页像素与几何断言、播放页进编辑返回回播放页）均真机自测通过，全程 0 ANR/FATAL，报告见 `docs/qa/reports/2026-12-30-step2-realdevice.md`。真机注意事项：列表中部分 `.kgg` 加密文件手动切歌会触发既定的「失败恢复旧源并暂停」；上一曲 >3s 重播当前曲是 `QueueEngine` 既定规则；`audio_service` 原生 `eventToButton` 把实体 PLAY(126)/PAUSE(127) 映射为 toggle。仍待办：物理耳机硬件插拔/线控实测、编辑页封面换图原生图片选择通道、Flutter 唱臂几何同步原型新参数（pivot 352,214 / 停靠 24°）、存量页 UI 库增量迁移、远端 `origin/design/traditional-color-themes` 合并。
+
 > 2026-12-30 第 2 步已落地（详见 `docs/STATUS.md` 首条与 `docs/eng/UI-LIBRARY.md`）：媒体控制走 `audio_service` + `MediaControlBridge`（`playback_bootstrap.dart` 不再调 `JustAudioBackground.init`，但保留单 `AudioPlayer` gateway）；`/settings/*` 全子页隐藏小唱片且留白 32dp；自动歌词/五项过渡/底噪 UI 全量恢复可持久化；`app/lib/ui/` 自建 UI 库与 `MinusicIcons` 已建，后续可见 UI 优先用库组件、增量迁移存量页；歌手/专辑/收藏/编辑页 Flutter 已落地，多选与编辑页经 `immersiveNavHiddenProvider`（`ValueNotifier<int>`）隐藏底栏；原型行为断言 75/75 通过，两张缺失预览图已补，杏花天/黄莺儿主色改为 `#A45507`/`#89660D`（tokens.json/css 与 Flutter 同步）。**待真机验收**：耳机按键/通知栏/锁屏切歌与新 UI 页面均未在真机测试；编辑页封面点按换图尚无原生文件选择通道（现仅保留展示与角标）；Flutter 播放页唱臂几何尚未对齐原型新参数（原型 pivot 352,214 / 停靠 24°）；远端 `origin/design/traditional-color-themes` 仍未合并。子代理环境提示：本会话子代理 `pwsh` 为 Low Mandatory Level，无法 spawn `flutter`/`dart` 子进程且会在 `flutter.bat.lock` 自旋，验收命令须由主代理 Medium IL shell 执行；子代理模型 allowlist 配置未在 `cordis.patch.yml` 生效，实际仅 `workbuddy/hy4.1-flash` 可用，且部分子代理遭遇配额 402。
 
 > 更新时间：2026-12-29。任何 Agent 接续前先读本文件、`docs/STATUS.md`、`docs/INDEX.md` 与 `AGENTS.md`，再按任务读对应权威文档。
