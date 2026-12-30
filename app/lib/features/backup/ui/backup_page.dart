@@ -57,7 +57,7 @@ class _BackupPageState extends ConsumerState<BackupPage> {
     return SafeArea(
       bottom: false,
       child: ListView(
-        padding: EdgeInsets.fromLTRB(8, 8, 8, 122 + MediaQuery.viewPaddingOf(context).bottom),
+        padding: EdgeInsets.fromLTRB(8, 8, 8, 32 + MediaQuery.viewPaddingOf(context).bottom),
         children: [
           Row(
             children: [

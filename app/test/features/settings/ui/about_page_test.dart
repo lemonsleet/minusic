@@ -54,4 +54,22 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('版本 0.2.0+4'), findsOneWidget);
   });
+
+  testWidgets('AboutPage uses 32dp bottom padding', (tester) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [appVersionRepositoryProvider.overrideWithValue(_FakeVersionRepo(null))],
+        child: MaterialApp(
+          theme: AppTheme.light,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          locale: const Locale('zh'),
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: const Scaffold(body: AboutPage()),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final list = tester.widget<ListView>(find.byType(ListView));
+    expect((list.padding! as EdgeInsets).bottom, 32);
+  });
 }

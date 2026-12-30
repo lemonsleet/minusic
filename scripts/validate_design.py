@@ -32,7 +32,7 @@ if json_path.is_file():
     try:
         tokens = json.loads(json_path.read_text(encoding="utf-8"))
         serialized = json.dumps(tokens, ensure_ascii=False)
-        for value in ["#F4F6F7", "#FFFFFF", "#172027", "#66727A", "#E4E9EC", "#206864", "#B4483C", "#9D2933", "#B05E08", "#8F6B0E", "#4F6B45", "#065279", "#5F4B8B", "#101418"]:
+        for value in ["#F4F6F7", "#FFFFFF", "#172027", "#66727A", "#E4E9EC", "#206864", "#B4483C", "#9D2933", "#A45507", "#89660D", "#4F6B45", "#065279", "#5F4B8B", "#101418"]:
             require(value in serialized, f"missing approved token value: {value}")
         for legacy in ["dark mode", "Righteous", "Poppins", "#1E1B4B", "#22C55E"]:
             require(legacy not in serialized, f"legacy token remains: {legacy}")
@@ -49,7 +49,7 @@ def contrast(hex_a: str, hex_b: str) -> float:
 
 for background in ["#FFFFFF", "#F4F6F7"]:
     require(contrast("#206864", background) >= 4.5, f"accent contrast below 4.5 on {background}")
-for main in ["#9D2933", "#B05E08", "#8F6B0E", "#4F6B45", "#206864", "#065279", "#5F4B8B"]:
+for main in ["#9D2933", "#A45507", "#89660D", "#4F6B45", "#206864", "#065279", "#5F4B8B"]:
     require(contrast(main, "#FFFFFF") >= 4.5, f"palette main white-text contrast below 4.5: {main}")
 
 css = text(DESIGN / "tokens.css")
@@ -79,7 +79,10 @@ require("控制行五键为播放模式·上一曲·播放/暂停大圆钮·下�
 require("底部保留 56dp 纯色 accent 播放/暂停按钮" in pages, "player must keep the bottom persistent solid play button")
 require("非播放页点中央小唱片纯进入 PLAYER" in pages, "small disc must purely open player")
 require("Tab 栏只在首页与我的页显示" in pages, "tab bar visibility contract missing")
-require("小唱片除设置主页外始终显示" in pages, "small disc visibility contract missing")
+require("所有 `/settings/*` 设置页均不显示小唱片" in pages, "small disc visibility contract missing")
+require("系统媒体控制（有线/蓝牙耳机、通知栏、锁屏的播放/暂停、上一曲、下一曲）同样走当前队列与播放模式" in pages, "system media control skip contract missing")
+require("五项全部可选中并持久化" in pages, "playback transition full UI contract missing")
+require("灰显禁用且不展示地址/令牌入口" not in pages and "灰显禁用+待接入角标" not in pages, "retired greyed-out playback UI remains in PAGES")
 for required in ["启动即请求", "顺序播放 → 随机播放 → 列表循环 → 单曲循环", "外观 → 本地备份与恢复 → 关于与第三方许可"]:
     require(required in design, f"missing density/startup/settings contract: {required}")
 for forbidden in ["| Snackbar |", "提供“前进 10 秒 / 后退 10 秒”按钮", "循环在关闭/列表循环/单曲循环间切换"]:

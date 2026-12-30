@@ -1896,7 +1896,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingsPlaybackNoteLyrics.
   ///
   /// In zh, this message translates to:
-  /// **'过渡 · {name} · 自动歌词开（待接入）'**
+  /// **'过渡 · {name} · 自动歌词开'**
   String settingsPlaybackNoteLyrics(String name);
 
   /// No description provided for @accentZhuxian.
@@ -2004,7 +2004,7 @@ abstract class AppLocalizations {
   /// No description provided for @autoLyricsNote.
   ///
   /// In zh, this message translates to:
-  /// **'没有本地歌词时联网获取并缓存（获取服务待接入）'**
+  /// **'没有本地歌词时联网获取并缓存'**
   String get autoLyricsNote;
 
   /// No description provided for @lyricsServiceUrl.
@@ -2058,31 +2058,25 @@ abstract class AppLocalizations {
   /// No description provided for @transitionRhythmNote.
   ///
   /// In zh, this message translates to:
-  /// **'按节拍对齐两首歌，交叠过渡（难做，待拍板，暂未生效）'**
+  /// **'按节拍对齐两首歌，交叠过渡'**
   String get transitionRhythmNote;
-
-  /// No description provided for @transitionPendingBadge.
-  ///
-  /// In zh, this message translates to:
-  /// **'待接入'**
-  String get transitionPendingBadge;
 
   /// No description provided for @transitionNaturalNote.
   ///
   /// In zh, this message translates to:
-  /// **'分析每首歌首尾的音量，智能找衔接点（引擎待接入）'**
+  /// **'分析每首歌首尾的音量，智能找衔接点'**
   String get transitionNaturalNote;
 
   /// No description provided for @transitionCrossfadeNote.
   ///
   /// In zh, this message translates to:
-  /// **'上一首渐出、下一首渐入，固定时长交叠（引擎待接入）'**
+  /// **'上一首渐出、下一首渐入，固定时长交叠'**
   String get transitionCrossfadeNote;
 
   /// No description provided for @transitionGaplessNote.
   ///
   /// In zh, this message translates to:
-  /// **'去掉歌曲之间的间隔，连续播放（引擎待接入）'**
+  /// **'去掉歌曲之间的间隔，连续播放'**
   String get transitionGaplessNote;
 
   /// No description provided for @transitionOffNote.
@@ -2124,7 +2118,7 @@ abstract class AppLocalizations {
   /// No description provided for @vinylNoiseNote.
   ///
   /// In zh, this message translates to:
-  /// **'黑胶的沙沙声。播放时叠加黑胶底噪（噪声源待定，暂未生效）'**
+  /// **'黑胶的沙沙声。播放时叠加黑胶底噪'**
   String get vinylNoiseNote;
 
   /// No description provided for @vinylNoiseWeak.

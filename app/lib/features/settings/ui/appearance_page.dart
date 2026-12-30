@@ -105,7 +105,7 @@ class _AppearancePageState extends ConsumerState<AppearancePage> with WidgetsBin
           inset,
           8,
           inset,
-          122 + MediaQuery.viewPaddingOf(context).bottom,
+          32 + MediaQuery.viewPaddingOf(context).bottom,
         ),
         children: [
           SettingsPageHeader(title: l10n.appearanceTitle),
@@ -250,8 +250,8 @@ class _AccentCard extends StatelessWidget {
                     gradient: const SweepGradient(
                       colors: [
                         Color(0xFF9D2933),
-                        Color(0xFFB05E08),
-                        Color(0xFF8F6B0E),
+                        Color(0xFFA45507),
+                        Color(0xFF89660D),
                         Color(0xFF4F6B45),
                         Color(0xFF206864),
                         Color(0xFF065279),
@@ -345,8 +345,8 @@ class _AccentDot extends StatelessWidget {
                         ? const SweepGradient(
                             colors: [
                               Color(0xFF9D2933),
-                              Color(0xFFB05E08),
-                              Color(0xFF8F6B0E),
+                              Color(0xFFA45507),
+                              Color(0xFF89660D),
                               Color(0xFF4F6B45),
                               Color(0xFF206864),
                               Color(0xFF065279),

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 // ignore: deprecated_member_use — 待设计重做迁移 material_ui
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -9,9 +11,11 @@ import 'package:minusic/l10n/app_localizations.dart';
 import 'package:minusic/shared/feedback/undo_controller.dart';
 import 'package:minusic/shared/widgets/inline_feedback.dart';
 
-/// 播放体验子页（PAGE-PLAYBACK，2026-12-29 新增）：通用三项 → 歌曲过渡
-/// 五项 B 图标横排 → 音效两项。开关关时滑杆不占高度。节奏融合需原生
-/// DSP、唱片底噪噪声源未决：选项保留并标注暂未生效，不假装实现。
+/// 播放体验子页（PAGE-PLAYBACK）：通用三项（自动歌词开关 + 本机服务地址/
+/// 令牌）→ 歌曲过渡五项 B 图标横排（全部可选中并持久化，非「关闭」展示
+/// 交叠时长滑杆）→ 音效两项（播放淡入淡出、唱片底噪及强度滑杆）。
+/// 开关关时滑杆不占高度；底层歌词获取/过渡引擎/底噪音频合成可延后接入，
+/// 但 UI 与偏好持久化完整可用。
 class PlaybackSettingsPage extends ConsumerStatefulWidget {
   const PlaybackSettingsPage({super.key});
   @override
@@ -19,7 +23,42 @@ class PlaybackSettingsPage extends ConsumerStatefulWidget {
 }
 
 class _PlaybackSettingsPageState extends ConsumerState<PlaybackSettingsPage> {
+  final _urlController = TextEditingController();
+  final _tokenController = TextEditingController();
+  late final ProviderSubscription<AsyncValue<AppSettings>> _settingsSub;
+  var _urlDirty = false;
+  var _tokenDirty = false;
   var _saveFailed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final initial = ref.read(appSettingsProvider).value;
+    if (initial != null) {
+      _urlController.text = initial.lyricsServiceUrl;
+      _tokenController.text = initial.lyricsToken;
+    }
+    // Sync external updates (initial DB load / restore) outside build() and
+    // never clobber text the user is actively editing.
+    _settingsSub = ref.listenManual<AsyncValue<AppSettings>>(appSettingsProvider, (previous, next) {
+      final settings = next.value;
+      if (settings == null || !mounted) return;
+      if (!_urlDirty && _urlController.text != settings.lyricsServiceUrl) {
+        _urlController.text = settings.lyricsServiceUrl;
+      }
+      if (!_tokenDirty && _tokenController.text != settings.lyricsToken) {
+        _tokenController.text = settings.lyricsToken;
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _settingsSub.close();
+    _urlController.dispose();
+    _tokenController.dispose();
+    super.dispose();
+  }
 
   Future<void> _persist(Future<void> Function() action) async {
     try {
@@ -38,6 +77,11 @@ class _PlaybackSettingsPageState extends ConsumerState<PlaybackSettingsPage> {
     final inset = MediaQuery.sizeOf(context).width < 375 ? 16.0 : 18.0;
     String seconds(double v) =>
         l10n.secondsValue(v == v.roundToDouble() ? v.round().toString() : v.toStringAsFixed(1));
+    String noiseLevel(int percent) => percent <= 33
+        ? l10n.vinylNoiseWeak
+        : percent <= 66
+        ? l10n.vinylNoiseMedium
+        : l10n.vinylNoiseRich;
     return SafeArea(
       bottom: false,
       child: ListView(
@@ -45,7 +89,7 @@ class _PlaybackSettingsPageState extends ConsumerState<PlaybackSettingsPage> {
           inset,
           8,
           inset,
-          122 + MediaQuery.viewPaddingOf(context).bottom,
+          32 + MediaQuery.viewPaddingOf(context).bottom,
         ),
         children: [
           SettingsPageHeader(title: l10n.playbackTitle),
@@ -81,7 +125,29 @@ class _PlaybackSettingsPageState extends ConsumerState<PlaybackSettingsPage> {
                 note: l10n.autoLyricsNote,
                 value: settings.autoLyrics,
                 onChanged: (v) => _persist(() => repository.savePlayback(autoLyrics: v)),
-                enabled: false,
+                expanded: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    SettingsInputField(
+                      label: l10n.lyricsServiceUrl,
+                      controller: _urlController,
+                      onChanged: (v) {
+                        _urlDirty = true;
+                        unawaited(_persist(() => repository.savePlayback(lyricsServiceUrl: v)));
+                      },
+                    ),
+                    SettingsInputField(
+                      label: l10n.lyricsToken,
+                      hint: l10n.lyricsTokenHint,
+                      controller: _tokenController,
+                      obscureText: true,
+                      onChanged: (v) {
+                        _tokenDirty = true;
+                        unawaited(_persist(() => repository.savePlayback(lyricsToken: v)));
+                      },
+                    ),
+                  ],
+                ),
               ),
             ],
           ),
@@ -93,7 +159,18 @@ class _PlaybackSettingsPageState extends ConsumerState<PlaybackSettingsPage> {
                 child: _TransitionPicker(
                   settings: settings,
                   onSelect: (choice) => _persist(() => repository.savePlayback(transition: choice)),
-                  slider: null,
+                  slider: settings.transition == TransitionChoice.off
+                      ? null
+                      : SettingsSliderRow(
+                          label: l10n.transitionMaxSecondsLabel,
+                          value: settings.transitionSeconds,
+                          min: 0.5,
+                          max: 10,
+                          divisions: 19,
+                          valueLabel: seconds,
+                          onSave: (v) =>
+                              _persist(() => repository.savePlayback(transitionSeconds: v)),
+                        ),
                 ),
               ),
             ],
@@ -126,7 +203,16 @@ class _PlaybackSettingsPageState extends ConsumerState<PlaybackSettingsPage> {
                 note: l10n.vinylNoiseNote,
                 value: settings.vinylNoiseEnabled,
                 onChanged: (v) => _persist(() => repository.savePlayback(vinylNoiseEnabled: v)),
-                enabled: false,
+                expanded: SettingsSliderRow(
+                  label: l10n.vinylNoiseTitle,
+                  value: settings.vinylNoisePercent.toDouble(),
+                  min: 0,
+                  max: 100,
+                  divisions: 20,
+                  valueLabel: (v) => l10n.vinylNoiseValue(noiseLevel(v.round()), v.round()),
+                  onSave: (v) =>
+                      _persist(() => repository.savePlayback(vinylNoisePercent: v.round())),
+                ),
               ),
             ],
           ),
@@ -163,84 +249,46 @@ class _TransitionPicker extends StatelessWidget {
     };
     Widget card(TransitionChoice choice) {
       final selected = settings.transition == choice;
-      // Transition engines (rhythm/natural/crossfade/gapless) are not wired yet;
-      // only "off" is a real, selectable behavior. Pending cards stay visible
-      // but disabled and labelled so users cannot persist a no-op choice.
-      final pending = choice != TransitionChoice.off;
       return Semantics(
         button: true,
         selected: selected,
-        label: pending
-            ? '${transitionName(l10n, choice)} · ${l10n.transitionPendingBadge}'
-            : transitionName(l10n, choice),
-        child: Stack(
-          clipBehavior: Clip.none,
-          children: [
-            Opacity(
-              opacity: pending ? 0.55 : 1,
-              child: Material(
-                color: selected ? colors.accentSoft : Colors.transparent,
+        label: transitionName(l10n, choice),
+        child: Material(
+          color: selected ? colors.accentSoft : Colors.transparent,
+          borderRadius: BorderRadius.circular(14),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: () => onSelect(choice),
+            child: Container(
+              constraints: const BoxConstraints(minHeight: 64),
+              padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 10),
+              decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(14),
-                clipBehavior: Clip.antiAlias,
-                child: InkWell(
-                  onTap: pending ? null : () => onSelect(choice),
-                  child: Container(
-                    constraints: const BoxConstraints(minHeight: 64),
-                    padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 10),
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(
-                        color: selected ? colors.accentFg : colors.line,
-                        width: selected ? 1.6 : 1,
-                      ),
-                    ),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(
-                          _icons[choice],
-                          color: selected ? colors.accentFg : colors.muted,
-                          size: 22,
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          transitionName(l10n, choice),
-                          textAlign: TextAlign.center,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: selected ? colors.accentFg : colors.muted,
-                            fontSize: 12.5,
-                            fontWeight: selected ? FontWeight.w800 : FontWeight.w500,
-                          ),
-                        ),
-                      ],
+                border: Border.all(
+                  color: selected ? colors.accentFg : colors.line,
+                  width: selected ? 1.6 : 1,
+                ),
+              ),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(_icons[choice], color: selected ? colors.accentFg : colors.muted, size: 22),
+                  const SizedBox(height: 6),
+                  Text(
+                    transitionName(l10n, choice),
+                    textAlign: TextAlign.center,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: selected ? colors.accentFg : colors.muted,
+                      fontSize: 12.5,
+                      fontWeight: selected ? FontWeight.w800 : FontWeight.w500,
                     ),
                   ),
-                ),
+                ],
               ),
             ),
-            if (pending)
-              Positioned(
-                top: -6,
-                right: -2,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-                  decoration: BoxDecoration(
-                    color: colors.muted,
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                  child: Text(
-                    l10n.transitionPendingBadge,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 9,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-              ),
-          ],
+          ),
         ),
       );
     }

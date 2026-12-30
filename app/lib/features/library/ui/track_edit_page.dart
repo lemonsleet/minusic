@@ -3,14 +3,18 @@ import 'dart:io';
 // ignore: deprecated_member_use — project material import convention
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:minusic/core/theme/app_theme.dart';
 import 'package:minusic/features/library/data/library_models.dart';
 import 'package:minusic/features/library/data/track_editor_repository.dart';
 import 'package:minusic/features/library/ui/browse_providers.dart';
+import 'package:minusic/features/library/ui/cover_palette.dart';
+import 'package:minusic/features/library/ui/immersive_detail_scaffold.dart';
 import 'package:minusic/l10n/app_localizations.dart';
 import 'package:minusic/shared/widgets/app_bottom_sheet.dart';
-import 'package:minusic/shared/widgets/app_surface_card.dart';
 
+/// PAGE-TRACK-EDIT（深色详情式，2026-12-29 定版）：封面取色渐变融进近黑整屏、
+/// 左上返回纯图标，无标题、无路由标记；160dp 方形封面（圆角 8dp）居中 +
+/// 右下 20dp 相机小角标；深色半透明输入框；歌词只留入口行（底部抽屉）；
+/// 底部 40dp 扁胶囊「✓ 保存修改」吸底。
 class TrackEditPage extends ConsumerStatefulWidget {
   const TrackEditPage({super.key, required this.trackId});
 
@@ -41,16 +45,30 @@ class _TrackEditPageState extends ConsumerState<TrackEditPage> {
   String? _tagArtistName;
   var _artistIsManual = false;
   var _restoreArtist = false;
+  var _navHidden = false;
+  late final ImmersiveNavVisibility _navVisibility = ref.read(immersiveNavHiddenProvider);
 
   @override
   void initState() {
     super.initState();
     final initial = ref.read(trackDetailProvider(widget.trackId)).value;
     if (initial != null) _hydrate(initial);
+    // Editing hides the tab bar and mini disc (DESIGN.md 编辑歌曲页). The app
+    // shell watches immersiveNavHiddenProvider and applies the hidden state.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && !_navHidden) {
+        _navHidden = true;
+        _navVisibility.acquire();
+      }
+    });
   }
 
   @override
   void dispose() {
+    // Defer past the locked build phase; safe without a Riverpod ref.
+    if (_navHidden) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _navVisibility.release());
+    }
     _title.dispose();
     _artist.dispose();
     _album.dispose();
@@ -140,548 +158,534 @@ class _TrackEditPageState extends ConsumerState<TrackEditPage> {
     }
   }
 
+  Future<void> _openLyricSheet() async {
+    await showAppBottomSheet<void>(
+      context: context,
+      builder: (sheetContext) => _LyricSheet(
+        title: _title.text.trim(),
+        artist: _artist.text.trim(),
+        lyrics: _lyrics,
+        source: _lyricsSource,
+        fileName: _lyricsFileName,
+        importing: _importingLyrics,
+        error: _lyricsError,
+        saving: _saving,
+        onPick: _pickLyrics,
+        onClear: () {
+          setState(() {
+            _programmaticLyricsChange = true;
+            _lyrics.clear();
+            _programmaticLyricsChange = false;
+            _lyricsSource = 'paste';
+            _lyricsFileName = null;
+            _lyricsError = null;
+          });
+          Navigator.of(sheetContext).maybePop();
+        },
+        onChanged: () {
+          if (!_programmaticLyricsChange) _lyricsSource = 'paste';
+          setState(() {});
+        },
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final colors = Theme.of(context).extension<AppColors>()!;
     final detailAsync = ref.watch(trackDetailProvider(widget.trackId));
     final value = detailAsync.value;
     if (!_hydrated && value != null) _hydrate(value);
 
-    final lines = _lyrics.text.trim().isEmpty ? 0 : _lyrics.text.trim().split('\n').length;
-    final chars = _lyrics.text.runes.length;
+    final lines = _lyrics.text.trim().isEmpty
+        ? 0
+        : _lyrics.text.trim().split('\n').where((line) => line.trim().isNotEmpty).length;
     final isLrc = isLrcLyrics(_lyrics.text);
-    final previewTitle = _title.text.trim().isEmpty ? l10n.trackTitleLabel : _title.text.trim();
-    final previewArtist = _artist.text.trim().isEmpty ? l10n.unknownArtist : _artist.text.trim();
     final bottomInset = MediaQuery.viewPaddingOf(context).bottom;
+    final lyricSummary = _lyrics.text.trim().isEmpty
+        ? l10n.lyricsEmptyPreview
+        : '${_lyricsSource == 'file' ? l10n.lyricsSourceFile : l10n.lyricsSourcePaste}'
+              ' · $lines ${l10n.lyricsSection}'
+              '${isLrc ? ' · ${l10n.lrcLyricsLabel}' : ' · ${l10n.plainLyricsLabel}'}'
+              '${_lyricsFileName != null ? ' · $_lyricsFileName' : ''}';
 
     return PopScope(
       canPop: !_saving,
-      child: Container(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [Color.lerp(colors.background, colors.accentSoft, 0.46)!, colors.background],
-          ),
-        ),
-        child: SafeArea(
-          bottom: false,
-          child: detailAsync.when(
-            skipLoadingOnReload: true,
-            loading: () => const Center(child: CircularProgressIndicator()),
-            error: (_, _) => _EditorUnavailable(l10n: l10n),
-            data: (detail) => detail == null && !_hydrated
-                ? _EditorUnavailable(l10n: l10n)
-                : ListView(
-                    controller: _scroll,
-                    keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-                    padding: EdgeInsets.fromLTRB(18, 10, 18, 112 + bottomInset),
-                    children: [
-                      _Header(
-                        l10n: l10n,
-                        onBack: _saving ? null : () => Navigator.of(context).maybePop(),
+      child: FutureBuilder<List<Color>>(
+        future: coverPaletteFor(_artworkRef),
+        initialData: defaultAlbumPalette,
+        builder: (context, snapshot) {
+          final stops = snapshot.data ?? defaultAlbumPalette;
+          return Material(
+            color: immersiveBottomBlack,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                Positioned.fill(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [...stops, immersiveBottomBlack],
                       ),
-                      const SizedBox(height: 18),
-                      _PreviewCard(
-                        title: previewTitle,
-                        subtitle: previewArtist,
-                        album: _album.text.trim(),
-                        artworkPath: _artworkRef,
-                      ),
-                      if (_saveError != null) ...[
-                        const SizedBox(height: 14),
-                        Semantics(
-                          liveRegion: true,
-                          child: _InlineNotice(text: _saveError!, isError: true),
-                        ),
-                      ],
-                      const SizedBox(height: 24),
-                      _SectionLabel(title: l10n.basicInfoSection, icon: Icons.tune),
-                      const SizedBox(height: 10),
-                      AppSurfaceCard(
-                        radius: 24,
-                        padding: const EdgeInsets.all(16),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            KeyedSubtree(
-                              key: _titleKey,
-                              child: _LabeledField(
-                                label: l10n.trackTitleLabel,
-                                errorText: _titleError,
-                                child: TextField(
-                                  key: const Key('track-edit-title-field'),
-                                  controller: _title,
-                                  readOnly: _saving,
-                                  focusNode: _titleFocus,
-                                  textInputAction: TextInputAction.next,
-                                  maxLength: 120,
-                                  decoration: appInputDecoration(context: context),
-                                  onChanged: (_) => setState(() {
-                                    if (_titleError != null && _title.text.trim().isNotEmpty) {
-                                      _titleError = null;
-                                    }
-                                  }),
-                                ),
-                              ),
-                            ),
-                            const SizedBox(height: 16),
-                            _LabeledField(
-                              label: l10n.trackArtistLabel,
-                              child: TextField(
-                                key: const Key('track-edit-artist-field'),
-                                controller: _artist,
-                                readOnly: _saving,
-                                textInputAction: TextInputAction.next,
-                                maxLength: 120,
-                                decoration: appInputDecoration(context: context),
-                                onChanged: (_) => setState(() => _restoreArtist = false),
-                              ),
-                            ),
-                            if (_tagArtistName != null &&
-                                !_restoreArtist &&
-                                (_artistIsManual || _artist.text.trim() != _tagArtistName)) ...[
+                    ),
+                  ),
+                ),
+                SafeArea(
+                  bottom: false,
+                  child: detailAsync.when(
+                    skipLoadingOnReload: true,
+                    loading: () => const Center(child: CircularProgressIndicator()),
+                    error: (_, _) => _EditorUnavailable(l10n: l10n),
+                    data: (detail) => detail == null && !_hydrated
+                        ? _EditorUnavailable(l10n: l10n)
+                        : ListView(
+                            controller: _scroll,
+                            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+                            padding: EdgeInsets.fromLTRB(18, 8, 18, 24 + bottomInset),
+                            children: [
                               Align(
                                 alignment: Alignment.centerLeft,
-                                child: TextButton.icon(
-                                  key: const Key('track-edit-restore-artist'),
+                                child: IconButton(
                                   onPressed: _saving
                                       ? null
-                                      : () => setState(() {
-                                          _artist.text = _tagArtistName!;
-                                          _restoreArtist = true;
-                                        }),
-                                  style: TextButton.styleFrom(
-                                    minimumSize: const Size(48, 48),
-                                    foregroundColor: colors.accentFg,
-                                  ),
-                                  icon: const Icon(Icons.restart_alt_rounded, size: 18),
-                                  label: Text('${l10n.restoreTagArtist}（$_tagArtistName）'),
+                                      : () => Navigator.of(context).maybePop(),
+                                  icon: const Icon(Icons.chevron_left, color: Colors.white),
+                                  tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+                                  constraints: const BoxConstraints.tightFor(width: 48, height: 48),
                                 ),
                               ),
-                            ],
-                            const SizedBox(height: 16),
-                            _LabeledField(
-                              label: l10n.trackAlbumLabel,
-                              child: TextField(
-                                key: const Key('track-edit-album-field'),
-                                controller: _album,
-                                readOnly: _saving,
-                                textInputAction: TextInputAction.done,
-                                maxLength: 160,
-                                decoration: appInputDecoration(context: context),
-                                onChanged: (_) => setState(() {}),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 24),
-                      _SectionLabel(title: l10n.lyricsSection, icon: Icons.lyrics_outlined),
-                      const SizedBox(height: 10),
-                      AppSurfaceCard(
-                        radius: 24,
-                        padding: const EdgeInsets.all(16),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Expanded(
-                                  child: Text(
-                                    l10n.lyricsInputLabel,
-                                    style: Theme.of(context).textTheme.titleSmall
-                                        ?.copyWith(fontWeight: FontWeight.w600, color: colors.text),
-                                  ),
-                                ),
-                                _MiniBadge(
-                                  label: isLrc ? l10n.lrcLyricsLabel : l10n.plainLyricsLabel,
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 6),
-                            Text(
-                              l10n.lyricsInputHint,
-                              style: TextStyle(color: colors.muted, fontSize: 12.5, height: 1.45),
-                            ),
-                            const SizedBox(height: 12),
-                            TextField(
-                              key: const Key('track-edit-lyrics-field'),
-                              controller: _lyrics,
-                              readOnly: _saving,
-                              minLines: 7,
-                              maxLines: 12,
-                              textAlignVertical: TextAlignVertical.top,
-                              style: const TextStyle(fontSize: 14.5, height: 1.6),
-                              decoration: appInputDecoration(context: context),
-                              onChanged: (_) => setState(() {
-                                if (!_programmaticLyricsChange) {
-                                  _lyricsSource = 'paste';
-                                }
-                              }),
-                            ),
-                            const SizedBox(height: 10),
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: Text(
-                                    l10n.lyricsTextStats(lines, chars),
-                                    style: TextStyle(color: colors.muted, fontSize: 12),
-                                  ),
-                                ),
-                                Text(
-                                  _lyricsSource == 'file'
-                                      ? l10n.lyricsSourceFile
-                                      : l10n.lyricsSourcePaste,
-                                  style: TextStyle(color: colors.accentFg, fontSize: 12),
-                                ),
-                              ],
-                            ),
-                            if (_lyricsFileName != null && _lyricsSource == 'file') ...[
-                              const SizedBox(height: 8),
-                              Align(
-                                alignment: Alignment.centerLeft,
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-                                  decoration: BoxDecoration(
-                                    color: colors.accentSoft,
-                                    borderRadius: BorderRadius.circular(10),
-                                  ),
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      ExcludeSemantics(
-                                        child: Icon(
-                                          Icons.description_outlined,
-                                          size: 16,
-                                          color: colors.accentFg,
-                                        ),
-                                      ),
-                                      const SizedBox(width: 6),
-                                      Flexible(
-                                        child: Text(
-                                          _lyricsFileName!,
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: TextStyle(color: colors.text, fontSize: 12.5),
-                                        ),
-                                      ),
-                                    ],
+                              const SizedBox(height: 10),
+                              Center(child: _buildCover()),
+                              const SizedBox(height: 22),
+                              KeyedSubtree(
+                                key: _titleKey,
+                                child: _DarkField(
+                                  label: l10n.trackTitleLabel,
+                                  errorText: _titleError,
+                                  child: TextField(
+                                    key: const Key('track-edit-title-field'),
+                                    controller: _title,
+                                    readOnly: _saving,
+                                    focusNode: _titleFocus,
+                                    textInputAction: TextInputAction.next,
+                                    style: const TextStyle(color: Colors.white, fontSize: 15),
+                                    decoration: _darkInputDecoration(),
+                                    onChanged: (_) => setState(() {
+                                      if (_titleError != null && _title.text.trim().isNotEmpty) {
+                                        _titleError = null;
+                                      }
+                                    }),
                                   ),
                                 ),
                               ),
-                            ],
-                            if (_lyricsError != null) ...[
-                              const SizedBox(height: 12),
-                              Semantics(
-                                liveRegion: true,
-                                child: _InlineNotice(text: _lyricsError!, isError: true),
+                              const SizedBox(height: 14),
+                              _DarkField(
+                                label: l10n.trackArtistLabel,
+                                child: TextField(
+                                  key: const Key('track-edit-artist-field'),
+                                  controller: _artist,
+                                  readOnly: _saving,
+                                  textInputAction: TextInputAction.next,
+                                  style: const TextStyle(color: Colors.white, fontSize: 15),
+                                  decoration: _darkInputDecoration(),
+                                  onChanged: (_) => setState(() => _restoreArtist = false),
+                                ),
                               ),
-                            ],
-                            const SizedBox(height: 14),
-                            Wrap(
-                              spacing: 10,
-                              runSpacing: 8,
-                              children: [
-                                OutlinedButton.icon(
-                                  key: const Key('track-edit-pick-lyrics'),
-                                  onPressed: _importingLyrics ? null : _pickLyrics,
-                                  style: OutlinedButton.styleFrom(
-                                    minimumSize: const Size(48, 48),
-                                    foregroundColor: colors.accentFg,
-                                    side: BorderSide(color: colors.accent.withValues(alpha: 0.38)),
-                                    backgroundColor: colors.accentSoft.withValues(alpha: 0.55),
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(16),
+                              if (_tagArtistName != null &&
+                                  !_restoreArtist &&
+                                  (_artistIsManual || _artist.text.trim() != _tagArtistName))
+                                Align(
+                                  alignment: Alignment.centerLeft,
+                                  child: TextButton.icon(
+                                    key: const Key('track-edit-restore-artist'),
+                                    onPressed: _saving
+                                        ? null
+                                        : () => setState(() {
+                                            _artist.text = _tagArtistName!;
+                                            _restoreArtist = true;
+                                          }),
+                                    style: TextButton.styleFrom(
+                                      minimumSize: const Size(48, 48),
+                                      foregroundColor: immersiveCurrentTitle,
                                     ),
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 16,
-                                      vertical: 12,
+                                    icon: const Icon(Icons.restart_alt_rounded, size: 18),
+                                    label: Text('${l10n.restoreTagArtist}（$_tagArtistName）'),
+                                  ),
+                                ),
+                              const SizedBox(height: 14),
+                              _DarkField(
+                                label: l10n.trackAlbumLabel,
+                                child: TextField(
+                                  key: const Key('track-edit-album-field'),
+                                  controller: _album,
+                                  readOnly: _saving,
+                                  textInputAction: TextInputAction.done,
+                                  style: const TextStyle(color: Colors.white, fontSize: 15),
+                                  decoration: _darkInputDecoration(),
+                                  onChanged: (_) => setState(() {}),
+                                ),
+                              ),
+                              const SizedBox(height: 16),
+                              _LyricEntry(summary: lyricSummary, onTap: _openLyricSheet),
+                              if (_saveError != null)
+                                Padding(
+                                  padding: const EdgeInsets.only(top: 12),
+                                  child: Semantics(
+                                    liveRegion: true,
+                                    child: Text(
+                                      _saveError!,
+                                      style: const TextStyle(
+                                        color: Color(0xFFE8837A),
+                                        fontSize: 12,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              Padding(
+                                padding: const EdgeInsets.only(top: 16, bottom: 4),
+                                child: Text(
+                                  l10n.trackEditNote,
+                                  style: TextStyle(
+                                    color: Colors.white.withValues(alpha: 0.62),
+                                    fontSize: 12,
+                                    height: 1.6,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: 18),
+                              SizedBox(
+                                height: 40,
+                                child: FilledButton.icon(
+                                  key: const Key('track-edit-save'),
+                                  onPressed: _saving ? null : _save,
+                                  style: FilledButton.styleFrom(
+                                    backgroundColor: immersiveAccent,
+                                    foregroundColor: immersiveAccentInk,
+                                    disabledBackgroundColor: immersiveAccent.withValues(alpha: 0.4),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(20),
+                                    ),
+                                    elevation: 0,
+                                    textStyle: const TextStyle(
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.w700,
                                     ),
                                   ),
                                   icon: Icon(
-                                    _importingLyrics
-                                        ? Icons.hourglass_top
-                                        : Icons.upload_file_outlined,
-                                    size: 19,
+                                    _saving ? Icons.hourglass_top : Icons.check_rounded,
+                                    size: 17,
                                   ),
-                                  label: Text(
-                                    _importingLyrics ? l10n.processing : l10n.pickLyricsFile,
-                                  ),
+                                  label: Text(_saving ? l10n.processing : l10n.save),
                                 ),
-                                TextButton.icon(
-                                  onPressed: _lyrics.text.isEmpty || _saving
-                                      ? null
-                                      : () => setState(() {
-                                          _programmaticLyricsChange = true;
-                                          _lyrics.clear();
-                                          _programmaticLyricsChange = false;
-                                          _lyricsSource = 'paste';
-                                          _lyricsFileName = null;
-                                          _lyricsError = null;
-                                        }),
-                                  style: TextButton.styleFrom(
-                                    minimumSize: const Size(48, 48),
-                                    foregroundColor: colors.muted,
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(14),
-                                    ),
-                                  ),
-                                  icon: const Icon(Icons.delete_outline, size: 18),
-                                  label: Text(l10n.clearLyrics),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                      _InlineNotice(text: l10n.trackEditNote, icon: Icons.verified_user_outlined),
-                      const SizedBox(height: 20),
-                      FilledButton.icon(
-                        key: const Key('track-edit-save'),
-                        onPressed: _saving ? null : _save,
-                        style: FilledButton.styleFrom(
-                          minimumSize: const Size.fromHeight(54),
-                          backgroundColor: colors.accent,
-                          foregroundColor: Theme.of(context).colorScheme.onPrimary,
-                          disabledBackgroundColor: colors.muted.withValues(alpha: 0.3),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-                          elevation: 0,
-                          textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
-                        ),
-                        icon: Icon(_saving ? Icons.hourglass_top : Icons.check_rounded, size: 20),
-                        label: Text(_saving ? l10n.processing : l10n.save),
-                      ),
-                    ],
+                              ),
+                            ],
+                          ),
                   ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _Header extends StatelessWidget {
-  const _Header({required this.l10n, required this.onBack});
-  final AppLocalizations l10n;
-  final VoidCallback? onBack;
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).extension<AppColors>()!;
-    return SizedBox(
-      height: 52,
-      child: Row(
-        children: [
-          Material(
-            color: colors.surface,
-            shape: const CircleBorder(),
-            clipBehavior: Clip.antiAlias,
-            child: IconButton(
-              onPressed: onBack,
-              icon: Icon(Icons.arrow_back_rounded, color: colors.text, size: 22),
-              tooltip: MaterialLocalizations.of(context).backButtonTooltip,
-              constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-            ),
-          ),
-          Expanded(
-            child: Text(
-              l10n.editTrack,
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.titleLarge
-                  ?.copyWith(color: colors.text, fontWeight: FontWeight.w600),
-            ),
-          ),
-          const SizedBox(width: 48),
-        ],
-      ),
-    );
-  }
-}
-
-class _PreviewCard extends StatelessWidget {
-  const _PreviewCard({
-    required this.title,
-    required this.subtitle,
-    required this.album,
-    required this.artworkPath,
-  });
-  final String title;
-  final String subtitle;
-  final String album;
-  final String? artworkPath;
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).extension<AppColors>()!;
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [Color.lerp(colors.surface, colors.accentSoft, 0.48)!, colors.surface],
-        ),
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: colors.line.withValues(alpha: 0.85)),
-      ),
-      child: Row(
-        children: [
-          ClipRRect(
-            borderRadius: BorderRadius.circular(16),
-            child: SizedBox(
-              width: 68,
-              height: 68,
-              child: artworkPath == null
-                  ? _CoverFallback(colors: colors)
-                  : Image.file(
-                      File(artworkPath!),
-                      fit: BoxFit.cover,
-                      cacheWidth: 256,
-                      cacheHeight: 256,
-                      errorBuilder: (_, _, _) => _CoverFallback(colors: colors),
-                    ),
-            ),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.titleMedium
-                      ?.copyWith(color: colors.text, fontWeight: FontWeight.w600),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  album.isEmpty ? subtitle : '$subtitle · $album',
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(color: colors.muted, fontSize: 13, height: 1.35),
                 ),
               ],
             ),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildCover() {
+    return SizedBox(
+      width: 160,
+      height: 160,
+      child: Stack(
+        children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(8),
+            child: Container(
+              key: const Key('track-edit-cover'),
+              width: 160,
+              height: 160,
+              color: const Color(0xFF101418),
+              child: _artworkRef == null
+                  ? const Icon(Icons.album_outlined, color: Colors.white54, size: 48)
+                  : Image.file(
+                      File(_artworkRef!),
+                      width: 160,
+                      height: 160,
+                      fit: BoxFit.cover,
+                      cacheWidth: 480,
+                      cacheHeight: 480,
+                      errorBuilder: (_, _, _) =>
+                          const Icon(Icons.album_outlined, color: Colors.white54, size: 48),
+                    ),
+            ),
+          ),
+          Positioned(
+            right: 4,
+            bottom: 4,
+            child: Container(
+              key: const Key('track-edit-cover-badge'),
+              width: 20,
+              height: 20,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: const Color(0xD118181C),
+                border: Border.all(color: Colors.white.withValues(alpha: 0.3)),
+              ),
+              child: const Icon(Icons.photo_camera_outlined, size: 11, color: Colors.white),
+            ),
           ),
         ],
       ),
     );
   }
-}
 
-class _CoverFallback extends StatelessWidget {
-  const _CoverFallback({required this.colors});
-  final AppColors colors;
-  @override
-  Widget build(BuildContext context) => Container(
-    color: colors.accentSoft,
-    alignment: Alignment.center,
-    child: Icon(Icons.album_outlined, color: colors.accentFg, size: 28),
-  );
-}
-
-class _SectionLabel extends StatelessWidget {
-  const _SectionLabel({required this.title, required this.icon});
-  final String title;
-  final IconData icon;
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).extension<AppColors>()!;
-    return Row(
-      children: [
-        ExcludeSemantics(child: Icon(icon, size: 18, color: colors.accentFg)),
-        const SizedBox(width: 8),
-        Text(
-          title,
-          style: Theme.of(context).textTheme.titleMedium
-              ?.copyWith(color: colors.text, fontWeight: FontWeight.w600),
-        ),
-      ],
+  InputDecoration _darkInputDecoration() {
+    return InputDecoration(
+      filled: true,
+      fillColor: Colors.white.withValues(alpha: 0.08),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.14)),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.14)),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: BorderSide(color: immersiveCurrentTitle.withValues(alpha: 0.65)),
+      ),
     );
   }
 }
 
-class _LabeledField extends StatelessWidget {
-  const _LabeledField({required this.label, required this.child, this.errorText});
+class _DarkField extends StatelessWidget {
+  const _DarkField({required this.label, required this.child, this.errorText});
+
   final String label;
   final Widget child;
   final String? errorText;
+
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).extension<AppColors>()!;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          label,
-          style: TextStyle(color: colors.text, fontSize: 13.5, fontWeight: FontWeight.w500),
-        ),
-        const SizedBox(height: 8),
+        Text(label, style: TextStyle(color: Colors.white.withValues(alpha: 0.62), fontSize: 12.5)),
+        const SizedBox(height: 6),
         child,
-        if (errorText != null) ...[
-          const SizedBox(height: 6),
-          Semantics(
-            liveRegion: true,
-            child: Text(
-              errorText!,
-              style: TextStyle(
-                color: Theme.of(context).colorScheme.error,
-                fontSize: 12.5,
-                height: 1.3,
+        if (errorText != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Semantics(
+              liveRegion: true,
+              child: Text(
+                errorText!,
+                style: const TextStyle(color: Color(0xFFE8837A), fontSize: 12),
               ),
             ),
           ),
-        ],
       ],
     );
   }
 }
 
-class _MiniBadge extends StatelessWidget {
-  const _MiniBadge({required this.label});
-  final String label;
+class _LyricEntry extends StatelessWidget {
+  const _LyricEntry({required this.summary, required this.onTap});
+
+  final String summary;
+  final VoidCallback onTap;
+
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).extension<AppColors>()!;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-      decoration: BoxDecoration(color: colors.accentSoft, borderRadius: BorderRadius.circular(99)),
-      child: Text(
-        label,
-        style: TextStyle(color: colors.accentFg, fontSize: 11.5, fontWeight: FontWeight.w500),
+    final l10n = AppLocalizations.of(context)!;
+    return Material(
+      color: Colors.white.withValues(alpha: 0.08),
+      borderRadius: BorderRadius.circular(14),
+      child: InkWell(
+        key: const Key('track-edit-lyric-entry'),
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(14),
+        child: Container(
+          decoration: BoxDecoration(
+            border: Border.all(color: Colors.white.withValues(alpha: 0.14)),
+            borderRadius: BorderRadius.circular(14),
+          ),
+          padding: const EdgeInsets.all(16),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      l10n.lyricsSection,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      summary,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(color: Colors.white.withValues(alpha: 0.55), fontSize: 12.5),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(Icons.chevron_right, color: Colors.white.withValues(alpha: 0.45)),
+            ],
+          ),
+        ),
       ),
     );
   }
 }
 
-class _InlineNotice extends StatelessWidget {
-  const _InlineNotice({required this.text, this.icon = Icons.info_outline, this.isError = false});
-  final String text;
-  final IconData icon;
-  final bool isError;
+class _LyricSheet extends StatefulWidget {
+  const _LyricSheet({
+    required this.title,
+    required this.artist,
+    required this.lyrics,
+    required this.source,
+    required this.fileName,
+    required this.importing,
+    required this.error,
+    required this.saving,
+    required this.onPick,
+    required this.onClear,
+    required this.onChanged,
+  });
+
+  final String title;
+  final String artist;
+  final TextEditingController lyrics;
+  final String source;
+  final String? fileName;
+  final bool importing;
+  final String? error;
+  final bool saving;
+  final VoidCallback onPick;
+  final VoidCallback onClear;
+  final VoidCallback onChanged;
+
+  @override
+  State<_LyricSheet> createState() => _LyricSheetState();
+}
+
+class _LyricSheetState extends State<_LyricSheet> {
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).extension<AppColors>()!;
-    final tint = isError ? Theme.of(context).colorScheme.error : colors.accentFg;
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: isError ? tint.withValues(alpha: 0.08) : colors.accentSoft.withValues(alpha: 0.6),
-        borderRadius: BorderRadius.circular(14),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(icon, size: 18, color: tint),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              text,
-              style: TextStyle(color: isError ? tint : colors.text, fontSize: 12.5, height: 1.45),
-            ),
+    final l10n = AppLocalizations.of(context)!;
+    final media = MediaQuery.of(context);
+
+    return Padding(
+      padding: EdgeInsets.only(bottom: media.viewInsets.bottom),
+      child: SafeArea(
+        top: false,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: media.size.height * 0.85),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(18, 0, 18, 4),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        l10n.lyricsSection,
+                        style: Theme.of(context).textTheme.titleLarge
+                            ?.copyWith(fontWeight: FontWeight.w800),
+                      ),
+                    ),
+                    TextButton(
+                      key: const Key('track-edit-lyric-done'),
+                      onPressed: () => Navigator.of(context).maybePop(),
+                      child: Text(l10n.confirm),
+                    ),
+                  ],
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 18),
+                child: Text(
+                  '${widget.title.isEmpty ? l10n.trackTitleLabel : widget.title}'
+                  '${widget.artist.isEmpty ? '' : ' · ${widget.artist}'}',
+                  style: const TextStyle(fontSize: 12.5),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              const SizedBox(height: 14),
+              Flexible(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 18),
+                  child: TextField(
+                    key: const Key('track-edit-lyrics-field'),
+                    controller: widget.lyrics,
+                    readOnly: widget.saving,
+                    expands: true,
+                    maxLines: null,
+                    minLines: null,
+                    textAlignVertical: TextAlignVertical.top,
+                    style: const TextStyle(fontSize: 14.5, height: 1.85),
+                    decoration: appInputDecoration(context: context),
+                    onChanged: (_) => widget.onChanged(),
+                  ),
+                ),
+              ),
+              if (widget.error != null)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(18, 8, 18, 0),
+                  child: Text(
+                    widget.error!,
+                    style: TextStyle(color: Theme.of(context).colorScheme.error, fontSize: 12),
+                  ),
+                ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(18, 12, 18, 12),
+                child: Row(
+                  children: [
+                    TextButton(
+                      key: const Key('track-edit-pick-lyrics'),
+                      onPressed: widget.importing ? null : widget.onPick,
+                      child: Text(widget.importing ? l10n.processing : l10n.pickLyricsFile),
+                    ),
+                    TextButton(
+                      onPressed: widget.lyrics.text.isEmpty || widget.saving
+                          ? null
+                          : widget.onClear,
+                      child: Text(l10n.clearLyrics),
+                    ),
+                    const Spacer(),
+                    // Listen to the shared controller: importing a file updates
+                    // the text from the parent page, which does not rebuild
+                    // this sheet route on its own.
+                    AnimatedBuilder(
+                      animation: widget.lyrics,
+                      builder: (context, _) {
+                        final currentLines = widget.lyrics.text.trim().isEmpty
+                            ? 0
+                            : widget.lyrics.text.trim().split('\n').length;
+                        final currentChars = widget.lyrics.text.runes.length;
+                        return Text(
+                          l10n.lyricsTextStats(currentLines, currentChars),
+                          style: const TextStyle(fontSize: 12.5),
+                        );
+                      },
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
@@ -689,12 +693,18 @@ class _InlineNotice extends StatelessWidget {
 
 class _EditorUnavailable extends StatelessWidget {
   const _EditorUnavailable({required this.l10n});
+
   final AppLocalizations l10n;
+
   @override
   Widget build(BuildContext context) => Center(
     child: Padding(
       padding: const EdgeInsets.all(24),
-      child: Text(l10n.trackInfoUnavailable, textAlign: TextAlign.center),
+      child: Text(
+        l10n.trackInfoUnavailable,
+        textAlign: TextAlign.center,
+        style: const TextStyle(color: Colors.white),
+      ),
     ),
   );
 }

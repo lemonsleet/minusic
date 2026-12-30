@@ -7,6 +7,7 @@ import 'package:minusic/features/collections/data/history_repository.dart';
 import 'package:minusic/features/player/data/just_audio_playback_gateway.dart';
 import 'package:minusic/features/player/data/library_playback_track_resolver.dart';
 import 'package:minusic/features/player/data/notification_permission_repository.dart';
+import 'package:minusic/features/player/data/playback_bootstrap.dart';
 import 'package:minusic/features/player/data/playback_snapshot_repository.dart';
 import 'package:minusic/features/player/domain/play_history_tracker.dart';
 import 'package:minusic/features/player/domain/playback_audio_gateway.dart';
@@ -52,6 +53,7 @@ final playbackEngineProvider = FutureProvider<PlaybackEngine>((ref) async {
     audioGateway: await ref.watch(playbackAudioGatewayProvider.future),
     snapshotRepository: ref.watch(playbackSnapshotRepositoryProvider),
     notificationPermission: await ref.watch(notificationPermissionRepositoryProvider.future),
+    mediaControlBridge: playbackMediaControlBridge,
     history: PlayHistoryTracker(
       record: (trackId, listenedMs) =>
           ref.read(historyRepositoryProvider).recordPlay(trackId, listenedMs),

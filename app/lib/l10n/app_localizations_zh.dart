@@ -1010,7 +1010,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String settingsPlaybackNoteLyrics(String name) {
-    return '过渡 · $name · 自动歌词开（待接入）';
+    return '过渡 · $name · 自动歌词开';
   }
 
   @override
@@ -1065,7 +1065,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get autoLyricsTitle => '允许自动获取歌词';
 
   @override
-  String get autoLyricsNote => '没有本地歌词时联网获取并缓存（获取服务待接入）';
+  String get autoLyricsNote => '没有本地歌词时联网获取并缓存';
 
   @override
   String get lyricsServiceUrl => '服务地址';
@@ -1092,19 +1092,16 @@ class AppLocalizationsZh extends AppLocalizations {
   String get transitionOff => '关闭';
 
   @override
-  String get transitionRhythmNote => '按节拍对齐两首歌，交叠过渡（难做，待拍板，暂未生效）';
+  String get transitionRhythmNote => '按节拍对齐两首歌，交叠过渡';
 
   @override
-  String get transitionPendingBadge => '待接入';
+  String get transitionNaturalNote => '分析每首歌首尾的音量，智能找衔接点';
 
   @override
-  String get transitionNaturalNote => '分析每首歌首尾的音量，智能找衔接点（引擎待接入）';
+  String get transitionCrossfadeNote => '上一首渐出、下一首渐入，固定时长交叠';
 
   @override
-  String get transitionCrossfadeNote => '上一首渐出、下一首渐入，固定时长交叠（引擎待接入）';
-
-  @override
-  String get transitionGaplessNote => '去掉歌曲之间的间隔，连续播放（引擎待接入）';
+  String get transitionGaplessNote => '去掉歌曲之间的间隔，连续播放';
 
   @override
   String get transitionOffNote => '一首播完，直接切到下一首';
@@ -1125,7 +1122,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get vinylNoiseTitle => '唱片底噪';
 
   @override
-  String get vinylNoiseNote => '黑胶的沙沙声。播放时叠加黑胶底噪（噪声源待定，暂未生效）';
+  String get vinylNoiseNote => '黑胶的沙沙声。播放时叠加黑胶底噪';
 
   @override
   String get vinylNoiseWeak => '微弱';

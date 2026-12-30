@@ -1,5 +1,7 @@
 # 项目跨会话交接
 
+> 2026-12-30 第 2 步已落地（详见 `docs/STATUS.md` 首条与 `docs/eng/UI-LIBRARY.md`）：媒体控制走 `audio_service` + `MediaControlBridge`（`playback_bootstrap.dart` 不再调 `JustAudioBackground.init`，但保留单 `AudioPlayer` gateway）；`/settings/*` 全子页隐藏小唱片且留白 32dp；自动歌词/五项过渡/底噪 UI 全量恢复可持久化；`app/lib/ui/` 自建 UI 库与 `MinusicIcons` 已建，后续可见 UI 优先用库组件、增量迁移存量页；歌手/专辑/收藏/编辑页 Flutter 已落地，多选与编辑页经 `immersiveNavHiddenProvider`（`ValueNotifier<int>`）隐藏底栏；原型行为断言 75/75 通过，两张缺失预览图已补，杏花天/黄莺儿主色改为 `#A45507`/`#89660D`（tokens.json/css 与 Flutter 同步）。**待真机验收**：耳机按键/通知栏/锁屏切歌与新 UI 页面均未在真机测试；编辑页封面点按换图尚无原生文件选择通道（现仅保留展示与角标）；Flutter 播放页唱臂几何尚未对齐原型新参数（原型 pivot 352,214 / 停靠 24°）；远端 `origin/design/traditional-color-themes` 仍未合并。子代理环境提示：本会话子代理 `pwsh` 为 Low Mandatory Level，无法 spawn `flutter`/`dart` 子进程且会在 `flutter.bat.lock` 自旋，验收命令须由主代理 Medium IL shell 执行；子代理模型 allowlist 配置未在 `cordis.patch.yml` 生效，实际仅 `workbuddy/hy4.1-flash` 可用，且部分子代理遭遇配额 402。
+
 > 更新时间：2026-12-29。任何 Agent 接续前先读本文件、`docs/STATUS.md`、`docs/INDEX.md` 与 `AGENTS.md`，再按任务读对应权威文档。
 
 ## 1. 当前唯一工作状态

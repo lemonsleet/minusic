@@ -1028,7 +1028,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String settingsPlaybackNoteLyrics(String name) {
-    return 'Transition · $name · Auto lyrics on (pending)';
+    return 'Transition · $name · Auto lyrics on';
   }
 
   @override
@@ -1083,8 +1083,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get autoLyricsTitle => 'Fetch lyrics automatically';
 
   @override
-  String get autoLyricsNote =>
-      'Fetch and cache lyrics online when none are local (service pending)';
+  String get autoLyricsNote => 'Fetch and cache lyrics online when none are local';
 
   @override
   String get lyricsServiceUrl => 'Service address';
@@ -1111,22 +1110,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get transitionOff => 'Off';
 
   @override
-  String get transitionRhythmNote =>
-      'Align beats and overlap (hard; pending decision, not active yet)';
+  String get transitionRhythmNote => 'Align beats and overlap';
 
   @override
-  String get transitionPendingBadge => 'Pending';
+  String get transitionNaturalNote => 'Analyze head/tail volume to find a natural join';
 
   @override
-  String get transitionNaturalNote =>
-      'Analyze head/tail volume to find a natural join (engine pending)';
+  String get transitionCrossfadeNote => 'Previous fades out, next fades in, fixed overlap';
 
   @override
-  String get transitionCrossfadeNote =>
-      'Previous fades out, next fades in, fixed overlap (engine pending)';
-
-  @override
-  String get transitionGaplessNote => 'Remove gaps between songs (engine pending)';
+  String get transitionGaplessNote => 'Remove gaps between songs';
 
   @override
   String get transitionOffNote => 'Play to the end, then cut to the next song';
@@ -1147,7 +1140,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get vinylNoiseTitle => 'Vinyl noise';
 
   @override
-  String get vinylNoiseNote => 'Vinyl crackle while playing (noise source pending, not active yet)';
+  String get vinylNoiseNote => 'Vinyl crackle layered while playing';
 
   @override
   String get vinylNoiseWeak => 'Subtle';

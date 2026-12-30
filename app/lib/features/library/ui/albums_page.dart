@@ -11,10 +11,9 @@ import 'package:minusic/shared/widgets/browse_cards.dart';
 export 'album_detail_page.dart'
     show AlbumDetailPage, albumHeroKey, albumPlayAllKey, albumBatchButtonKey;
 
-double _horizontalInset(BuildContext context) => MediaQuery.sizeOf(context).width < 375 ? 16 : 18;
-
-/// 专辑页（docs/design v1.11.0 PAGE-ALBUMS）：去卡片圆图网格，
-/// 120dp 圆形封面 + 正下方居中专辑名（14/600），未知专辑置后。
+/// 专辑页（PAGE-ALBUMS，2026-12-29 B 画廊网格定版）：大标题左对齐 +
+/// 「共 X 张专辑」副标题 + 右上角搜索；两列方形封面圆角 18dp + 左对齐专辑名
+/// +「歌手 · X 首」小字。
 class AlbumsPage extends ConsumerWidget {
   const AlbumsPage({super.key});
 
@@ -24,11 +23,12 @@ class AlbumsPage extends ConsumerWidget {
     final colors = Theme.of(context).extension<AppColors>()!;
     final albums = ref.watch(albumsProvider);
     final prefix = browseBranchPrefix(context);
-    final inset = _horizontalInset(context);
-    final singleColumn =
-        MediaQuery.sizeOf(context).width - inset * 2 < 320 ||
-        MediaQuery.textScalerOf(context).scale(1) > 1.3;
-    final columns = singleColumn ? 1 : 2;
+    final inset = browseHorizontalInset(context);
+    final largeText = MediaQuery.textScalerOf(context).scale(1) > 1.3;
+    final columns = largeText ? 1 : 2;
+    final columnWidth =
+        (MediaQuery.sizeOf(context).width - inset * 2 - (columns - 1) * 14) / columns;
+    final extent = AlbumBrowseItem.itemExtentFor(context, columnWidth);
 
     return SafeArea(
       bottom: false,
@@ -38,52 +38,60 @@ class AlbumsPage extends ConsumerWidget {
             padding: EdgeInsets.fromLTRB(inset, 8, inset, 0),
             sliver: SliverToBoxAdapter(
               child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  BackButton(onPressed: () => Navigator.maybePop(context)),
+                  BrowseIconButton(
+                    icon: Icons.chevron_left,
+                    tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+                    onPressed: () => Navigator.maybePop(context),
+                  ),
                   Expanded(
-                    child: Text(
-                      l10n.albumsTitle,
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        color: colors.text,
-                        fontSize: 24,
-                        fontWeight: FontWeight.w800,
-                      ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const SizedBox(height: 4),
+                        Text(
+                          l10n.albumsTitle,
+                          style: TextStyle(
+                            color: colors.text,
+                            fontSize: 28,
+                            height: 1.25,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        albums.maybeWhen(
+                          data: (items) => Text(
+                            l10n.mineAlbumCount(items.length),
+                            style: TextStyle(color: colors.muted, fontSize: 13),
+                          ),
+                          orElse: () => const SizedBox(height: 18),
+                        ),
+                      ],
                     ),
                   ),
-                  const SizedBox(width: 48),
-                ],
-              ),
-            ),
-          ),
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: albums.maybeWhen(
-                data: (items) => Padding(
-                  padding: EdgeInsets.symmetric(horizontal: inset),
-                  child: Text(
-                    l10n.albumsNote(items.length),
-                    style: TextStyle(color: colors.muted, fontSize: 14),
+                  BrowseIconButton(
+                    icon: Icons.search,
+                    tooltip: l10n.searchTitle,
+                    onPressed: () => context.push('$prefix/search'),
                   ),
-                ),
-                orElse: () => const SizedBox(height: 20),
+                ],
               ),
             ),
           ),
           albums.when(
             loading: () => SliverPadding(
-              padding: EdgeInsets.fromLTRB(inset, 12, inset, 122),
+              padding: EdgeInsets.fromLTRB(inset, 18, inset, 0),
               sliver: SliverGrid(
                 delegate: SliverChildBuilderDelegate(
-                  (context, index) => const CircleBrowseSkeleton(),
-                  childCount: 6,
+                  (context, index) => const AlbumBrowseSkeleton(),
+                  childCount: 4,
                 ),
                 gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                   crossAxisCount: columns,
-                  mainAxisSpacing: 20,
-                  crossAxisSpacing: 12,
-                  mainAxisExtent: CircleBrowseItem.itemExtentFor(context),
+                  mainAxisSpacing: 22,
+                  crossAxisSpacing: 14,
+                  mainAxisExtent: extent,
                 ),
               ),
             ),
@@ -102,23 +110,27 @@ class AlbumsPage extends ConsumerWidget {
                     child: BrowseMessage(icon: Icons.album_outlined, message: l10n.emptyLibrary),
                   )
                 : SliverPadding(
-                    padding: EdgeInsets.fromLTRB(inset, 20, inset, 122),
+                    padding: EdgeInsets.fromLTRB(inset, 18, inset, 0),
                     sliver: SliverGrid.builder(
                       itemCount: items.length,
                       gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                         crossAxisCount: columns,
-                        mainAxisSpacing: 20,
-                        crossAxisSpacing: 12,
-                        mainAxisExtent: CircleBrowseItem.itemExtentFor(context),
+                        mainAxisSpacing: 22,
+                        crossAxisSpacing: 14,
+                        mainAxisExtent: extent,
                       ),
                       itemBuilder: (context, index) {
                         final album = items[index];
                         final title = album.name ?? l10n.unknownAlbum;
+                        final artists = album.artistNames.join('、');
                         final location = album.name == null
                             ? '$prefix/albums/unknown'
                             : '$prefix/albums/name/${Uri.encodeComponent(album.name!)}';
-                        return CircleBrowseItem(
+                        return AlbumBrowseItem(
                           title: title,
+                          metaLabel:
+                              '${artists.isEmpty ? l10n.unknownArtist : artists} · '
+                              '${l10n.trackCount(album.trackCount)}',
                           artworkRef: album.artworkRef,
                           semanticLabel: '$title，${l10n.trackCount(album.trackCount)}',
                           onTap: () => context.push(location),
@@ -127,7 +139,9 @@ class AlbumsPage extends ConsumerWidget {
                     ),
                   ),
           ),
-          SliverToBoxAdapter(child: SizedBox(height: MediaQuery.viewPaddingOf(context).bottom)),
+          SliverToBoxAdapter(
+            child: SizedBox(height: 122 + MediaQuery.viewPaddingOf(context).bottom),
+          ),
         ],
       ),
     );

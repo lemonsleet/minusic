@@ -645,7 +645,7 @@
       }
     }
   },
-  "settingsPlaybackNoteLyrics": "过渡 · {name} · 自动歌词开（待接入）",
+  "settingsPlaybackNoteLyrics": "过渡 · {name} · 自动歌词开",
   "@settingsPlaybackNoteLyrics": {
     "placeholders": {
       "name": {
@@ -670,7 +670,7 @@
   "skipErrorsTitle": "自动跳过错误音乐",
   "skipErrorsNote": "无法播放时自动切到下一首",
   "autoLyricsTitle": "允许自动获取歌词",
-  "autoLyricsNote": "没有本地歌词时联网获取并缓存（获取服务待接入）",
+  "autoLyricsNote": "没有本地歌词时联网获取并缓存",
   "lyricsServiceUrl": "服务地址",
   "lyricsToken": "令牌",
   "lyricsTokenHint": "只保存在本机，不随备份导出",
@@ -679,18 +679,17 @@
   "transitionCrossfade": "淡入淡出",
   "transitionGapless": "无缝播放",
   "transitionOff": "关闭",
-  "transitionRhythmNote": "按节拍对齐两首歌，交叠过渡（难做，待拍板，暂未生效）",
-  "transitionPendingBadge": "待接入",
-  "transitionNaturalNote": "分析每首歌首尾的音量，智能找衔接点（引擎待接入）",
-  "transitionCrossfadeNote": "上一首渐出、下一首渐入，固定时长交叠（引擎待接入）",
-  "transitionGaplessNote": "去掉歌曲之间的间隔，连续播放（引擎待接入）",
+  "transitionRhythmNote": "按节拍对齐两首歌，交叠过渡",
+  "transitionNaturalNote": "分析每首歌首尾的音量，智能找衔接点",
+  "transitionCrossfadeNote": "上一首渐出、下一首渐入，固定时长交叠",
+  "transitionGaplessNote": "去掉歌曲之间的间隔，连续播放",
   "transitionOffNote": "一首播完，直接切到下一首",
   "transitionSecondsLabel": "交叠时长",
   "transitionMaxSecondsLabel": "最长交叠",
   "playFadeTitle": "播放淡入淡出",
   "playFadeNote": "点播放渐入，点暂停渐出",
   "vinylNoiseTitle": "唱片底噪",
-  "vinylNoiseNote": "黑胶的沙沙声。播放时叠加黑胶底噪（噪声源待定，暂未生效）",
+  "vinylNoiseNote": "黑胶的沙沙声。播放时叠加黑胶底噪",
   "vinylNoiseWeak": "微弱",
   "vinylNoiseMedium": "适中",
   "vinylNoiseRich": "浓郁",

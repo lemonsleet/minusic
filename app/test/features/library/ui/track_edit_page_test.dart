@@ -89,23 +89,36 @@ void main() {
     );
     final db = await _pumpEditor(tester, picker: picker);
 
-    await tester.scrollUntilVisible(
-      find.byKey(const Key('track-edit-pick-lyrics'), skipOffstage: false),
-      220,
-      scrollable: find
-          .descendant(of: find.byType(TrackEditPage), matching: find.byType(Scrollable))
-          .first,
-    );
+    // Lyrics now live in a bottom sheet opened from the entry row.
+    await tester.tap(find.byKey(const Key('track-edit-lyric-entry')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('track-edit-pick-lyrics')));
     await tester.pumpAndSettle();
     expect(picker.calls, 1);
-    expect(find.text('night.lrc'), findsOneWidget);
-    expect(find.textContaining('2 行'), findsOneWidget);
+    expect(find.textContaining('night.lrc'), findsWidgets);
+    expect(find.textContaining('2 行'), findsWidgets);
     expect(find.textContaining('LRC'), findsWidgets);
+    // Close the sheet before saving.
+    await tester.tap(find.byKey(const Key('track-edit-lyric-done')));
+    await tester.pumpAndSettle();
 
+    final editorScrollable = find
+        .descendant(of: find.byType(TrackEditPage), matching: find.byType(Scrollable))
+        .first;
     await tester.enterText(find.byKey(const Key('track-edit-title-field')), '晚风新章');
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('track-edit-artist-field'), skipOffstage: false),
+      160,
+      scrollable: editorScrollable,
+    );
+    await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const Key('track-edit-artist-field')), '周野');
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('track-edit-album-field'), skipOffstage: false),
+      160,
+      scrollable: editorScrollable,
+    );
+    await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const Key('track-edit-album-field')), '海边电台');
     await tester.scrollUntilVisible(
       find.byKey(const Key('track-edit-save'), skipOffstage: false),
@@ -172,6 +185,33 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('dark editor: 160dp cover, 20dp badge, 40dp flat save, no route marker', (
+    tester,
+  ) async {
+    await _pumpEditor(tester, picker: _FakeLyricsPicker(null));
+    final cover = tester.getSize(find.byKey(const Key('track-edit-cover')));
+    expect(cover.width, 160);
+    expect(cover.height, 160);
+    final badge = tester.getSize(find.byKey(const Key('track-edit-cover-badge')));
+    expect(badge.width, 20);
+    expect(badge.height, 20);
+    final save = tester.getSize(find.byKey(const Key('track-edit-save')));
+    expect(save.height, 40);
+    expect(find.text('/tracks/'), findsNothing);
+    expect(find.text('编辑歌曲'), findsNothing);
+  });
+
+  testWidgets('lyric entry opens bottom sheet and done closes it', (tester) async {
+    await _pumpEditor(tester, picker: _FakeLyricsPicker(null));
+    await tester.tap(find.byKey(const Key('track-edit-lyric-entry')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('track-edit-lyrics-field')), findsOneWidget);
+    expect(find.byKey(const Key('track-edit-lyric-done')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('track-edit-lyric-done')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('track-edit-lyrics-field')), findsNothing);
   });
 
   testWidgets(

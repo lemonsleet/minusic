@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:minusic/core/theme/app_theme.dart';
 import 'package:minusic/shared/widgets/app_surface_card.dart';
+import 'package:minusic/shared/widgets/app_bottom_sheet.dart' show appInputDecoration;
 
 /// Shared settings surfaces (2026-12-29 定版): group label with wide
 /// letter-spacing, ~27dp group card, tinted circle icon (accent 11%),
@@ -269,6 +270,7 @@ class SettingsSwitchRow extends StatelessWidget {
 }
 
 /// Thin slider row with value label; optimistic local value, saves on end.
+/// Label/value sit above the slider so 2x text at 360dp never overflows.
 class SettingsSliderRow extends StatefulWidget {
   const SettingsSliderRow({
     super.key,
@@ -297,29 +299,68 @@ class _SettingsSliderRowState extends State<SettingsSliderRow> {
   Widget build(BuildContext context) {
     final colors = appColorsOf(context);
     final value = (_local ?? widget.value).clamp(widget.min, widget.max);
-    return Row(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const SizedBox(width: 50),
-        Text(widget.label, style: TextStyle(color: colors.muted, fontSize: 13)),
-        Expanded(
-          child: Slider(
-            value: value,
-            min: widget.min,
-            max: widget.max,
-            divisions: widget.divisions,
-            label: widget.valueLabel(value),
-            onChanged: (v) => setState(() => _local = v),
-            onChangeEnd: (v) {
-              widget.onSave(v);
-              setState(() => _local = null);
-            },
-          ),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            Expanded(
+              child: Text(widget.label, style: TextStyle(color: colors.muted, fontSize: 13)),
+            ),
+            const SizedBox(width: 8),
+            Text(
+              widget.valueLabel(value),
+              style: TextStyle(color: colors.accentFg, fontSize: 14, fontWeight: FontWeight.w700),
+            ),
+          ],
         ),
-        Text(
-          widget.valueLabel(value),
-          style: TextStyle(color: colors.accentFg, fontSize: 14, fontWeight: FontWeight.w700),
+        Slider(
+          value: value,
+          min: widget.min,
+          max: widget.max,
+          divisions: widget.divisions,
+          label: widget.valueLabel(value),
+          onChanged: (v) => setState(() => _local = v),
+          onChangeEnd: (v) {
+            widget.onSave(v);
+            setState(() => _local = null);
+          },
         ),
       ],
+    );
+  }
+}
+
+/// Themed text field used by settings subpages (semantic tokens, no bare
+/// Material default visuals).
+class SettingsInputField extends StatelessWidget {
+  const SettingsInputField({
+    super.key,
+    required this.label,
+    required this.controller,
+    this.hint,
+    this.obscureText = false,
+    this.onChanged,
+  });
+  final String label;
+  final TextEditingController controller;
+  final String? hint;
+  final bool obscureText;
+  final ValueChanged<String>? onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = appColorsOf(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 14),
+      child: TextField(
+        controller: controller,
+        obscureText: obscureText,
+        onChanged: onChanged,
+        style: TextStyle(color: colors.text, fontSize: 15),
+        decoration: appInputDecoration(context: context, labelText: label, helperText: hint),
+      ),
     );
   }
 }

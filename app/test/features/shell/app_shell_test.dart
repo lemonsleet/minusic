@@ -1314,7 +1314,7 @@ void main() {
     expect(find.byKey(navDiscSurfaceKey), findsOneWidget);
   });
 
-  testWidgets('settings home hides nav, settings subpage keeps tappable mini disc', (tester) async {
+  testWidgets('all settings pages and subpages hide nav and mini disc', (tester) async {
     final semantics = tester.ensureSemantics();
     final engine = FakePlaybackEngine(
       PlaybackSnapshot(currentTrackId: 'track-1', status: PlaybackStatus.paused),
@@ -1322,33 +1322,43 @@ void main() {
     );
     await pumpShell(tester, engine: engine);
 
-    // Exact settings home: hidden, non-tappable, out of semantics.
-    await goTo(tester, '/mine/settings');
-    var opacity = tester.widget<AnimatedOpacity>(
-      find.ancestor(of: find.byType(FloatingNavBar), matching: find.byType(AnimatedOpacity)),
-    );
-    expect(opacity.opacity, 0);
-    var ignore = tester.widget<IgnorePointer>(
-      find.ancestor(of: find.byType(FloatingNavBar), matching: find.byType(IgnorePointer)).first,
-    );
-    expect(ignore.ignoring, isTrue);
-    expect(find.semantics.byLabel(RegExp('当前播放')), findsNothing);
-    await tester.tapAt(tester.getCenter(find.byKey(navCenterKey)));
-    await settle(tester);
-    expect(find.byType(PlayerPage), findsNothing);
-    expect(engine.commands, isEmpty);
+    const settingsPaths = [
+      '/mine/settings',
+      '/mine/settings/appearance',
+      '/mine/settings/playback',
+      '/mine/settings/about',
+      '/mine/settings/backup',
+      '/mine/settings/restore',
+      '/library/settings',
+      '/library/settings/appearance',
+      '/library/settings/playback',
+      '/library/settings/about',
+      '/library/settings/backup',
+      '/library/settings/restore',
+    ];
+    for (final path in settingsPaths) {
+      await goTo(tester, path);
+      final opacity = tester.widget<AnimatedOpacity>(
+        find.ancestor(of: find.byType(FloatingNavBar), matching: find.byType(AnimatedOpacity)),
+      );
+      expect(opacity.opacity, 0, reason: path);
+      final ignore = tester.widget<IgnorePointer>(
+        find.ancestor(of: find.byType(FloatingNavBar), matching: find.byType(IgnorePointer)).first,
+      );
+      expect(ignore.ignoring, isTrue, reason: path);
+      expect(find.semantics.byLabel(RegExp('当前播放')), findsNothing, reason: path);
+      await tester.tapAt(tester.getCenter(find.byKey(navCenterKey)));
+      await settle(tester);
+      expect(find.byType(PlayerPage), findsNothing, reason: path);
+      expect(engine.commands, isEmpty, reason: path);
+    }
 
-    // Settings subpage: fab mini disc visible, in semantics, tappable.
-    await goTo(tester, '/mine/settings/appearance');
-    opacity = tester.widget<AnimatedOpacity>(
+    // A non-settings path merely containing "settings" keeps the mini disc.
+    await goTo(tester, '/mine/albums/name/settings');
+    final opacity = tester.widget<AnimatedOpacity>(
       find.ancestor(of: find.byType(FloatingNavBar), matching: find.byType(AnimatedOpacity)),
     );
     expect(opacity.opacity, 1);
-    ignore = tester.widget<IgnorePointer>(
-      find.ancestor(of: find.byType(FloatingNavBar), matching: find.byType(IgnorePointer)).first,
-    );
-    expect(ignore.ignoring, isFalse);
-    expect(find.byKey(navDiscSurfaceKey), findsOneWidget);
     expect(tester.getSemantics(find.byKey(navCenterKey)).label, contains('当前播放'));
     await tester.tap(find.byKey(navCenterKey));
     await settle(tester);

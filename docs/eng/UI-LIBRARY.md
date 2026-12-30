@@ -1,0 +1,276 @@
+---
+id: DOC-ENG-UI-LIBRARY
+title: 项目 UI 库
+status: approved
+owner: 项目维护者
+updated: 2026-12-30
+tags: [ui-library, design-system, flutter]
+---
+
+# 项目 UI 库（`app/lib/ui/`）
+
+项目内自建 UI 组件库。**后续新增/改动的可见 UI 必须优先使用本库组件，禁止裸用 Material 默认视觉与 `Icons.*`。**
+
+## 库结构
+
+```
+app/lib/ui/
+├── tokens.dart      # 语义 token 桥接（间距/圆角/动效/颜色/字体）
+├── icons.dart       # MinusicIcons 自绘矢量图标集（CustomPainter + SVG Path）
+├── buttons.dart     # UiButton / UiIconButton / UiPressable
+├── controls.dart    # UiSwitch / UiSlider / UiSegmentedCapsule / UiTextField
+├── surfaces.dart    # UiCard / UiListRow / UiDialog / UiSheet / UiIconBadge
+├── feedback.dart    # UiToastHost / UiToastCard / UiInlineFeedback
+└── ui.dart          # 统一导出 barrel
+```
+
+导入方式：`import 'package:minusic/ui/ui.dart';`
+
+## Tokens 映射
+
+`tokens.dart` 将 `docs/design/tokens.json` / `tokens.css` 的值映射为 Dart 常量，颜色通过 `AppColors` / `appColorsOf(context)` / `AppMaterialStyle` 语义扩展解析。
+
+| Token 类别 | 常量 | 来源 |
+| --- | --- | --- |
+| 间距 | `UiTokens.space1..space8` (4/8/12/16/24/32dp) | `tokens.json spacing` |
+| 圆角 | `UiTokens.radiusCard/Dialog/Toast/Sheet/Input/Row/...` | `tokens.json radius` |
+| 触控 | `UiTokens.touchMin` (48dp) | DESIGN.md §4 |
+| 动效 | `UiTokens.short/medium/toast/sheet/reduced` | MOTION.md 140–180ms |
+| 颜色 | `UiColors.of(context)` → `AppColors` | `app_theme.dart` |
+| 字体 | `UiTypography.h1/h2/title/body/secondary/label` | `tokens.json font.style` |
+
+**库组件不留硬编码色值**——所有颜色来自 `AppColors` 语义 token。
+
+## 组件 API
+
+### MinusicIcon / MinusicIcons
+
+自绘矢量图标（24×24 viewBox、1.5dp round stroke），替代 `Icons.*` / `CupertinoIcons.*`。
+
+```dart
+MinusicIcon(MinusicIcons.play, size: 24)
+MinusicIcon(MinusicIcons.heart, color: colors.accentFg, semanticLabel: '收藏')
+```
+
+核心图标：`play` `pause` `skipBack` `skipForward` `list` `repeat` `repeat1` `shuffle` `heart` `search` `settings` `disc` `back` `plus` `check` `close` `more` `edit` `trash` `volume` `lyrics` `wave` `appearance` `share` 等 49 个。
+
+实填变体：`playFilled` `heartFilled` `pauseFilled`。
+
+### UiButton
+
+```dart
+UiButton(
+  label: '播放全部',
+  icon: MinusicIcons.play,
+  variant: UiButtonVariant.primary,  // primary / secondary / text / icon
+  onPressed: () {},
+  danger: false,
+  expanded: false,
+)
+```
+
+### UiIconButton
+
+```dart
+UiIconButton(
+  icon: MinusicIcons.heart,
+  semanticLabel: '收藏',  // 必填
+  onPressed: () {},
+  filled: false,
+  selected: false,
+)
+```
+
+最小触控 48×48dp；disabled 自动降低透明度。
+
+### UiSwitch
+
+```dart
+UiSwitch(
+  value: true,
+  onChanged: (v) {},
+  semanticLabel: '自动播放',
+)
+```
+
+46×28dp 视觉，48dp 触控热区；`Semantics(toggled:)` 开关语义。
+
+### UiSlider
+
+```dart
+UiSlider(
+  value: 3.0,
+  min: 0.5,
+  max: 10.0,
+  step: 0.5,
+  onChanged: (v) {},
+  formatValue: (v) => '${v.toStringAsFixed(1)}s',
+  semanticLabel: '交叠时长',
+)
+```
+
+5dp 轨道 + 18dp 拇指 + 48dp 触控；步进吸附；数值标签。
+
+### UiSegmentedCapsule
+
+```dart
+UiSegmentedCapsule<String>(
+  value: 'light',
+  segments: [
+    UiSegment(value: 'system', label: '跟随系统'),
+    UiSegment(value: 'light', label: '浅色'),
+    UiSegment(value: 'dark', label: '深色'),
+  ],
+  onChanged: (v) {},
+)
+```
+
+选中段 accent 实底 + on-accent 前景；未选中透明底。
+
+### UiTextField
+
+```dart
+UiTextField(
+  hint: '搜索歌曲',
+  leading: MinusicIcons.search,
+  obscure: false,
+  onChanged: (v) {},
+)
+```
+
+支持 hint / obscure（含可见性切换）/ leading / trailing / error / helper。
+
+### UiCard
+
+```dart
+UiCard(
+  padding: EdgeInsets.all(16),
+  selected: false,
+  onTap: () {},
+  child: ...,
+)
+```
+
+遵循 `AppMaterialStyle`（flat / neumorphic / glass）；selected 显示 accent 描边。
+
+### UiListRow
+
+```dart
+UiListRow(
+  title: Text('歌曲名'),
+  subtitle: Text('歌手'),
+  leading: UiIconBadge(icon: MinusicIcons.heart),
+  trailing: UiIconButton(...),
+  selected: false,
+  showSelectedCheck: false,
+  onTap: () {},
+  onLongPress: () {},
+)
+```
+
+替代 `ListTile`；min 56dp 触控（48 dense）。
+
+### UiDialog / showUiDialog
+
+```dart
+showUiDialog(
+  context: context,
+  builder: (_) => UiDialog(
+    title: Text('确认删除'),
+    content: Text('确定要删除这首歌吗？'),
+    actions: [
+      UiDialogAction(label: '取消', autofocus: true, onPressed: () {}),
+      UiDialogAction(label: '删除', danger: true, onPressed: () {}),
+    ],
+  ),
+);
+```
+
+替代 `AlertDialog`；160ms fade + 4dp rise（reduced-motion 100ms 纯 fade）。
+
+### UiSheet / showUiSheet
+
+```dart
+showUiSheet(
+  context: context,
+  builder: (_) => UiSheet(
+    title: Text('当前播放列表'),
+    child: ...,
+  ),
+);
+```
+
+替代 `showModalBottomSheet` 默认视觉。
+
+### UiToastHost / UiToast
+
+```dart
+// 在 MaterialApp.builder 挂载一次：
+final toastKey = GlobalKey<UiToastHostState>();
+MaterialApp(builder: (c, child) => UiToastHost(key: toastKey, child: child));
+
+// 底部消息 Toast：
+toastKey.currentState!.show(UiToast(message: '已加入队列'));
+
+// 顶部重要 Toast：
+toastKey.currentState!.show(UiToast(
+  message: '解码失败',
+  tone: UiToastTone.important,
+));
+```
+
+替代 `SnackBar`；底部 3s 自动消失（带动作 4.5s），顶部手动关闭；支持横滑关闭；底部与顶部槽位独立。
+
+### UiInlineFeedback
+
+```dart
+UiInlineFeedback(
+  text: '扫描完成',
+  tone: UiInlineTone.success,  // success / warning / info
+  actionLabel: '查看',
+  onAction: () {},
+)
+```
+
+页面内嵌反馈条；替代内嵌错误横幅。
+
+## 迁移规则
+
+1. **后续新增/改动的可见 UI 必须优先使用本库组件，禁止裸用 Material 默认视觉与 `Icons.*`。**
+2. 禁止引入 `AlertDialog`、`showModalBottomSheet`（裸用）、`SnackBar`、`ListTile`、`Icons.*`、`CupertinoIcons.*`。
+3. `MaterialApp`、`Scaffold`、`Theme`、`ListView.builder` 等平台底座照常使用。
+4. 颜色一律通过 `AppColors` / `UiColors.of(context)` 获取，禁止硬编码 `Color(0x...)`。
+
+## 与 `shared/widgets` 的关系
+
+`shared/widgets/` 是早期的共享组件实现，`lib/ui/` 是正式的组件库。两者功能有重叠（如 `AppListRow` ↔ `UiListRow`、`AppDialog` ↔ `UiDialog`），但 `lib/ui/` 更完整（有独立的 icons、tokens、controls），且不依赖 `Icons.*`。
+
+### 增量迁移策略
+
+1. **新页面/新功能**：直接使用 `lib/ui/` 组件。
+2. **改动旧页面**：碰到 `Icons.*` 或裸 Material 组件时替换为 `lib/ui/` 等价物。
+3. **不主动全量重写**：本轮不要求全项目迁完；由 lead 在集成阶段安排增量替换。
+4. **测试保障**：`app/test/ui/` 中的 no-Icons 检查确保库内不引入 `Icons.*`。
+
+## 如何扩展图标
+
+1. 在 `MinusicIcons` 中添加新的 `MinusicIconData` 常量：
+
+```dart
+static const myIcon = MinusicIconData(
+  'myIcon',
+  'M12 2L2 7v10l10 5 10-5V7L12 2Z',  // SVG path on 24×24 viewBox
+);
+```
+
+2. 加入 `MinusicIcons.all` 列表。
+3. 图标路径遵循 Lucide 风格：24×24 viewBox、1.5dp stroke、round cap/join。
+4. 实填变体加 `filled: true` 并使用封闭的填充路径。
+
+## 测试
+
+```bash
+flutter test --no-pub test/ui
+```
+
+覆盖：渲染、主题、禁用态、回调、语义标签、no-Icons 守卫、token 值断言。

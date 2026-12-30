@@ -137,7 +137,7 @@ class _RestorePageState extends ConsumerState<RestorePage> {
       child: SafeArea(
         bottom: false,
         child: ListView(
-          padding: EdgeInsets.fromLTRB(8, 8, 8, 122 + MediaQuery.viewPaddingOf(context).bottom),
+          padding: EdgeInsets.fromLTRB(8, 8, 8, 32 + MediaQuery.viewPaddingOf(context).bottom),
           children: [
             Row(
               children: [

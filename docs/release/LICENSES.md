@@ -23,7 +23,7 @@ App 内 `我的 → 设置 → 关于 → 第三方许可` 通过 Flutter 内置
 - 框架与基础：Flutter SDK、Dart SDK（BSD 3-Clause）
 - 状态与路由：`flutter_riverpod` 3.0.3、`riverpod` 3.0.3、`go_router` 17.2.3（MIT）
 - 数据库：`drift` 2.29.0、`drift_flutter` 0.2.7、`sqlite3` / `sqlite3_flutter_libs` 0.5.42（MIT；底层 SQLite 为 Public Domain）
-- 播放与音频会话：`just_audio` 0.9.46、`just_audio_background` 0.0.1-beta.17、`audio_session` 0.1.25、`audio_service`（just_audio_background 传递依赖）（MIT）
+- 播放与音频会话：`just_audio` 0.9.46、`just_audio_background` 0.0.1-beta.17、`audio_session` 0.1.25、`audio_service` 0.18.19（直接依赖，用于自定义系统媒体控制会话）（MIT）
 - 平台与工具：`permission_handler` 11.3.1、`path_provider` 2.1.5、`intl` 0.20.2、`cupertino_icons` 1.0.8（MIT）
 
 ### Android 原生库（Gradle 合并依赖）

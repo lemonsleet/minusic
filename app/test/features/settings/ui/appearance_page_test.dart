@@ -157,4 +157,11 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  testWidgets('appearance uses 32dp bottom padding', (tester) async {
+    final db = AppDatabase.forTest(NativeDatabase.memory());
+    await _pumpAppearance(tester, db: db, wallpaperRepo: _FakeWallpaperRepo(null));
+    final list = tester.widget<ListView>(find.byType(ListView));
+    expect((list.padding! as EdgeInsets).bottom, 32);
+  });
 }

@@ -30,8 +30,8 @@ void main() {
     );
 
     expect(find.text('林一'), findsOneWidget);
-    // 120dp circle grid: no track-count subline (DESIGN list-card contract).
-    expect(find.text('2 首'), findsNothing);
+    // B gallery grid (2026-12-29): each artist shows its track-count subline.
+    expect(find.text('2 首'), findsOneWidget);
     expect(find.text('另一位'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });

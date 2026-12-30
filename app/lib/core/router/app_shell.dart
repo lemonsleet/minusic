@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:minusic/features/library/ui/library_controller.dart';
+import 'package:minusic/features/library/ui/immersive_detail_scaffold.dart';
 import 'package:minusic/features/player/data/playback_providers.dart';
 import 'package:minusic/features/player/domain/playback_models.dart';
 import 'package:minusic/features/player/ui/player_disc_flight.dart';
@@ -139,9 +140,11 @@ class _AppShellState extends ConsumerState<AppShell> with SingleTickerProviderSt
     final inPlayer = RegExp(r'^/(library|mine)/player$').hasMatch(location);
     final root = location == '/library' || location == '/mine';
     final mode = inPlayer ? NavMode.player : (root ? NavMode.tabbar : NavMode.fab);
-    // Only the exact settings home hides the nav; settings subpages
-    // (appearance / playback experience) keep the fab mini disc.
-    final inSettings = RegExp(r'^/(library|mine)/settings$').hasMatch(location);
+    // Every settings page (home and all subpages) hides the nav and the
+    // mini disc; settings content uses 32dp + viewPadding.bottom at the bottom.
+    final inSettings = RegExp(r'^/(library|mine)/settings(/|$)').hasMatch(location);
+    // Immersive multi-select and the track editor also hide the nav/mini disc.
+    final immersiveNav = ref.watch(immersiveNavHiddenProvider);
     final hasTrack = snapshot.currentTrackId != null;
     final isPlaying = snapshot.status == PlaybackStatus.playing;
     final isLoading =
@@ -168,50 +171,58 @@ class _AppShellState extends ConsumerState<AppShell> with SingleTickerProviderSt
           Positioned.fill(child: widget.shell),
           // MOTION.md 设置页小唱片显隐: 140ms opacity, hidden side is
           // non-focusable / non-tappable / excluded from semantics at once.
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: 0,
-            child: IgnorePointer(
-              ignoring: inSettings,
-              child: ExcludeSemantics(
-                excluding: inSettings,
-                child: ExcludeFocus(
-                  excluding: inSettings,
-                  child: AnimatedOpacity(
-                    opacity: inSettings ? 0 : 1,
-                    duration: MediaQuery.disableAnimationsOf(context)
-                        ? Duration.zero
-                        : const Duration(milliseconds: 140),
-                    curve: Curves.linear,
-                    child: FloatingNavBar(
-                      mode: mode,
-                      libraryActive: location == '/library',
-                      mineActive: location == '/mine',
-                      hasTrack: hasTrack,
-                      isPlaying: isPlaying,
-                      isLoading: isLoading,
-                      isUnavailable: isUnavailable,
-                      onLibrary: () => widget.shell.goBranch(0, initialLocation: true),
-                      onMine: () => widget.shell.goBranch(1, initialLocation: true),
-                      onCenter: () {
-                        if (mode == NavMode.player) {
-                          if (!hasTrack || isLoading || isUnavailable) return;
-                          unawaited(engine?.togglePlayPause(_request('center')));
-                          return;
-                        }
-                        _openPlayerFromNav();
-                      },
-                      trackTitle: track?.title ?? '',
-                      artworkPath: track?.artworkRef,
-                      progress: snapshot.durationMs > 0
-                          ? (snapshot.positionMs / snapshot.durationMs).clamp(0.0, 1.0).toDouble()
-                          : 0.0,
+          ValueListenableBuilder<int>(
+            valueListenable: immersiveNav,
+            builder: (context, immersiveCount, _) {
+              final hideNav = inSettings || immersiveCount > 0;
+              return Positioned(
+                left: 0,
+                right: 0,
+                bottom: 0,
+                child: IgnorePointer(
+                  ignoring: hideNav,
+                  child: ExcludeSemantics(
+                    excluding: hideNav,
+                    child: ExcludeFocus(
+                      excluding: hideNav,
+                      child: AnimatedOpacity(
+                        opacity: hideNav ? 0 : 1,
+                        duration: MediaQuery.disableAnimationsOf(context)
+                            ? Duration.zero
+                            : const Duration(milliseconds: 140),
+                        curve: Curves.linear,
+                        child: FloatingNavBar(
+                          mode: mode,
+                          libraryActive: location == '/library',
+                          mineActive: location == '/mine',
+                          hasTrack: hasTrack,
+                          isPlaying: isPlaying,
+                          isLoading: isLoading,
+                          isUnavailable: isUnavailable,
+                          onLibrary: () => widget.shell.goBranch(0, initialLocation: true),
+                          onMine: () => widget.shell.goBranch(1, initialLocation: true),
+                          onCenter: () {
+                            if (mode == NavMode.player) {
+                              if (!hasTrack || isLoading || isUnavailable) return;
+                              unawaited(engine?.togglePlayPause(_request('center')));
+                              return;
+                            }
+                            _openPlayerFromNav();
+                          },
+                          trackTitle: track?.title ?? '',
+                          artworkPath: track?.artworkRef,
+                          progress: snapshot.durationMs > 0
+                              ? (snapshot.positionMs / snapshot.durationMs)
+                                    .clamp(0.0, 1.0)
+                                    .toDouble()
+                              : 0.0,
+                        ),
+                      ),
                     ),
                   ),
                 ),
-              ),
-            ),
+              );
+            },
           ),
           if (_discFlying && flight.destinationRect != null)
             Positioned.fill(

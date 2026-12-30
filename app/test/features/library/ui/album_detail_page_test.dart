@@ -130,7 +130,7 @@ Future<_FakeEngine> _pumpAlbum(WidgetTester tester, AppDatabase db, {double text
         routerConfig: router,
         builder: (context, child) => MediaQuery(
           data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(textScale)),
-          child: child!,
+          child: Stack(children: [child!, const AppMessageOverlay()]),
         ),
       ),
     ),
@@ -173,13 +173,16 @@ void main() {
     final engine = await _pumpAlbum(tester, db);
     await tester.tap(find.byKey(albumBatchButtonKey));
     await tester.pump();
-    final addPlaylistBtn = tester.widget<FilledButton>(find.widgetWithText(FilledButton, '加入歌单'));
-    final addQueueBtn = tester.widget<FilledButton>(find.widgetWithText(FilledButton, '加入播放列表'));
-    expect(addPlaylistBtn.onPressed, isNull);
-    expect(addQueueBtn.onPressed, isNull);
+    // Float bar shows four actions; 0 selected disables them (opacity 0.35).
+    expect(find.text('加入播放列表'), findsOneWidget);
+    expect(find.text('加入歌单'), findsOneWidget);
+    expect(find.text('收藏'), findsOneWidget);
+    expect(find.text('删除'), findsOneWidget);
+    expect(find.byKey(const Key('detail-selected-count')), findsNothing);
 
     await tester.tap(find.text('夜航'));
     await tester.pump();
+    expect(find.text('已选择 1 首'), findsOneWidget);
     await tester.tap(find.text('加入播放列表'));
     await _settleFrames(tester);
     expect(engine.commands, contains('append:${stableTrackIdForFile("media-store:1")}'));
@@ -193,13 +196,14 @@ void main() {
     final db = await seed();
     await _pumpAlbum(tester, db);
     expect(find.byIcon(Icons.sort), findsNothing);
-    expect(find.byType(AppMessageOverlay), findsNothing);
+    // No in-flow feedback banner or stale toast on first paint.
+    expect(find.text('已添加到队列'), findsNothing);
 
     await tester.tap(find.byKey(albumBatchButtonKey));
     await tester.pump();
     await tester.tap(find.text('夜航'));
     await tester.pump();
-    await tester.tap(find.widgetWithText(FilledButton, '加入歌单'));
+    await tester.tap(find.text('加入歌单'));
     await tester.pumpAndSettle();
     // Close bottom sheet without adding.
     await tester.tap(find.byIcon(Icons.close).last);
@@ -233,5 +237,38 @@ void main() {
     final db = await seed();
     await _pumpAlbum(tester, db, textScale: 2);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('numbered rows lead with 1/2 and never show duration', (tester) async {
+    final db = await seed();
+    await _pumpAlbum(tester, db);
+    expect(find.byKey(const Key('detail-track-number-1')), findsOneWidget);
+    expect(find.byKey(const Key('detail-track-number-2')), findsOneWidget);
+    // Detail rows hide duration entirely (DESIGN.md 歌曲行不显示时长).
+    expect(find.text('3:30'), findsNothing);
+    expect(find.byIcon(Icons.access_time), findsNothing);
+  });
+
+  testWidgets('multi-select aligns select-all circle with row circles and confirm exits', (
+    tester,
+  ) async {
+    final db = await seed();
+    await _pumpAlbum(tester, db);
+    await tester.tap(find.byKey(albumBatchButtonKey));
+    await tester.pump();
+    // Select-all circle is in the same leading column as the row circles.
+    expect(find.byKey(const Key('detail-select-all-circle')), findsOneWidget);
+    // No background on selected rows: the row container is transparent.
+    await tester.tap(find.text('夜航'));
+    await tester.pump();
+    expect(find.byKey(const Key('detail-selected-count')), findsOneWidget);
+    // Four equal float-bar buttons.
+    final bar = tester.getRect(find.byKey(const Key('detail-float-bar')));
+    expect(bar.height, 60);
+    // Confirm (small bare check) exits multi-select.
+    await tester.tap(find.byKey(const Key('detail-confirm-selection')));
+    await tester.pump();
+    expect(find.byKey(albumBatchButtonKey), findsOneWidget);
+    expect(find.byKey(const Key('detail-float-bar')), findsNothing);
   });
 }

@@ -4,6 +4,7 @@ import 'package:minusic/features/library/data/library_models.dart';
 import 'package:minusic/features/player/domain/playback_audio_gateway.dart';
 import 'package:minusic/features/player/domain/playback_engine.dart';
 import 'package:minusic/features/player/domain/play_history_tracker.dart';
+import 'package:minusic/features/player/domain/media_control_bridge.dart';
 import 'package:minusic/features/player/domain/playback_models.dart';
 import 'package:minusic/features/player/domain/queue_engine.dart';
 
@@ -40,7 +41,9 @@ class PlaybackController implements PlaybackEngine {
     required this._snapshotRepository,
     required this._notificationPermission,
     this.history,
+    this.mediaControlBridge,
   }) {
+    mediaControlBridge?.attach(this);
     _eventSubscription = _audioGateway.events.listen(_onAudioEvent);
   }
 
@@ -51,6 +54,9 @@ class PlaybackController implements PlaybackEngine {
 
   /// Optional recent-play tracker (docs/arch/DATA.md play_history rules).
   final PlayHistoryTracker? history;
+
+  /// Optional system media-session sink (notification / headset buttons).
+  final MediaControlBridge? mediaControlBridge;
   final _snapshots = StreamController<PlaybackSnapshot>.broadcast(sync: true);
 
   late final StreamSubscription<PlaybackAudioEvent> _eventSubscription;
@@ -1783,6 +1789,7 @@ class PlaybackController implements PlaybackEngine {
     _snapshot = value;
     if (persist) _lastPersistedPositionMs = value.positionMs;
     if (!_snapshots.isClosed) _snapshots.add(value);
+    mediaControlBridge?.publish(value, _queue.snapshot);
     if (persist) {
       final queue = _queue.snapshot;
       _writeQueue = _writeQueue.then((_) async {
@@ -1798,6 +1805,7 @@ class PlaybackController implements PlaybackEngine {
   Future<void> dispose() async {
     if (_disposed) return;
     _disposed = true;
+    mediaControlBridge?.detach();
     await _eventSubscription.cancel();
     _writeQueue = _writeQueue.then((_) async {
       try {

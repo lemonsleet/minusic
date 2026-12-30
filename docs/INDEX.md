@@ -55,6 +55,7 @@
 | docs/design/prototype.html | 当前可交互设计原型 | review(v1.13：统一面板下拉/左图标右文字、歌曲编辑、详情重做、黑胶播放页、移除分类流派、歌单内嵌我的；见 v1.13 规格) |
 | docs/design/v1.13-prototype-change-spec.md | v1.13 原型改造规格与浏览器验证记录（仅 docs，未改代码） | review(待维护者确认) |
 | docs/eng/CONVENTIONS.md | 工程约定 | approved |
+| docs/eng/UI-LIBRARY.md | 项目内自建 UI 库：tokens 映射、组件 API、迁移规则（后续可见 UI 优先使用库中组件，禁止裸用 Material 默认视觉与 `Icons.*`） | approved |
 | docs/eng/RELEASE.md | 发布要求（含回滚约束修正） | approved |
 | docs/eng/SDK-UPGRADE-3.50.md | Flutter 3.50.4 / Dart 3.14.4 SDK 与依赖链升级方案及验证记录 | in-progress |
 | docs/release/RUNBOOK.md | 发布、签名、覆盖升级与安全回滚 Runbook | current |

@@ -8,9 +8,8 @@ import 'package:minusic/features/library/ui/library_page.dart';
 import 'package:minusic/l10n/app_localizations.dart';
 import 'package:minusic/shared/widgets/browse_cards.dart';
 
-double _horizontalInset(BuildContext context) => MediaQuery.sizeOf(context).width < 375 ? 16 : 18;
-
-/// 歌手页（PAGE-ARTISTS）：与专辑页完全相同的去卡片圆图网格模板。
+/// 歌手页（PAGE-ARTISTS，2026-12-29 B 画廊网格定版）：大标题左对齐 +
+/// 「共 X 位歌手」副标题 + 右上角搜索；三列 84dp 圆图 + 居中歌手名 + 歌曲数。
 class ArtistsPage extends ConsumerWidget {
   const ArtistsPage({super.key});
 
@@ -20,12 +19,10 @@ class ArtistsPage extends ConsumerWidget {
     final colors = Theme.of(context).extension<AppColors>()!;
     final artists = ref.watch(artistsProvider(''));
     final prefix = browseBranchPrefix(context);
-    final inset = _horizontalInset(context);
-    final singleColumn =
-        MediaQuery.sizeOf(context).width - inset * 2 < 320 ||
-        MediaQuery.textScalerOf(context).scale(1) > 1.3;
-    final columns = singleColumn ? 1 : 2;
-    final extent = CircleBrowseItem.itemExtentFor(context);
+    final inset = browseHorizontalInset(context);
+    final largeText = MediaQuery.textScalerOf(context).scale(1) > 1.3;
+    final columns = largeText ? 2 : 3;
+    final extent = ArtistBrowseItem.itemExtentFor(context);
 
     return SafeArea(
       bottom: false,
@@ -35,54 +32,61 @@ class ArtistsPage extends ConsumerWidget {
             padding: EdgeInsets.fromLTRB(inset, 8, inset, 0),
             sliver: SliverToBoxAdapter(
               child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  BackButton(onPressed: () => Navigator.maybePop(context)),
-                  Expanded(
-                    child: Text(
-                      l10n.artistsTitle,
-                      textAlign: TextAlign.center,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: colors.text,
-                        fontSize: 24,
-                        fontWeight: FontWeight.w800,
-                      ),
+                  Padding(
+                    padding: const EdgeInsets.only(left: 0),
+                    child: BrowseIconButton(
+                      icon: Icons.chevron_left,
+                      tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+                      onPressed: () => Navigator.maybePop(context),
                     ),
                   ),
-                  const SizedBox(width: 48),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const SizedBox(height: 4),
+                        Text(
+                          l10n.artistsTitle,
+                          style: TextStyle(
+                            color: colors.text,
+                            fontSize: 28,
+                            height: 1.25,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        artists.maybeWhen(
+                          data: (items) => Text(
+                            l10n.mineArtistCount(items.length),
+                            style: TextStyle(color: colors.muted, fontSize: 13),
+                          ),
+                          orElse: () => const SizedBox(height: 18),
+                        ),
+                      ],
+                    ),
+                  ),
+                  BrowseIconButton(
+                    icon: Icons.search,
+                    tooltip: l10n.searchTitle,
+                    onPressed: () => context.push('$prefix/search'),
+                  ),
                 ],
-              ),
-            ),
-          ),
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: EdgeInsets.fromLTRB(inset, 8, inset, 0),
-              child: artists.maybeWhen(
-                data: (items) => Text(
-                  l10n.artistsNote(items.length),
-                  style: TextStyle(color: colors.muted, fontSize: 12, height: 1.5),
-                ),
-                orElse: () => const SizedBox(height: 18),
               ),
             ),
           ),
           artists.when(
             loading: () => SliverPadding(
-              padding: EdgeInsets.fromLTRB(
-                inset,
-                16,
-                inset,
-                122 + MediaQuery.viewPaddingOf(context).bottom,
-              ),
+              padding: EdgeInsets.fromLTRB(inset, 18, inset, 0),
               sliver: SliverGrid(
                 delegate: SliverChildBuilderDelegate(
-                  (context, index) => const CircleBrowseSkeleton(),
+                  (context, index) => const ArtistBrowseSkeleton(),
                   childCount: 6,
                 ),
                 gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                   crossAxisCount: columns,
-                  mainAxisSpacing: 20,
+                  mainAxisSpacing: 22,
                   crossAxisSpacing: 12,
                   mainAxisExtent: extent,
                 ),
@@ -106,22 +110,22 @@ class ArtistsPage extends ConsumerWidget {
                     ),
                   )
                 : SliverPadding(
-                    padding: EdgeInsets.fromLTRB(inset, 16, inset, 0),
+                    padding: EdgeInsets.fromLTRB(inset, 18, inset, 0),
                     sliver: SliverGrid.builder(
                       itemCount: items.length,
                       gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                         crossAxisCount: columns,
-                        mainAxisSpacing: 20,
+                        mainAxisSpacing: 22,
                         crossAxisSpacing: 12,
                         mainAxisExtent: extent,
                       ),
                       itemBuilder: (context, index) {
                         final artist = items[index];
                         final title = artist.name.trim().isEmpty ? l10n.unknownArtist : artist.name;
-                        return CircleBrowseItem(
+                        return ArtistBrowseItem(
                           title: title,
+                          trackCountLabel: l10n.trackCount(artist.trackCount),
                           artworkRef: artist.artworkRef,
-                          placeholderIcon: Icons.person_outline,
                           semanticLabel: '$title，${l10n.trackCount(artist.trackCount)}',
                           onTap: () =>
                               context.push('$prefix/artists/${Uri.encodeComponent(artist.id)}'),

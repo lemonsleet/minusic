@@ -40,11 +40,11 @@
 
 /* 2026-12-29 七套中国色配色（默认青玉案；dark-* 为原型近似，深色映射待实现时定版） */
 :root {
-  --palette-zhuxian-main: #9D2933; --palette-zhuxian-aux: #ED5736; --palette-zhuxian-soft: #F6E7E2; --palette-zhuxian-ink: #33272A; --palette-zhuxian-dark-fg: #E58A94; --palette-zhuxian-dark-soft: #352227; /* 朱弦 */
-  --palette-xinghua-main: #B05E08; --palette-xinghua-aux: #FFA631; --palette-xinghua-soft: #F9EED8; --palette-xinghua-ink: #4A3421; --palette-xinghua-dark-fg: #E8A65C; --palette-xinghua-dark-soft: #37281B; /* 杏花天 */
-  --palette-huangying-main: #8F6B0E; --palette-huangying-aux: #FFB61E; --palette-huangying-soft: #FAF0D2; --palette-huangying-ink: #40351F; --palette-huangying-dark-fg: #E3BC5E; --palette-huangying-dark-soft: #332B1B; /* 黄莺儿 */
-  --palette-lvyao-main: #4F6B45; --palette-lvyao-aux: #A9C68A; --palette-lvyao-soft: #E7EFE1; --palette-lvyao-ink: #24352A; --palette-lvyao-dark-fg: #A9C68A; --palette-lvyao-dark-soft: #22301F; /* 绿腰 */
+  --palette-zhuxian-main: #9D2933; --palette-zhuxian-aux: #ED5736; --palette-zhuxian-soft: #F6E7E2; --palette-zhuxian-ink: #33272A; --palette-zhuxian-dark-fg: #F0A49A; --palette-zhuxian-dark-soft: #3A2326; /* 朱弦 */
+  --palette-xinghua-main: #A45507; --palette-xinghua-aux: #FFA631; --palette-xinghua-soft: #F9EED8; --palette-xinghua-ink: #4A3421; --palette-xinghua-dark-fg: #FFC078; --palette-xinghua-dark-soft: #3A2A1A; /* 杏花天 */
+  --palette-huangying-main: #89660D; --palette-huangying-aux: #FFB61E; --palette-huangying-soft: #FAF0D2; --palette-huangying-ink: #40351F; --palette-huangying-dark-fg: #FFCE6B; --palette-huangying-dark-soft: #38301C; /* 黄莺儿 */
+  --palette-lvyao-main: #4F6B45; --palette-lvyao-aux: #A9C68A; --palette-lvyao-soft: #E7EFE1; --palette-lvyao-ink: #24352A; --palette-lvyao-dark-fg: #B9D6A5; --palette-lvyao-dark-soft: #26332A; /* 绿腰 */
   --palette-qingyu-main: #206864; --palette-qingyu-aux: #93B5CF; --palette-qingyu-soft: #EAF2F1; --palette-qingyu-ink: #22363B; --palette-qingyu-dark-fg: #9FD3CE; --palette-qingyu-dark-soft: #1E3336; /* 青玉案 */
-  --palette-canglang-main: #065279; --palette-canglang-aux: #177CB0; --palette-canglang-soft: #E6EFF4; --palette-canglang-ink: #1D3044; --palette-canglang-dark-fg: #8FC3E4; --palette-canglang-dark-soft: #1B2E40; /* 沧浪 */
-  --palette-zizhu-main: #5F4B8B; --palette-zizhu-aux: #B79ACB; --palette-zizhu-soft: #F0E8F1; --palette-zizhu-ink: #382A36; --palette-zizhu-dark-fg: #C4AEE0; --palette-zizhu-dark-soft: #2E2438; /* 紫竹调 */
+  --palette-canglang-main: #065279; --palette-canglang-aux: #177CB0; --palette-canglang-soft: #E6EFF4; --palette-canglang-ink: #1D3044; --palette-canglang-dark-fg: #8FC3E4; --palette-canglang-dark-soft: #1C2E3E; /* 沧浪 */
+  --palette-zizhu-main: #5F4B8B; --palette-zizhu-aux: #B79ACB; --palette-zizhu-soft: #F0E8F1; --palette-zizhu-ink: #382A36; --palette-zizhu-dark-fg: #CDB4E0; --palette-zizhu-dark-soft: #2E2738; /* 紫竹调 */
 }

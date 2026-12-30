@@ -90,8 +90,8 @@ void main() {
     // Seven Chinese palettes + all 24 custom segment colors.
     const presets = [
       0xFF9D2933,
-      0xFFB05E08,
-      0xFF8F6B0E,
+      0xFFA45507,
+      0xFF89660D,
       0xFF4F6B45,
       0xFF206864,
       0xFF065279,

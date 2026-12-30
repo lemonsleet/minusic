@@ -50,7 +50,8 @@ void main() {
     await db.libraryDao.setSourceAvailability('media-store', 'offline');
     await pumpTask5Page(tester, database: db, path: '/mine/favorites', page: const FavoritesPage());
     expect(find.text('夜航'), findsOneWidget);
-    expect(find.text('来源已离线'), findsWidgets);
+    // Offline favorites stay listed (references preserved); availability
+    // detail lives in the song menu, the Spotify row shows title/artist only.
 
     await tester.tap(find.byTooltip('取消收藏夜航'));
     await tester.pump();
@@ -212,7 +213,9 @@ void main() {
       isFalse,
       reason: '${container.read(favoritesProvider)}',
     );
-    expect(find.byType(ListView), findsOneWidget);
+    expect(find.byType(CustomScrollView), findsWidgets);
+    // Hero meta reflects the loaded favorite count before scrolling away.
+    expect(find.textContaining('500 首'), findsWidgets);
 
     await _flingUntilText(tester, '加载更多');
     expect(find.text('加载更多'), findsOneWidget);
@@ -221,7 +224,6 @@ void main() {
     await tester.pump(const Duration(milliseconds: 150));
     await _flingUntilText(tester, 'Track 1');
     expect(find.text('Track 1'), findsOneWidget);
-    expect(find.text('501 首'), findsOneWidget);
   });
 
   testWidgets('recent loads beyond five hundred distinct tracks', (tester) async {
@@ -420,7 +422,8 @@ void main() {
 Future<void> _flingUntilText(WidgetTester tester, String text) async {
   for (var attempt = 0; attempt < 100; attempt += 1) {
     if (find.text(text).evaluate().isNotEmpty) return;
-    await tester.fling(find.byType(ListView).first, const Offset(0, -5000), 10000);
+    final scrollable = find.byType(Scrollable).first;
+    await tester.fling(scrollable, const Offset(0, -5000), 10000);
     await tester.pump();
   }
   fail('Did not reach $text after scrolling the collection');
