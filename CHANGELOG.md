@@ -2,6 +2,7 @@
 格式 Keep-a-Changelog；版本 SemVer。
 ## [Unreleased]
 ### Fixed
+- exact-head CI 收口：最终提交 `606c80c` 远端 CI run `52714375414` `success`（`head_sha` 一致），同 commit release APK 已装小米 12 Pro，纯物理点按冷/热态 10/10 首点进播放页。
 - P0 UX 批次（分支 `fix/p0-ux-batch-2026-12-30`，2026-12-30）：首页 `Minusic`+右上设置、去排序/计数/时长行；Tabbar 不随键盘上弹、来源页隐藏小唱片、歌手/专辑底部净空、非黑待机小唱片与四态起播；通知条下移 64dp/5s 自关/左右横滑；播放页单颗 56dp 播放键四键平行无背景、下箭头与下拉关闭、唱臂落盘切下一曲（支点 352,214）；配色联动页面背景、英文 4×2 全名与横滑过渡卡、44dp 滑动分段、BottomSheet 去右上叉号且 `opaqueSurface`；多语言改 `app_en.arb` 模板（默认仍跟随系统、未知语言回退英文）；Lucide 图标并入 `MinusicIcons` 零 `Icons.*`；新增 `player_open_route.dart` 分支 Navigator 直压栈与路由刷新抑制根治小唱片进页偶发失效（BUG-039~050）。门禁：format/analyze/全量 688 测试/原生单测/设计校验全过；小米 12 Pro（Android 15，0.2.0+9）真机实测通过。
 - 补1处（同分支，基线远端 `46b59a5`）：设置主页播放体验备注在自动歌词开时追加待接入（中「自动歌词开（待接入）」/英「Auto lyrics on (pending)」，DESIGN 同步），补中英 widget 断言；本地 analyze No issues、全量 test 478/478、validate_design PASSED；真机未测。
 - Lily 打回 6 条修复（同分支，基线 `3328adb`）：①七色按 tokens.json 落 soft/dark-soft/dark-fg/aux/ink（AppColors accentAux/accentInk、浅色 text=ink、圆点主辅渐变、玻璃渐变用 aux，soft 精确、fg 按对比≥4.5 微调）；②自动播放 one-shot listen await 设置首帧（2s 超时回退不挂死）+ provider 测试（延迟首帧/关/不重复）；③分区标签改「材质/配色」；④拟态选中卡保留主色描边；⑤节奏融合卡灰显+「待接入」角标、设置主页备注追加待接入；⑥CI 口径更正：上轮 exact-head CI 指功能提交 `f914398` run 52475900200，其后文档提交 `3328adb` 不冒充 exact-head 证据。TODO 记录：过渡引擎/歌词获取/唱片底噪/节奏融合 DSP 仍待接入（UI 已标注），tabbar/唱臂不在本批。本地 analyze No issues、全量 test 476/476、validate_design PASSED；真机未测。

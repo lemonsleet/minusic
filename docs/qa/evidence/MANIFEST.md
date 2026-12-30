@@ -83,3 +83,14 @@ tags: [evidence, manifest, task-7]
 | `2026-12-30-p0-ux-batch/10-sources-page-no-mini-disc.png` | 58528 B / `72D9D69C3537A5ED97546B24F9870931D39195939446DFE07722624288A27CD2` | adb exec-out screencap -p 真机截屏 | PASS（关联 BUG-039~050，详见报告与 results.json） |
 | `2026-12-30-p0-ux-batch/11-mini-disc-8x-pass-home.png` | 297147 B / `8E4B5D1E5CC85675A9C54904DE08E63C500BC3CD535B00030A03C4730FCD4FBD` | adb exec-out screencap -p 真机截屏 | PASS（关联 BUG-039~050，详见报告与 results.json） |
 | `2026-12-30-p0-ux-batch/results.json` | 4687 B / `AE4C5FF8130622897BA108C171E83C029DCA6A79A3F7FB214D29246F7D0CED29` | 脚本汇总（综合 uiautomator、dumpsys、像素采样与 logcat） | PASS（关联 BUG-039~050，详见报告与 results.json） |
+
+## 2026-12-30 P0 UX 批次 exact-head 补充
+
+- 最终 exact-head：`606c80c56619b2ac80986c594c5188f148e5775e`，CI `52714375414` `success`（<https://github.com/lemonsleet/minusic/actions/runs/52714375414>）；装机 release APK `0.2.0+9` SHA-256 `1B0FA7A50709F9DCEF36799B9F4E6848A4257DC5B565B855C5750435E68F38FE`（67,932,592 B），已装至小米 12 Pro 并通过纯物理点按 10/10 验证。
+
+| 文件 | 字节 / SHA-256 | 来源 | 结果摘要 |
+|---|---|---|---|
+| `2026-12-30-p0-ux-batch/12-final-head-appearance-4x2.png` | 187403 B / `32BA6999B774728B3A27F4CC7C67779A9BE1E3DE8F4280DA739EB2A423FC3F61` | 最终提交 `606c80c` 装机包实测 | PASS |
+| `2026-12-30-p0-ux-batch/results.json` | 6265 B / `F322BD2292E497ED6E0D9211C775527A430890FF6E35632CDE97FC10581A4A47` | 最终提交 `606c80c` 装机包实测 | PASS |
+| `2026-12-30-p0-ux-batch/README.md` | 3584 B / `2CF03514164A388279355971E0674B41A0CF603883A9139E82A560B030FB3E5F` | 最终提交 `606c80c` 装机包实测 | PASS |
+

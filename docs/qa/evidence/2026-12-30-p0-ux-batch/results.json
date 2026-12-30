@@ -95,5 +95,51 @@
     "native_testDebugUnitTest": "rc=0, BUILD SUCCESSFUL (JDK 21, isolated GRADLE_USER_HOME)",
     "validate_design": "rc=0, DESIGN VALIDATION PASSED",
     "prototype_behavior_check": "87/87 assertions allPass=true in headless Chrome"
+  },
+  "final_exact_head": {
+    "commit": "606c80c56619b2ac80986c594c5188f148e5775e",
+    "ci_run_id": "52714375414",
+    "ci_url": "https://github.com/lemonsleet/minusic/actions/runs/52714375414",
+    "ci_conclusion": "success",
+    "ci_headSha_matched": true,
+    "release_apk_sha256": "1B0FA7A50709F9DCEF36799B9F4E6848A4257DC5B565B855C5750435E68F38FE",
+    "release_apk_bytes": 67932592,
+    "installed_on_device": true,
+    "pure_physical_tap_verification_no_uiautomator_before_tap": {
+      "cold_start_5_trials_pixel_diff_at_1_5s": [
+        0.82,
+        0.82,
+        0.82,
+        0.82,
+        0.82
+      ],
+      "cold_start_5_passed": true,
+      "fifth_screen_uiautomator_confirmed": "播放自=True",
+      "warm_state_5_trials_center_lum_home_to_post": [
+        [
+          231.3,
+          186.5
+        ],
+        [
+          231.3,
+          186.5
+        ],
+        [
+          230.4,
+          186.5
+        ],
+        [
+          230.4,
+          186.5
+        ],
+        [
+          230.4,
+          186.5
+        ]
+      ],
+      "warm_state_5_passed": true,
+      "note": "在 MIUI 上紧邻点击前执行 uiautomator dump，UiAutomation 结束后的第一下触摸会被系统丢弃；去除该前置 dump 后 10/10 首次点击全部命中。"
+    },
+    "note_on_earlier_ux_fix_commits": "18cc4ae 为 P0 主体提交；91167a8 与 606c80c 仅修 Linux CI 字体度量下配色格/过渡卡英文标签超 maxLines（FittedBox scaleDown + UnconstrainedBox 单行），不改变路由与播放逻辑。"
   }
 }

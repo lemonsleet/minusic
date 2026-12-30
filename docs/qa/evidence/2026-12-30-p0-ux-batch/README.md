@@ -24,3 +24,8 @@
 | `09-bottom-sheet-no-x-opaque.png` | DEV-06 PASS：BottomSheet 无右上叉号且不透明 |
 | `10-sources-page-no-mini-disc.png` | DEV-07 PASS：真实来源页隐藏小唱片与底部 Tab |
 | `11-mini-disc-8x-pass-home.png` | DEV-08 PASS：小唱片点击可靠性与返回落点（分支 Navigator 直压栈 + 扫描路由刷新抑制修复后） |
+
+- `12-final-head-appearance-4x2.png`：最终提交 `606c80c5` 安装包在小米 12 Pro 上的外观页 4×2 配色全名截图。
+- exact-head CI：`52714375414`（success，`head_sha=606c80c56619b2ac80986c594c5188f148e5775e`）：<https://github.com/lemonsleet/minusic/actions/runs/52714375414>
+- 装机最终 release APK SHA-256：`1B0FA7A50709F9DCEF36799B9F4E6848A4257DC5B565B855C5750435E68F38FE`（67932592 bytes，`adb install -r` 保留数据覆盖安装成功）。
+- 纯物理点按（点击前不执行 `uiautomator dump`）：冷启动 5/5、热态 5/5 首次点小唱片即进播放页；紧邻 `uiautomator dump` 首点偶发失败为 MIUI UiAutomation 释放后吞首触的测量副作用。
