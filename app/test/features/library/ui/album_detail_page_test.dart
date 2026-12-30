@@ -14,6 +14,8 @@ import 'package:minusic/features/player/domain/playback_engine.dart';
 import 'package:minusic/features/player/domain/playback_models.dart';
 import 'package:minusic/l10n/app_localizations.dart';
 import 'package:minusic/shared/widgets/app_message_overlay.dart';
+import 'package:minusic/ui/buttons.dart';
+import 'package:minusic/ui/icons.dart';
 
 import '../../../helpers/task5_page_harness.dart' show task5TestDatabase;
 import '../fixtures.dart' show scannedAudio;
@@ -195,7 +197,10 @@ void main() {
   ) async {
     final db = await seed();
     await _pumpAlbum(tester, db);
-    expect(find.byIcon(Icons.sort), findsNothing);
+    expect(
+      find.byWidgetPredicate((w) => w is MinusicIcon && w.icon == MinusicIcons.arrowUpDown),
+      findsNothing,
+    );
     // No in-flow feedback banner or stale toast on first paint.
     expect(find.text('已添加到队列'), findsNothing);
 
@@ -206,7 +211,15 @@ void main() {
     await tester.tap(find.text('加入歌单'));
     await tester.pumpAndSettle();
     // Close bottom sheet without adding.
-    await tester.tap(find.byIcon(Icons.close).last);
+    expect(find.bySemanticsLabel('向下拖动或点按关闭面板'), findsOneWidget);
+    final sheetTitle = find.byWidgetPredicate(
+      (w) => w is Text && w.data == '加入歌单' && w.style?.fontWeight == FontWeight.w800,
+    );
+    expect(sheetTitle, findsOneWidget);
+    final sheetHeaderRow = find.ancestor(of: sheetTitle, matching: find.byType(Row)).first;
+    expect(find.descendant(of: sheetHeaderRow, matching: find.byType(IconButton)), findsNothing);
+    expect(find.descendant(of: sheetHeaderRow, matching: find.byType(UiIconButton)), findsNothing);
+    await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     expect(find.text('已选择 1 首'), findsOneWidget);
   });
@@ -216,7 +229,7 @@ void main() {
   ) async {
     final db = await seed();
     await _pumpAlbum(tester, db);
-    await tester.tap(find.byIcon(Icons.search).first);
+    await tester.tap(find.byTooltip('搜索'));
     await tester.pump();
     expect(find.byKey(albumHeroKey), findsNothing);
     expect(find.byKey(albumPlayAllKey), findsNothing);
@@ -246,7 +259,10 @@ void main() {
     expect(find.byKey(const Key('detail-track-number-2')), findsOneWidget);
     // Detail rows hide duration entirely (DESIGN.md 歌曲行不显示时长).
     expect(find.text('3:30'), findsNothing);
-    expect(find.byIcon(Icons.access_time), findsNothing);
+    expect(
+      find.byWidgetPredicate((w) => w is MinusicIcon && w.icon == MinusicIcons.clock),
+      findsNothing,
+    );
   });
 
   testWidgets('multi-select aligns select-all circle with row circles and confirm exits', (

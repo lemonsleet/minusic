@@ -14,6 +14,8 @@ import 'package:minusic/shared/feedback/undo_controller.dart';
 import 'package:minusic/shared/widgets/confirm_dialog.dart';
 import 'package:minusic/shared/widgets/inline_feedback.dart';
 import 'package:minusic/shared/widgets/app_list_row.dart';
+import 'package:minusic/shared/widgets/bottom_clearance.dart';
+import 'package:minusic/ui/icons.dart';
 
 class SourcesPage extends ConsumerStatefulWidget {
   const SourcesPage({super.key});
@@ -90,14 +92,18 @@ class _SourcesPageState extends ConsumerState<SourcesPage> {
     return SafeArea(
       bottom: false,
       child: Padding(
-        padding: EdgeInsets.only(bottom: 122 + MediaQuery.viewPaddingOf(context).bottom),
+        padding: EdgeInsets.only(bottom: bottomContentInset(context, discVisible: false)),
         child: Column(
           children: [
             AppListRow(
-              leading: BackButton(onPressed: () => Navigator.maybePop(context)),
+              leading: BrowseIconButton(
+                icon: MinusicIcons.back,
+                tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+                onPressed: () => Navigator.maybePop(context),
+              ),
               title: Text(l10n.sourcesTitle, style: const TextStyle(fontWeight: FontWeight.w800)),
               trailing: BrowseIconButton(
-                icon: Icons.refresh,
+                icon: MinusicIcons.refresh,
                 tooltip: l10n.sourcesRefresh,
                 onPressed: running ? null : _reconcile,
               ),
@@ -110,7 +116,7 @@ class _SourcesPageState extends ConsumerState<SourcesPage> {
                         height: 24,
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
-                    : const Icon(Icons.check_circle_outline),
+                    : const MinusicIcon(MinusicIcons.circleCheck, size: 24),
                 title: Text(_progress == null ? '' : l10n.scanProgress(_progress!.processedCount)),
                 trailing: running ? TextButton(onPressed: _cancel, child: Text(l10n.cancel)) : null,
               ),
@@ -126,7 +132,7 @@ class _SourcesPageState extends ConsumerState<SourcesPage> {
               child: sources.when(
                 loading: () => const Center(child: CircularProgressIndicator()),
                 error: (_, _) => BrowseMessage(
-                  icon: Icons.error_outline,
+                  icon: MinusicIcons.circleAlert,
                   message: l10n.libraryReadFailed,
                   actionLabel: l10n.retry,
                   onAction: () => ref.invalidate(sourcesProvider),
@@ -134,11 +140,11 @@ class _SourcesPageState extends ConsumerState<SourcesPage> {
                 data: (items) => ListView(
                   children: [
                     if (items.isEmpty)
-                      BrowseMessage(icon: Icons.folder_off_outlined, message: l10n.sourcesEmpty),
+                      BrowseMessage(icon: MinusicIcons.folder, message: l10n.sourcesEmpty),
                     for (final source in items) _SourceTile(source: source, onChanged: _reconcile),
                     if (failures.isNotEmpty) ...[
                       AppListRow(
-                        leading: const Icon(Icons.error_outline),
+                        leading: const MinusicIcon(MinusicIcons.circleAlert, size: 24),
                         title: Text(l10n.sourcesFailures(failures.length)),
                       ),
                       for (final failure in failures)
@@ -153,16 +159,21 @@ class _SourcesPageState extends ConsumerState<SourcesPage> {
               ),
             ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
               child: Wrap(
                 spacing: 8,
+                runSpacing: 8,
                 children: [
                   FilledButton.icon(
                     onPressed: () async {
                       await ref.read(libraryControllerProvider.notifier).importFiles();
                       ref.invalidate(scanFailuresProvider);
                     },
-                    icon: const Icon(Icons.audio_file),
+                    icon: MinusicIcon(
+                      MinusicIcons.music,
+                      size: 18,
+                      color: Theme.of(context).colorScheme.onPrimary,
+                    ),
                     label: Text(l10n.sourcesAddFiles),
                   ),
                   OutlinedButton.icon(
@@ -170,7 +181,11 @@ class _SourcesPageState extends ConsumerState<SourcesPage> {
                       await ref.read(libraryControllerProvider.notifier).importDirectory();
                       ref.invalidate(scanFailuresProvider);
                     },
-                    icon: const Icon(Icons.create_new_folder_outlined),
+                    icon: MinusicIcon(
+                      MinusicIcons.folderPlus,
+                      size: 18,
+                      color: Theme.of(context).colorScheme.primary,
+                    ),
                     label: Text(l10n.sourcesAddDirectory),
                   ),
                 ],
@@ -200,11 +215,15 @@ class _SourceTile extends ConsumerWidget {
       _ => source.status,
     };
     return AppListRow(
-      leading: Icon(source.type == 'mediaStore' ? Icons.phone_android : Icons.folder_open),
+      leading: MinusicIcon(
+        source.type == 'mediaStore' ? MinusicIcons.smartphone : MinusicIcons.folderOpen,
+        size: 24,
+      ),
       title: Text(source.displayName),
       subtitle: Text('$status · ${l10n.trackCount(source.trackCount)}'),
       trailing: PopupMenuButton<String>(
         tooltip: l10n.moreTrackActions,
+        icon: const MinusicIcon(MinusicIcons.more, size: 20),
         onSelected: (value) async {
           if (value == 'refresh') {
             onChanged(source.id);

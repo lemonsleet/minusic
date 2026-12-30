@@ -7,6 +7,7 @@ import 'package:minusic/features/backup/ui/backup_providers.dart';
 import 'package:minusic/l10n/app_localizations.dart';
 import 'package:minusic/shared/feedback/undo_controller.dart';
 import 'package:minusic/shared/widgets/inline_feedback.dart';
+import 'package:minusic/ui/icons.dart';
 
 class RestorePage extends ConsumerStatefulWidget {
   const RestorePage({super.key});
@@ -155,7 +156,7 @@ class _RestorePageState extends ConsumerState<RestorePage> {
               child: FilledButton.icon(
                 style: FilledButton.styleFrom(minimumSize: const Size(64, 48)),
                 onPressed: _busy ? null : _pick,
-                icon: const Icon(Icons.folder_open_outlined),
+                icon: const MinusicIcon(MinusicIcons.folderOpen, size: 20),
                 label: Text(l10n.restorePick),
               ),
             ),

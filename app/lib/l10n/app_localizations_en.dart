@@ -638,7 +638,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get languageTitle => 'Language';
 
   @override
-  String get languageSystem => 'Follow system';
+  String get languageSystem => 'System';
 
   @override
   String languageCurrent(Object name) {
@@ -1185,4 +1185,105 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get back => 'Back';
+
+  @override
+  String get themeModeSystem => 'System';
+
+  @override
+  String get loadingLibrary => 'Loading library…';
+
+  @override
+  String get showPassword => 'Show password';
+
+  @override
+  String get hidePassword => 'Hide password';
+
+  @override
+  String get emptyLibraryPlayToast => 'No songs in library yet. Scan or import music first.';
+
+  @override
+  String get searchLibraryEntry => 'Search songs, artists, playlists';
+
+  @override
+  String get batchDelete => 'Delete';
+
+  @override
+  String get databaseDowngradeTitle => 'Library database is from a newer version';
+
+  @override
+  String get customColor0 => 'Carmine';
+
+  @override
+  String get customColor1 => 'Coral';
+
+  @override
+  String get customColor2 => 'Sandal';
+
+  @override
+  String get customColor3 => 'Apricot';
+
+  @override
+  String get customColor4 => 'Camel';
+
+  @override
+  String get customColor5 => 'Gamboge';
+
+  @override
+  String get customColor6 => 'Tawny';
+
+  @override
+  String get customColor7 => 'Bamboo';
+
+  @override
+  String get customColor8 => 'Pine';
+
+  @override
+  String get customColor9 => 'Mugwort';
+
+  @override
+  String get customColor10 => 'Malachite';
+
+  @override
+  String get customColor11 => 'Teal';
+
+  @override
+  String get customColor12 => 'Sky';
+
+  @override
+  String get customColor13 => 'Indigo';
+
+  @override
+  String get customColor14 => 'Navy';
+
+  @override
+  String get customColor15 => 'DeepBlue';
+
+  @override
+  String get customColor16 => 'Mauve';
+
+  @override
+  String get customColor17 => 'Lilac';
+
+  @override
+  String get customColor18 => 'Crimson';
+
+  @override
+  String get customColor19 => 'Lotus';
+
+  @override
+  String get customColor20 => 'Rosewood';
+
+  @override
+  String get customColor21 => 'Ink';
+
+  @override
+  String get customColor22 => 'Graphite';
+
+  @override
+  String get customColor23 => 'Sable';
+
+  @override
+  String databaseDowngradeBody(int dbVersion, int appVersion) {
+    return 'This library was created by a newer minusic (data version $dbVersion, supported by this app $appVersion). This version cannot open it safely.\n\nPlease reinstall the newer app to keep using it with your favorites, playlists and edits intact. Do not uninstall the app, as that deletes local library data.';
+  }
 }

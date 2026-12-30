@@ -11,6 +11,7 @@ import 'package:minusic/shared/feedback/undo_controller.dart';
 import 'package:minusic/shared/widgets/app_bottom_sheet.dart';
 import 'package:minusic/shared/widgets/playlist_picker_sheet.dart';
 import 'package:minusic/shared/widgets/track_tile.dart';
+import 'package:minusic/ui/icons.dart';
 
 /// The song menu shared by every list that shows a [TrackTile]
 /// (docs/design/PAGES.md 3).
@@ -85,7 +86,7 @@ class _TrackActionsSheetState extends ConsumerState<_TrackActionsSheet> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Padding(
-                padding: const EdgeInsets.fromLTRB(18, 0, 8, 4),
+                padding: const EdgeInsets.fromLTRB(18, 0, 18, 4),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -108,11 +109,6 @@ class _TrackActionsSheetState extends ConsumerState<_TrackActionsSheet> {
                         ],
                       ),
                     ),
-                    IconButton(
-                      onPressed: () => Navigator.of(context).pop(),
-                      icon: const Icon(Icons.close),
-                      tooltip: l10n.close,
-                    ),
                   ],
                 ),
               ),
@@ -123,12 +119,12 @@ class _TrackActionsSheetState extends ConsumerState<_TrackActionsSheet> {
                   children: [
                     if (widget.onSelect != null)
                       _tile(
-                        icon: Icons.check_box_outlined,
+                        icon: MinusicIcons.listCheck,
                         label: l10n.selectTrack,
                         onTap: () => Navigator.of(context).pop(_TrackAction.select),
                       ),
                     _tile(
-                      icon: isFavorite ? Icons.favorite : Icons.favorite_border,
+                      icon: isFavorite ? MinusicIcons.heartFilled : MinusicIcons.heart,
                       iconColor: isFavorite ? colors.accent : null,
                       label: isFavorite
                           ? l10n.unfavoriteTrack(data.title)
@@ -136,30 +132,30 @@ class _TrackActionsSheetState extends ConsumerState<_TrackActionsSheet> {
                       onTap: () => _toggleFavorite(isFavorite),
                     ),
                     _tile(
-                      icon: Icons.queue_play_next,
+                      icon: MinusicIcons.queuePlay,
                       label: l10n.playNextTrack,
                       reason: reason,
                       onTap: playable ? () => _enqueue(playNext: true) : null,
                     ),
                     _tile(
-                      icon: Icons.playlist_add,
+                      icon: MinusicIcons.listPlus,
                       label: l10n.addToQueue,
                       reason: reason,
                       onTap: playable ? () => _enqueue(playNext: false) : null,
                     ),
                     _tile(
-                      icon: Icons.playlist_add_check,
+                      icon: MinusicIcons.listCheck,
                       label: l10n.addToPlaylist,
                       onTap: () => Navigator.of(context).pop(_TrackAction.playlist),
                     ),
                     _tile(
-                      icon: Icons.edit_note_rounded,
+                      icon: MinusicIcons.edit,
                       label: l10n.editTrack,
                       accent: true,
                       onTap: () => Navigator.of(context).pop(_TrackAction.edit),
                     ),
                     _tile(
-                      icon: Icons.info_outline,
+                      icon: MinusicIcons.info,
                       label: l10n.trackInfo,
                       onTap: () => Navigator.of(context).pop(_TrackAction.info),
                     ),
@@ -174,7 +170,7 @@ class _TrackActionsSheetState extends ConsumerState<_TrackActionsSheet> {
   }
 
   Widget _tile({
-    required IconData icon,
+    required MinusicIconData icon,
     required String label,
     String? reason,
     VoidCallback? onTap,

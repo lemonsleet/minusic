@@ -10,6 +10,9 @@ import 'package:minusic/features/collections/data/playlist_repository.dart';
 import 'package:minusic/features/library/data/library_models.dart';
 import 'package:minusic/l10n/app_localizations.dart';
 import 'package:minusic/shared/widgets/app_list_row.dart';
+import 'package:minusic/ui/buttons.dart';
+import 'package:minusic/ui/icons.dart';
+import 'package:minusic/ui/tokens.dart';
 
 /// The shape every track list feeds into [TrackTile], so favorites, recent,
 /// playlists, artists and search all render the same row.
@@ -74,7 +77,7 @@ class TrackTileData {
   );
 }
 
-/// Presentational track row: artwork, two-line title, artist subtitle,
+/// Presentational track row: artwork, single-line title, artist subtitle,
 /// availability note, favorite marker and a menu affordance.
 class TrackTile extends StatelessWidget {
   const TrackTile({
@@ -120,16 +123,21 @@ class TrackTile extends StatelessWidget {
           ),
         ),
       if (isFavorite)
-        Icon(Icons.favorite, size: 18, color: colors.accent, semanticLabel: l10n.favoritesTitle),
+        MinusicIcon(
+          MinusicIcons.heartFilled,
+          size: 18,
+          color: colors.accent,
+          semanticLabel: l10n.favoritesTitle,
+        ),
       if (onMenu != null)
-        IconButton(
+        UiIconButton(
+          icon: MinusicIcons.more,
+          plain: true,
+          iconSize: 20,
+          size: 48,
           onPressed: onMenu,
-          icon: const Icon(Icons.more_horiz),
+          semanticLabel: l10n.moreTrackActions,
           tooltip: l10n.moreTrackActions,
-          style: IconButton.styleFrom(
-            minimumSize: const Size(48, 48),
-            tapTargetSize: MaterialTapTargetSize.padded,
-          ),
         ),
     ];
     return AppListRow(
@@ -140,7 +148,7 @@ class TrackTile extends StatelessWidget {
           : _Artwork(data.artworkRef, isCurrent: isCurrent, isPlaying: isPlaying),
       title: Text(
         data.title,
-        maxLines: 2,
+        maxLines: 1,
         overflow: TextOverflow.ellipsis,
         style: isCurrent ? TextStyle(color: colors.accentFg, fontWeight: FontWeight.w600) : null,
       ),
@@ -185,10 +193,11 @@ class _Artwork extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ref = path;
+    final colors = Theme.of(context).extension<AppColors>()!;
     final cover = ref == null
-        ? const SizedBox(width: 44, height: 44, child: Icon(Icons.music_note_outlined))
+        ? _fallbackCover(colors)
         : ClipRRect(
-            borderRadius: BorderRadius.circular(8),
+            borderRadius: BorderRadius.circular(UiTokens.radiusCover),
             child: Image.file(
               File(ref),
               width: 44,
@@ -196,8 +205,7 @@ class _Artwork extends StatelessWidget {
               cacheWidth: 144,
               cacheHeight: 144,
               fit: BoxFit.cover,
-              errorBuilder: (context, error, stackTrace) =>
-                  const SizedBox(width: 44, height: 44, child: Icon(Icons.music_note_outlined)),
+              errorBuilder: (context, error, stackTrace) => _fallbackCover(colors),
             ),
           );
     if (!isCurrent) return cover;
@@ -209,7 +217,7 @@ class _Artwork extends StatelessWidget {
             child: DecoratedBox(
               decoration: BoxDecoration(
                 color: const Color(0x80101418),
-                borderRadius: BorderRadius.circular(8),
+                borderRadius: BorderRadius.circular(UiTokens.radiusCover),
               ),
               child: Center(child: _EqualizerBars(playing: isPlaying)),
             ),
@@ -218,6 +226,17 @@ class _Artwork extends StatelessWidget {
       ],
     );
   }
+
+  static Widget _fallbackCover(AppColors colors) => Container(
+    width: 44,
+    height: 44,
+    decoration: BoxDecoration(
+      color: colors.accentSoft,
+      borderRadius: BorderRadius.circular(UiTokens.radiusCover),
+    ),
+    alignment: Alignment.center,
+    child: MinusicIcon(MinusicIcons.music, size: 22, color: colors.accentFg),
+  );
 }
 
 /// 4 bars, 3dp wide, 2dp gap, max 16dp high; static heights when paused or

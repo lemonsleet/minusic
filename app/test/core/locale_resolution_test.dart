@@ -22,9 +22,9 @@ void main() {
     },
   );
 
-  test('English maps to en and unsupported language falls back to Chinese', () {
+  test('English maps to en and unsupported language falls back to English', () {
     expect(resolveAppLocale(const Locale('en', 'US'), supported), const Locale('en'));
-    expect(resolveAppLocale(const Locale('ja', 'JP'), supported), const Locale('zh'));
-    expect(resolveAppLocale(null, supported), const Locale('zh'));
+    expect(resolveAppLocale(const Locale('ja', 'JP'), supported), const Locale('en'));
+    expect(resolveAppLocale(null, supported), const Locale('en'));
   });
 }

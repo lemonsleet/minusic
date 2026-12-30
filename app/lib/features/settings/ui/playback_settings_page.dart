@@ -10,6 +10,7 @@ import 'package:minusic/features/settings/ui/settings_widgets.dart';
 import 'package:minusic/l10n/app_localizations.dart';
 import 'package:minusic/shared/feedback/undo_controller.dart';
 import 'package:minusic/shared/widgets/inline_feedback.dart';
+import 'package:minusic/ui/icons.dart';
 
 /// 播放体验子页（PAGE-PLAYBACK）：通用三项（自动歌词开关 + 本机服务地址/
 /// 令牌）→ 歌曲过渡五项 B 图标横排（全部可选中并持久化，非「关闭」展示
@@ -106,21 +107,21 @@ class _PlaybackSettingsPageState extends ConsumerState<PlaybackSettingsPage> {
           SettingsGroup(
             children: [
               SettingsSwitchRow(
-                icon: Icons.play_circle_outline,
+                icon: MinusicIcons.circlePlay,
                 title: l10n.autoPlayTitle,
                 note: l10n.autoPlayNote,
                 value: settings.autoPlayOnLaunch,
                 onChanged: (v) => _persist(() => repository.savePlayback(autoPlayOnLaunch: v)),
               ),
               SettingsSwitchRow(
-                icon: Icons.skip_next_outlined,
+                icon: MinusicIcons.skipForward,
                 title: l10n.skipErrorsTitle,
                 note: l10n.skipErrorsNote,
                 value: settings.skipErrors,
                 onChanged: (v) => _persist(() => repository.savePlayback(skipErrors: v)),
               ),
               SettingsSwitchRow(
-                icon: Icons.lyrics_outlined,
+                icon: MinusicIcons.lyrics,
                 title: l10n.autoLyricsTitle,
                 note: l10n.autoLyricsNote,
                 value: settings.autoLyrics,
@@ -179,7 +180,7 @@ class _PlaybackSettingsPageState extends ConsumerState<PlaybackSettingsPage> {
           SettingsGroup(
             children: [
               SettingsSwitchRow(
-                icon: Icons.graphic_eq_outlined,
+                icon: MinusicIcons.waveform,
                 title: l10n.playFadeTitle,
                 note: l10n.playFadeNote,
                 value: settings.crossfadeEnabled,
@@ -198,7 +199,7 @@ class _PlaybackSettingsPageState extends ConsumerState<PlaybackSettingsPage> {
                 ),
               ),
               SettingsSwitchRow(
-                icon: Icons.album_outlined,
+                icon: MinusicIcons.disc,
                 title: l10n.vinylNoiseTitle,
                 note: l10n.vinylNoiseNote,
                 value: settings.vinylNoiseEnabled,
@@ -228,18 +229,19 @@ class _TransitionPicker extends StatelessWidget {
   final ValueChanged<TransitionChoice> onSelect;
   final Widget? slider;
 
-  static const _icons = {
-    TransitionChoice.rhythmFusion: Icons.multiline_chart,
-    TransitionChoice.natural: Icons.waves_outlined,
-    TransitionChoice.crossfade: Icons.swap_horiz,
-    TransitionChoice.gapless: Icons.link,
-    TransitionChoice.off: Icons.power_settings_new,
+  static const Map<TransitionChoice, MinusicIconData> _icons = {
+    TransitionChoice.rhythmFusion: MinusicIcons.activity,
+    TransitionChoice.natural: MinusicIcons.wave,
+    TransitionChoice.crossfade: MinusicIcons.swap,
+    TransitionChoice.gapless: MinusicIcons.infinity,
+    TransitionChoice.off: MinusicIcons.power,
   };
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final colors = appColorsOf(context);
+    final largeText = MediaQuery.textScalerOf(context).scale(12) >= 15.5;
     final note = switch (settings.transition) {
       TransitionChoice.rhythmFusion => l10n.transitionRhythmNote,
       TransitionChoice.natural => l10n.transitionNaturalNote,
@@ -247,8 +249,10 @@ class _TransitionPicker extends StatelessWidget {
       TransitionChoice.gapless => l10n.transitionGaplessNote,
       TransitionChoice.off => l10n.transitionOffNote,
     };
-    Widget card(TransitionChoice choice) {
+    Widget card(TransitionChoice choice, {required bool largeText}) {
       final selected = settings.transition == choice;
+      final iconColor = selected ? colors.accentFg : colors.muted;
+      final icon = _icons[choice] ?? MinusicIcons.activity;
       return Semantics(
         button: true,
         selected: selected,
@@ -260,8 +264,8 @@ class _TransitionPicker extends StatelessWidget {
           child: InkWell(
             onTap: () => onSelect(choice),
             child: Container(
-              constraints: const BoxConstraints(minHeight: 64),
-              padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 10),
+              constraints: BoxConstraints(minHeight: largeText ? 48 : 68),
+              padding: EdgeInsets.symmetric(horizontal: largeText ? 12 : 4, vertical: 10),
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(14),
                 border: Border.all(
@@ -269,24 +273,44 @@ class _TransitionPicker extends StatelessWidget {
                   width: selected ? 1.6 : 1,
                 ),
               ),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(_icons[choice], color: selected ? colors.accentFg : colors.muted, size: 22),
-                  const SizedBox(height: 6),
-                  Text(
-                    transitionName(l10n, choice),
-                    textAlign: TextAlign.center,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: selected ? colors.accentFg : colors.muted,
-                      fontSize: 12.5,
-                      fontWeight: selected ? FontWeight.w800 : FontWeight.w500,
+              child: largeText
+                  ? Row(
+                      children: [
+                        MinusicIcon(icon, color: iconColor, size: 20),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Text(
+                            transitionName(l10n, choice),
+                            maxLines: 2,
+                            overflow: TextOverflow.visible,
+                            style: TextStyle(
+                              color: selected ? colors.accentFg : colors.text,
+                              fontSize: 14,
+                              fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                            ),
+                          ),
+                        ),
+                      ],
+                    )
+                  : Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        MinusicIcon(icon, color: iconColor, size: 20),
+                        const SizedBox(height: 6),
+                        Text(
+                          transitionName(l10n, choice),
+                          textAlign: TextAlign.center,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: selected ? colors.accentFg : colors.muted,
+                            fontSize: 12,
+                            fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                          ),
+                        ),
+                      ],
                     ),
-                  ),
-                ],
-              ),
             ),
           ),
         ),
@@ -297,26 +321,29 @@ class _TransitionPicker extends StatelessWidget {
       children: [
         LayoutBuilder(
           builder: (context, constraints) {
-            final wrap =
-                constraints.maxWidth < 300 || MediaQuery.textScalerOf(context).scale(1) > 1.3;
-            if (wrap) {
-              return Wrap(
-                spacing: 8,
-                runSpacing: 8,
+            if (largeText || constraints.maxWidth < 240) {
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  for (final choice in TransitionChoice.values)
-                    SizedBox(width: (constraints.maxWidth - 16) / 3, child: card(choice)),
+                  for (final (index, choice) in TransitionChoice.values.indexed) ...[
+                    if (index > 0) const SizedBox(height: 8),
+                    card(choice, largeText: true),
+                  ],
                 ],
               );
             }
-            return Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                for (final (index, choice) in TransitionChoice.values.indexed) ...[
-                  if (index > 0) const SizedBox(width: 8),
-                  Expanded(child: card(choice)),
+            return SingleChildScrollView(
+              key: const Key('transition-picker-scroll'),
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  for (final (index, choice) in TransitionChoice.values.indexed) ...[
+                    if (index > 0) const SizedBox(width: 8),
+                    SizedBox(width: 96, child: card(choice, largeText: false)),
+                  ],
                 ],
-              ],
+              ),
             );
           },
         ),
@@ -324,6 +351,8 @@ class _TransitionPicker extends StatelessWidget {
         Text(
           note,
           textAlign: TextAlign.center,
+          maxLines: 3,
+          overflow: TextOverflow.ellipsis,
           style: TextStyle(color: colors.muted, fontSize: 13),
         ),
         ?slider,

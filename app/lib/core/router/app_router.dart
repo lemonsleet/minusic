@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:minusic/core/router/app_shell.dart';
+import 'package:minusic/core/router/player_open_route.dart';
 import 'package:minusic/core/startup/startup_controller.dart';
 import 'package:minusic/features/collections/ui/favorites_page.dart';
 import 'package:minusic/features/collections/ui/mine_page.dart';
@@ -63,7 +64,7 @@ GoRouter createAppRouter({required Ref ref, required Listenable refreshListenabl
           builder: (context, inner) => Opacity(
             opacity: curved.value.clamp(0, 1),
             child: Transform.translate(
-              offset: Offset(0, (reduced || discFlight) ? 0 : 16 * (1 - curved.value)),
+              offset: Offset(0, (reduced || discFlight) ? 0 : 28 * (1 - curved.value)),
               child: inner,
             ),
           ),
@@ -204,8 +205,14 @@ GoRouter createAppRouter({required Ref ref, required Listenable refreshListenabl
       StatefulShellRoute.indexedStack(
         builder: (context, state, shell) => AppShell(shell: shell, location: state.uri.path),
         branches: [
-          StatefulShellBranch(routes: [branchRoute('/library', const LibraryPage())]),
-          StatefulShellBranch(routes: [branchRoute('/mine', const MinePage())]),
+          StatefulShellBranch(
+            navigatorKey: libraryBranchNavigatorKey,
+            routes: [branchRoute('/library', const LibraryPage())],
+          ),
+          StatefulShellBranch(
+            navigatorKey: mineBranchNavigatorKey,
+            routes: [branchRoute('/mine', const MinePage())],
+          ),
         ],
       ),
     ],

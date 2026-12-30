@@ -5,10 +5,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:minusic/core/theme/app_theme.dart';
 import 'package:minusic/l10n/app_localizations.dart';
 import 'package:minusic/shared/feedback/undo_controller.dart';
+import 'package:minusic/shared/widgets/app_bottom_sheet.dart';
 import 'package:minusic/shared/widgets/app_dialog.dart';
 import 'package:minusic/shared/widgets/app_list_row.dart';
 import 'package:minusic/shared/widgets/app_message_overlay.dart';
+import 'package:minusic/shared/widgets/browse_cards.dart';
 import 'package:minusic/shared/widgets/confirm_dialog.dart';
+import 'package:minusic/ui/icons.dart';
 
 Widget _app(Widget home) => MaterialApp(
   theme: AppTheme.light,
@@ -39,6 +42,54 @@ void main() {
     expect(find.byType(RadioListTile<int>), findsNothing);
     await tester.tap(find.text('分类'));
     expect(checked, isTrue);
+  });
+
+  testWidgets('AppSheetActionRow and browse placeholders render MinusicIcons only', (tester) async {
+    await tester.pumpWidget(
+      _app(
+        Scaffold(
+          body: Column(
+            children: [
+              const AppSheetActionRow(icon: MinusicIcons.listMusic, label: '播放列表'),
+              ArtistBrowseItem(
+                title: '歌手甲',
+                trackCountLabel: '3 首',
+                semanticLabel: '歌手甲，3 首',
+                onTap: () {},
+              ),
+              SizedBox(
+                width: 120,
+                child: AlbumBrowseItem(
+                  title: '专辑甲',
+                  metaLabel: '歌手甲 · 3 首',
+                  semanticLabel: '专辑甲',
+                  onTap: () {},
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    expect(find.byType(Icon), findsNothing);
+    expect(
+      find.byWidgetPredicate(
+        (widget) => widget is MinusicIcon && widget.icon == MinusicIcons.listMusic,
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.byWidgetPredicate(
+        (widget) => widget is MinusicIcon && widget.icon == MinusicIcons.user && widget.size == 36,
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.byWidgetPredicate(
+        (widget) => widget is MinusicIcon && widget.icon == MinusicIcons.disc && widget.size == 44,
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('confirm dialog uses contract AppDialog, not AlertDialog', (tester) async {

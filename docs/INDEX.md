@@ -1,5 +1,6 @@
 # 文档索引（单一事实来源）
 | 路径 | 用途 | 状态 |
+| docs/qa/reports/2026-12-30-p0-ux-batch.md | 2026-12-30 P0 UX 批次真机验收与小唱片路由根因报告 | approved |
 |---|---|---|
 | CONTRIBUTING.md | 维护者与 AI 的贡献、验证和完成约定 | approved |
 | docs/HANDOFF.md | 跨会话交接 | 常更 |
@@ -30,6 +31,7 @@
 | docs/superpowers/specs/2026-12-27-toast-dialog-system-design.md | Toast 与 Dialog 弹窗系统设计（顶部重要/底部消息、明暗 token、不占布局） | approved |
 | docs/superpowers/specs/2026-12-27-motion-haptics-spring-draft.md | 弹簧滚动与触感反馈契约草案（与 BottomSheet 内部列表 Clamping 豁免一致） | draft(待维护者确认，不改代码) |
 | docs/superpowers/plans/2026-12-27-toast-dialog-overlay-implementation.md | Toast 与 Dialog Flutter 实施计划（Task 0–7 TDD、迁移清单、门禁与真机） | review(待维护者批准执行) |
+| docs/superpowers/specs/2026-12-30-p0-ux-batch-design.md | P0 UX 批次修复与视觉统一设计与技术方案（Tabbar/小唱片/首页/播放页/通知条/Sheet/配色背景/英文排版/多语言英文模板/Lucide 图标） | approved（维护者已确认实施；候选过程稿见 design/p0-ux-candidates/） |
 | docs/superpowers/plans/2026-12-23-contextual-player-controls.md | 上下文底部控制历史施工计划 | superseded |
 | docs/superpowers/specs/2026-12-23-player-density-startup-settings-design.md | 播放区下沉、启动与设置精简设计 | approved |
 | docs/superpowers/plans/2026-12-23-player-density-startup-settings.md | 播放区、启动与设置施工计划 | superseded |

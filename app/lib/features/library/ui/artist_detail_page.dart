@@ -8,6 +8,7 @@ import 'package:minusic/features/library/ui/browse_providers.dart';
 import 'package:minusic/features/library/ui/cover_palette.dart';
 import 'package:minusic/features/library/ui/immersive_detail_scaffold.dart';
 import 'package:minusic/l10n/app_localizations.dart';
+import 'package:minusic/ui/icons.dart';
 
 /// PAGE-ARTIST-DETAIL（Spotify 式，2026-12-29 定版）：封面取色渐变融进近黑底、
 /// 124dp 圆形头像居中 + 歌手名 +「X 首 · Y 张专辑」；38dp 播放全部 + 无边框多选；
@@ -46,7 +47,7 @@ class ArtistDetailPage extends ConsumerWidget {
               height: 124,
               color: const Color(0xFF101418),
               child: artworkRef == null
-                  ? const Icon(Icons.person_outline, color: Colors.white54, size: 52)
+                  ? const MinusicIcon(MinusicIcons.user, color: Colors.white54, size: 52)
                   : Image.file(
                       File(artworkRef),
                       width: 124,
@@ -55,7 +56,7 @@ class ArtistDetailPage extends ConsumerWidget {
                       cacheWidth: 372,
                       cacheHeight: 372,
                       errorBuilder: (_, _, _) =>
-                          const Icon(Icons.person_outline, color: Colors.white54, size: 52),
+                          const MinusicIcon(MinusicIcons.user, color: Colors.white54, size: 52),
                     ),
             ),
           ),

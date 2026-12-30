@@ -2,15 +2,20 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 import 'package:minusic/core/theme/app_theme.dart';
 import 'package:minusic/features/collections/data/collections_failure.dart';
 import 'package:minusic/features/collections/data/playlist_repository.dart';
 import 'package:minusic/l10n/app_localizations.dart';
 import 'package:minusic/shared/widgets/app_dialog.dart';
 import 'package:minusic/shared/widgets/app_surface_card.dart';
+import 'package:minusic/ui/icons.dart';
+import 'package:minusic/ui/tokens.dart';
 
 /// Formats [PlaylistSummary.lastUsedAt] for the `playlistLastUsed` copy.
-String formatPlaylistLastUsed(DateTime when, {DateTime? now}) {
+/// [localeTag] comes from `Localizations.localeOf(context).toLanguageTag()` at
+/// widget call sites so non-Chinese locales never get hardcoded Chinese units.
+String formatPlaylistLastUsed(DateTime when, {DateTime? now, String localeTag = 'zh'}) {
   final local = when.toLocal();
   final reference = (now ?? DateTime.now()).toLocal();
   String two(int value) => value.toString().padLeft(2, '0');
@@ -20,9 +25,9 @@ String formatPlaylistLastUsed(DateTime when, {DateTime? now}) {
     return '${two(local.hour)}:${two(local.minute)}';
   }
   if (local.year == reference.year) {
-    return '${local.month}月${local.day}日';
+    return DateFormat.MMMd(localeTag).format(local);
   }
-  return '${local.year}年${local.month}月${local.day}日';
+  return DateFormat.yMMMd(localeTag).format(local);
 }
 
 String playlistBranchPrefix(BuildContext context) {
@@ -202,7 +207,7 @@ class MinePlaylistSection extends ConsumerWidget {
             TextButton.icon(
               key: const Key('mine-playlist-new'),
               onPressed: () => createPlaylistFlow(context, ref),
-              icon: const Icon(Icons.add, size: 18),
+              icon: MinusicIcon(MinusicIcons.plus, size: 18, color: colors.accentFg),
               label: Text(l10n.playlistNew),
               style: TextButton.styleFrom(
                 minimumSize: const Size(48, 48),
@@ -253,7 +258,13 @@ class _PlaylistRow extends StatelessWidget {
     final lastUsed = summary.lastUsedAt;
     final detail = [
       l10n.trackCount(summary.itemCount),
-      if (lastUsed != null) l10n.playlistLastUsed(formatPlaylistLastUsed(lastUsed)),
+      if (lastUsed != null)
+        l10n.playlistLastUsed(
+          formatPlaylistLastUsed(
+            lastUsed,
+            localeTag: Localizations.localeOf(context).toLanguageTag(),
+          ),
+        ),
     ].join(' · ');
     return Semantics(
       button: true,
@@ -270,7 +281,7 @@ class _PlaylistRow extends StatelessWidget {
                 color: colors.accentSoft,
                 borderRadius: BorderRadius.circular(12),
               ),
-              child: Icon(Icons.queue_music_outlined, color: colors.accentFg, size: 22),
+              child: MinusicIcon(MinusicIcons.listMusic, color: colors.accentFg, size: 22),
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -293,7 +304,9 @@ class _PlaylistRow extends StatelessWidget {
                 ],
               ),
             ),
-            ExcludeSemantics(child: Icon(Icons.chevron_right, color: colors.muted, size: 20)),
+            ExcludeSemantics(
+              child: MinusicIcon(MinusicIcons.forward, color: colors.muted, size: 18),
+            ),
           ],
         ),
       ),
@@ -316,7 +329,7 @@ class _EmptyPlaylists extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(20, 24, 20, 24),
         child: Column(
           children: [
-            Icon(Icons.queue_music_outlined, size: 36, color: colors.muted),
+            MinusicIcon(MinusicIcons.listMusic, size: 36, color: colors.muted),
             const SizedBox(height: 12),
             Text(
               l10n.playlistsEmpty,
@@ -333,7 +346,7 @@ class _EmptyPlaylists extends StatelessWidget {
             FilledButton.icon(
               key: const Key('mine-playlist-create-first'),
               onPressed: onCreate,
-              icon: const Icon(Icons.add, size: 18),
+              icon: MinusicIcon(MinusicIcons.plus, size: 18, color: UiColors.onAccent(context)),
               label: Text(l10n.playlistCreateFirst),
               style: FilledButton.styleFrom(minimumSize: const Size(48, 48)),
             ),

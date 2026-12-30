@@ -1167,4 +1167,105 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get back => '返回';
+
+  @override
+  String get themeModeSystem => '跟随系统';
+
+  @override
+  String get loadingLibrary => '正在加载曲库…';
+
+  @override
+  String get showPassword => '显示密码';
+
+  @override
+  String get hidePassword => '隐藏密码';
+
+  @override
+  String get emptyLibraryPlayToast => '曲库还没有歌曲，先扫描或导入音乐';
+
+  @override
+  String get searchLibraryEntry => '搜索歌名、歌手、歌单';
+
+  @override
+  String get batchDelete => '删除';
+
+  @override
+  String get databaseDowngradeTitle => '曲库数据版本较新';
+
+  @override
+  String get customColor0 => '胭脂';
+
+  @override
+  String get customColor1 => '妃色';
+
+  @override
+  String get customColor2 => '檀色';
+
+  @override
+  String get customColor3 => '杏黄';
+
+  @override
+  String get customColor4 => '驼色';
+
+  @override
+  String get customColor5 => '藤黄';
+
+  @override
+  String get customColor6 => '缃色';
+
+  @override
+  String get customColor7 => '竹青';
+
+  @override
+  String get customColor8 => '松花';
+
+  @override
+  String get customColor9 => '艾绿';
+
+  @override
+  String get customColor10 => '石绿';
+
+  @override
+  String get customColor11 => '青碧';
+
+  @override
+  String get customColor12 => '天青';
+
+  @override
+  String get customColor13 => '靛青';
+
+  @override
+  String get customColor14 => '靛蓝';
+
+  @override
+  String get customColor15 => '藏青';
+
+  @override
+  String get customColor16 => '黛紫';
+
+  @override
+  String get customColor17 => '丁香';
+
+  @override
+  String get customColor18 => '绛紫';
+
+  @override
+  String get customColor19 => '藕荷';
+
+  @override
+  String get customColor20 => '紫檀';
+
+  @override
+  String get customColor21 => '墨色';
+
+  @override
+  String get customColor22 => '石墨';
+
+  @override
+  String get customColor23 => '玄色';
+
+  @override
+  String databaseDowngradeBody(int dbVersion, int appVersion) {
+    return '本机曲库由更新版本的 minusic 创建（数据版本 $dbVersion，当前应用支持 $appVersion），当前版本无法安全打开它。\n\n请重新安装更新版本的应用即可继续使用，收藏、歌单与编辑内容都还在。请勿卸载应用，卸载会删除本机曲库数据。';
+  }
 }

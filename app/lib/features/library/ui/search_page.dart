@@ -12,6 +12,9 @@ import 'package:minusic/shared/playback/queue_launcher.dart';
 import 'package:minusic/shared/widgets/search_bar_shell.dart';
 import 'package:minusic/shared/widgets/track_actions_sheet.dart';
 import 'package:minusic/shared/widgets/track_tile.dart';
+import 'package:minusic/shared/widgets/bottom_clearance.dart';
+import 'package:minusic/ui/icons.dart';
+import 'package:minusic/ui/tokens.dart';
 
 enum SearchScope { all, tracks, artists, playlists }
 
@@ -145,7 +148,7 @@ class _SearchPageState extends ConsumerState<SearchPage> {
     if (tracksError) {
       rows.add(
         (context) => BrowseMessage(
-          icon: Icons.error_outline,
+          icon: MinusicIcons.circleAlert,
           message: l10n.libraryReadFailed,
           actionLabel: l10n.retry,
           onAction: () => ref.invalidate(pagedTracksProvider(trackParams)),
@@ -208,7 +211,7 @@ class _SearchPageState extends ConsumerState<SearchPage> {
         hasScrollBody: false,
         child: query.isNotEmpty
             ? _SearchNoResults(query: queryRaw.trim(), onClear: _clearSearch, l10n: l10n)
-            : BrowseMessage(icon: Icons.search, message: l10n.searchInitial),
+            : BrowseMessage(icon: MinusicIcons.search, message: l10n.searchInitial),
       );
     } else {
       bodySliver = SliverPadding(
@@ -379,7 +382,7 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                     ),
                     bodySliver,
                     SliverToBoxAdapter(
-                      child: SizedBox(height: 122 + MediaQuery.viewPaddingOf(context).bottom),
+                      child: SizedBox(height: bottomContentInset(context, discVisible: true)),
                     ),
                   ],
                 ),
@@ -415,7 +418,7 @@ class _SearchPageState extends ConsumerState<SearchPage> {
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           if (showCheck) ...[
-            Icon(Icons.check, size: 15, color: Colors.white),
+            MinusicIcon(MinusicIcons.check, size: UiTokens.iconSizeXs, color: Colors.white),
             const SizedBox(width: 4),
           ],
           Text(
@@ -599,7 +602,7 @@ class _OptionResultRow extends StatelessWidget {
                   ],
                 ),
               ),
-              Icon(Icons.chevron_right, size: 18, color: colors.muted),
+              MinusicIcon(MinusicIcons.forward, size: UiTokens.iconSizeSm, color: colors.muted),
             ],
           ),
         ),
@@ -627,7 +630,11 @@ class _SearchNoResults extends StatelessWidget {
             width: 64,
             height: 64,
             decoration: BoxDecoration(color: colors.surface, shape: BoxShape.circle),
-            child: Icon(Icons.search, color: colors.accent),
+            child: MinusicIcon(
+              MinusicIcons.search,
+              size: UiTokens.iconSizeLg,
+              color: colors.accent,
+            ),
           ),
           const SizedBox(height: 16),
           Text(

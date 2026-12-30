@@ -21,6 +21,7 @@ import 'package:minusic/features/collections/data/favorite_repository.dart';
 import 'package:minusic/features/settings/ui/about_page.dart';
 import 'package:minusic/features/settings/ui/settings_page.dart';
 import 'package:minusic/l10n/app_localizations.dart';
+import 'package:minusic/ui/icons.dart';
 
 import '../../library/fixtures.dart';
 
@@ -135,6 +136,20 @@ void main() {
     await tester.pumpAndSettle();
     expect(gateway.docs.keys.where((k) => k.startsWith('minusic-')), isNotEmpty);
     expect(find.text('已导出备份'), findsOneWidget);
+    expect(
+      find.byWidgetPredicate(
+        (widget) => widget is MinusicIcon && widget.icon == MinusicIcons.upload,
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.byWidgetPredicate(
+        (widget) => widget is MinusicIcon && widget.icon == MinusicIcons.download,
+      ),
+      findsOneWidget,
+    );
+    expect(find.byIcon(Icons.upload_outlined), findsNothing);
+    expect(find.byIcon(Icons.download_outlined), findsNothing);
   });
 
   testWidgets('export cancel, generic failure and typed SAF failures show inline feedback', (
@@ -217,6 +232,13 @@ void main() {
     gateway.docs['good.json'] = artifact;
     gateway.docs['bad.json'] = '{broken';
     await _pumpRoute(tester, db, gateway, '/mine/settings/restore');
+    expect(
+      find.byWidgetPredicate(
+        (widget) => widget is MinusicIcon && widget.icon == MinusicIcons.folderOpen,
+      ),
+      findsOneWidget,
+    );
+    expect(find.byIcon(Icons.folder_open_outlined), findsNothing);
 
     gateway.pickedUri = 'good.json';
     await tester.tap(find.text('选择备份文件'));

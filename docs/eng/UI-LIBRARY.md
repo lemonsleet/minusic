@@ -200,7 +200,7 @@ showUiSheet(
 );
 ```
 
-替代 `showModalBottomSheet` 默认视觉。
+替代 `showModalBottomSheet` 默认视觉。面板底色使用 `colors.opaqueSurface`（alpha=1 强制不透明，玻璃材质下也不透底），无右上角关闭叉号。
 
 ### UiToastHost / UiToast
 
@@ -219,7 +219,7 @@ toastKey.currentState!.show(UiToast(
 ));
 ```
 
-替代 `SnackBar`；底部 3s 自动消失（带动作 4.5s），顶部手动关闭；支持横滑关闭；底部与顶部槽位独立。
+替代 `SnackBar`；底部 3s 自动消失（带动作 4.5s）与左右横滑关闭；顶部重要卡 5s 自动关闭（带动作 6s，悬停/按住暂停）并支持左右横滑与点 × 关闭，顶部偏移 `viewPadding.top + 64dp`；底部与顶部槽位独立。
 
 ### UiInlineFeedback
 
@@ -233,6 +233,12 @@ UiInlineFeedback(
 ```
 
 页面内嵌反馈条；替代内嵌错误横幅。
+
+## 2026-12-30 更新约定
+
+- `UiIconButton` 增加 `plain: true`（静止态全透明无圆框描边，选中仅改图标色），默认 `iconSize` 20dp。图标尺寸统一：`iconSizeXs` 16、`iconSizeSm` 18、`iconSizeMd` 20、`iconSizeTransport` 22、`iconSizeLg`/`iconSizeNav` 24。
+- `MinusicIcons` 已并入 Lucide 官方 24×24 路径（ISC 许可，见 `docs/release/LICENSES.md`）；全项目 `app/lib` 禁止出现 Material `Icons.*`（有源码守卫测试）。
+- `SettingsSegmented` 总高 `UiTokens.segmentedHeight = 44dp`，单颗 `AnimatedAlign` 滑块 180ms 平移。
 
 ## 迁移规则
 

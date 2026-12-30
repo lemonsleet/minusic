@@ -1,13 +1,7 @@
 {
   "@@locale": "zh",
   "appName": "minusic",
-  "@appName": {
-    "description": "Application name"
-  },
   "appReady": "工程骨架已就绪",
-  "@appReady": {
-    "description": "Message shown by the initial engineering shell"
-  },
   "permissionTitle": "离线音乐，随时可听",
   "permissionExplanation": "授权后会扫描此设备上的全部共享音频。也可以不授权，手动选择文件或目录；不会上传曲库。",
   "allowAudio": "允许访问音频",
@@ -18,33 +12,9 @@
   "manualPickDirectory": "选择目录",
   "allSongs": "全部歌曲",
   "scanProgress": "已处理 {processed} 首",
-  "@scanProgress": {
-    "placeholders": {
-      "processed": {
-        "type": "int"
-      }
-    }
-  },
   "scanProgressWithTotal": "已处理 {processed} / {total} 首",
-  "@scanProgressWithTotal": {
-    "placeholders": {
-      "processed": {
-        "type": "int"
-      },
-      "total": {
-        "type": "int"
-      }
-    }
-  },
   "cancelScan": "取消扫描",
   "partialFailureSummary": "{count} 个文件未导入",
-  "@partialFailureSummary": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "viewDetails": "查看详情",
   "failureDetailsTitle": "导入失败详情",
   "close": "关闭",
@@ -60,103 +30,23 @@
   "previousTrack": "上一首",
   "nextTrack": "下一首",
   "openPlayerFor": "当前播放，{title}，点按打开正在播放",
-  "@openPlayerFor": {
-    "placeholders": {
-      "title": {
-        "type": "String"
-      }
-    }
-  },
   "openPlayerForState": "当前播放，{title}，{state}，点按打开正在播放",
-  "@openPlayerForState": {
-    "placeholders": {
-      "title": {
-        "type": "String"
-      },
-      "state": {
-        "type": "String"
-      }
-    }
-  },
   "pausedState": "已暂停",
   "openPlayerEmpty": "尚未选择歌曲，点按打开正在播放",
   "playAllMusic": "播放全部音乐",
   "playTrack": "播放{title}",
-  "@playTrack": {
-    "placeholders": {
-      "title": {
-        "type": "String"
-      }
-    }
-  },
   "pauseTrack": "暂停{title}",
-  "@pauseTrack": {
-    "placeholders": {
-      "title": {
-        "type": "String"
-      }
-    }
-  },
   "loadingTrack": "正在加载{title}",
-  "@loadingTrack": {
-    "placeholders": {
-      "title": {
-        "type": "String"
-      }
-    }
-  },
   "unavailableTrack": "{title}暂不可播放",
-  "@unavailableTrack": {
-    "placeholders": {
-      "title": {
-        "type": "String"
-      }
-    }
-  },
   "modeSequence": "顺序播放",
   "modeShuffle": "随机播放",
   "modeList": "列表循环",
   "modeOne": "单曲循环",
   "playbackMode": "播放模式：{label}，点击切换",
-  "@playbackMode": {
-    "placeholders": {
-      "label": {
-        "type": "String"
-      }
-    }
-  },
   "favoriteTrack": "收藏{title}",
-  "@favoriteTrack": {
-    "placeholders": {
-      "title": {
-        "type": "String"
-      }
-    }
-  },
   "unfavoriteTrack": "取消收藏{title}",
-  "@unfavoriteTrack": {
-    "placeholders": {
-      "title": {
-        "type": "String"
-      }
-    }
-  },
   "favoriteStateOn": "已收藏{title}，已收藏，点按取消",
-  "@favoriteStateOn": {
-    "placeholders": {
-      "title": {
-        "type": "String"
-      }
-    }
-  },
   "favoriteStateOff": "未收藏{title}，未收藏，点按收藏",
-  "@favoriteStateOff": {
-    "placeholders": {
-      "title": {
-        "type": "String"
-      }
-    }
-  },
   "moreTrackActions": "更多歌曲操作",
   "trackInfo": "歌曲信息",
   "addToPlaylist": "加入歌单",
@@ -164,32 +54,11 @@
   "playlistName": "歌单名称",
   "create": "创建",
   "addedToPlaylist": "已加入歌单《{name}》",
-  "@addedToPlaylist": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
   "noPlaylists": "还没有歌单，先新建一个",
   "playlistLoadFailed": "歌单暂时无法读取",
   "trackInfoUnavailable": "歌曲信息暂不可用",
   "favorited": "已收藏《{title}》",
-  "@favorited": {
-    "placeholders": {
-      "title": {
-        "type": "String"
-      }
-    }
-  },
   "unfavorited": "已取消收藏《{title}》",
-  "@unfavorited": {
-    "placeholders": {
-      "title": {
-        "type": "String"
-      }
-    }
-  },
   "undo": "撤销",
   "undone": "已撤销上一项操作",
   "retry": "重试",
@@ -201,16 +70,6 @@
   "resume": "继续播放",
   "notificationDenied": "通知权限未开启，后台媒体控制可能不可用",
   "progressLabel": "播放进度，{position}，共{duration}",
-  "@progressLabel": {
-    "placeholders": {
-      "position": {
-        "type": "String"
-      },
-      "duration": {
-        "type": "String"
-      }
-    }
-  },
   "unknownDuration": "--:--",
   "unknownArtist": "未知歌手",
   "album": "专辑",
@@ -230,71 +89,19 @@
   "sortByRecentlyAdded": "按最近添加",
   "sortPanelTitle": "排序方式",
   "trackCount": "{count} 首",
-  "@trackCount": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "noFilterResults": "没有符合当前筛选的歌曲，可以清除筛选。",
   "mineFavorites": "收藏",
   "mineRecent": "最近播放",
   "minePlaylists": "歌单",
   "mineSubtitle": "把喜欢的留在这里",
   "mineRecentToday": "今日 {count} 首",
-  "@mineRecentToday": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "mineArtistCount": "{count} 位",
-  "@mineArtistCount": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "minePlaylistSummary": "{count} 个 · {tracks} 首",
-  "@minePlaylistSummary": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      },
-      "tracks": {
-        "type": "int"
-      }
-    }
-  },
   "mineLatestFavorite": "最近收藏：{title}",
   "mineAlbumCount": "{count} 张",
-  "@mineAlbumCount": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "distinctTrackCount": "{count} 首去重歌曲",
-  "@distinctTrackCount": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "albumsTitle": "专辑",
   "albumsNote": "共 {count} 张专辑 · 按名称排列，未知专辑置后",
-  "@albumsNote": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "unknownAlbum": "未知专辑",
   "favoritesTitle": "收藏",
   "favoritesEmpty": "还没有收藏的歌曲。在歌曲菜单里点收藏。",
@@ -316,30 +123,9 @@
   "playlistMoveUp": "上移",
   "playlistMoveDown": "下移",
   "playlistDeleteConfirm": "删除歌单《{name}》？音频文件不会被删除。",
-  "@playlistDeleteConfirm": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
   "playlistDeleted": "已删除歌单《{name}》",
-  "@playlistDeleted": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
   "playlistNameTaken": "已有同名歌单，请换一个名称。",
   "playlistLastUsed": "最近使用 {time}",
-  "@playlistLastUsed": {
-    "placeholders": {
-      "time": {
-        "type": "String"
-      }
-    }
-  },
   "playlistRemove": "移出歌单",
   "playlistRemoved": "已移出歌单",
   "playlistPlayAll": "播放全部",
@@ -350,28 +136,11 @@
   "queueNextDone": "已设为下一首播放",
   "queueAppendDone": "已添加到队列",
   "multiSelectTitle": "已选择 {count} 首",
-  "@multiSelectTitle": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "selectAll": "全选",
   "exitMultiSelect": "退出多选",
   "selectTrack": "选择",
   "batchAddToPlaylist": "批量加入歌单",
   "batchPartialResult": "成功 {done} 项，跳过 {skipped} 项",
-  "@batchPartialResult": {
-    "placeholders": {
-      "done": {
-        "type": "int"
-      },
-      "skipped": {
-        "type": "int"
-      }
-    }
-  },
   "sourcesTitle": "音乐来源",
   "sourcesEmpty": "还没有可播放的来源。可以重新扫描或手动添加文件。",
   "sourcesRefresh": "刷新",
@@ -379,13 +148,6 @@
   "sourcesAddDirectory": "添加目录",
   "sourcesRemove": "移除来源",
   "sourcesRemoveConfirm": "移除《{name}》？只移除来源记录，磁盘文件和你的收藏、歌单都会保留。",
-  "@sourcesRemoveConfirm": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
   "sourcesRemoved": "已移除来源，相关歌曲保留为不可播放",
   "sourcesStatusOnline": "在线",
   "sourcesStatusOffline": "已离线",
@@ -393,13 +155,6 @@
   "sourcesStatusRemoved": "已移除",
   "sourcesStatusPartial": "部分文件不可用",
   "sourcesFailures": "{count} 个文件未能导入",
-  "@sourcesFailures": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "trackSourceLabel": "来源",
   "trackPathLabel": "路径",
   "trackViewSources": "查看来源与重连",
@@ -413,31 +168,11 @@
   "cancel": "取消",
   "undoAvailable": "撤销上一步操作",
   "collectionCount": "{count} 个",
-  "@collectionCount": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "queueUndoUnavailable": "队列已变化，无法撤销这一步",
   "playlistNameEmpty": "新歌单名不能为空",
   "favoriteFailed": "收藏没有保存，请重试",
   "queueEditFailed": "队列没有更新，请重试",
   "batchResult": "成功 {changed} 项，未变 {unchanged} 项，失败 {failed} 项",
-  "@batchResult": {
-    "placeholders": {
-      "changed": {
-        "type": "int"
-      },
-      "unchanged": {
-        "type": "int"
-      },
-      "failed": {
-        "type": "int"
-      }
-    }
-  },
   "save": "保存",
   "playlistSearchHint": "搜索歌单",
   "playlistAlreadyContains": "歌单里已有这首歌，可再次添加",
@@ -483,37 +218,13 @@
   "restoreHistoryRange": "最近播放时间范围",
   "restoreCounts": "将替换：收藏、歌单、最近播放、设置、手动编辑与歌词",
   "restoreBackupCount": "备份 {backup} / 当前 {current}",
-  "@restoreBackupCount": {
-    "placeholders": {
-      "backup": {
-        "type": "int"
-      },
-      "current": {
-        "type": "int"
-      }
-    }
-  },
   "appVersion": "版本 {version}",
-  "@appVersion": {
-    "placeholders": {
-      "version": {
-        "type": "String"
-      }
-    }
-  },
   "backupPickerActive": "已有文件选择器打开，请先完成或关闭它",
   "backupTooLarge": "备份文件过大，无法处理",
   "backupIoError": "备份读写失败，请检查存储空间与来源权限",
   "backupInvalid": "备份文件格式无效或版本不受支持",
   "backupSafetyFailed": "当前数据的安全备份失败，未做任何更改",
   "restoreSafetyNote": "原数据已备份到 {uri}",
-  "@restoreSafetyNote": {
-    "placeholders": {
-      "uri": {
-        "type": "String"
-      }
-    }
-  },
   "restoreConcurrent": "恢复期间当前数据发生变化，已取消替换以保护新数据",
   "backupSafetyCancelled": "已取消安全备份，未修改任何数据",
   "backupPickerStartFailed": "无法打开系统文件选择器，请检查系统文件管理器",
@@ -546,23 +257,6 @@
   "batchAddQueue": "加入播放列表",
   "addedToQueueFeedback": "{count} 首歌曲已加入当前播放队列",
   "settingsSaveFailed": "设置保存失败，请重试",
-  "@addedToQueueFeedback": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "@accentCurrent": {
-    "placeholders": {
-      "hex": {
-        "type": "String"
-      },
-      "name": {
-        "type": "String"
-      }
-    }
-  },
   "editTrack": "编辑歌曲",
   "basicInfoSection": "基本信息",
   "trackTitleLabel": "歌曲名称",
@@ -587,40 +281,16 @@
   "musicInfoSection": "音乐信息",
   "fileAndSourceSection": "文件与来源",
   "sheetDragHandleLabel": "向下拖动或点按关闭面板",
-  "@lyricsTextStats": {
-    "placeholders": {
-      "lines": {
-        "type": "int"
-      },
-      "chars": {
-        "type": "int"
-      }
-    }
-  },
   "processing": "处理中…",
   "trackEditSaveFailed": "保存失败，请检查输入后重试",
   "editShort": "编辑",
   "searchScopeAll": "全部",
   "multiSelectChip": "多选",
   "searchNoResultsFor": "没有找到「{query}」",
-  "@searchNoResultsFor": {
-    "placeholders": {
-      "query": {
-        "type": "String"
-      }
-    }
-  },
   "searchNoResultsHint": "试试歌名、歌手或歌单的其他写法。",
   "clearSearch": "清除搜索",
   "backToLibrary": "返回音乐库",
   "artistsNote": "共 {count} 位歌手 · 按名称排列，未知歌手置后",
-  "@artistsNote": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "libraryTitle": "所有音乐",
   "playlistCreateFirst": "新建第一个歌单",
   "playlistEmptyHint": "把喜欢的歌曲收进歌单，随时按你的顺序播放。",
@@ -630,29 +300,8 @@
   "playlistMoreActions": "歌单操作",
   "languageChinese": "中文",
   "languageCurrentSystem": "跟随系统（当前为{name}）",
-  "@languageCurrentSystem": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
   "settingsPlaybackNote": "过渡 · {name}",
-  "@settingsPlaybackNote": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
   "settingsPlaybackNoteLyrics": "过渡 · {name} · 自动歌词开",
-  "@settingsPlaybackNoteLyrics": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
   "accentZhuxian": "朱弦",
   "accentXinghua": "杏花天",
   "accentHuangying": "黄莺儿",
@@ -694,24 +343,7 @@
   "vinylNoiseMedium": "适中",
   "vinylNoiseRich": "浓郁",
   "vinylNoiseValue": "{level} · {percent}%",
-  "@vinylNoiseValue": {
-    "placeholders": {
-      "level": {
-        "type": "String"
-      },
-      "percent": {
-        "type": "int"
-      }
-    }
-  },
   "secondsValue": "{seconds} 秒",
-  "@secondsValue": {
-    "placeholders": {
-      "seconds": {
-        "type": "String"
-      }
-    }
-  },
   "playingFrom": "播放自",
   "sourceMyLibrary": "我的音乐库",
   "sourceSearchResults": "搜索结果",
@@ -719,18 +351,37 @@
   "currentPlaylistCount": "当前播放列表 · {count} 首",
   "removeFromQueue": "从播放列表移除{title}",
   "back": "返回",
-  "@currentPlaylistCount": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "@removeFromQueue": {
-    "placeholders": {
-      "title": {
-        "type": "String"
-      }
-    }
-  }
+  "themeModeSystem": "跟随系统",
+  "loadingLibrary": "正在加载曲库…",
+  "showPassword": "显示密码",
+  "hidePassword": "隐藏密码",
+  "emptyLibraryPlayToast": "曲库还没有歌曲，先扫描或导入音乐",
+  "searchLibraryEntry": "搜索歌名、歌手、歌单",
+  "batchDelete": "删除",
+  "databaseDowngradeTitle": "曲库数据版本较新",
+  "customColor0": "胭脂",
+  "customColor1": "妃色",
+  "customColor2": "檀色",
+  "customColor3": "杏黄",
+  "customColor4": "驼色",
+  "customColor5": "藤黄",
+  "customColor6": "缃色",
+  "customColor7": "竹青",
+  "customColor8": "松花",
+  "customColor9": "艾绿",
+  "customColor10": "石绿",
+  "customColor11": "青碧",
+  "customColor12": "天青",
+  "customColor13": "靛青",
+  "customColor14": "靛蓝",
+  "customColor15": "藏青",
+  "customColor16": "黛紫",
+  "customColor17": "丁香",
+  "customColor18": "绛紫",
+  "customColor19": "藕荷",
+  "customColor20": "紫檀",
+  "customColor21": "墨色",
+  "customColor22": "石墨",
+  "customColor23": "玄色",
+  "databaseDowngradeBody": "本机曲库由更新版本的 minusic 创建（数据版本 {dbVersion}，当前应用支持 {appVersion}），当前版本无法安全打开它。\n\n请重新安装更新版本的应用即可继续使用，收藏、歌单与编辑内容都还在。请勿卸载应用，卸载会删除本机曲库数据。"
 }

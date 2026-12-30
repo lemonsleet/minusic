@@ -24,7 +24,15 @@ final appRouterFactoryProvider = Provider<AppRouterFactory>((ref) {
 
 final appRouterProvider = Provider<GoRouter>((ref) {
   final refresh = ValueNotifier<int>(0);
-  ref.listen(startupControllerProvider, (previous, next) => refresh.value += 1);
+  ref.listen(startupControllerProvider, (previous, next) {
+    // Only notify GoRouter when guard-relevant flags actually change. During
+    // library scans StartupState objects are rebuilt per insert batch with
+    // identical showLibrary/isResolving; refreshing routes at scan rate was
+    // resetting the in-flight branch Navigator pages and dropping mini-disc pushes.
+    if (previous?.showLibrary != next.showLibrary || previous?.isResolving != next.isResolving) {
+      refresh.value += 1;
+    }
+  });
   ref.listen(permissionControllerProvider, (previous, next) {
     ref.read(startupControllerProvider.notifier).onPermissionChanged(previous, next);
   });

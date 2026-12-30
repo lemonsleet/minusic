@@ -11,7 +11,10 @@ void main() {
 
     expect(theme.brightness, Brightness.light);
     expect(colors, isNotNull);
-    expect(colors!.background, const Color(0xFFF4F6F7));
+    // Background is derived by tinting the base neutral with palette.soft
+    // (user palette must visibly affect page background), not raw base #F4F6F7.
+    expect(colors!.background, isNot(const Color(0xFFF4F6F7)));
+    expect(colorContrastRatio(colors.text, colors.background), greaterThanOrEqualTo(4.5));
     expect(colors.surface, const Color(0xFFFFFFFF));
     expect(colors.accent, const Color(0xFF206864));
     expect(colors.danger, const Color(0xFFB4483C));

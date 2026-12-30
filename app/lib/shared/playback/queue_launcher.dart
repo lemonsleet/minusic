@@ -1,12 +1,15 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 // ignore: deprecated_member_use — 待设计重做迁移 material_ui
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:minusic/features/library/data/library_models.dart';
 import 'package:minusic/features/library/ui/browse_providers.dart';
+import 'package:minusic/features/library/ui/library_controller.dart';
 import 'package:minusic/features/player/data/playback_providers.dart';
 import 'package:minusic/features/player/domain/playback_engine.dart';
+import 'package:minusic/features/player/domain/playback_models.dart';
 import 'package:minusic/features/player/ui/player_providers.dart';
 import 'package:minusic/l10n/app_localizations.dart';
 import 'package:minusic/shared/feedback/undo_controller.dart';
@@ -53,6 +56,35 @@ Future<PlaybackEngine> _engine(ProviderContainer container, Locale locale) async
     _feedback(container, l10n.playbackPreparing, tone: UndoTone.success);
   }
   return container.read(playbackEngineProvider.future);
+}
+
+/// Starts playback from ALL music in the library (fixed default title order
+/// as the query source; shuffle mode picks a random starting track). Skips
+/// revoked/removed sources. Used by the cold mini disc and empty-player play
+/// button (P0: cold disc tap plays all music directly).
+Future<void> playAllMusicFromLibrary(Object source, {PlaybackMode? mode}) async {
+  final container = _container(source);
+  final l10n = await AppLocalizations.delegate.load(_locale(source));
+  try {
+    const params = TrackListParams(sort: TrackSort.title);
+    final tracks = await container
+        .read(libraryRepositoryProvider)
+        .loadTracks(params.toQuery(limit: 100000));
+    final playable = tracks
+        .where((t) => t.availability != 'revoked' && t.availability != 'removed')
+        .toList(growable: false);
+    if (playable.isEmpty) {
+      _feedback(container, l10n.emptyLibraryPlayToast, tone: UndoTone.success);
+      return;
+    }
+    var start = playable.first;
+    if (mode == PlaybackMode.shuffle && playable.length > 1) {
+      start = playable[math.Random().nextInt(playable.length)];
+    }
+    await launchPlayback(source, trackId: start.id, params: params, reason: 'library');
+  } catch (_) {
+    _feedback(container, l10n.playbackFailed, tone: UndoTone.warning);
+  }
 }
 
 /// Starts playback using the same ordered list currently shown on screen.

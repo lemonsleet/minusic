@@ -2,9 +2,37 @@ import 'package:minusic/features/settings/data/app_settings_repository.dart';
 import 'package:minusic/l10n/app_localizations.dart';
 
 String themeModeName(AppLocalizations l10n, ThemeModeChoice choice) => switch (choice) {
-  ThemeModeChoice.system => l10n.languageSystem,
+  ThemeModeChoice.system => l10n.themeModeSystem,
   ThemeModeChoice.light => l10n.themeLight,
   ThemeModeChoice.dark => l10n.themeDark,
+};
+
+String customAccentName(AppLocalizations l10n, int index) => switch (index) {
+  0 => l10n.customColor0,
+  1 => l10n.customColor1,
+  2 => l10n.customColor2,
+  3 => l10n.customColor3,
+  4 => l10n.customColor4,
+  5 => l10n.customColor5,
+  6 => l10n.customColor6,
+  7 => l10n.customColor7,
+  8 => l10n.customColor8,
+  9 => l10n.customColor9,
+  10 => l10n.customColor10,
+  11 => l10n.customColor11,
+  12 => l10n.customColor12,
+  13 => l10n.customColor13,
+  14 => l10n.customColor14,
+  15 => l10n.customColor15,
+  16 => l10n.customColor16,
+  17 => l10n.customColor17,
+  18 => l10n.customColor18,
+  19 => l10n.customColor19,
+  20 => l10n.customColor20,
+  21 => l10n.customColor21,
+  22 => l10n.customColor22,
+  23 => l10n.customColor23,
+  _ => l10n.customColor0,
 };
 
 String materialName(AppLocalizations l10n, ThemeMaterialChoice choice) => switch (choice) {
@@ -29,7 +57,7 @@ String appearanceNote(AppLocalizations l10n, AppSettings settings) {
   final accent = settings.followWallpaper
       ? l10n.accentWallpaper
       : settings.accent == AccentChoice.custom
-      ? '${l10n.accentCustom} · ${customAccentColors[settings.customAccentIndex].$1}'
+      ? '${l10n.accentCustom} · ${customAccentName(l10n, settings.customAccentIndex)}'
       : accentName(l10n, settings.accent);
   return '${themeModeName(l10n, settings.themeMode)} · '
       '${materialName(l10n, settings.material)} · $accent';

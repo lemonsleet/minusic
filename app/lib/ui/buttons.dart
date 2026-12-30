@@ -188,8 +188,9 @@ class UiIconButton extends StatelessWidget {
     required this.semanticLabel,
     this.onPressed,
     this.size = UiTokens.touchMin,
-    this.iconSize = UiTokens.iconSizeLg,
+    this.iconSize = UiTokens.iconSizeMd,
     this.filled = false,
+    this.plain = false,
     this.selected = false,
     this.danger = false,
     this.tooltip,
@@ -201,6 +202,7 @@ class UiIconButton extends StatelessWidget {
   final double size;
   final double iconSize;
   final bool filled;
+  final bool plain;
   final bool selected;
   final bool danger;
   final String? tooltip;
@@ -209,7 +211,9 @@ class UiIconButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = UiColors.of(context);
     final enabled = onPressed != null;
-    final fill = !enabled
+    final fill = plain
+        ? Colors.transparent
+        : !enabled
         ? UiColors.disabledSurface(context)
         : filled
         ? danger
@@ -241,7 +245,7 @@ class UiIconButton extends StatelessWidget {
         decoration: BoxDecoration(
           color: pressed ? UiColors.pressed(context, fill) : fill,
           shape: BoxShape.circle,
-          border: filled || selected
+          border: plain || filled || selected
               ? null
               : Border.all(color: colors.line.withValues(alpha: enabled ? 0.7 : 0.4)),
         ),

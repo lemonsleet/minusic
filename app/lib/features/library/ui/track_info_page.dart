@@ -11,6 +11,9 @@ import 'package:minusic/features/library/ui/browse_providers.dart';
 import 'package:minusic/features/library/ui/library_page.dart';
 import 'package:minusic/l10n/app_localizations.dart';
 import 'package:minusic/shared/widgets/app_surface_card.dart';
+import 'package:minusic/shared/widgets/bottom_clearance.dart';
+import 'package:minusic/ui/buttons.dart';
+import 'package:minusic/ui/icons.dart';
 
 class TrackInfoPage extends ConsumerStatefulWidget {
   const TrackInfoPage({super.key, required this.trackId});
@@ -36,7 +39,6 @@ class _TrackInfoPageState extends ConsumerState<TrackInfoPage> {
     final colors = Theme.of(context).extension<AppColors>()!;
     final detail = ref.watch(trackDetailProvider(trackId));
     final prefix = browseBranchPrefix(context);
-    final bottomInset = MediaQuery.viewPaddingOf(context).bottom;
 
     return Container(
       decoration: BoxDecoration(
@@ -51,15 +53,20 @@ class _TrackInfoPageState extends ConsumerState<TrackInfoPage> {
         child: detail.when(
           loading: () => const Center(child: CircularProgressIndicator()),
           error: (_, _) => BrowseMessage(
-            icon: Icons.error_outline,
+            icon: MinusicIcons.circleAlert,
             message: l10n.trackInfoUnavailable,
             actionLabel: l10n.retry,
             onAction: () => ref.invalidate(trackDetailProvider(trackId)),
           ),
           data: (value) => value == null
-              ? BrowseMessage(icon: Icons.music_off, message: l10n.trackInfoUnavailable)
+              ? BrowseMessage(icon: MinusicIcons.musicOff, message: l10n.trackInfoUnavailable)
               : SingleChildScrollView(
-                  padding: EdgeInsets.fromLTRB(18, 10, 18, 122 + bottomInset),
+                  padding: EdgeInsets.fromLTRB(
+                    18,
+                    10,
+                    18,
+                    bottomContentInset(context, discVisible: true),
+                  ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
@@ -81,7 +88,11 @@ class _TrackInfoPageState extends ConsumerState<TrackInfoPage> {
                                   borderRadius: BorderRadius.circular(16),
                                 ),
                               ),
-                              icon: const Icon(Icons.edit_outlined, size: 19),
+                              icon: MinusicIcon(
+                                MinusicIcons.edit,
+                                size: 20,
+                                color: Theme.of(context).colorScheme.onPrimary,
+                              ),
                               label: Text(l10n.editTrack),
                             ),
                           ),
@@ -90,7 +101,7 @@ class _TrackInfoPageState extends ConsumerState<TrackInfoPage> {
                       const SizedBox(height: 22),
                       _LyricsPreviewCard(value: value, onAdd: _openEditor),
                       const SizedBox(height: 22),
-                      _SectionHeader(icon: Icons.queue_music_rounded, title: l10n.musicInfoSection),
+                      _SectionHeader(icon: MinusicIcons.listMusic, title: l10n.musicInfoSection),
                       const SizedBox(height: 10),
                       AppSurfaceCard(
                         radius: 22,
@@ -99,7 +110,7 @@ class _TrackInfoPageState extends ConsumerState<TrackInfoPage> {
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
                             _LabelValueRow(
-                              icon: Icons.album_outlined,
+                              icon: MinusicIcons.disc,
                               label: l10n.album,
                               value: value.albumName?.trim().isNotEmpty == true
                                   ? value.albumName!
@@ -111,7 +122,7 @@ class _TrackInfoPageState extends ConsumerState<TrackInfoPage> {
                               children: [
                                 Expanded(
                                   child: _StatTile(
-                                    icon: Icons.schedule_rounded,
+                                    icon: MinusicIcons.clock,
                                     label: l10n.duration,
                                     value: _duration(value.durationMs),
                                   ),
@@ -119,7 +130,7 @@ class _TrackInfoPageState extends ConsumerState<TrackInfoPage> {
                                 const SizedBox(width: 10),
                                 Expanded(
                                   child: _StatTile(
-                                    icon: Icons.audio_file_outlined,
+                                    icon: MinusicIcons.music,
                                     label: l10n.format,
                                     value: _format(l10n, value),
                                   ),
@@ -131,7 +142,7 @@ class _TrackInfoPageState extends ConsumerState<TrackInfoPage> {
                       ),
                       const SizedBox(height: 22),
                       _SectionHeader(
-                        icon: Icons.folder_open_outlined,
+                        icon: MinusicIcons.folderOpen,
                         title: l10n.fileAndSourceSection,
                       ),
                       const SizedBox(height: 10),
@@ -149,13 +160,13 @@ class _TrackInfoPageState extends ConsumerState<TrackInfoPage> {
                             ),
                             const SizedBox(height: 14),
                             _LabelValueRow(
-                              icon: Icons.source_outlined,
+                              icon: MinusicIcons.folderOpen,
                               label: l10n.trackSourceLabel,
                               value: '${value.sourceName} · ${value.sourceStatus}',
                             ),
                             const SizedBox(height: 14),
                             _LabelValueRow(
-                              icon: Icons.subdirectory_arrow_right_rounded,
+                              icon: MinusicIcons.forward,
                               label: l10n.trackPathLabel,
                               value: value.relativePath,
                               selectable: true,
@@ -174,7 +185,11 @@ class _TrackInfoPageState extends ConsumerState<TrackInfoPage> {
                                     borderRadius: BorderRadius.circular(14),
                                   ),
                                 ),
-                                icon: const Icon(Icons.link_rounded, size: 18),
+                                icon: MinusicIcon(
+                                  MinusicIcons.linkIcon,
+                                  size: 18,
+                                  color: colors.accentFg,
+                                ),
                                 label: Text(l10n.trackViewSources),
                               ),
                             ),
@@ -219,11 +234,13 @@ class _TopBar extends StatelessWidget {
           color: colors.surface,
           shape: const CircleBorder(),
           clipBehavior: Clip.antiAlias,
-          child: IconButton(
+          child: UiIconButton(
             onPressed: onBack,
-            icon: Icon(Icons.arrow_back_rounded, color: colors.text, size: 22),
+            icon: MinusicIcons.back,
+            iconSize: 22,
+            plain: true,
+            semanticLabel: MaterialLocalizations.of(context).backButtonTooltip,
             tooltip: MaterialLocalizations.of(context).backButtonTooltip,
-            constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
           ),
         ),
         Expanded(
@@ -249,7 +266,7 @@ class _TopBar extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     ExcludeSemantics(
-                      child: Icon(Icons.edit_outlined, size: 17, color: colors.accentFg),
+                      child: MinusicIcon(MinusicIcons.edit, size: 18, color: colors.accentFg),
                     ),
                     const SizedBox(width: 6),
                     Text(
@@ -384,7 +401,7 @@ class _CoverPlaceholder extends StatelessWidget {
       ),
     ),
     alignment: Alignment.center,
-    child: Icon(Icons.album_outlined, color: colors.accentFg, size: 44),
+    child: MinusicIcon(MinusicIcons.disc, color: colors.accentFg, size: 44),
   );
 }
 
@@ -422,14 +439,14 @@ class _StatusPill extends StatelessWidget {
 
 class _SectionHeader extends StatelessWidget {
   const _SectionHeader({required this.icon, required this.title});
-  final IconData icon;
+  final MinusicIconData icon;
   final String title;
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).extension<AppColors>()!;
     return Row(
       children: [
-        ExcludeSemantics(child: Icon(icon, size: 19, color: colors.accentFg)),
+        ExcludeSemantics(child: MinusicIcon(icon, size: 20, color: colors.accentFg)),
         const SizedBox(width: 8),
         Text(
           title,
@@ -469,7 +486,7 @@ class _LyricsPreviewCard extends StatelessWidget {
                 ),
                 alignment: Alignment.center,
                 child: ExcludeSemantics(
-                  child: Icon(Icons.lyrics_outlined, size: 20, color: colors.accentFg),
+                  child: MinusicIcon(MinusicIcons.lyrics, size: 20, color: colors.accentFg),
                 ),
               ),
               const SizedBox(width: 12),
@@ -501,7 +518,7 @@ class _LyricsPreviewCard extends StatelessWidget {
                   minimumSize: const Size(48, 48),
                   foregroundColor: colors.accentFg,
                 ),
-                icon: const Icon(Icons.add_rounded, size: 18),
+                icon: MinusicIcon(MinusicIcons.plus, size: 18, color: colors.accentFg),
                 label: Text(l10n.addLyrics),
               ),
             ),
@@ -525,7 +542,7 @@ class _LabelValueRow extends StatelessWidget {
     required this.value,
     this.selectable = false,
   });
-  final IconData icon;
+  final MinusicIconData icon;
   final String label;
   final String value;
   final bool selectable;
@@ -537,7 +554,7 @@ class _LabelValueRow extends StatelessWidget {
       children: [
         Padding(
           padding: const EdgeInsets.only(top: 2),
-          child: ExcludeSemantics(child: Icon(icon, size: 20, color: colors.muted)),
+          child: ExcludeSemantics(child: MinusicIcon(icon, size: 20, color: colors.muted)),
         ),
         const SizedBox(width: 12),
         Expanded(
@@ -563,7 +580,7 @@ class _LabelValueRow extends StatelessWidget {
 
 class _StatTile extends StatelessWidget {
   const _StatTile({required this.icon, required this.label, required this.value});
-  final IconData icon;
+  final MinusicIconData icon;
   final String label;
   final String value;
   @override
@@ -580,7 +597,7 @@ class _StatTile extends StatelessWidget {
         children: [
           Row(
             children: [
-              ExcludeSemantics(child: Icon(icon, size: 16, color: colors.accentFg)),
+              ExcludeSemantics(child: MinusicIcon(icon, size: 16, color: colors.accentFg)),
               const SizedBox(width: 6),
               Flexible(
                 child: Text(label, style: TextStyle(color: colors.muted, fontSize: 12)),
@@ -617,8 +634,8 @@ class _AvailabilityRow extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.only(top: 2),
           child: ExcludeSemantics(
-            child: Icon(
-              Icons.verified_outlined,
+            child: MinusicIcon(
+              MinusicIcons.circleCheck,
               size: 20,
               color: available ? colors.accentFg : colors.muted,
             ),

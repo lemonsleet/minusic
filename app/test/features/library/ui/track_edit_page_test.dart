@@ -9,6 +9,7 @@ import 'package:minusic/features/library/data/track_editor_repository.dart';
 import 'package:minusic/features/library/ui/track_edit_page.dart';
 import 'package:minusic/features/library/ui/browse_providers.dart';
 import 'package:minusic/l10n/app_localizations.dart';
+import 'package:minusic/ui/icons.dart';
 
 import '../../../helpers/task5_page_harness.dart';
 import '../../library/fixtures.dart';
@@ -208,8 +209,19 @@ void main() {
     await tester.tap(find.byKey(const Key('track-edit-lyric-entry')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('track-edit-lyrics-field')), findsOneWidget);
-    expect(find.byKey(const Key('track-edit-lyric-done')), findsOneWidget);
-    await tester.tap(find.byKey(const Key('track-edit-lyric-done')));
+    final doneButton = find.byKey(const Key('track-edit-lyric-done'));
+    expect(doneButton, findsOneWidget);
+    // Sheet header keeps the confirm action but never a top-right close X.
+    final headerRow = find.ancestor(of: doneButton, matching: find.byType(Row)).first;
+    expect(find.descendant(of: headerRow, matching: find.byType(IconButton)), findsNothing);
+    expect(
+      find.descendant(
+        of: headerRow,
+        matching: find.byWidgetPredicate((w) => w is MinusicIcon && w.icon == MinusicIcons.close),
+      ),
+      findsNothing,
+    );
+    await tester.tap(doneButton);
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('track-edit-lyrics-field')), findsNothing);
   });

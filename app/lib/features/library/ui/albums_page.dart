@@ -7,6 +7,8 @@ import 'package:minusic/features/library/ui/browse_providers.dart';
 import 'package:minusic/features/library/ui/library_page.dart';
 import 'package:minusic/l10n/app_localizations.dart';
 import 'package:minusic/shared/widgets/browse_cards.dart';
+import 'package:minusic/shared/widgets/bottom_clearance.dart';
+import 'package:minusic/ui/icons.dart';
 
 export 'album_detail_page.dart'
     show AlbumDetailPage, albumHeroKey, albumPlayAllKey, albumBatchButtonKey;
@@ -41,7 +43,7 @@ class AlbumsPage extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   BrowseIconButton(
-                    icon: Icons.chevron_left,
+                    icon: MinusicIcons.back,
                     tooltip: MaterialLocalizations.of(context).backButtonTooltip,
                     onPressed: () => Navigator.maybePop(context),
                   ),
@@ -71,7 +73,7 @@ class AlbumsPage extends ConsumerWidget {
                     ),
                   ),
                   BrowseIconButton(
-                    icon: Icons.search,
+                    icon: MinusicIcons.search,
                     tooltip: l10n.searchTitle,
                     onPressed: () => context.push('$prefix/search'),
                   ),
@@ -98,7 +100,7 @@ class AlbumsPage extends ConsumerWidget {
             error: (_, _) => SliverFillRemaining(
               hasScrollBody: false,
               child: BrowseMessage(
-                icon: Icons.error_outline,
+                icon: MinusicIcons.circleAlert,
                 message: l10n.libraryReadFailed,
                 actionLabel: l10n.retry,
                 onAction: () => ref.invalidate(albumsProvider),
@@ -107,7 +109,7 @@ class AlbumsPage extends ConsumerWidget {
             data: (items) => items.isEmpty
                 ? SliverFillRemaining(
                     hasScrollBody: false,
-                    child: BrowseMessage(icon: Icons.album_outlined, message: l10n.emptyLibrary),
+                    child: BrowseMessage(icon: MinusicIcons.disc, message: l10n.emptyLibrary),
                   )
                 : SliverPadding(
                     padding: EdgeInsets.fromLTRB(inset, 18, inset, 0),
@@ -140,7 +142,7 @@ class AlbumsPage extends ConsumerWidget {
                   ),
           ),
           SliverToBoxAdapter(
-            child: SizedBox(height: 122 + MediaQuery.viewPaddingOf(context).bottom),
+            child: SizedBox(height: bottomContentInset(context, discVisible: true)),
           ),
         ],
       ),

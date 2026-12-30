@@ -5,6 +5,7 @@ import 'package:minusic/features/library/data/library_models.dart';
 import 'package:minusic/l10n/app_localizations.dart';
 import 'package:minusic/shared/widgets/app_bottom_sheet.dart';
 import 'package:minusic/shared/widgets/app_list_row.dart';
+import 'package:minusic/ui/icons.dart';
 
 /// Single-choice sort panel shared by library and artist lists.
 Future<TrackSort?> showSortSheet(BuildContext context, {required TrackSort current}) {
@@ -18,7 +19,7 @@ Future<TrackSort?> showSortSheet(BuildContext context, {required TrackSort curre
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(20, 0, 8, 8),
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
             child: Row(
               children: [
                 Expanded(
@@ -29,12 +30,6 @@ Future<TrackSort?> showSortSheet(BuildContext context, {required TrackSort curre
                       fontWeight: FontWeight.w600,
                     ),
                   ),
-                ),
-                IconButton(
-                  onPressed: () => Navigator.of(sheetContext).pop(),
-                  icon: const Icon(Icons.close_rounded),
-                  tooltip: l10n.close,
-                  constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
                 ),
               ],
             ),
@@ -49,7 +44,11 @@ Future<TrackSort?> showSortSheet(BuildContext context, {required TrackSort curre
                 title: Row(
                   children: [
                     ExcludeSemantics(
-                      child: Icon(_icon(sort), size: 20, color: appColorsOf(sheetContext).accentFg),
+                      child: MinusicIcon(
+                        _icon(sort),
+                        size: 20,
+                        color: appColorsOf(sheetContext).accentFg,
+                      ),
                     ),
                     const SizedBox(width: 10),
                     Expanded(
@@ -69,11 +68,11 @@ Future<TrackSort?> showSortSheet(BuildContext context, {required TrackSort curre
   );
 }
 
-IconData _icon(TrackSort sort) => switch (sort) {
-  TrackSort.title => Icons.sort_by_alpha_rounded,
-  TrackSort.artist => Icons.person_outline_rounded,
-  TrackSort.duration => Icons.schedule_rounded,
-  TrackSort.recentlyAdded => Icons.history_rounded,
+MinusicIconData _icon(TrackSort sort) => switch (sort) {
+  TrackSort.title => MinusicIcons.list,
+  TrackSort.artist => MinusicIcons.user,
+  TrackSort.duration => MinusicIcons.clock,
+  TrackSort.recentlyAdded => MinusicIcons.history,
 };
 
 String _label(AppLocalizations l10n, TrackSort sort) => switch (sort) {

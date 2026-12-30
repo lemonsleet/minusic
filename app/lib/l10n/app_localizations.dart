@@ -89,2109 +89,2307 @@ abstract class AppLocalizations {
 
   /// Application name
   ///
-  /// In zh, this message translates to:
+  /// In en, this message translates to:
   /// **'minusic'**
   String get appName;
 
   /// Message shown by the initial engineering shell
   ///
-  /// In zh, this message translates to:
-  /// **'工程骨架已就绪'**
+  /// In en, this message translates to:
+  /// **'App shell is ready'**
   String get appReady;
 
   /// No description provided for @permissionTitle.
   ///
-  /// In zh, this message translates to:
-  /// **'离线音乐，随时可听'**
+  /// In en, this message translates to:
+  /// **'Offline music, ready anytime'**
   String get permissionTitle;
 
   /// No description provided for @permissionExplanation.
   ///
-  /// In zh, this message translates to:
-  /// **'授权后会扫描此设备上的全部共享音频。也可以不授权，手动选择文件或目录；不会上传曲库。'**
+  /// In en, this message translates to:
+  /// **'With permission, minusic scans all shared audio on this device. You can also skip it and pick files or folders manually. Your library is never uploaded.'**
   String get permissionExplanation;
 
   /// No description provided for @allowAudio.
   ///
-  /// In zh, this message translates to:
-  /// **'允许访问音频'**
+  /// In en, this message translates to:
+  /// **'Allow audio access'**
   String get allowAudio;
 
   /// No description provided for @openSystemSettings.
   ///
-  /// In zh, this message translates to:
-  /// **'打开系统设置'**
+  /// In en, this message translates to:
+  /// **'Open system settings'**
   String get openSystemSettings;
 
   /// No description provided for @later.
   ///
-  /// In zh, this message translates to:
-  /// **'稍后'**
+  /// In en, this message translates to:
+  /// **'Later'**
   String get later;
 
   /// No description provided for @permissionDeferred.
   ///
-  /// In zh, this message translates to:
-  /// **'已暂时跳过系统授权，仍可手动添加音频。'**
+  /// In en, this message translates to:
+  /// **'System permission skipped for now. You can still add audio manually.'**
   String get permissionDeferred;
 
   /// No description provided for @manualPickFiles.
   ///
-  /// In zh, this message translates to:
-  /// **'手动选择文件'**
+  /// In en, this message translates to:
+  /// **'Pick files manually'**
   String get manualPickFiles;
 
   /// No description provided for @manualPickDirectory.
   ///
-  /// In zh, this message translates to:
-  /// **'选择目录'**
+  /// In en, this message translates to:
+  /// **'Pick a folder'**
   String get manualPickDirectory;
 
   /// No description provided for @allSongs.
   ///
-  /// In zh, this message translates to:
-  /// **'全部歌曲'**
+  /// In en, this message translates to:
+  /// **'All songs'**
   String get allSongs;
 
   /// No description provided for @scanProgress.
   ///
-  /// In zh, this message translates to:
-  /// **'已处理 {processed} 首'**
+  /// In en, this message translates to:
+  /// **'{processed} songs processed'**
   String scanProgress(int processed);
 
   /// No description provided for @scanProgressWithTotal.
   ///
-  /// In zh, this message translates to:
-  /// **'已处理 {processed} / {total} 首'**
+  /// In en, this message translates to:
+  /// **'{processed} / {total} songs processed'**
   String scanProgressWithTotal(int processed, int total);
 
   /// No description provided for @cancelScan.
   ///
-  /// In zh, this message translates to:
-  /// **'取消扫描'**
+  /// In en, this message translates to:
+  /// **'Cancel scan'**
   String get cancelScan;
 
   /// No description provided for @partialFailureSummary.
   ///
-  /// In zh, this message translates to:
-  /// **'{count} 个文件未导入'**
+  /// In en, this message translates to:
+  /// **'{count} files not imported'**
   String partialFailureSummary(int count);
 
   /// No description provided for @viewDetails.
   ///
-  /// In zh, this message translates to:
-  /// **'查看详情'**
+  /// In en, this message translates to:
+  /// **'View details'**
   String get viewDetails;
 
   /// No description provided for @failureDetailsTitle.
   ///
-  /// In zh, this message translates to:
-  /// **'导入失败详情'**
+  /// In en, this message translates to:
+  /// **'Import failures'**
   String get failureDetailsTitle;
 
   /// No description provided for @close.
   ///
-  /// In zh, this message translates to:
-  /// **'关闭'**
+  /// In en, this message translates to:
+  /// **'Close'**
   String get close;
 
   /// No description provided for @scanFailed.
   ///
-  /// In zh, this message translates to:
-  /// **'扫描未完成，请重试或改用手动选择。'**
+  /// In en, this message translates to:
+  /// **'Scan didn\'t finish. Try again or pick files manually.'**
   String get scanFailed;
 
   /// No description provided for @libraryReadFailed.
   ///
-  /// In zh, this message translates to:
-  /// **'曲库暂时无法读取，请重新打开应用后再试。'**
+  /// In en, this message translates to:
+  /// **'Your library can\'t be read right now. Reopen the app and try again.'**
   String get libraryReadFailed;
 
   /// No description provided for @emptyLibrary.
   ///
-  /// In zh, this message translates to:
-  /// **'还没有发现歌曲'**
+  /// In en, this message translates to:
+  /// **'No songs found yet'**
   String get emptyLibrary;
 
   /// No description provided for @rescan.
   ///
-  /// In zh, this message translates to:
-  /// **'重新扫描'**
+  /// In en, this message translates to:
+  /// **'Scan again'**
   String get rescan;
 
   /// No description provided for @retryFailures.
   ///
-  /// In zh, this message translates to:
-  /// **'重试'**
+  /// In en, this message translates to:
+  /// **'Retry'**
   String get retryFailures;
 
   /// No description provided for @nowPlaying.
   ///
-  /// In zh, this message translates to:
-  /// **'正在播放'**
+  /// In en, this message translates to:
+  /// **'Now playing'**
   String get nowPlaying;
 
   /// No description provided for @navMusic.
   ///
-  /// In zh, this message translates to:
-  /// **'音乐'**
+  /// In en, this message translates to:
+  /// **'Music'**
   String get navMusic;
 
   /// No description provided for @navMine.
   ///
-  /// In zh, this message translates to:
-  /// **'我的'**
+  /// In en, this message translates to:
+  /// **'Mine'**
   String get navMine;
 
   /// No description provided for @navHome.
   ///
-  /// In zh, this message translates to:
-  /// **'首页'**
+  /// In en, this message translates to:
+  /// **'Home'**
   String get navHome;
 
   /// No description provided for @previousTrack.
   ///
-  /// In zh, this message translates to:
-  /// **'上一首'**
+  /// In en, this message translates to:
+  /// **'Previous track'**
   String get previousTrack;
 
   /// No description provided for @nextTrack.
   ///
-  /// In zh, this message translates to:
-  /// **'下一首'**
+  /// In en, this message translates to:
+  /// **'Next track'**
   String get nextTrack;
 
   /// No description provided for @openPlayerFor.
   ///
-  /// In zh, this message translates to:
-  /// **'当前播放，{title}，点按打开正在播放'**
+  /// In en, this message translates to:
+  /// **'Now playing, {title}. Tap to open Now Playing'**
   String openPlayerFor(String title);
 
   /// No description provided for @openPlayerForState.
   ///
-  /// In zh, this message translates to:
-  /// **'当前播放，{title}，{state}，点按打开正在播放'**
+  /// In en, this message translates to:
+  /// **'Now playing, {title}, {state}. Tap to open Now Playing'**
   String openPlayerForState(String title, String state);
 
   /// No description provided for @pausedState.
   ///
-  /// In zh, this message translates to:
-  /// **'已暂停'**
+  /// In en, this message translates to:
+  /// **'Paused'**
   String get pausedState;
 
   /// No description provided for @openPlayerEmpty.
   ///
-  /// In zh, this message translates to:
-  /// **'尚未选择歌曲，点按打开正在播放'**
+  /// In en, this message translates to:
+  /// **'No song selected. Tap to open Now Playing'**
   String get openPlayerEmpty;
 
   /// No description provided for @playAllMusic.
   ///
-  /// In zh, this message translates to:
-  /// **'播放全部音乐'**
+  /// In en, this message translates to:
+  /// **'Play all music'**
   String get playAllMusic;
 
   /// No description provided for @playTrack.
   ///
-  /// In zh, this message translates to:
-  /// **'播放{title}'**
+  /// In en, this message translates to:
+  /// **'Play {title}'**
   String playTrack(String title);
 
   /// No description provided for @pauseTrack.
   ///
-  /// In zh, this message translates to:
-  /// **'暂停{title}'**
+  /// In en, this message translates to:
+  /// **'Pause {title}'**
   String pauseTrack(String title);
 
   /// No description provided for @loadingTrack.
   ///
-  /// In zh, this message translates to:
-  /// **'正在加载{title}'**
+  /// In en, this message translates to:
+  /// **'Loading {title}'**
   String loadingTrack(String title);
 
   /// No description provided for @unavailableTrack.
   ///
-  /// In zh, this message translates to:
-  /// **'{title}暂不可播放'**
+  /// In en, this message translates to:
+  /// **'{title} can\'t be played right now'**
   String unavailableTrack(String title);
 
   /// No description provided for @modeSequence.
   ///
-  /// In zh, this message translates to:
-  /// **'顺序播放'**
+  /// In en, this message translates to:
+  /// **'Play in order'**
   String get modeSequence;
 
   /// No description provided for @modeShuffle.
   ///
-  /// In zh, this message translates to:
-  /// **'随机播放'**
+  /// In en, this message translates to:
+  /// **'Shuffle'**
   String get modeShuffle;
 
   /// No description provided for @modeList.
   ///
-  /// In zh, this message translates to:
-  /// **'列表循环'**
+  /// In en, this message translates to:
+  /// **'Repeat all'**
   String get modeList;
 
   /// No description provided for @modeOne.
   ///
-  /// In zh, this message translates to:
-  /// **'单曲循环'**
+  /// In en, this message translates to:
+  /// **'Repeat one'**
   String get modeOne;
 
   /// No description provided for @playbackMode.
   ///
-  /// In zh, this message translates to:
-  /// **'播放模式：{label}，点击切换'**
+  /// In en, this message translates to:
+  /// **'Playback mode: {label}. Tap to change'**
   String playbackMode(String label);
 
   /// No description provided for @favoriteTrack.
   ///
-  /// In zh, this message translates to:
-  /// **'收藏{title}'**
+  /// In en, this message translates to:
+  /// **'Favorite {title}'**
   String favoriteTrack(String title);
 
   /// No description provided for @unfavoriteTrack.
   ///
-  /// In zh, this message translates to:
-  /// **'取消收藏{title}'**
+  /// In en, this message translates to:
+  /// **'Remove {title} from favorites'**
   String unfavoriteTrack(String title);
 
   /// No description provided for @favoriteStateOn.
   ///
-  /// In zh, this message translates to:
-  /// **'已收藏{title}，已收藏，点按取消'**
+  /// In en, this message translates to:
+  /// **'{title} is favorited. Tap to remove'**
   String favoriteStateOn(String title);
 
   /// No description provided for @favoriteStateOff.
   ///
-  /// In zh, this message translates to:
-  /// **'未收藏{title}，未收藏，点按收藏'**
+  /// In en, this message translates to:
+  /// **'{title} is not favorited. Tap to favorite'**
   String favoriteStateOff(String title);
 
   /// No description provided for @moreTrackActions.
   ///
-  /// In zh, this message translates to:
-  /// **'更多歌曲操作'**
+  /// In en, this message translates to:
+  /// **'More song actions'**
   String get moreTrackActions;
 
   /// No description provided for @trackInfo.
   ///
-  /// In zh, this message translates to:
-  /// **'歌曲信息'**
+  /// In en, this message translates to:
+  /// **'Song info'**
   String get trackInfo;
 
   /// No description provided for @addToPlaylist.
   ///
-  /// In zh, this message translates to:
-  /// **'加入歌单'**
+  /// In en, this message translates to:
+  /// **'Add to playlist'**
   String get addToPlaylist;
 
   /// No description provided for @newPlaylist.
   ///
-  /// In zh, this message translates to:
-  /// **'新建歌单'**
+  /// In en, this message translates to:
+  /// **'New playlist'**
   String get newPlaylist;
 
   /// No description provided for @playlistName.
   ///
-  /// In zh, this message translates to:
-  /// **'歌单名称'**
+  /// In en, this message translates to:
+  /// **'Playlist name'**
   String get playlistName;
 
   /// No description provided for @create.
   ///
-  /// In zh, this message translates to:
-  /// **'创建'**
+  /// In en, this message translates to:
+  /// **'Create'**
   String get create;
 
   /// No description provided for @addedToPlaylist.
   ///
-  /// In zh, this message translates to:
-  /// **'已加入歌单《{name}》'**
+  /// In en, this message translates to:
+  /// **'Added to playlist “{name}”'**
   String addedToPlaylist(String name);
 
   /// No description provided for @noPlaylists.
   ///
-  /// In zh, this message translates to:
-  /// **'还没有歌单，先新建一个'**
+  /// In en, this message translates to:
+  /// **'No playlists yet. Create one first'**
   String get noPlaylists;
 
   /// No description provided for @playlistLoadFailed.
   ///
-  /// In zh, this message translates to:
-  /// **'歌单暂时无法读取'**
+  /// In en, this message translates to:
+  /// **'Playlists can\'t be read right now'**
   String get playlistLoadFailed;
 
   /// No description provided for @trackInfoUnavailable.
   ///
-  /// In zh, this message translates to:
-  /// **'歌曲信息暂不可用'**
+  /// In en, this message translates to:
+  /// **'Song info isn\'t available right now'**
   String get trackInfoUnavailable;
 
   /// No description provided for @favorited.
   ///
-  /// In zh, this message translates to:
-  /// **'已收藏《{title}》'**
+  /// In en, this message translates to:
+  /// **'Favorited “{title}”'**
   String favorited(String title);
 
   /// No description provided for @unfavorited.
   ///
-  /// In zh, this message translates to:
-  /// **'已取消收藏《{title}》'**
+  /// In en, this message translates to:
+  /// **'Removed “{title}” from favorites'**
   String unfavorited(String title);
 
   /// No description provided for @undo.
   ///
-  /// In zh, this message translates to:
-  /// **'撤销'**
+  /// In en, this message translates to:
+  /// **'Undo'**
   String get undo;
 
   /// No description provided for @undone.
   ///
-  /// In zh, this message translates to:
-  /// **'已撤销上一项操作'**
+  /// In en, this message translates to:
+  /// **'Undid the last action'**
   String get undone;
 
   /// No description provided for @retry.
   ///
-  /// In zh, this message translates to:
-  /// **'重试'**
+  /// In en, this message translates to:
+  /// **'Retry'**
   String get retry;
 
   /// No description provided for @loadMore.
   ///
-  /// In zh, this message translates to:
-  /// **'加载更多'**
+  /// In en, this message translates to:
+  /// **'Load more'**
   String get loadMore;
 
   /// No description provided for @playbackFailed.
   ///
-  /// In zh, this message translates to:
-  /// **'音频暂时无法播放'**
+  /// In en, this message translates to:
+  /// **'This audio can\'t be played right now'**
   String get playbackFailed;
 
   /// No description provided for @playbackFailedRestoredPaused.
   ///
-  /// In zh, this message translates to:
-  /// **'起播失败，已恢复上一首并暂停'**
+  /// In en, this message translates to:
+  /// **'Couldn\'t start playback; restored the previous track, paused'**
   String get playbackFailedRestoredPaused;
 
   /// No description provided for @playbackPreparing.
   ///
-  /// In zh, this message translates to:
-  /// **'正在准备播放器，随后播放所选歌曲'**
+  /// In en, this message translates to:
+  /// **'Preparing the player, then playing your song'**
   String get playbackPreparing;
 
   /// No description provided for @deviceLost.
   ///
-  /// In zh, this message translates to:
-  /// **'输出设备已断开，播放已暂停'**
+  /// In en, this message translates to:
+  /// **'Output device disconnected. Playback paused'**
   String get deviceLost;
 
   /// No description provided for @resume.
   ///
-  /// In zh, this message translates to:
-  /// **'继续播放'**
+  /// In en, this message translates to:
+  /// **'Resume'**
   String get resume;
 
   /// No description provided for @notificationDenied.
   ///
-  /// In zh, this message translates to:
-  /// **'通知权限未开启，后台媒体控制可能不可用'**
+  /// In en, this message translates to:
+  /// **'Notifications are off, so background media controls may not work'**
   String get notificationDenied;
 
   /// No description provided for @progressLabel.
   ///
-  /// In zh, this message translates to:
-  /// **'播放进度，{position}，共{duration}'**
+  /// In en, this message translates to:
+  /// **'Playback progress, {position} of {duration}'**
   String progressLabel(String position, String duration);
 
   /// No description provided for @unknownDuration.
   ///
-  /// In zh, this message translates to:
+  /// In en, this message translates to:
   /// **'--:--'**
   String get unknownDuration;
 
   /// No description provided for @unknownArtist.
   ///
-  /// In zh, this message translates to:
-  /// **'未知歌手'**
+  /// In en, this message translates to:
+  /// **'Unknown artist'**
   String get unknownArtist;
 
   /// No description provided for @album.
   ///
-  /// In zh, this message translates to:
-  /// **'专辑'**
+  /// In en, this message translates to:
+  /// **'Album'**
   String get album;
 
   /// No description provided for @duration.
   ///
-  /// In zh, this message translates to:
-  /// **'时长'**
+  /// In en, this message translates to:
+  /// **'Duration'**
   String get duration;
 
   /// No description provided for @format.
   ///
-  /// In zh, this message translates to:
-  /// **'格式'**
+  /// In en, this message translates to:
+  /// **'Format'**
   String get format;
 
   /// No description provided for @availability.
   ///
-  /// In zh, this message translates to:
-  /// **'可用状态'**
+  /// In en, this message translates to:
+  /// **'Availability'**
   String get availability;
 
   /// No description provided for @artistsTitle.
   ///
-  /// In zh, this message translates to:
-  /// **'歌手'**
+  /// In en, this message translates to:
+  /// **'Artists'**
   String get artistsTitle;
 
   /// No description provided for @searchTitle.
   ///
-  /// In zh, this message translates to:
-  /// **'搜索'**
+  /// In en, this message translates to:
+  /// **'Search'**
   String get searchTitle;
 
   /// No description provided for @searchHint.
   ///
-  /// In zh, this message translates to:
-  /// **'搜索歌曲、歌手或歌单'**
+  /// In en, this message translates to:
+  /// **'Search songs, artists or playlists'**
   String get searchHint;
 
   /// No description provided for @searchInitial.
   ///
-  /// In zh, this message translates to:
-  /// **'输入关键词开始搜索'**
+  /// In en, this message translates to:
+  /// **'Type to start searching'**
   String get searchInitial;
 
   /// No description provided for @searchNoResults.
   ///
-  /// In zh, this message translates to:
-  /// **'没有找到匹配的内容，试试更短的关键词。'**
+  /// In en, this message translates to:
+  /// **'No matches found. Try a shorter keyword.'**
   String get searchNoResults;
 
   /// No description provided for @searchGroupTracks.
   ///
-  /// In zh, this message translates to:
-  /// **'歌曲'**
+  /// In en, this message translates to:
+  /// **'Songs'**
   String get searchGroupTracks;
 
   /// No description provided for @searchGroupArtists.
   ///
-  /// In zh, this message translates to:
-  /// **'歌手'**
+  /// In en, this message translates to:
+  /// **'Artists'**
   String get searchGroupArtists;
 
   /// No description provided for @sortByTitle.
   ///
-  /// In zh, this message translates to:
-  /// **'按标题'**
+  /// In en, this message translates to:
+  /// **'By title'**
   String get sortByTitle;
 
   /// No description provided for @sortByArtist.
   ///
-  /// In zh, this message translates to:
-  /// **'按歌手'**
+  /// In en, this message translates to:
+  /// **'By artist'**
   String get sortByArtist;
 
   /// No description provided for @sortByDuration.
   ///
-  /// In zh, this message translates to:
-  /// **'按时长'**
+  /// In en, this message translates to:
+  /// **'By duration'**
   String get sortByDuration;
 
   /// No description provided for @sortByRecentlyAdded.
   ///
-  /// In zh, this message translates to:
-  /// **'按最近添加'**
+  /// In en, this message translates to:
+  /// **'By recently added'**
   String get sortByRecentlyAdded;
 
   /// No description provided for @sortPanelTitle.
   ///
-  /// In zh, this message translates to:
-  /// **'排序方式'**
+  /// In en, this message translates to:
+  /// **'Sort by'**
   String get sortPanelTitle;
 
   /// No description provided for @trackCount.
   ///
-  /// In zh, this message translates to:
-  /// **'{count} 首'**
+  /// In en, this message translates to:
+  /// **'{count} songs'**
   String trackCount(int count);
 
   /// No description provided for @noFilterResults.
   ///
-  /// In zh, this message translates to:
-  /// **'没有符合当前筛选的歌曲，可以清除筛选。'**
+  /// In en, this message translates to:
+  /// **'No songs match these filters. You can clear them.'**
   String get noFilterResults;
 
   /// No description provided for @mineFavorites.
   ///
-  /// In zh, this message translates to:
-  /// **'收藏'**
+  /// In en, this message translates to:
+  /// **'Favorites'**
   String get mineFavorites;
 
   /// No description provided for @mineRecent.
   ///
-  /// In zh, this message translates to:
-  /// **'最近播放'**
+  /// In en, this message translates to:
+  /// **'Recently played'**
   String get mineRecent;
 
   /// No description provided for @minePlaylists.
   ///
-  /// In zh, this message translates to:
-  /// **'歌单'**
+  /// In en, this message translates to:
+  /// **'Playlists'**
   String get minePlaylists;
 
   /// No description provided for @mineSubtitle.
   ///
-  /// In zh, this message translates to:
-  /// **'把喜欢的留在这里'**
+  /// In en, this message translates to:
+  /// **'Keep what you love here'**
   String get mineSubtitle;
 
   /// No description provided for @mineRecentToday.
   ///
-  /// In zh, this message translates to:
-  /// **'今日 {count} 首'**
+  /// In en, this message translates to:
+  /// **'{count} today'**
   String mineRecentToday(int count);
 
   /// No description provided for @mineArtistCount.
   ///
-  /// In zh, this message translates to:
-  /// **'{count} 位'**
+  /// In en, this message translates to:
+  /// **'{count} artists'**
   String mineArtistCount(int count);
 
   /// No description provided for @minePlaylistSummary.
   ///
-  /// In zh, this message translates to:
-  /// **'{count} 个 · {tracks} 首'**
+  /// In en, this message translates to:
+  /// **'{count} playlists · {tracks} songs'**
   String minePlaylistSummary(int count, int tracks);
 
   /// No description provided for @mineLatestFavorite.
   ///
-  /// In zh, this message translates to:
-  /// **'最近收藏：{title}'**
+  /// In en, this message translates to:
+  /// **'Latest favorite: {title}'**
   String mineLatestFavorite(Object title);
 
   /// No description provided for @mineAlbumCount.
   ///
-  /// In zh, this message translates to:
-  /// **'{count} 张'**
+  /// In en, this message translates to:
+  /// **'{count} albums'**
   String mineAlbumCount(int count);
 
   /// No description provided for @distinctTrackCount.
   ///
-  /// In zh, this message translates to:
-  /// **'{count} 首去重歌曲'**
+  /// In en, this message translates to:
+  /// **'{count} unique songs'**
   String distinctTrackCount(int count);
 
   /// No description provided for @albumsTitle.
   ///
-  /// In zh, this message translates to:
-  /// **'专辑'**
+  /// In en, this message translates to:
+  /// **'Albums'**
   String get albumsTitle;
 
   /// No description provided for @albumsNote.
   ///
-  /// In zh, this message translates to:
-  /// **'共 {count} 张专辑 · 按名称排列，未知专辑置后'**
+  /// In en, this message translates to:
+  /// **'{count} albums · Sorted by name, unknown album last'**
   String albumsNote(int count);
 
   /// No description provided for @unknownAlbum.
   ///
-  /// In zh, this message translates to:
-  /// **'未知专辑'**
+  /// In en, this message translates to:
+  /// **'Unknown album'**
   String get unknownAlbum;
 
   /// No description provided for @favoritesTitle.
   ///
-  /// In zh, this message translates to:
-  /// **'收藏'**
+  /// In en, this message translates to:
+  /// **'Favorites'**
   String get favoritesTitle;
 
   /// No description provided for @favoritesEmpty.
   ///
-  /// In zh, this message translates to:
-  /// **'还没有收藏的歌曲。在歌曲菜单里点收藏。'**
+  /// In en, this message translates to:
+  /// **'No favorite songs yet. Tap Favorite in a song\'s menu.'**
   String get favoritesEmpty;
 
   /// No description provided for @recentTitle.
   ///
-  /// In zh, this message translates to:
-  /// **'最近播放'**
+  /// In en, this message translates to:
+  /// **'Recently played'**
   String get recentTitle;
 
   /// No description provided for @recentEmpty.
   ///
-  /// In zh, this message translates to:
-  /// **'还没有播放记录。播放一首歌后会出现在这里。'**
+  /// In en, this message translates to:
+  /// **'No playback history yet. Play a song and it will show up here.'**
   String get recentEmpty;
 
   /// No description provided for @recentGroupToday.
   ///
-  /// In zh, this message translates to:
-  /// **'今天'**
+  /// In en, this message translates to:
+  /// **'Today'**
   String get recentGroupToday;
 
   /// No description provided for @recentGroupYesterday.
   ///
-  /// In zh, this message translates to:
-  /// **'昨天'**
+  /// In en, this message translates to:
+  /// **'Yesterday'**
   String get recentGroupYesterday;
 
   /// No description provided for @recentGroupEarlier.
   ///
-  /// In zh, this message translates to:
-  /// **'更早'**
+  /// In en, this message translates to:
+  /// **'Earlier'**
   String get recentGroupEarlier;
 
   /// No description provided for @clearHistory.
   ///
-  /// In zh, this message translates to:
-  /// **'清空最近播放'**
+  /// In en, this message translates to:
+  /// **'Clear recently played'**
   String get clearHistory;
 
   /// No description provided for @clearHistoryConfirm.
   ///
-  /// In zh, this message translates to:
-  /// **'清空最近播放记录？收藏、歌单和原始文件都不会受影响。'**
+  /// In en, this message translates to:
+  /// **'Clear your playback history? Favorites, playlists and original files won\'t be affected.'**
   String get clearHistoryConfirm;
 
   /// No description provided for @historyCleared.
   ///
-  /// In zh, this message translates to:
-  /// **'已清空最近播放记录'**
+  /// In en, this message translates to:
+  /// **'Playback history cleared'**
   String get historyCleared;
 
   /// No description provided for @playlistsTitle.
   ///
-  /// In zh, this message translates to:
-  /// **'歌单'**
+  /// In en, this message translates to:
+  /// **'Playlists'**
   String get playlistsTitle;
 
   /// No description provided for @playlistsEmpty.
   ///
-  /// In zh, this message translates to:
-  /// **'还没有歌单。新建一个开始整理。'**
+  /// In en, this message translates to:
+  /// **'No playlists yet. Create one to get organized.'**
   String get playlistsEmpty;
 
   /// No description provided for @playlistNew.
   ///
-  /// In zh, this message translates to:
-  /// **'新建歌单'**
+  /// In en, this message translates to:
+  /// **'New playlist'**
   String get playlistNew;
 
   /// No description provided for @playlistDetailEmpty.
   ///
-  /// In zh, this message translates to:
-  /// **'这个歌单还没有歌曲。'**
+  /// In en, this message translates to:
+  /// **'This playlist has no songs yet.'**
   String get playlistDetailEmpty;
 
   /// No description provided for @playlistRename.
   ///
-  /// In zh, this message translates to:
-  /// **'重命名'**
+  /// In en, this message translates to:
+  /// **'Rename'**
   String get playlistRename;
 
   /// No description provided for @playlistRenameTitle.
   ///
-  /// In zh, this message translates to:
-  /// **'重命名歌单'**
+  /// In en, this message translates to:
+  /// **'Rename playlist'**
   String get playlistRenameTitle;
 
   /// No description provided for @playlistDelete.
   ///
-  /// In zh, this message translates to:
-  /// **'删除歌单'**
+  /// In en, this message translates to:
+  /// **'Delete playlist'**
   String get playlistDelete;
 
   /// No description provided for @playlistMoveUp.
   ///
-  /// In zh, this message translates to:
-  /// **'上移'**
+  /// In en, this message translates to:
+  /// **'Move up'**
   String get playlistMoveUp;
 
   /// No description provided for @playlistMoveDown.
   ///
-  /// In zh, this message translates to:
-  /// **'下移'**
+  /// In en, this message translates to:
+  /// **'Move down'**
   String get playlistMoveDown;
 
   /// No description provided for @playlistDeleteConfirm.
   ///
-  /// In zh, this message translates to:
-  /// **'删除歌单《{name}》？音频文件不会被删除。'**
+  /// In en, this message translates to:
+  /// **'Delete playlist “{name}”? Audio files won\'t be deleted.'**
   String playlistDeleteConfirm(String name);
 
   /// No description provided for @playlistDeleted.
   ///
-  /// In zh, this message translates to:
-  /// **'已删除歌单《{name}》'**
+  /// In en, this message translates to:
+  /// **'Deleted playlist “{name}”'**
   String playlistDeleted(String name);
 
   /// No description provided for @playlistNameTaken.
   ///
-  /// In zh, this message translates to:
-  /// **'已有同名歌单，请换一个名称。'**
+  /// In en, this message translates to:
+  /// **'A playlist with this name already exists. Try another name.'**
   String get playlistNameTaken;
 
   /// No description provided for @playlistLastUsed.
   ///
-  /// In zh, this message translates to:
-  /// **'最近使用 {time}'**
+  /// In en, this message translates to:
+  /// **'Last used {time}'**
   String playlistLastUsed(String time);
 
   /// No description provided for @playlistRemove.
   ///
-  /// In zh, this message translates to:
-  /// **'移出歌单'**
+  /// In en, this message translates to:
+  /// **'Remove from playlist'**
   String get playlistRemove;
 
   /// No description provided for @playlistRemoved.
   ///
-  /// In zh, this message translates to:
-  /// **'已移出歌单'**
+  /// In en, this message translates to:
+  /// **'Removed from playlist'**
   String get playlistRemoved;
 
   /// No description provided for @playlistPlayAll.
   ///
-  /// In zh, this message translates to:
-  /// **'播放全部'**
+  /// In en, this message translates to:
+  /// **'Play all'**
   String get playlistPlayAll;
 
   /// No description provided for @playlistSortSaved.
   ///
-  /// In zh, this message translates to:
-  /// **'已保存新的顺序'**
+  /// In en, this message translates to:
+  /// **'New order saved'**
   String get playlistSortSaved;
 
   /// No description provided for @playlistSortFailed.
   ///
-  /// In zh, this message translates to:
-  /// **'顺序未能保存，已恢复原来的排列。'**
+  /// In en, this message translates to:
+  /// **'The order couldn\'t be saved. The original order was restored.'**
   String get playlistSortFailed;
 
   /// No description provided for @playNextTrack.
   ///
-  /// In zh, this message translates to:
-  /// **'下一首播放'**
+  /// In en, this message translates to:
+  /// **'Play next'**
   String get playNextTrack;
 
   /// No description provided for @addToQueue.
   ///
-  /// In zh, this message translates to:
-  /// **'添加到队列'**
+  /// In en, this message translates to:
+  /// **'Add to queue'**
   String get addToQueue;
 
   /// No description provided for @queueNextDone.
   ///
-  /// In zh, this message translates to:
-  /// **'已设为下一首播放'**
+  /// In en, this message translates to:
+  /// **'Set to play next'**
   String get queueNextDone;
 
   /// No description provided for @queueAppendDone.
   ///
-  /// In zh, this message translates to:
-  /// **'已添加到队列'**
+  /// In en, this message translates to:
+  /// **'Added to queue'**
   String get queueAppendDone;
 
   /// No description provided for @multiSelectTitle.
   ///
-  /// In zh, this message translates to:
-  /// **'已选择 {count} 首'**
+  /// In en, this message translates to:
+  /// **'{count} songs selected'**
   String multiSelectTitle(int count);
 
   /// No description provided for @selectAll.
   ///
-  /// In zh, this message translates to:
-  /// **'全选'**
+  /// In en, this message translates to:
+  /// **'Select all'**
   String get selectAll;
 
   /// No description provided for @exitMultiSelect.
   ///
-  /// In zh, this message translates to:
-  /// **'退出多选'**
+  /// In en, this message translates to:
+  /// **'Exit selection'**
   String get exitMultiSelect;
 
   /// No description provided for @selectTrack.
   ///
-  /// In zh, this message translates to:
-  /// **'选择'**
+  /// In en, this message translates to:
+  /// **'Select'**
   String get selectTrack;
 
   /// No description provided for @batchAddToPlaylist.
   ///
-  /// In zh, this message translates to:
-  /// **'批量加入歌单'**
+  /// In en, this message translates to:
+  /// **'Add to playlist in bulk'**
   String get batchAddToPlaylist;
 
   /// No description provided for @batchPartialResult.
   ///
-  /// In zh, this message translates to:
-  /// **'成功 {done} 项，跳过 {skipped} 项'**
+  /// In en, this message translates to:
+  /// **'{done} succeeded, {skipped} skipped'**
   String batchPartialResult(int done, int skipped);
 
   /// No description provided for @sourcesTitle.
   ///
-  /// In zh, this message translates to:
-  /// **'音乐来源'**
+  /// In en, this message translates to:
+  /// **'Music sources'**
   String get sourcesTitle;
 
   /// No description provided for @sourcesEmpty.
   ///
-  /// In zh, this message translates to:
-  /// **'还没有可播放的来源。可以重新扫描或手动添加文件。'**
+  /// In en, this message translates to:
+  /// **'No playable sources yet. Scan again or add files manually.'**
   String get sourcesEmpty;
 
   /// No description provided for @sourcesRefresh.
   ///
-  /// In zh, this message translates to:
-  /// **'刷新'**
+  /// In en, this message translates to:
+  /// **'Refresh'**
   String get sourcesRefresh;
 
   /// No description provided for @sourcesAddFiles.
   ///
-  /// In zh, this message translates to:
-  /// **'添加文件'**
+  /// In en, this message translates to:
+  /// **'Add files'**
   String get sourcesAddFiles;
 
   /// No description provided for @sourcesAddDirectory.
   ///
-  /// In zh, this message translates to:
-  /// **'添加目录'**
+  /// In en, this message translates to:
+  /// **'Add folder'**
   String get sourcesAddDirectory;
 
   /// No description provided for @sourcesRemove.
   ///
-  /// In zh, this message translates to:
-  /// **'移除来源'**
+  /// In en, this message translates to:
+  /// **'Remove source'**
   String get sourcesRemove;
 
   /// No description provided for @sourcesRemoveConfirm.
   ///
-  /// In zh, this message translates to:
-  /// **'移除《{name}》？只移除来源记录，磁盘文件和你的收藏、歌单都会保留。'**
+  /// In en, this message translates to:
+  /// **'Remove “{name}”? Only the source record is removed. Files on disk, favorites and playlists are kept.'**
   String sourcesRemoveConfirm(String name);
 
   /// No description provided for @sourcesRemoved.
   ///
-  /// In zh, this message translates to:
-  /// **'已移除来源，相关歌曲保留为不可播放'**
+  /// In en, this message translates to:
+  /// **'Source removed. Its songs are kept as unplayable'**
   String get sourcesRemoved;
 
   /// No description provided for @sourcesStatusOnline.
   ///
-  /// In zh, this message translates to:
-  /// **'在线'**
+  /// In en, this message translates to:
+  /// **'Online'**
   String get sourcesStatusOnline;
 
   /// No description provided for @sourcesStatusOffline.
   ///
-  /// In zh, this message translates to:
-  /// **'已离线'**
+  /// In en, this message translates to:
+  /// **'Offline'**
   String get sourcesStatusOffline;
 
   /// No description provided for @sourcesStatusRevoked.
   ///
-  /// In zh, this message translates to:
-  /// **'授权已撤销'**
+  /// In en, this message translates to:
+  /// **'Permission revoked'**
   String get sourcesStatusRevoked;
 
   /// No description provided for @sourcesStatusRemoved.
   ///
-  /// In zh, this message translates to:
-  /// **'已移除'**
+  /// In en, this message translates to:
+  /// **'Removed'**
   String get sourcesStatusRemoved;
 
   /// No description provided for @sourcesStatusPartial.
   ///
-  /// In zh, this message translates to:
-  /// **'部分文件不可用'**
+  /// In en, this message translates to:
+  /// **'Some files unavailable'**
   String get sourcesStatusPartial;
 
   /// No description provided for @sourcesFailures.
   ///
-  /// In zh, this message translates to:
-  /// **'{count} 个文件未能导入'**
+  /// In en, this message translates to:
+  /// **'{count} files couldn\'t be imported'**
   String sourcesFailures(int count);
 
   /// No description provided for @trackSourceLabel.
   ///
-  /// In zh, this message translates to:
-  /// **'来源'**
+  /// In en, this message translates to:
+  /// **'Source'**
   String get trackSourceLabel;
 
   /// No description provided for @trackPathLabel.
   ///
-  /// In zh, this message translates to:
-  /// **'路径'**
+  /// In en, this message translates to:
+  /// **'Path'**
   String get trackPathLabel;
 
   /// No description provided for @trackViewSources.
   ///
-  /// In zh, this message translates to:
-  /// **'查看来源与重连'**
+  /// In en, this message translates to:
+  /// **'View sources and reconnect'**
   String get trackViewSources;
 
   /// No description provided for @trackFormatUnknown.
   ///
-  /// In zh, this message translates to:
-  /// **'未知'**
+  /// In en, this message translates to:
+  /// **'Unknown'**
   String get trackFormatUnknown;
 
   /// No description provided for @availabilityOffline.
   ///
-  /// In zh, this message translates to:
-  /// **'来源已离线'**
+  /// In en, this message translates to:
+  /// **'Source offline'**
   String get availabilityOffline;
 
   /// No description provided for @availabilityRevoked.
   ///
-  /// In zh, this message translates to:
-  /// **'授权已撤销'**
+  /// In en, this message translates to:
+  /// **'Permission revoked'**
   String get availabilityRevoked;
 
   /// No description provided for @availabilityAvailable.
   ///
-  /// In zh, this message translates to:
-  /// **'可播放'**
+  /// In en, this message translates to:
+  /// **'Playable'**
   String get availabilityAvailable;
 
   /// No description provided for @availabilityPending.
   ///
-  /// In zh, this message translates to:
-  /// **'正在核对'**
+  /// In en, this message translates to:
+  /// **'Checking'**
   String get availabilityPending;
 
   /// No description provided for @availabilityRemoved.
   ///
-  /// In zh, this message translates to:
-  /// **'来源已移除'**
+  /// In en, this message translates to:
+  /// **'Source removed'**
   String get availabilityRemoved;
 
   /// No description provided for @confirm.
   ///
-  /// In zh, this message translates to:
-  /// **'确定'**
+  /// In en, this message translates to:
+  /// **'OK'**
   String get confirm;
 
   /// No description provided for @cancel.
   ///
-  /// In zh, this message translates to:
-  /// **'取消'**
+  /// In en, this message translates to:
+  /// **'Cancel'**
   String get cancel;
 
   /// No description provided for @undoAvailable.
   ///
-  /// In zh, this message translates to:
-  /// **'撤销上一步操作'**
+  /// In en, this message translates to:
+  /// **'Undo the last action'**
   String get undoAvailable;
 
   /// No description provided for @collectionCount.
   ///
-  /// In zh, this message translates to:
-  /// **'{count} 个'**
+  /// In en, this message translates to:
+  /// **'{count}'**
   String collectionCount(int count);
 
   /// No description provided for @queueUndoUnavailable.
   ///
-  /// In zh, this message translates to:
-  /// **'队列已变化，无法撤销这一步'**
+  /// In en, this message translates to:
+  /// **'The queue has changed, so this can\'t be undone'**
   String get queueUndoUnavailable;
 
   /// No description provided for @playlistNameEmpty.
   ///
-  /// In zh, this message translates to:
-  /// **'新歌单名不能为空'**
+  /// In en, this message translates to:
+  /// **'Playlist name can\'t be empty'**
   String get playlistNameEmpty;
 
   /// No description provided for @favoriteFailed.
   ///
-  /// In zh, this message translates to:
-  /// **'收藏没有保存，请重试'**
+  /// In en, this message translates to:
+  /// **'Favorite wasn\'t saved. Try again'**
   String get favoriteFailed;
 
   /// No description provided for @queueEditFailed.
   ///
-  /// In zh, this message translates to:
-  /// **'队列没有更新，请重试'**
+  /// In en, this message translates to:
+  /// **'Queue wasn\'t updated. Try again'**
   String get queueEditFailed;
 
   /// No description provided for @batchResult.
   ///
-  /// In zh, this message translates to:
-  /// **'成功 {changed} 项，未变 {unchanged} 项，失败 {failed} 项'**
+  /// In en, this message translates to:
+  /// **'{changed} changed, {unchanged} unchanged, {failed} failed'**
   String batchResult(int changed, int unchanged, int failed);
 
   /// No description provided for @save.
   ///
-  /// In zh, this message translates to:
-  /// **'保存'**
+  /// In en, this message translates to:
+  /// **'Save'**
   String get save;
 
   /// No description provided for @playlistSearchHint.
   ///
-  /// In zh, this message translates to:
-  /// **'搜索歌单'**
+  /// In en, this message translates to:
+  /// **'Search playlists'**
   String get playlistSearchHint;
 
   /// No description provided for @playlistAlreadyContains.
   ///
-  /// In zh, this message translates to:
-  /// **'歌单里已有这首歌，可再次添加'**
+  /// In en, this message translates to:
+  /// **'This song is already in the playlist. You can add it again'**
   String get playlistAlreadyContains;
 
   /// No description provided for @addedToPlaylistCount.
   ///
-  /// In zh, this message translates to:
-  /// **'已加入《{name}》，共 {count} 首'**
+  /// In en, this message translates to:
+  /// **'Added to “{name}”, {count} songs total'**
   String addedToPlaylistCount(Object count, Object name);
 
   /// No description provided for @settingsTitle.
   ///
-  /// In zh, this message translates to:
-  /// **'设置'**
+  /// In en, this message translates to:
+  /// **'Settings'**
   String get settingsTitle;
 
   /// No description provided for @settingsPersonalizationGroup.
   ///
-  /// In zh, this message translates to:
-  /// **'个性化与语言'**
+  /// In en, this message translates to:
+  /// **'Personalization & language'**
   String get settingsPersonalizationGroup;
 
   /// No description provided for @settingsDataGroup.
   ///
-  /// In zh, this message translates to:
-  /// **'数据与备份'**
+  /// In en, this message translates to:
+  /// **'Data & backup'**
   String get settingsDataGroup;
 
   /// No description provided for @settingsAboutGroup.
   ///
-  /// In zh, this message translates to:
-  /// **'关于'**
+  /// In en, this message translates to:
+  /// **'About'**
   String get settingsAboutGroup;
 
   /// No description provided for @settingsPlaybackGroup.
   ///
-  /// In zh, this message translates to:
-  /// **'播放'**
+  /// In en, this message translates to:
+  /// **'Playback'**
   String get settingsPlaybackGroup;
 
   /// No description provided for @languageTitle.
   ///
-  /// In zh, this message translates to:
-  /// **'语言'**
+  /// In en, this message translates to:
+  /// **'Language'**
   String get languageTitle;
 
   /// No description provided for @languageSystem.
   ///
-  /// In zh, this message translates to:
-  /// **'跟随系统'**
+  /// In en, this message translates to:
+  /// **'System'**
   String get languageSystem;
 
   /// No description provided for @languageCurrent.
   ///
-  /// In zh, this message translates to:
-  /// **'当前：{name}'**
+  /// In en, this message translates to:
+  /// **'Current: {name}'**
   String languageCurrent(Object name);
 
   /// No description provided for @crossfadeTitle.
   ///
-  /// In zh, this message translates to:
-  /// **'歌曲淡入淡出'**
+  /// In en, this message translates to:
+  /// **'Song fade in/out'**
   String get crossfadeTitle;
 
   /// No description provided for @crossfadeNote.
   ///
-  /// In zh, this message translates to:
-  /// **'起播时淡入、暂停时淡出'**
+  /// In en, this message translates to:
+  /// **'Fade in on play, fade out on pause'**
   String get crossfadeNote;
 
   /// No description provided for @crossfadeSeconds.
   ///
-  /// In zh, this message translates to:
-  /// **'{seconds} 秒'**
+  /// In en, this message translates to:
+  /// **'{seconds} s'**
   String crossfadeSeconds(Object seconds);
 
   /// No description provided for @crossfadeDecrease.
   ///
-  /// In zh, this message translates to:
-  /// **'减少淡入淡出时长'**
+  /// In en, this message translates to:
+  /// **'Decrease fade duration'**
   String get crossfadeDecrease;
 
   /// No description provided for @crossfadeIncrease.
   ///
-  /// In zh, this message translates to:
-  /// **'增加淡入淡出时长'**
+  /// In en, this message translates to:
+  /// **'Increase fade duration'**
   String get crossfadeIncrease;
 
   /// No description provided for @appearanceTitle.
   ///
-  /// In zh, this message translates to:
-  /// **'外观'**
+  /// In en, this message translates to:
+  /// **'Appearance'**
   String get appearanceTitle;
 
   /// No description provided for @appearanceNote.
   ///
-  /// In zh, this message translates to:
-  /// **'浅色主题，跟随系统显示设置'**
+  /// In en, this message translates to:
+  /// **'Light theme, follows system display settings'**
   String get appearanceNote;
 
   /// No description provided for @backupRestoreTitle.
   ///
-  /// In zh, this message translates to:
-  /// **'本地备份与恢复'**
+  /// In en, this message translates to:
+  /// **'Local backup & restore'**
   String get backupRestoreTitle;
 
   /// No description provided for @playlistItemsLabel.
   ///
-  /// In zh, this message translates to:
-  /// **'歌单条目'**
+  /// In en, this message translates to:
+  /// **'Playlist items'**
   String get playlistItemsLabel;
 
   /// No description provided for @backupRestoreNote.
   ///
-  /// In zh, this message translates to:
-  /// **'收藏、歌单、最近和设置'**
+  /// In en, this message translates to:
+  /// **'Favorites, playlists, recent and settings'**
   String get backupRestoreNote;
 
   /// No description provided for @aboutTitle.
   ///
-  /// In zh, this message translates to:
-  /// **'关于'**
+  /// In en, this message translates to:
+  /// **'About'**
   String get aboutTitle;
 
   /// No description provided for @aboutNote.
   ///
-  /// In zh, this message translates to:
-  /// **'版本、许可与隐私'**
+  /// In en, this message translates to:
+  /// **'Version, licenses and privacy'**
   String get aboutNote;
 
   /// No description provided for @thirdPartyLicenses.
   ///
-  /// In zh, this message translates to:
-  /// **'第三方许可'**
+  /// In en, this message translates to:
+  /// **'Third-party licenses'**
   String get thirdPartyLicenses;
 
   /// No description provided for @privacyNote.
   ///
-  /// In zh, this message translates to:
-  /// **'全部数据保存在本机，不上传曲库，不修改原始音频。'**
+  /// In en, this message translates to:
+  /// **'All data stays on this device. Your library is never uploaded and original audio is never modified.'**
   String get privacyNote;
 
   /// No description provided for @backupTitle.
   ///
-  /// In zh, this message translates to:
-  /// **'本地备份'**
+  /// In en, this message translates to:
+  /// **'Local backup'**
   String get backupTitle;
 
   /// No description provided for @backupExport.
   ///
-  /// In zh, this message translates to:
-  /// **'导出备份'**
+  /// In en, this message translates to:
+  /// **'Export backup'**
   String get backupExport;
 
   /// No description provided for @backupExporting.
   ///
-  /// In zh, this message translates to:
-  /// **'正在导出…'**
+  /// In en, this message translates to:
+  /// **'Exporting…'**
   String get backupExporting;
 
   /// No description provided for @backupExported.
   ///
-  /// In zh, this message translates to:
-  /// **'已导出备份'**
+  /// In en, this message translates to:
+  /// **'Backup exported'**
   String get backupExported;
 
   /// No description provided for @backupCancelled.
   ///
-  /// In zh, this message translates to:
-  /// **'已取消'**
+  /// In en, this message translates to:
+  /// **'Cancelled'**
   String get backupCancelled;
 
   /// No description provided for @backupFailed.
   ///
-  /// In zh, this message translates to:
-  /// **'备份失败，请重试'**
+  /// In en, this message translates to:
+  /// **'Backup failed. Try again'**
   String get backupFailed;
 
   /// No description provided for @backupIncludes.
   ///
-  /// In zh, this message translates to:
-  /// **'包含收藏、歌单、最近播放和设置；不含音频、缓存或播放队列。'**
+  /// In en, this message translates to:
+  /// **'Includes favorites, playlists, history and settings. Excludes audio, cache and the playback queue.'**
   String get backupIncludes;
 
   /// No description provided for @restoreTitle.
   ///
-  /// In zh, this message translates to:
-  /// **'恢复备份'**
+  /// In en, this message translates to:
+  /// **'Restore backup'**
   String get restoreTitle;
 
   /// No description provided for @restorePick.
   ///
-  /// In zh, this message translates to:
-  /// **'选择备份文件'**
+  /// In en, this message translates to:
+  /// **'Pick a backup file'**
   String get restorePick;
 
   /// No description provided for @restorePreviewTitle.
   ///
-  /// In zh, this message translates to:
-  /// **'恢复预览'**
+  /// In en, this message translates to:
+  /// **'Restore preview'**
   String get restorePreviewTitle;
 
   /// No description provided for @restoreConfirm.
   ///
-  /// In zh, this message translates to:
-  /// **'先备份当前数据并继续'**
+  /// In en, this message translates to:
+  /// **'Back up current data and continue'**
   String get restoreConfirm;
 
   /// No description provided for @restoreWorking.
   ///
-  /// In zh, this message translates to:
-  /// **'正在恢复…'**
+  /// In en, this message translates to:
+  /// **'Restoring…'**
   String get restoreWorking;
 
   /// No description provided for @restoreSuccess.
   ///
-  /// In zh, this message translates to:
-  /// **'已恢复，原数据已安全备份'**
+  /// In en, this message translates to:
+  /// **'Restored. Your previous data was safely backed up'**
   String get restoreSuccess;
 
   /// No description provided for @restoreFailed.
   ///
-  /// In zh, this message translates to:
-  /// **'恢复失败，当前数据未改动'**
+  /// In en, this message translates to:
+  /// **'Restore failed. Current data is unchanged'**
   String get restoreFailed;
 
   /// No description provided for @restoreUnresolved.
   ///
-  /// In zh, this message translates to:
-  /// **'备份引用了当前曲库没有的歌曲，请先扫描或重新连接来源。'**
+  /// In en, this message translates to:
+  /// **'The backup references songs not in your current library. Scan or reconnect sources first.'**
   String get restoreUnresolved;
 
   /// No description provided for @restorePendingSources.
   ///
-  /// In zh, this message translates to:
-  /// **'部分来源需要重新授权'**
+  /// In en, this message translates to:
+  /// **'Some sources need permission again'**
   String get restorePendingSources;
 
   /// No description provided for @restoreHistoryRange.
   ///
-  /// In zh, this message translates to:
-  /// **'最近播放时间范围'**
+  /// In en, this message translates to:
+  /// **'History time range'**
   String get restoreHistoryRange;
 
   /// No description provided for @restoreCounts.
   ///
-  /// In zh, this message translates to:
-  /// **'将替换：收藏、歌单、最近播放、设置、手动编辑与歌词'**
+  /// In en, this message translates to:
+  /// **'Will replace: favorites, playlists, history, settings, manual edits and lyrics'**
   String get restoreCounts;
 
   /// No description provided for @restoreBackupCount.
   ///
-  /// In zh, this message translates to:
-  /// **'备份 {backup} / 当前 {current}'**
+  /// In en, this message translates to:
+  /// **'Backup {backup} / Current {current}'**
   String restoreBackupCount(int backup, int current);
 
   /// No description provided for @appVersion.
   ///
-  /// In zh, this message translates to:
-  /// **'版本 {version}'**
+  /// In en, this message translates to:
+  /// **'Version {version}'**
   String appVersion(String version);
 
   /// No description provided for @backupPickerActive.
   ///
-  /// In zh, this message translates to:
-  /// **'已有文件选择器打开，请先完成或关闭它'**
+  /// In en, this message translates to:
+  /// **'A file picker is already open. Finish or close it first'**
   String get backupPickerActive;
 
   /// No description provided for @backupTooLarge.
   ///
-  /// In zh, this message translates to:
-  /// **'备份文件过大，无法处理'**
+  /// In en, this message translates to:
+  /// **'Backup file is too large to process'**
   String get backupTooLarge;
 
   /// No description provided for @backupIoError.
   ///
-  /// In zh, this message translates to:
-  /// **'备份读写失败，请检查存储空间与来源权限'**
+  /// In en, this message translates to:
+  /// **'Backup read/write failed. Check storage space and source permissions'**
   String get backupIoError;
 
   /// No description provided for @backupInvalid.
   ///
-  /// In zh, this message translates to:
-  /// **'备份文件格式无效或版本不受支持'**
+  /// In en, this message translates to:
+  /// **'Backup file format is invalid or the version isn\'t supported'**
   String get backupInvalid;
 
   /// No description provided for @backupSafetyFailed.
   ///
-  /// In zh, this message translates to:
-  /// **'当前数据的安全备份失败，未做任何更改'**
+  /// In en, this message translates to:
+  /// **'Safety backup of current data failed. Nothing was changed'**
   String get backupSafetyFailed;
 
   /// No description provided for @restoreSafetyNote.
   ///
-  /// In zh, this message translates to:
-  /// **'原数据已备份到 {uri}'**
+  /// In en, this message translates to:
+  /// **'Previous data backed up to {uri}'**
   String restoreSafetyNote(String uri);
 
   /// No description provided for @restoreConcurrent.
   ///
-  /// In zh, this message translates to:
-  /// **'恢复期间当前数据发生变化，已取消替换以保护新数据'**
+  /// In en, this message translates to:
+  /// **'Current data changed during restore, so replacement was cancelled to protect new data'**
   String get restoreConcurrent;
 
   /// No description provided for @backupSafetyCancelled.
   ///
-  /// In zh, this message translates to:
-  /// **'已取消安全备份，未修改任何数据'**
+  /// In en, this message translates to:
+  /// **'Safety backup cancelled. No data was changed'**
   String get backupSafetyCancelled;
 
   /// No description provided for @backupPickerStartFailed.
   ///
-  /// In zh, this message translates to:
-  /// **'无法打开系统文件选择器，请检查系统文件管理器'**
+  /// In en, this message translates to:
+  /// **'Couldn\'t open the system file picker. Check your file manager'**
   String get backupPickerStartFailed;
 
   /// No description provided for @currentDataUnchanged.
   ///
-  /// In zh, this message translates to:
-  /// **'当前数据未改动'**
+  /// In en, this message translates to:
+  /// **'Current data is unchanged'**
   String get currentDataUnchanged;
 
   /// No description provided for @themeModeTitle.
   ///
-  /// In zh, this message translates to:
-  /// **'主题模式'**
+  /// In en, this message translates to:
+  /// **'Theme mode'**
   String get themeModeTitle;
 
   /// No description provided for @themeLight.
   ///
-  /// In zh, this message translates to:
-  /// **'浅色'**
+  /// In en, this message translates to:
+  /// **'Light'**
   String get themeLight;
 
   /// No description provided for @themeDark.
   ///
-  /// In zh, this message translates to:
-  /// **'深色'**
+  /// In en, this message translates to:
+  /// **'Dark'**
   String get themeDark;
 
   /// No description provided for @materialTitle.
   ///
-  /// In zh, this message translates to:
-  /// **'材质'**
+  /// In en, this message translates to:
+  /// **'Material'**
   String get materialTitle;
 
   /// No description provided for @materialDefault.
   ///
-  /// In zh, this message translates to:
-  /// **'默认'**
+  /// In en, this message translates to:
+  /// **'Default'**
   String get materialDefault;
 
   /// No description provided for @materialDefaultNote.
   ///
-  /// In zh, this message translates to:
-  /// **'扁平简洁'**
+  /// In en, this message translates to:
+  /// **'Flat and simple'**
   String get materialDefaultNote;
 
   /// No description provided for @materialNeumorphic.
   ///
-  /// In zh, this message translates to:
-  /// **'拟态'**
+  /// In en, this message translates to:
+  /// **'Neumorphic'**
   String get materialNeumorphic;
 
   /// No description provided for @materialNeumorphicNote.
   ///
-  /// In zh, this message translates to:
-  /// **'柔和立体'**
+  /// In en, this message translates to:
+  /// **'Soft and raised'**
   String get materialNeumorphicNote;
 
   /// No description provided for @materialGlass.
   ///
-  /// In zh, this message translates to:
-  /// **'玻璃'**
+  /// In en, this message translates to:
+  /// **'Glass'**
   String get materialGlass;
 
   /// No description provided for @materialGlassNote.
   ///
-  /// In zh, this message translates to:
-  /// **'半透明毛玻璃'**
+  /// In en, this message translates to:
+  /// **'Translucent frosted glass'**
   String get materialGlassNote;
 
   /// No description provided for @accentTitle.
   ///
-  /// In zh, this message translates to:
-  /// **'配色'**
+  /// In en, this message translates to:
+  /// **'Palette'**
   String get accentTitle;
 
   /// No description provided for @accentCeladon.
   ///
-  /// In zh, this message translates to:
-  /// **'青瓷'**
+  /// In en, this message translates to:
+  /// **'Celadon'**
   String get accentCeladon;
 
   /// No description provided for @accentForest.
   ///
-  /// In zh, this message translates to:
-  /// **'森屿'**
+  /// In en, this message translates to:
+  /// **'Forest'**
   String get accentForest;
 
   /// No description provided for @accentAmber.
   ///
-  /// In zh, this message translates to:
-  /// **'琥珀'**
+  /// In en, this message translates to:
+  /// **'Amber'**
   String get accentAmber;
 
   /// No description provided for @accentCrimson.
   ///
-  /// In zh, this message translates to:
-  /// **'绯红'**
+  /// In en, this message translates to:
+  /// **'Crimson'**
   String get accentCrimson;
 
   /// No description provided for @accentViolet.
   ///
-  /// In zh, this message translates to:
-  /// **'藤紫'**
+  /// In en, this message translates to:
+  /// **'Violet'**
   String get accentViolet;
 
   /// No description provided for @accentWallpaper.
   ///
-  /// In zh, this message translates to:
-  /// **'跟随壁纸'**
+  /// In en, this message translates to:
+  /// **'Follow wallpaper'**
   String get accentWallpaper;
 
   /// No description provided for @accentWallpaperNote.
   ///
-  /// In zh, this message translates to:
-  /// **'从当前壁纸提取主色生成主题色'**
+  /// In en, this message translates to:
+  /// **'Generate a theme color from your wallpaper'**
   String get accentWallpaperNote;
 
   /// No description provided for @accentCurrent.
   ///
-  /// In zh, this message translates to:
-  /// **'当前配色：{name} {hex}'**
+  /// In en, this message translates to:
+  /// **'Current accent: {name} {hex}'**
   String accentCurrent(String hex, String name);
 
   /// No description provided for @accentWallpaperFallback.
   ///
-  /// In zh, this message translates to:
-  /// **'读不到壁纸颜色，已回退青玉案'**
+  /// In en, this message translates to:
+  /// **'Could not read wallpaper color; using Qingyu'**
   String get accentWallpaperFallback;
 
   /// No description provided for @aboutLicensesTitle.
   ///
-  /// In zh, this message translates to:
-  /// **'关于与开源许可'**
+  /// In en, this message translates to:
+  /// **'About & open-source licenses'**
   String get aboutLicensesTitle;
 
   /// No description provided for @mineLoadingSubtitle.
   ///
-  /// In zh, this message translates to:
-  /// **'正在整理收藏与曲库…'**
+  /// In en, this message translates to:
+  /// **'Organizing favorites and library…'**
   String get mineLoadingSubtitle;
 
   /// No description provided for @albumSearchHint.
   ///
-  /// In zh, this message translates to:
-  /// **'搜索本专辑的歌曲'**
+  /// In en, this message translates to:
+  /// **'Search songs on this album'**
   String get albumSearchHint;
 
   /// No description provided for @clearSelection.
   ///
-  /// In zh, this message translates to:
-  /// **'清空'**
+  /// In en, this message translates to:
+  /// **'Clear'**
   String get clearSelection;
 
   /// No description provided for @exitSelection.
   ///
-  /// In zh, this message translates to:
-  /// **'退出'**
+  /// In en, this message translates to:
+  /// **'Exit'**
   String get exitSelection;
 
   /// No description provided for @batchAddQueue.
   ///
-  /// In zh, this message translates to:
-  /// **'加入播放列表'**
+  /// In en, this message translates to:
+  /// **'Add to queue'**
   String get batchAddQueue;
 
   /// No description provided for @addedToQueueFeedback.
   ///
-  /// In zh, this message translates to:
-  /// **'{count} 首歌曲已加入当前播放队列'**
+  /// In en, this message translates to:
+  /// **'Added {count} songs to the playback queue'**
   String addedToQueueFeedback(int count);
 
   /// No description provided for @settingsSaveFailed.
   ///
-  /// In zh, this message translates to:
-  /// **'设置保存失败，请重试'**
+  /// In en, this message translates to:
+  /// **'Could not save setting. Please try again.'**
   String get settingsSaveFailed;
 
   /// No description provided for @editTrack.
   ///
-  /// In zh, this message translates to:
-  /// **'编辑歌曲'**
+  /// In en, this message translates to:
+  /// **'Edit song'**
   String get editTrack;
 
   /// No description provided for @basicInfoSection.
   ///
-  /// In zh, this message translates to:
-  /// **'基本信息'**
+  /// In en, this message translates to:
+  /// **'Basic information'**
   String get basicInfoSection;
 
   /// No description provided for @trackTitleLabel.
   ///
-  /// In zh, this message translates to:
-  /// **'歌曲名称'**
+  /// In en, this message translates to:
+  /// **'Song title'**
   String get trackTitleLabel;
 
   /// No description provided for @trackTitleRequired.
   ///
-  /// In zh, this message translates to:
-  /// **'请输入歌曲名称'**
+  /// In en, this message translates to:
+  /// **'Enter a song title'**
   String get trackTitleRequired;
 
   /// No description provided for @trackArtistLabel.
   ///
-  /// In zh, this message translates to:
-  /// **'歌手'**
+  /// In en, this message translates to:
+  /// **'Artist'**
   String get trackArtistLabel;
 
   /// No description provided for @restoreTagArtist.
   ///
-  /// In zh, this message translates to:
-  /// **'恢复标签歌手'**
+  /// In en, this message translates to:
+  /// **'Restore tag artist'**
   String get restoreTagArtist;
 
   /// No description provided for @trackAlbumLabel.
   ///
-  /// In zh, this message translates to:
-  /// **'专辑'**
+  /// In en, this message translates to:
+  /// **'Album'**
   String get trackAlbumLabel;
 
   /// No description provided for @trackEditNote.
   ///
-  /// In zh, this message translates to:
-  /// **'修改仅保存在本机曲库，重扫后依然保留，不会改写原始音频文件。'**
+  /// In en, this message translates to:
+  /// **'Changes are saved only in this app\'s library, survive rescans, and never rewrite the original audio file.'**
   String get trackEditNote;
 
   /// No description provided for @lyricsSection.
   ///
-  /// In zh, this message translates to:
-  /// **'歌词'**
+  /// In en, this message translates to:
+  /// **'Lyrics'**
   String get lyricsSection;
 
   /// No description provided for @lyricsInputLabel.
   ///
-  /// In zh, this message translates to:
-  /// **'歌词文本'**
+  /// In en, this message translates to:
+  /// **'Lyrics text'**
   String get lyricsInputLabel;
 
   /// No description provided for @lyricsInputHint.
   ///
-  /// In zh, this message translates to:
-  /// **'支持粘贴纯文本或 LRC 时间轴歌词，也可以从本地选择文件。'**
+  /// In en, this message translates to:
+  /// **'Paste plain text or LRC timestamps, or import a local lyrics file.'**
   String get lyricsInputHint;
 
   /// No description provided for @pickLyricsFile.
   ///
-  /// In zh, this message translates to:
-  /// **'选择歌词文件'**
+  /// In en, this message translates to:
+  /// **'Choose lyrics file'**
   String get pickLyricsFile;
 
   /// No description provided for @clearLyrics.
   ///
-  /// In zh, this message translates to:
-  /// **'清空'**
+  /// In en, this message translates to:
+  /// **'Clear'**
   String get clearLyrics;
 
   /// No description provided for @lyricsTextStats.
   ///
-  /// In zh, this message translates to:
-  /// **'{lines} 行 · {chars} 字'**
+  /// In en, this message translates to:
+  /// **'{lines} lines · {chars} chars'**
   String lyricsTextStats(int lines, int chars);
 
   /// No description provided for @lrcLyricsLabel.
   ///
-  /// In zh, this message translates to:
-  /// **'LRC 时间轴'**
+  /// In en, this message translates to:
+  /// **'LRC timed lyrics'**
   String get lrcLyricsLabel;
 
   /// No description provided for @plainLyricsLabel.
   ///
-  /// In zh, this message translates to:
-  /// **'纯文本歌词'**
+  /// In en, this message translates to:
+  /// **'Plain text lyrics'**
   String get plainLyricsLabel;
 
   /// No description provided for @lyricsSourceFile.
   ///
-  /// In zh, this message translates to:
-  /// **'本地歌词文件'**
+  /// In en, this message translates to:
+  /// **'Lyrics file'**
   String get lyricsSourceFile;
 
   /// No description provided for @lyricsSourcePaste.
   ///
-  /// In zh, this message translates to:
-  /// **'手动编辑'**
+  /// In en, this message translates to:
+  /// **'Edited manually'**
   String get lyricsSourcePaste;
 
   /// No description provided for @lyricsEmptyPreview.
   ///
-  /// In zh, this message translates to:
-  /// **'暂无歌词，添加后可在本页预览。'**
+  /// In en, this message translates to:
+  /// **'No lyrics yet. Add lyrics to preview them here.'**
   String get lyricsEmptyPreview;
 
   /// No description provided for @addLyrics.
   ///
-  /// In zh, this message translates to:
-  /// **'添加歌词'**
+  /// In en, this message translates to:
+  /// **'Add lyrics'**
   String get addLyrics;
 
   /// No description provided for @lyricsImportFailed.
   ///
-  /// In zh, this message translates to:
-  /// **'无法读取该歌词文件。请选择不超过 2 MB 的 .lrc 或 .txt 文本文件。'**
+  /// In en, this message translates to:
+  /// **'Could not read that file. Choose a .lrc or .txt text file up to 2 MB.'**
   String get lyricsImportFailed;
 
   /// No description provided for @musicInfoSection.
   ///
-  /// In zh, this message translates to:
-  /// **'音乐信息'**
+  /// In en, this message translates to:
+  /// **'Music information'**
   String get musicInfoSection;
 
   /// No description provided for @fileAndSourceSection.
   ///
-  /// In zh, this message translates to:
-  /// **'文件与来源'**
+  /// In en, this message translates to:
+  /// **'File and source'**
   String get fileAndSourceSection;
 
   /// No description provided for @sheetDragHandleLabel.
   ///
-  /// In zh, this message translates to:
-  /// **'向下拖动或点按关闭面板'**
+  /// In en, this message translates to:
+  /// **'Drag down or tap to close panel'**
   String get sheetDragHandleLabel;
 
   /// No description provided for @processing.
   ///
-  /// In zh, this message translates to:
-  /// **'处理中…'**
+  /// In en, this message translates to:
+  /// **'Working…'**
   String get processing;
 
   /// No description provided for @trackEditSaveFailed.
   ///
-  /// In zh, this message translates to:
-  /// **'保存失败，请检查输入后重试'**
+  /// In en, this message translates to:
+  /// **'Could not save changes. Check your input and try again.'**
   String get trackEditSaveFailed;
 
   /// No description provided for @editShort.
   ///
-  /// In zh, this message translates to:
-  /// **'编辑'**
+  /// In en, this message translates to:
+  /// **'Edit'**
   String get editShort;
 
   /// No description provided for @searchScopeAll.
   ///
-  /// In zh, this message translates to:
-  /// **'全部'**
+  /// In en, this message translates to:
+  /// **'All'**
   String get searchScopeAll;
 
   /// No description provided for @multiSelectChip.
   ///
-  /// In zh, this message translates to:
-  /// **'多选'**
+  /// In en, this message translates to:
+  /// **'Select'**
   String get multiSelectChip;
 
   /// No description provided for @searchNoResultsFor.
   ///
-  /// In zh, this message translates to:
-  /// **'没有找到「{query}」'**
+  /// In en, this message translates to:
+  /// **'No results for \"{query}\"'**
   String searchNoResultsFor(String query);
 
   /// No description provided for @searchNoResultsHint.
   ///
-  /// In zh, this message translates to:
-  /// **'试试歌名、歌手或歌单的其他写法。'**
+  /// In en, this message translates to:
+  /// **'Try another spelling of the song title, artist or playlist.'**
   String get searchNoResultsHint;
 
   /// No description provided for @clearSearch.
   ///
-  /// In zh, this message translates to:
-  /// **'清除搜索'**
+  /// In en, this message translates to:
+  /// **'Clear search'**
   String get clearSearch;
 
   /// No description provided for @backToLibrary.
   ///
-  /// In zh, this message translates to:
-  /// **'返回音乐库'**
+  /// In en, this message translates to:
+  /// **'Back to music library'**
   String get backToLibrary;
 
   /// No description provided for @artistsNote.
   ///
-  /// In zh, this message translates to:
-  /// **'共 {count} 位歌手 · 按名称排列，未知歌手置后'**
+  /// In en, this message translates to:
+  /// **'{count} artists · Sorted by name, unknown artists last'**
   String artistsNote(int count);
 
   /// No description provided for @libraryTitle.
   ///
-  /// In zh, this message translates to:
-  /// **'所有音乐'**
+  /// In en, this message translates to:
+  /// **'All Music'**
   String get libraryTitle;
 
   /// No description provided for @playlistCreateFirst.
   ///
-  /// In zh, this message translates to:
-  /// **'新建第一个歌单'**
+  /// In en, this message translates to:
+  /// **'Create your first playlist'**
   String get playlistCreateFirst;
 
   /// No description provided for @playlistEmptyHint.
   ///
-  /// In zh, this message translates to:
-  /// **'把喜欢的歌曲收进歌单，随时按你的顺序播放。'**
+  /// In en, this message translates to:
+  /// **'Collect songs you love into a playlist and play them in your own order.'**
   String get playlistEmptyHint;
 
   /// No description provided for @playlistAddSongs.
   ///
-  /// In zh, this message translates to:
-  /// **'添加歌曲'**
+  /// In en, this message translates to:
+  /// **'Add songs'**
   String get playlistAddSongs;
 
   /// No description provided for @playlistSearchSongsHint.
   ///
-  /// In zh, this message translates to:
-  /// **'搜索本歌单的歌曲'**
+  /// In en, this message translates to:
+  /// **'Search songs in this playlist'**
   String get playlistSearchSongsHint;
 
   /// No description provided for @playlistSearchNoResults.
   ///
-  /// In zh, this message translates to:
-  /// **'本歌单没有匹配的歌曲'**
+  /// In en, this message translates to:
+  /// **'No matching songs in this playlist'**
   String get playlistSearchNoResults;
 
   /// No description provided for @playlistMoreActions.
   ///
-  /// In zh, this message translates to:
-  /// **'歌单操作'**
+  /// In en, this message translates to:
+  /// **'Playlist actions'**
   String get playlistMoreActions;
 
   /// No description provided for @languageChinese.
   ///
-  /// In zh, this message translates to:
+  /// In en, this message translates to:
   /// **'中文'**
   String get languageChinese;
 
   /// No description provided for @languageCurrentSystem.
   ///
-  /// In zh, this message translates to:
-  /// **'跟随系统（当前为{name}）'**
+  /// In en, this message translates to:
+  /// **'Follow system (currently {name})'**
   String languageCurrentSystem(String name);
 
   /// No description provided for @settingsPlaybackNote.
   ///
-  /// In zh, this message translates to:
-  /// **'过渡 · {name}'**
+  /// In en, this message translates to:
+  /// **'Transition · {name}'**
   String settingsPlaybackNote(String name);
 
   /// No description provided for @settingsPlaybackNoteLyrics.
   ///
-  /// In zh, this message translates to:
-  /// **'过渡 · {name} · 自动歌词开'**
+  /// In en, this message translates to:
+  /// **'Transition · {name} · Auto lyrics on'**
   String settingsPlaybackNoteLyrics(String name);
 
   /// No description provided for @accentZhuxian.
   ///
-  /// In zh, this message translates to:
-  /// **'朱弦'**
+  /// In en, this message translates to:
+  /// **'Zhuxian'**
   String get accentZhuxian;
 
   /// No description provided for @accentXinghua.
   ///
-  /// In zh, this message translates to:
-  /// **'杏花天'**
+  /// In en, this message translates to:
+  /// **'Xinghua'**
   String get accentXinghua;
 
   /// No description provided for @accentHuangying.
   ///
-  /// In zh, this message translates to:
-  /// **'黄莺儿'**
+  /// In en, this message translates to:
+  /// **'Huangying'**
   String get accentHuangying;
 
   /// No description provided for @accentLvyao.
   ///
-  /// In zh, this message translates to:
-  /// **'绿腰'**
+  /// In en, this message translates to:
+  /// **'Lvyao'**
   String get accentLvyao;
 
   /// No description provided for @accentQingyu.
   ///
-  /// In zh, this message translates to:
-  /// **'青玉案'**
+  /// In en, this message translates to:
+  /// **'Qingyu'**
   String get accentQingyu;
 
   /// No description provided for @accentCanglang.
   ///
-  /// In zh, this message translates to:
-  /// **'沧浪'**
+  /// In en, this message translates to:
+  /// **'Canglang'**
   String get accentCanglang;
 
   /// No description provided for @accentZizhu.
   ///
-  /// In zh, this message translates to:
-  /// **'紫竹调'**
+  /// In en, this message translates to:
+  /// **'Zizhu'**
   String get accentZizhu;
 
   /// No description provided for @accentCustom.
   ///
-  /// In zh, this message translates to:
-  /// **'自定义'**
+  /// In en, this message translates to:
+  /// **'Custom'**
   String get accentCustom;
 
   /// No description provided for @playbackTitle.
   ///
-  /// In zh, this message translates to:
-  /// **'播放体验'**
+  /// In en, this message translates to:
+  /// **'Playback experience'**
   String get playbackTitle;
 
   /// No description provided for @playbackGeneralGroup.
   ///
-  /// In zh, this message translates to:
-  /// **'通用'**
+  /// In en, this message translates to:
+  /// **'General'**
   String get playbackGeneralGroup;
 
   /// No description provided for @playbackTransitionGroup.
   ///
-  /// In zh, this message translates to:
-  /// **'歌曲过渡效果'**
+  /// In en, this message translates to:
+  /// **'Song transition'**
   String get playbackTransitionGroup;
 
   /// No description provided for @playbackSoundGroup.
   ///
-  /// In zh, this message translates to:
-  /// **'音效'**
+  /// In en, this message translates to:
+  /// **'Sound'**
   String get playbackSoundGroup;
 
   /// No description provided for @autoPlayTitle.
   ///
-  /// In zh, this message translates to:
-  /// **'打开应用后自动播放'**
+  /// In en, this message translates to:
+  /// **'Auto-play on launch'**
   String get autoPlayTitle;
 
   /// No description provided for @autoPlayNote.
   ///
-  /// In zh, this message translates to:
-  /// **'恢复上次的歌曲并继续播放'**
+  /// In en, this message translates to:
+  /// **'Restore the last song and keep playing'**
   String get autoPlayNote;
 
   /// No description provided for @skipErrorsTitle.
   ///
-  /// In zh, this message translates to:
-  /// **'自动跳过错误音乐'**
+  /// In en, this message translates to:
+  /// **'Skip unplayable songs'**
   String get skipErrorsTitle;
 
   /// No description provided for @skipErrorsNote.
   ///
-  /// In zh, this message translates to:
-  /// **'无法播放时自动切到下一首'**
+  /// In en, this message translates to:
+  /// **'Move to the next song when one cannot play'**
   String get skipErrorsNote;
 
   /// No description provided for @autoLyricsTitle.
   ///
-  /// In zh, this message translates to:
-  /// **'允许自动获取歌词'**
+  /// In en, this message translates to:
+  /// **'Fetch lyrics automatically'**
   String get autoLyricsTitle;
 
   /// No description provided for @autoLyricsNote.
   ///
-  /// In zh, this message translates to:
-  /// **'没有本地歌词时联网获取并缓存'**
+  /// In en, this message translates to:
+  /// **'Fetch and cache lyrics online when none are local'**
   String get autoLyricsNote;
 
   /// No description provided for @lyricsServiceUrl.
   ///
-  /// In zh, this message translates to:
-  /// **'服务地址'**
+  /// In en, this message translates to:
+  /// **'Service address'**
   String get lyricsServiceUrl;
 
   /// No description provided for @lyricsToken.
   ///
-  /// In zh, this message translates to:
-  /// **'令牌'**
+  /// In en, this message translates to:
+  /// **'Token'**
   String get lyricsToken;
 
   /// No description provided for @lyricsTokenHint.
   ///
-  /// In zh, this message translates to:
-  /// **'只保存在本机，不随备份导出'**
+  /// In en, this message translates to:
+  /// **'Stored only on this device, never in backups'**
   String get lyricsTokenHint;
 
   /// No description provided for @transitionRhythm.
   ///
-  /// In zh, this message translates to:
-  /// **'节奏融合'**
+  /// In en, this message translates to:
+  /// **'Beat blend'**
   String get transitionRhythm;
 
   /// No description provided for @transitionNatural.
   ///
-  /// In zh, this message translates to:
-  /// **'自然衔接'**
+  /// In en, this message translates to:
+  /// **'Natural blend'**
   String get transitionNatural;
 
   /// No description provided for @transitionCrossfade.
   ///
-  /// In zh, this message translates to:
-  /// **'淡入淡出'**
+  /// In en, this message translates to:
+  /// **'Crossfade'**
   String get transitionCrossfade;
 
   /// No description provided for @transitionGapless.
   ///
-  /// In zh, this message translates to:
-  /// **'无缝播放'**
+  /// In en, this message translates to:
+  /// **'Gapless'**
   String get transitionGapless;
 
   /// No description provided for @transitionOff.
   ///
-  /// In zh, this message translates to:
-  /// **'关闭'**
+  /// In en, this message translates to:
+  /// **'Off'**
   String get transitionOff;
 
   /// No description provided for @transitionRhythmNote.
   ///
-  /// In zh, this message translates to:
-  /// **'按节拍对齐两首歌，交叠过渡'**
+  /// In en, this message translates to:
+  /// **'Align beats and overlap'**
   String get transitionRhythmNote;
 
   /// No description provided for @transitionNaturalNote.
   ///
-  /// In zh, this message translates to:
-  /// **'分析每首歌首尾的音量，智能找衔接点'**
+  /// In en, this message translates to:
+  /// **'Analyze head/tail volume to find a natural join'**
   String get transitionNaturalNote;
 
   /// No description provided for @transitionCrossfadeNote.
   ///
-  /// In zh, this message translates to:
-  /// **'上一首渐出、下一首渐入，固定时长交叠'**
+  /// In en, this message translates to:
+  /// **'Previous fades out, next fades in, fixed overlap'**
   String get transitionCrossfadeNote;
 
   /// No description provided for @transitionGaplessNote.
   ///
-  /// In zh, this message translates to:
-  /// **'去掉歌曲之间的间隔，连续播放'**
+  /// In en, this message translates to:
+  /// **'Remove gaps between songs'**
   String get transitionGaplessNote;
 
   /// No description provided for @transitionOffNote.
   ///
-  /// In zh, this message translates to:
-  /// **'一首播完，直接切到下一首'**
+  /// In en, this message translates to:
+  /// **'Play to the end, then cut to the next song'**
   String get transitionOffNote;
 
   /// No description provided for @transitionSecondsLabel.
   ///
-  /// In zh, this message translates to:
-  /// **'交叠时长'**
+  /// In en, this message translates to:
+  /// **'Overlap'**
   String get transitionSecondsLabel;
 
   /// No description provided for @transitionMaxSecondsLabel.
   ///
-  /// In zh, this message translates to:
-  /// **'最长交叠'**
+  /// In en, this message translates to:
+  /// **'Max overlap'**
   String get transitionMaxSecondsLabel;
 
   /// No description provided for @playFadeTitle.
   ///
-  /// In zh, this message translates to:
-  /// **'播放淡入淡出'**
+  /// In en, this message translates to:
+  /// **'Play fade in/out'**
   String get playFadeTitle;
 
   /// No description provided for @playFadeNote.
   ///
-  /// In zh, this message translates to:
-  /// **'点播放渐入，点暂停渐出'**
+  /// In en, this message translates to:
+  /// **'Fade in on play, fade out on pause'**
   String get playFadeNote;
 
   /// No description provided for @vinylNoiseTitle.
   ///
-  /// In zh, this message translates to:
-  /// **'唱片底噪'**
+  /// In en, this message translates to:
+  /// **'Vinyl noise'**
   String get vinylNoiseTitle;
 
   /// No description provided for @vinylNoiseNote.
   ///
-  /// In zh, this message translates to:
-  /// **'黑胶的沙沙声。播放时叠加黑胶底噪'**
+  /// In en, this message translates to:
+  /// **'Vinyl crackle layered while playing'**
   String get vinylNoiseNote;
 
   /// No description provided for @vinylNoiseWeak.
   ///
-  /// In zh, this message translates to:
-  /// **'微弱'**
+  /// In en, this message translates to:
+  /// **'Subtle'**
   String get vinylNoiseWeak;
 
   /// No description provided for @vinylNoiseMedium.
   ///
-  /// In zh, this message translates to:
-  /// **'适中'**
+  /// In en, this message translates to:
+  /// **'Medium'**
   String get vinylNoiseMedium;
 
   /// No description provided for @vinylNoiseRich.
   ///
-  /// In zh, this message translates to:
-  /// **'浓郁'**
+  /// In en, this message translates to:
+  /// **'Rich'**
   String get vinylNoiseRich;
 
   /// No description provided for @vinylNoiseValue.
   ///
-  /// In zh, this message translates to:
+  /// In en, this message translates to:
   /// **'{level} · {percent}%'**
   String vinylNoiseValue(String level, int percent);
 
   /// No description provided for @secondsValue.
   ///
-  /// In zh, this message translates to:
-  /// **'{seconds} 秒'**
+  /// In en, this message translates to:
+  /// **'{seconds} s'**
   String secondsValue(String seconds);
 
   /// No description provided for @playingFrom.
   ///
-  /// In zh, this message translates to:
-  /// **'播放自'**
+  /// In en, this message translates to:
+  /// **'Playing from'**
   String get playingFrom;
 
   /// No description provided for @sourceMyLibrary.
   ///
-  /// In zh, this message translates to:
-  /// **'我的音乐库'**
+  /// In en, this message translates to:
+  /// **'My library'**
   String get sourceMyLibrary;
 
   /// No description provided for @sourceSearchResults.
   ///
-  /// In zh, this message translates to:
-  /// **'搜索结果'**
+  /// In en, this message translates to:
+  /// **'Search results'**
   String get sourceSearchResults;
 
   /// No description provided for @currentPlaylist.
   ///
-  /// In zh, this message translates to:
-  /// **'当前播放列表'**
+  /// In en, this message translates to:
+  /// **'Current playlist'**
   String get currentPlaylist;
 
   /// No description provided for @currentPlaylistCount.
   ///
-  /// In zh, this message translates to:
-  /// **'当前播放列表 · {count} 首'**
+  /// In en, this message translates to:
+  /// **'Current playlist · {count} songs'**
   String currentPlaylistCount(int count);
 
   /// No description provided for @removeFromQueue.
   ///
-  /// In zh, this message translates to:
-  /// **'从播放列表移除{title}'**
+  /// In en, this message translates to:
+  /// **'Remove {title} from playlist'**
   String removeFromQueue(String title);
 
   /// No description provided for @back.
   ///
-  /// In zh, this message translates to:
-  /// **'返回'**
+  /// In en, this message translates to:
+  /// **'Back'**
   String get back;
+
+  /// P0 UX batch label: themeModeSystem
+  ///
+  /// In en, this message translates to:
+  /// **'System'**
+  String get themeModeSystem;
+
+  /// P0 UX batch label: loadingLibrary
+  ///
+  /// In en, this message translates to:
+  /// **'Loading library…'**
+  String get loadingLibrary;
+
+  /// P0 UX batch label: showPassword
+  ///
+  /// In en, this message translates to:
+  /// **'Show password'**
+  String get showPassword;
+
+  /// P0 UX batch label: hidePassword
+  ///
+  /// In en, this message translates to:
+  /// **'Hide password'**
+  String get hidePassword;
+
+  /// P0 UX batch label: emptyLibraryPlayToast
+  ///
+  /// In en, this message translates to:
+  /// **'No songs in library yet. Scan or import music first.'**
+  String get emptyLibraryPlayToast;
+
+  /// P0 UX batch label: searchLibraryEntry
+  ///
+  /// In en, this message translates to:
+  /// **'Search songs, artists, playlists'**
+  String get searchLibraryEntry;
+
+  /// P0 UX batch label: batchDelete
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get batchDelete;
+
+  /// P0 UX batch label: databaseDowngradeTitle
+  ///
+  /// In en, this message translates to:
+  /// **'Library database is from a newer version'**
+  String get databaseDowngradeTitle;
+
+  /// P0 UX batch label: customColor0
+  ///
+  /// In en, this message translates to:
+  /// **'Carmine'**
+  String get customColor0;
+
+  /// P0 UX batch label: customColor1
+  ///
+  /// In en, this message translates to:
+  /// **'Coral'**
+  String get customColor1;
+
+  /// P0 UX batch label: customColor2
+  ///
+  /// In en, this message translates to:
+  /// **'Sandal'**
+  String get customColor2;
+
+  /// P0 UX batch label: customColor3
+  ///
+  /// In en, this message translates to:
+  /// **'Apricot'**
+  String get customColor3;
+
+  /// P0 UX batch label: customColor4
+  ///
+  /// In en, this message translates to:
+  /// **'Camel'**
+  String get customColor4;
+
+  /// P0 UX batch label: customColor5
+  ///
+  /// In en, this message translates to:
+  /// **'Gamboge'**
+  String get customColor5;
+
+  /// P0 UX batch label: customColor6
+  ///
+  /// In en, this message translates to:
+  /// **'Tawny'**
+  String get customColor6;
+
+  /// P0 UX batch label: customColor7
+  ///
+  /// In en, this message translates to:
+  /// **'Bamboo'**
+  String get customColor7;
+
+  /// P0 UX batch label: customColor8
+  ///
+  /// In en, this message translates to:
+  /// **'Pine'**
+  String get customColor8;
+
+  /// P0 UX batch label: customColor9
+  ///
+  /// In en, this message translates to:
+  /// **'Mugwort'**
+  String get customColor9;
+
+  /// P0 UX batch label: customColor10
+  ///
+  /// In en, this message translates to:
+  /// **'Malachite'**
+  String get customColor10;
+
+  /// P0 UX batch label: customColor11
+  ///
+  /// In en, this message translates to:
+  /// **'Teal'**
+  String get customColor11;
+
+  /// P0 UX batch label: customColor12
+  ///
+  /// In en, this message translates to:
+  /// **'Sky'**
+  String get customColor12;
+
+  /// P0 UX batch label: customColor13
+  ///
+  /// In en, this message translates to:
+  /// **'Indigo'**
+  String get customColor13;
+
+  /// P0 UX batch label: customColor14
+  ///
+  /// In en, this message translates to:
+  /// **'Navy'**
+  String get customColor14;
+
+  /// P0 UX batch label: customColor15
+  ///
+  /// In en, this message translates to:
+  /// **'DeepBlue'**
+  String get customColor15;
+
+  /// P0 UX batch label: customColor16
+  ///
+  /// In en, this message translates to:
+  /// **'Mauve'**
+  String get customColor16;
+
+  /// P0 UX batch label: customColor17
+  ///
+  /// In en, this message translates to:
+  /// **'Lilac'**
+  String get customColor17;
+
+  /// P0 UX batch label: customColor18
+  ///
+  /// In en, this message translates to:
+  /// **'Crimson'**
+  String get customColor18;
+
+  /// P0 UX batch label: customColor19
+  ///
+  /// In en, this message translates to:
+  /// **'Lotus'**
+  String get customColor19;
+
+  /// P0 UX batch label: customColor20
+  ///
+  /// In en, this message translates to:
+  /// **'Rosewood'**
+  String get customColor20;
+
+  /// P0 UX batch label: customColor21
+  ///
+  /// In en, this message translates to:
+  /// **'Ink'**
+  String get customColor21;
+
+  /// P0 UX batch label: customColor22
+  ///
+  /// In en, this message translates to:
+  /// **'Graphite'**
+  String get customColor22;
+
+  /// P0 UX batch label: customColor23
+  ///
+  /// In en, this message translates to:
+  /// **'Sable'**
+  String get customColor23;
+
+  /// Database version downgrade guard explanation
+  ///
+  /// In en, this message translates to:
+  /// **'This library was created by a newer minusic (data version {dbVersion}, supported by this app {appVersion}). This version cannot open it safely.\n\nPlease reinstall the newer app to keep using it with your favorites, playlists and edits intact. Do not uninstall the app, as that deletes local library data.'**
+  String databaseDowngradeBody(int dbVersion, int appVersion);
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

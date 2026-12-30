@@ -12,12 +12,15 @@ import 'package:minusic/l10n/app_localizations.dart';
 import 'package:minusic/shared/feedback/undo_controller.dart';
 import 'package:minusic/shared/widgets/app_surface_card.dart';
 import 'package:minusic/shared/widgets/inline_feedback.dart';
+import 'package:minusic/ui/controls.dart';
+import 'package:minusic/ui/icons.dart';
 
-export 'settings_labels.dart' show themeModeName, materialName, accentName, accentHex;
+export 'settings_labels.dart'
+    show themeModeName, materialName, accentName, accentHex, customAccentName;
 
-/// 外观页（PAGE-APPEARANCE，2026-12-29 定版）：主题模式分段（跟随系统
-/// 默认）→ 材质三卡 → 配色大卡（一行 8 带名圆点：七中国色+自定义，
-/// 自定义展开 24 色段滑动条，卡内跟随壁纸行开关）。无预览卡、无色值。
+/// 外观页（PAGE-APPEARANCE，2026-12-29 定版）：主题模式滑动分段（跟随系统
+/// 默认）→ 材质三卡 → 配色大卡（4×2 带名圆点：七中国色+自定义，大字号双列行，
+/// 自定义展开 24 色段滑动条，卡内跟随壁纸行开关）。
 class AppearancePage extends ConsumerStatefulWidget {
   const AppearancePage({super.key});
   @override
@@ -199,11 +202,10 @@ class _AccentCard extends StatelessWidget {
         children: [
           LayoutBuilder(
             builder: (context, constraints) {
-              // One row of 8 named dots; wrap to 4+4 when too narrow / large text.
-              final perRow =
-                  constraints.maxWidth < 320 || MediaQuery.textScalerOf(context).scale(1) > 1.3
-                  ? 4
-                  : 8;
+              // Normal text: 4×2 grid of 32dp named dots. Large text (>=1.3x)
+              // or narrow card (<280dp): 2 columns of row-style dot+label items.
+              final rowStyle =
+                  MediaQuery.textScalerOf(context).scale(12) >= 15.5 || constraints.maxWidth < 280;
               final dots = [
                 for (final choice in AccentChoice.values)
                   _AccentDot(
@@ -215,13 +217,24 @@ class _AccentCard extends StatelessWidget {
                     rainbow: choice == AccentChoice.custom,
                     selected: !settings.followWallpaper && settings.accent == choice,
                     onTap: () => onSelect(choice),
+                    largeText: rowStyle,
                   ),
               ];
+              const perRow = 4;
               return Column(
                 children: [
                   for (var i = 0; i < dots.length; i += perRow)
-                    Row(
-                      children: [for (final dot in dots.skip(i).take(perRow)) Expanded(child: dot)],
+                    Padding(
+                      padding: EdgeInsets.only(top: i == 0 ? 0 : 8),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          for (final (j, dot) in dots.skip(i).take(perRow).indexed) ...[
+                            if (j > 0) const SizedBox(width: 4),
+                            Expanded(child: dot),
+                          ],
+                        ],
+                      ),
                     ),
                 ],
               );
@@ -230,7 +243,7 @@ class _AccentCard extends StatelessWidget {
           if (customSelected) ...[
             const SizedBox(height: 8),
             Text(
-              customAccentColors[settings.customAccentIndex].$1,
+              customAccentName(l10n, settings.customAccentIndex),
               style: TextStyle(color: colors.accentFg, fontSize: 14, fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: 8),
@@ -282,9 +295,10 @@ class _AccentCard extends StatelessWidget {
                     ],
                   ),
                 ),
-                Semantics(
-                  label: l10n.accentWallpaper,
-                  child: Switch(value: settings.followWallpaper, onChanged: onFollowWallpaper),
+                UiSwitch(
+                  value: settings.followWallpaper,
+                  onChanged: onFollowWallpaper,
+                  semanticLabel: l10n.accentWallpaper,
                 ),
               ],
             ),
@@ -303,6 +317,7 @@ class _AccentDot extends StatelessWidget {
     required this.onTap,
     this.auxColor,
     this.rainbow = false,
+    this.largeText = false,
   });
   final String label;
   final Color color;
@@ -310,6 +325,53 @@ class _AccentDot extends StatelessWidget {
   final bool selected;
   final VoidCallback onTap;
   final bool rainbow;
+  final bool largeText;
+
+  Widget _circle() {
+    return Container(
+      width: 32,
+      height: 32,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        border: Border.all(
+          color: selected ? Color(color.toARGB32()) : Colors.transparent,
+          width: 2,
+        ),
+      ),
+      child: Container(
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: rainbow || auxColor != null ? null : color,
+          gradient: auxColor != null && !rainbow
+              ? LinearGradient(colors: [color, auxColor!])
+              : rainbow
+              ? const SweepGradient(
+                  colors: [
+                    Color(0xFF9D2933),
+                    Color(0xFFA45507),
+                    Color(0xFF89660D),
+                    Color(0xFF4F6B45),
+                    Color(0xFF206864),
+                    Color(0xFF065279),
+                    Color(0xFF5F4B8B),
+                    Color(0xFF9D2933),
+                  ],
+                )
+              : null,
+        ),
+        child: rainbow
+            ? Center(
+                child: Container(
+                  width: 14,
+                  height: 14,
+                  decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+                ),
+              )
+            : null,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = appColorsOf(context);
@@ -322,64 +384,45 @@ class _AccentDot extends StatelessWidget {
         onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 6),
-          child: Column(
-            children: [
-              Container(
-                width: 40,
-                height: 40,
-                padding: const EdgeInsets.all(3),
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: selected ? Color(color.toARGB32()) : Colors.transparent,
-                    width: 2,
-                  ),
-                ),
-                child: Container(
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: rainbow || auxColor != null ? null : color,
-                    gradient: auxColor != null && !rainbow
-                        ? LinearGradient(colors: [color, auxColor!])
-                        : rainbow
-                        ? const SweepGradient(
-                            colors: [
-                              Color(0xFF9D2933),
-                              Color(0xFFA45507),
-                              Color(0xFF89660D),
-                              Color(0xFF4F6B45),
-                              Color(0xFF206864),
-                              Color(0xFF065279),
-                              Color(0xFF5F4B8B),
-                              Color(0xFF9D2933),
-                            ],
-                          )
-                        : null,
-                  ),
-                  child: rainbow
-                      ? Center(
-                          child: Container(
-                            width: 16,
-                            height: 16,
-                            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+          child: largeText
+              ? ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 36),
+                  child: Row(
+                    children: [
+                      _circle(),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          label,
+                          maxLines: 2,
+                          overflow: TextOverflow.visible,
+                          style: TextStyle(
+                            color: selected ? colors.accentFg : colors.muted,
+                            fontSize: 13,
+                            fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
                           ),
-                        )
-                      : null,
+                        ),
+                      ),
+                    ],
+                  ),
+                )
+              : Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _circle(),
+                    const SizedBox(height: 4),
+                    Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: selected ? colors.accentFg : colors.muted,
+                        fontSize: 12,
+                        fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                      ),
+                    ),
+                  ],
                 ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  color: selected ? colors.accentFg : colors.muted,
-                  fontSize: 12,
-                  fontWeight: selected ? FontWeight.w800 : FontWeight.w500,
-                ),
-              ),
-            ],
-          ),
         ),
       ),
     );
@@ -395,6 +438,7 @@ class _CustomColorStrip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = appColorsOf(context);
+    final l10n = AppLocalizations.of(context)!;
     void pick(Offset local, double width) {
       final next = (local.dx / width * 24).floor().clamp(0, 23);
       if (next != index) onChanged(next);
@@ -402,10 +446,10 @@ class _CustomColorStrip extends StatelessWidget {
 
     return Semantics(
       slider: true,
-      label: customAccentColors[index].$1,
+      label: customAccentName(l10n, index),
       value: '${index + 1}/24',
-      increasedValue: index < 23 ? customAccentColors[index + 1].$1 : null,
-      decreasedValue: index > 0 ? customAccentColors[index - 1].$1 : null,
+      increasedValue: index < 23 ? customAccentName(l10n, index + 1) : null,
+      decreasedValue: index > 0 ? customAccentName(l10n, index - 1) : null,
       onIncrease: index < 23 ? () => onChanged(index + 1) : null,
       onDecrease: index > 0 ? () => onChanged(index - 1) : null,
       child: LayoutBuilder(
@@ -476,25 +520,57 @@ class _MaterialCard extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _MaterialPreview(choice: choice),
-              const SizedBox(height: 12),
-              Row(
+              Stack(
                 children: [
-                  Expanded(
+                  _MaterialPreview(choice: choice),
+                  if (selected)
+                    Positioned(
+                      top: 6,
+                      right: 6,
+                      child: Container(
+                        width: 24,
+                        height: 24,
+                        decoration: BoxDecoration(
+                          color: colors.surface,
+                          shape: BoxShape.circle,
+                          border: Border.all(color: colors.line),
+                        ),
+                        child: Center(
+                          child: MinusicIcon(MinusicIcons.check, size: 16, color: colors.accentFg),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              if (largeText)
+                Text(
+                  materialName(l10n, choice),
+                  maxLines: 2,
+                  overflow: TextOverflow.visible,
+                  style: TextStyle(color: colors.text, fontSize: 13.5, fontWeight: FontWeight.w700),
+                )
+              else
+                // Scale down slightly instead of ellipsizing long English names
+                // (e.g. "Neumorphic") at 360dp.
+                SizedBox(
+                  height: 20,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
                     child: Text(
                       materialName(l10n, choice),
-                      maxLines: largeText ? 2 : 1,
-                      overflow: largeText ? TextOverflow.visible : TextOverflow.ellipsis,
+                      maxLines: 1,
+                      softWrap: false,
+                      overflow: TextOverflow.visible,
                       style: TextStyle(
                         color: colors.text,
-                        fontSize: 16,
+                        fontSize: 13.5,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
                   ),
-                  if (selected) Icon(Icons.check, color: colors.accentFg, size: 18),
-                ],
-              ),
+                ),
               const SizedBox(height: 4),
               Text(
                 note,

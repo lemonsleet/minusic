@@ -9,7 +9,8 @@ import 'package:minusic/ui/tokens.dart';
 enum UiToastTone { info, success, important }
 
 /// A single toast entry. [important] tone pins to the top slot with a danger
-/// bar and manual close; [info] / [success] use the bottom message capsule.
+/// bar and 5s auto close (6s with action, or [autoDismissAfter]) plus swipe/X
+/// close; [info] / [success] use the bottom message capsule.
 @immutable
 class UiToast {
   const UiToast({
@@ -18,6 +19,7 @@ class UiToast {
     this.actionLabel,
     this.onAction,
     this.icon,
+    this.autoDismissAfter,
   });
 
   final String message;
@@ -25,6 +27,7 @@ class UiToast {
   final String? actionLabel;
   final VoidCallback? onAction;
   final MinusicIconData? icon;
+  final Duration? autoDismissAfter;
 }
 
 /// Root-overlay toast host. Mount once above the [Navigator] (e.g. in
@@ -50,19 +53,23 @@ class UiToastHostState extends State<UiToastHost> {
   UiToast? _bottom;
   UiToast? _important;
   Timer? _bottomTimer;
+  Timer? _importantTimer;
 
   @override
   void dispose() {
     _bottomTimer?.cancel();
+    _importantTimer?.cancel();
     super.dispose();
   }
 
   /// Shows a toast. Info/success replaces the bottom capsule; important
-  /// replaces the top card. Bottom auto-dismisses in 3s (4.5s with action);
-  /// important requires manual close or [dismissImportant].
+  /// replaces the top card. Bottom auto-dismisses in 3s (4.5s with action, or
+  /// `autoDismissAfter`); important auto-dismisses in 5s (6s with action, or
+  /// `autoDismissAfter`), paused on hover, and also closes via swipe or X.
   void show(UiToast toast) {
     if (toast.tone == UiToastTone.important) {
       setState(() => _important = toast);
+      _scheduleImportant(toast);
       return;
     }
     setState(() => _bottom = toast);
@@ -73,9 +80,24 @@ class UiToastHostState extends State<UiToastHost> {
     _bottomTimer?.cancel();
     if (toast == null) return;
     final hasAction = toast.actionLabel != null;
-    _bottomTimer = Timer(Duration(milliseconds: hasAction ? 4500 : 3000), () {
-      if (mounted && identical(_bottom, toast)) {
-        setState(() => _bottom = null);
+    _bottomTimer = Timer(
+      toast.autoDismissAfter ?? Duration(milliseconds: hasAction ? 4500 : 3000),
+      () {
+        if (mounted && identical(_bottom, toast)) {
+          setState(() => _bottom = null);
+        }
+      },
+    );
+  }
+
+  void _scheduleImportant(UiToast? toast) {
+    _importantTimer?.cancel();
+    if (toast == null) return;
+    final duration =
+        toast.autoDismissAfter ?? Duration(milliseconds: toast.actionLabel != null ? 6000 : 5000);
+    _importantTimer = Timer(duration, () {
+      if (mounted && identical(_important, toast)) {
+        setState(() => _important = null);
       }
     });
   }
@@ -84,12 +106,17 @@ class UiToastHostState extends State<UiToastHost> {
 
   void resumeBottomTimer() => _scheduleBottom(_bottom);
 
+  void pauseImportantTimer() => _importantTimer?.cancel();
+
+  void resumeImportantTimer() => _scheduleImportant(_important);
+
   void dismissBottom() {
     _bottomTimer?.cancel();
     if (_bottom != null) setState(() => _bottom = null);
   }
 
   void dismissImportant() {
+    _importantTimer?.cancel();
     if (_important != null) setState(() => _important = null);
   }
 
@@ -99,40 +126,55 @@ class UiToastHostState extends State<UiToastHost> {
     final keyboard = media.viewInsets.bottom;
     final bottom = keyboard > 0 ? keyboard + 8 : UiTokens.toastBottomOffset;
 
-    return Stack(
-      textDirection: Directionality.of(context),
-      children: [
-        if (widget.child != null) widget.child!,
-        if (_bottom != null)
-          Positioned(
-            left: 16,
-            right: 16,
-            bottom: bottom,
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: UiTokens.toastMaxWidth),
-                child: UiToastCard(
-                  toast: _bottom!,
-                  onDismiss: dismissBottom,
-                  onHover: (hovering) {
-                    if (hovering) {
-                      pauseBottomTimer();
-                    } else {
-                      resumeBottomTimer();
-                    }
-                  },
+    // Expand to the incoming constraints: when hosted without a full-screen
+    // parent (e.g. Center in tests) a bare Stack with only Positioned children
+    // collapses to 0x0 and the toast gets misplaced off-screen.
+    return SizedBox.expand(
+      child: Stack(
+        textDirection: Directionality.of(context),
+        children: [
+          if (widget.child != null) widget.child!,
+          if (_bottom != null)
+            Positioned(
+              left: 16,
+              right: 16,
+              bottom: bottom,
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: UiTokens.toastMaxWidth),
+                  child: UiToastCard(
+                    toast: _bottom!,
+                    onDismiss: dismissBottom,
+                    onHover: (hovering) {
+                      if (hovering) {
+                        pauseBottomTimer();
+                      } else {
+                        resumeBottomTimer();
+                      }
+                    },
+                  ),
                 ),
               ),
             ),
-          ),
-        if (_important != null)
-          Positioned(
-            top: media.padding.top + UiTokens.importantToastTopOffset,
-            left: 16,
-            right: 16,
-            child: UiToastCard(toast: _important!, onDismiss: dismissImportant),
-          ),
-      ],
+          if (_important != null)
+            Positioned(
+              top: media.viewPadding.top + UiTokens.importantToastTopOffset,
+              left: 16,
+              right: 16,
+              child: UiToastCard(
+                toast: _important!,
+                onDismiss: dismissImportant,
+                onHover: (hovering) {
+                  if (hovering) {
+                    pauseImportantTimer();
+                  } else {
+                    resumeImportantTimer();
+                  }
+                },
+              ),
+            ),
+        ],
+      ),
     );
   }
 }
@@ -159,6 +201,7 @@ class _UiToastCardState extends State<UiToastCard> {
 
   void _onHorizontalDragEnd(DragEndDetails details) {
     if (_dragX.abs() > 60 || (details.primaryVelocity?.abs() ?? 0) > 500) {
+      setState(() => _dragX = 0);
       widget.onDismiss?.call();
     } else {
       setState(() => _dragX = 0);
@@ -257,6 +300,7 @@ class _UiToastCardState extends State<UiToastCard> {
                       button: true,
                       label: MaterialLocalizations.of(context).closeButtonTooltip,
                       child: GestureDetector(
+                        behavior: HitTestBehavior.opaque,
                         onTap: widget.onDismiss,
                         child: SizedBox(
                           width: UiTokens.touchMin,

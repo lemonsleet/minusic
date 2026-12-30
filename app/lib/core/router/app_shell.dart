@@ -4,11 +4,13 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:minusic/core/router/player_open_route.dart';
 import 'package:minusic/features/library/ui/library_controller.dart';
 import 'package:minusic/features/library/ui/immersive_detail_scaffold.dart';
 import 'package:minusic/features/player/data/playback_providers.dart';
 import 'package:minusic/features/player/domain/playback_models.dart';
 import 'package:minusic/features/player/ui/player_disc_flight.dart';
+import 'package:minusic/shared/playback/queue_launcher.dart';
 import 'package:minusic/shared/widgets/floating_nav_bar.dart';
 
 const _playerEntryCurve = Cubic(0.23, 1, 0.32, 1);
@@ -39,9 +41,10 @@ class _AppShellState extends ConsumerState<AppShell> with SingleTickerProviderSt
   final _stackKey = GlobalKey();
   late final AnimationController _discFlightController;
   var _serial = 0;
-  var _openingPlayer = false;
+  bool _pushQueued = false;
   var _discFlying = false;
   var _flightStarted = false;
+  var _localPlayerRoutes = 0;
 
   @override
   void initState() {
@@ -80,7 +83,6 @@ class _AppShellState extends ConsumerState<AppShell> with SingleTickerProviderSt
       final flight = ref.read(playerDiscFlightProvider);
       if (_discFlying && flight.epoch == epoch && flight.destinationRect == null) {
         _finishDiscFlight();
-        _openingPlayer = false;
       }
     });
   }
@@ -93,30 +95,83 @@ class _AppShellState extends ConsumerState<AppShell> with SingleTickerProviderSt
     _flightStarted = false;
   }
 
-  /// Any page other than the player opens Now Playing only: tapping
-  /// the mini disc never resumes playback or starts all music
-  /// (lemon decision B, pure enter-page).
+  /// Mini-disc tap behavior (2026-12-30 maintainer rule, supersedes the
+  /// 2026-12-29 pure-enter decision B):
+  /// - no current track / empty queue: start all music in current mode, then
+  ///   open Now Playing (empty library still opens empty player + toast);
+  /// - paused with a track: resume explicitly, then open Now Playing;
+  /// - error / deviceLost: retry current, then open Now Playing;
+  /// - playing: open Now Playing only (never pauses);
+  /// - loading / seeking: do not re-submit play commands, still open page.
+  void _onMiniDiscTap({
+    required bool hasTrack,
+    required bool isPlaying,
+    required bool isLoading,
+    required bool isUnavailable,
+    required PlaybackStatus status,
+  }) {
+    // Open Now Playing first and independently of playback command outcome.
+    _openPlayerFromNav();
+    if (isLoading) return;
+    if (!hasTrack) {
+      unawaited(_runPlaybackSafely(_startAllMusic()));
+    } else if (isUnavailable ||
+        status == PlaybackStatus.error ||
+        status == PlaybackStatus.deviceLost) {
+      final engine = ref.read(playbackEngineProvider).value;
+      unawaited(_runPlaybackSafely(engine?.retryCurrent(_request('mini-retry'))));
+    } else if (!isPlaying) {
+      final engine = ref.read(playbackEngineProvider).value;
+      unawaited(_runPlaybackSafely(engine?.playExplicit(_request('mini-resume'))));
+    }
+  }
+
+  Future<void> _runPlaybackSafely(Future<Object?>? command) async {
+    if (command == null) return;
+    try {
+      await command;
+    } catch (error) {
+      debugPrint('[minusic] mini-disc playback command failed: $error');
+    }
+  }
+
+  Future<void> _startAllMusic() async {
+    final mode = ref.read(playbackEngineProvider).value?.snapshot.mode;
+    await playAllMusicFromLibrary(context, mode: mode);
+  }
+
   void _openPlayerFromNav() {
-    if (_openingPlayer) return;
-    _openingPlayer = true;
+    // Frame-level re-entrancy guard: ignores duplicate taps in the same frame
+    // burst, resets on the next frame (never holds for route lifetime / pop).
+    if (_pushQueued) return;
+    _pushQueued = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _pushQueued = false;
+    });
     final prefix = widget.location.startsWith('/mine') ? '/mine' : '/library';
     final animate = !MediaQuery.disableAnimationsOf(context);
     if (animate) _beginDiscFlight();
-    Future<void> open() async {
-      try {
-        if (!mounted) return;
-        await context.push('$prefix/player');
-      } catch (_) {
-        // A failed push or disposed route must not leave the guard latched.
-      } finally {
-        if (mounted) {
-          _openingPlayer = false;
-          if (_discFlying) _finishDiscFlight();
-        }
-      }
-    }
 
-    unawaited(open());
+    // Push Now Playing directly onto the active branch Navigator (above the
+    // shell's outer GoRouter context). context.push/go from AppShell's context
+    // on device intermittently left PlayerPage mounted yet unpresented under
+    // heavy library scan refreshListenable churn; a direct branch Navigator
+    // push is synchronous into that Navigator's Overlay and preserves the
+    // underlying page (track detail, favorites, library or mine) on pop.
+    final isMine = widget.location.startsWith('/mine');
+    final branchNav = (isMine ? mineBranchNavigatorKey : libraryBranchNavigatorKey).currentState;
+    if (branchNav == null) {
+      if (_discFlying) _finishDiscFlight();
+      unawaited(context.push('$prefix/player'));
+      return;
+    }
+    setState(() => _localPlayerRoutes += 1);
+    final route = buildMiniDiscPlayerRoute(discFlight: animate, reducedMotion: !animate);
+    branchNav.push(route).whenComplete(() {
+      if (!mounted) return;
+      setState(() => _localPlayerRoutes = (_localPlayerRoutes - 1).clamp(0, 999));
+      if (_discFlying) _finishDiscFlight();
+    });
   }
 
   @override
@@ -137,12 +192,14 @@ class _AppShellState extends ConsumerState<AppShell> with SingleTickerProviderSt
             .update(location.startsWith('/mine') ? '/mine' : '/library');
       }
     });
-    final inPlayer = RegExp(r'^/(library|mine)/player$').hasMatch(location);
+    final inPlayer =
+        RegExp(r'^/(library|mine)/player$').hasMatch(location) || _localPlayerRoutes > 0;
     final root = location == '/library' || location == '/mine';
     final mode = inPlayer ? NavMode.player : (root ? NavMode.tabbar : NavMode.fab);
     // Every settings page (home and all subpages) hides the nav and the
     // mini disc; settings content uses 32dp + viewPadding.bottom at the bottom.
     final inSettings = RegExp(r'^/(library|mine)/settings(/|$)').hasMatch(location);
+    final inSources = RegExp(r'^/(library|mine)/sources$').hasMatch(location);
     // Immersive multi-select and the track editor also hide the nav/mini disc.
     final immersiveNav = ref.watch(immersiveNavHiddenProvider);
     final hasTrack = snapshot.currentTrackId != null;
@@ -164,6 +221,11 @@ class _AppShellState extends ConsumerState<AppShell> with SingleTickerProviderSt
     }
 
     return Scaffold(
+      // P0: tabbar must NOT ride up with the soft keyboard. Keeping body
+      // size independent of viewInsets leaves the bottom nav anchored at the
+      // physical screen bottom (covered by keyboard), while EditableText's
+      // own viewInsets handling keeps focused inputs visible.
+      resizeToAvoidBottomInset: false,
       extendBody: true,
       body: Stack(
         key: _stackKey,
@@ -174,7 +236,12 @@ class _AppShellState extends ConsumerState<AppShell> with SingleTickerProviderSt
           ValueListenableBuilder<int>(
             valueListenable: immersiveNav,
             builder: (context, immersiveCount, _) {
-              final hideNav = inSettings || immersiveCount > 0;
+              // PlayerPage draws the single unified bottom control row (the
+              // original mini-disc anchor turned into the 56dp play/pause
+              // button). Not building shell nav here avoids a second hidden
+              // FloatingNavBar duplicating navCenterKey/navPlayerButtonKey.
+              if (inPlayer) return Positioned.fill(child: const SizedBox.shrink());
+              final hideNav = inSettings || inSources || immersiveCount > 0;
               return Positioned(
                 left: 0,
                 right: 0,
@@ -202,12 +269,13 @@ class _AppShellState extends ConsumerState<AppShell> with SingleTickerProviderSt
                           onLibrary: () => widget.shell.goBranch(0, initialLocation: true),
                           onMine: () => widget.shell.goBranch(1, initialLocation: true),
                           onCenter: () {
-                            if (mode == NavMode.player) {
-                              if (!hasTrack || isLoading || isUnavailable) return;
-                              unawaited(engine?.togglePlayPause(_request('center')));
-                              return;
-                            }
-                            _openPlayerFromNav();
+                            _onMiniDiscTap(
+                              hasTrack: hasTrack,
+                              isPlaying: isPlaying,
+                              isLoading: isLoading,
+                              isUnavailable: isUnavailable,
+                              status: snapshot.status,
+                            );
                           },
                           trackTitle: track?.title ?? '',
                           artworkPath: track?.artworkRef,

@@ -12,7 +12,9 @@ import 'package:minusic/features/backup/ui/backup_page.dart';
 import 'package:minusic/features/settings/data/app_settings_repository.dart';
 import 'package:minusic/features/settings/ui/about_page.dart';
 import 'package:minusic/features/settings/ui/settings_page.dart';
+import 'package:minusic/features/settings/ui/settings_widgets.dart';
 import 'package:minusic/l10n/app_localizations.dart';
+import 'package:minusic/ui/buttons.dart';
 
 Future<void> _pump(
   WidgetTester tester, {
@@ -153,8 +155,9 @@ void main() {
       ) async {
         await _pump(tester, width: width, textScale: scale);
         expect(tester.takeException(), isNull);
-        expect(tester.getSize(find.byType(BackButton)).width, greaterThanOrEqualTo(48));
-        expect(tester.getSize(find.byType(BackButton)).height, greaterThanOrEqualTo(48));
+        expect(tester.getSize(find.byType(UiIconButton)).width, greaterThanOrEqualTo(48));
+        expect(tester.getSize(find.byType(UiIconButton)).height, greaterThanOrEqualTo(48));
+        expect(tester.getSize(find.byKey(settingsSegmentedKey)).height, greaterThanOrEqualTo(36));
         for (final title in ['本地备份与恢复', '关于与开源许可']) {
           await tester.scrollUntilVisible(
             find.text(title, skipOffstage: false),

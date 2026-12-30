@@ -6,6 +6,8 @@ import 'package:minusic/features/library/ui/immersive_detail_scaffold.dart';
 import 'package:minusic/l10n/app_localizations.dart';
 import 'package:minusic/shared/feedback/undo_controller.dart';
 import 'package:minusic/shared/widgets/track_tile.dart';
+import 'package:minusic/ui/buttons.dart';
+import 'package:minusic/ui/icons.dart';
 
 /// PAGE-FAVORITES（Spotify 式，2026-12-29 定版）：固定梅子色渐变整屏、
 /// 160dp 爱心方砖居中 +「收藏」+「歌单 · X 首」；38dp 播放全部 + 无边框多选；
@@ -42,12 +44,24 @@ class FavoritesPage extends ConsumerWidget {
               ),
             )
           : null,
-      rowTrailing: (item) => IconButton(
-        onPressed: () => _unfavorite(ref, item.track.id, item.track.title),
-        icon: const Icon(Icons.favorite),
-        color: immersiveAccent,
-        tooltip: l10n.unfavoriteTrack(item.track.title),
-        constraints: const BoxConstraints.tightFor(width: 48, height: 48),
+      rowTrailing: (item) => Tooltip(
+        message: l10n.unfavoriteTrack(item.track.title),
+        excludeFromSemantics: true,
+        child: UiPressable(
+          onTap: () => _unfavorite(ref, item.track.id, item.track.title),
+          semanticLabel: l10n.unfavoriteTrack(item.track.title),
+          builder: (context, pressed) => SizedBox(
+            width: 48,
+            height: 48,
+            child: Center(
+              child: MinusicIcon(
+                MinusicIcons.heartFilled,
+                size: 22,
+                color: pressed ? immersiveAccent.withValues(alpha: 0.72) : immersiveAccent,
+              ),
+            ),
+          ),
+        ),
       ),
       header: Column(
         children: [
@@ -66,7 +80,9 @@ class FavoritesPage extends ConsumerWidget {
                 BoxShadow(color: Color(0x7A000000), blurRadius: 38, offset: Offset(0, 18)),
               ],
             ),
-            child: const Center(child: Icon(Icons.favorite, color: Colors.white, size: 64)),
+            child: const Center(
+              child: MinusicIcon(MinusicIcons.heartFilled, color: Colors.white, size: 64),
+            ),
           ),
           ImmersiveHeroTitle(l10n.favoritesTitle),
           ImmersiveHeroMeta('${l10n.minePlaylists} · ${l10n.trackCount(entries.length)}'),

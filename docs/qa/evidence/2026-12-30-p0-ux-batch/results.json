@@ -1,0 +1,99 @@
+{
+  "spec": "SPEC-2026-12-30-P0-UX-BATCH",
+  "branch": "fix/p0-ux-batch-2026-12-30",
+  "date": "2026-12-30",
+  "window_local": "2026-12-30T15:10:00+08:00 ~ 2026-12-30T16:28:00+08:00",
+  "environment": {
+    "device": "Xiaomi 12 Pro (2201122C / zeus, adb serial ae7b51b1)",
+    "os": "Android 15",
+    "resolution_dpi": "1080x2400 @ 420dpi (logical approx 411x914dp)",
+    "app_version": "0.2.0+9 (versionCode=9, versionName=0.2.0)",
+    "package": "com.lemonsleet.minusic",
+    "install": "adb install -r (Success, no system consent prompt, user data preserved)",
+    "flutter": "3.50.4"
+  },
+  "device_results": [
+    {
+      "id": "DEV-01",
+      "pass": true,
+      "title": "首页 Minusic 品牌名+右上设置、无排序行/计数行/时长秒数、底栏正常",
+      "evidence": "01-home-minusic-brand-pinned-search.png"
+    },
+    {
+      "id": "DEV-02",
+      "pass": true,
+      "title": "键盘弹出 Tabbar 不随键盘上弹",
+      "measured": "音乐 Tab 中心 Y 键盘前=2250, 键盘中=2250, 位移=0px",
+      "evidence": "02-keyboard-tabbar-not-pushed-up.png"
+    },
+    {
+      "id": "DEV-03",
+      "pass": true,
+      "title": "小米 12 Pro 切配色背景随配色联动",
+      "measured": "背景采样 RGB: 初始(237,242,236) -> 朱弦(245,238,236) -> 紫竹调(242,239,244)",
+      "evidence": [
+        "03-appearance-accent-initial.png",
+        "04-appearance-accent-zhuxian-bg.png",
+        "05-appearance-accent-zizhu-bg.png"
+      ]
+    },
+    {
+      "id": "DEV-04",
+      "pass": true,
+      "title": "英文 4x2 配色全名、分段 44dp、过渡横滑卡滑至 Off",
+      "measured": "Huangying/Zizhu 全名可见；横滑后 Off 卡可见（第 5 张卡右滑可见）",
+      "evidence": [
+        "06-en-appearance-palette-segmented.png",
+        "07-en-playback-transition-horizontal-cards.png",
+        "07b-en-transition-off-card-after-swipe.png"
+      ]
+    },
+    {
+      "id": "DEV-05",
+      "pass": true,
+      "title": "播放页单颗 56dp 播放键、五键平行无背景、歌名下移、下拉与返回/下箭头关闭",
+      "measured": "56dp 键矩形 [466,2130,614,2277] 与原小唱片一致；五键中心 Y 极差=0px；侧键内外像素 (236,241,234) 相等；歌手底 1907/进度区顶 1943（差 36px≈13.7dp）；下拉关闭与关闭键关闭均 PASS",
+      "evidence": "08-player-single-play-parallel-buttons.png"
+    },
+    {
+      "id": "DEV-06",
+      "pass": true,
+      "title": "BottomSheet 无右上叉号且不透明",
+      "measured": "48dp 关闭图标叉号节点=0；右内边距 4 点采样 RGB 全为 (255,255,255)",
+      "evidence": "09-bottom-sheet-no-x-opaque.png"
+    },
+    {
+      "id": "DEV-07",
+      "pass": true,
+      "title": "真实来源页隐藏小唱片与底部 Tab",
+      "measured": "顶部标签=['返回','音乐来源','刷新','设备音频 · 在线 · 451 首'等]；小唱片/Tab 节点数=0",
+      "evidence": "10-sources-page-no-mini-disc.png"
+    },
+    {
+      "id": "DEV-08",
+      "pass": true,
+      "title": "小唱片点击可靠性与返回落点（分支 Navigator 直压栈 + 扫描路由刷新抑制修复后）",
+      "measured": "连续 8/8 轮首次点击即进播放页并返回首页（含冷启动扫描进行中第 1 轮）；详情页点小唱片进播放页再关闭返回详情页（backDetail=True）",
+      "evidence": "11-mini-disc-8x-pass-home.png"
+    },
+    {
+      "id": "LOGCAT",
+      "pass": true,
+      "title": "真机全程无 FATAL / ANR / 渲染溢出",
+      "measured": "FATAL=0, ANR=0, RenderFlex overflow=0"
+    }
+  ],
+  "verified_by_tests_not_separate_device_gesture": [
+    "BUG-043 歌手/专辑底部净空：bottom_clearance.dart + widget 测试覆盖，未单独拍最后一行网格真机图",
+    "BUG-041 顶部通知条 5s/6s 自关、左右横滑、下移 64dp、按住暂停：app_message_overlay_test.dart 等 widget 测试覆盖，真机未做 5s 计时实测",
+    "BUG-049 唱臂拖拽落盘切下一曲（不 seek）、支点 (352,214)：widget 测试与原型 87/87 断言通过，真机未注入手指拖唱臂手势"
+  ],
+  "gate_results": {
+    "dart_format_check": "rc=0, Formatted 203 files (0 changed)",
+    "flutter_analyze": "rc=0, No issues found!",
+    "flutter_test": "rc=0, All tests passed! (688/688, baseline 651, net +37 tests, no tests deleted)",
+    "native_testDebugUnitTest": "rc=0, BUILD SUCCESSFUL (JDK 21, isolated GRADLE_USER_HOME)",
+    "validate_design": "rc=0, DESIGN VALIDATION PASSED",
+    "prototype_behavior_check": "87/87 assertions allPass=true in headless Chrome"
+  }
+}

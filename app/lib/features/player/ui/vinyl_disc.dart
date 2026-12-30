@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'dart:math' as math;
 
+import 'package:flutter/gestures.dart';
 // ignore: deprecated_member_use — project material import convention
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
@@ -12,7 +13,7 @@ const vinylDiscTonearmKey = Key('player-vinyl-disc-tonearm');
 
 /// Tonearm angles (degrees, prototype ARM_REST / ARM_START / ARM_END):
 /// outer groove 0, inner groove -14, paused rest swung away +36.
-const double tonearmRestDegrees = 36;
+const double tonearmRestDegrees = 24;
 const double tonearmStartDegrees = 0;
 const double tonearmEndDegrees = -14;
 
@@ -33,7 +34,7 @@ double tonearmProgressForAngle(double degrees) =>
 
 /// Finalized large disc: cover-dominant label (68%), narrow vinyl rim,
 /// classic straight tonearm whose pivot hides off the right screen edge,
-/// flat rectangular headshell, draggable needle (drop = play + seek,
+/// flat rectangular headshell, draggable needle (drop on disc = next track in PlayerPage,
 /// drag back out = pause). Colors follow the theme text color.
 class VinylDisc extends StatefulWidget {
   const VinylDisc({
@@ -59,7 +60,7 @@ class VinylDisc extends StatefulWidget {
   /// Playback progress 0..1; the needle walks inward while playing.
   final double progress;
 
-  /// Arm released: ratio 0..1 when dropped on the disc (seek + play),
+  /// Arm released: ratio 0..1 when dropped on the disc (PlayerPage cuts to next track),
   /// null when dragged back out to rest (pause).
   final ValueChanged<double?>? onArmRelease;
 
@@ -89,6 +90,7 @@ class _VinylDiscState extends State<VinylDisc>
   var _armDegrees = tonearmRestDegrees;
   var _armTarget = tonearmRestDegrees;
   var _dragging = false;
+  var _dragTravel = 0.0;
   var _grabOffsetDegrees = 0.0;
   double? _pendingGrabOffsetDegrees;
   var _pointerCancelled = false;
@@ -174,16 +176,18 @@ class _VinylDiscState extends State<VinylDisc>
     }
   }
 
-  // Prototype geometry scaled from the 312dp disc / 390dp stage:
-  // pivot (414,60), needle base (317,77), disc center (195,156).
+  // Prototype stage geometry (390x302 viewBox, disc center (195,156)):
+  // pivot (352,214) -> disc-center relative (+157,+58);
+  // needle base (302,86) -> disc-center relative (+107,-70).
+  // Converted into the disc-local box (top-left origin, side widget.size).
   Offset get _pivot {
     final k = widget.size / 312;
-    return Offset(widget.size / 2 + 219 * k, widget.size / 2 - 96 * k);
+    return Offset(widget.size / 2 + 157 * k, widget.size / 2 + 58 * k);
   }
 
   Offset get _needleBase {
     final k = widget.size / 312;
-    return Offset(widget.size / 2 + 113 * k, widget.size / 2 - 69 * k);
+    return Offset(widget.size / 2 + 107 * k, widget.size / 2 - 70 * k);
   }
 
   double _angleFromPointer(Offset local) {
@@ -197,6 +201,7 @@ class _VinylDiscState extends State<VinylDisc>
 
   void _armDragStart(Offset local) {
     _dragging = true;
+    _dragTravel = 0;
     // Preserve where on the arm/headshell the user grabbed (recorded at
     // pan-down, before recognition slop), so an off-center grab does
     // not snap the needle to the pointer angle. Entering the drag only
@@ -231,6 +236,15 @@ class _VinylDiscState extends State<VinylDisc>
     }
     if (!_dragging) return;
     _dragging = false;
+    // Pure tap guard: PanGestureRecognizer without a competing tap recognizer
+    // can win the arena sweep on pointer-up with zero drag distance. A tap on
+    // the arm must never commit a drop/seek/next-track or pause.
+    if (_dragTravel < kTouchSlop) {
+      _armTarget = _restingTarget;
+      widget.onArmPreview?.call(null);
+      _syncArmAfterRelease();
+      return;
+    }
     if (_armTarget <= tonearmDropThresholdDegrees) {
       widget.onArmRelease?.call(tonearmProgressForAngle(_armTarget));
     } else {
@@ -263,8 +277,7 @@ class _VinylDiscState extends State<VinylDisc>
   Widget build(BuildContext context) {
     final colors = Theme.of(context).extension<AppColors>()!;
     final labelDiameter = widget.size * 0.68;
-    final centerY = widget.size * 0.50;
-
+    final centerY = widget.size * 0.5;
     final disc = SizedBox(
       key: vinylDiscKey,
       width: widget.size,
@@ -312,49 +325,6 @@ class _VinylDiscState extends State<VinylDisc>
               ),
             ),
           ),
-          // Draggable straight tonearm; excluded from semantics, the progress
-          // slider and play button provide the equivalent path (A11Y.md).
-          // The painter's hitTest limits hits to a band around the arm
-          // itself, so disc taps elsewhere still reach the InkWell.
-          // Hit area extends past the disc bounds so the arm tube
-          // segment outside the disc (toward the off-screen pivot) is
-          // grabbable too; coordinates are shifted back by _armHitPad.
-          Positioned(
-            left: -_armHitPad.dx,
-            top: -_armHitPad.dy,
-            width: widget.size + _armHitPad.dx + 140,
-            height: widget.size + _armHitPad.dy,
-            child: ExcludeSemantics(
-              child: GestureDetector(
-                key: vinylDiscTonearmKey,
-                behavior: HitTestBehavior.deferToChild,
-                onPanStart: (details) => _armDragStart(details.localPosition - _armHitPad),
-                onPanUpdate: (details) {
-                  if (_dragging) _armDragTo(details.localPosition - _armHitPad);
-                },
-                onPanEnd: (_) => _armRelease(),
-                onPanCancel: _armCancel,
-                child: Listener(
-                  onPointerDown: (event) {
-                    _pointerCancelled = false;
-                    _pendingGrabOffsetDegrees =
-                        _armDegrees - _angleFromPointer(event.localPosition - _armHitPad);
-                  },
-                  onPointerCancel: (_) => _pointerCancelled = true,
-                  child: CustomPaint(
-                    painter: _TonearmPainter(
-                      degrees: _armDegrees,
-                      pivot: _pivot,
-                      needleBase: _needleBase,
-                      scale: widget.size / 312,
-                      armColor: colors.text,
-                      originOffset: _armHitPad,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
         ],
       ),
     );
@@ -364,9 +334,78 @@ class _VinylDiscState extends State<VinylDisc>
       label: widget.semanticsLabel,
       onTap: widget.onTap,
       child: ExcludeSemantics(
-        child: Material(
-          type: MaterialType.transparency,
-          child: InkWell(onTap: widget.onTap, customBorder: const CircleBorder(), child: disc),
+        // Full-width root LayoutBuilder: anchors the visual disc at exact
+        // horizontal center regardless of surrounding column padding, and
+        // gives the off-disc tonearm a wide hit box that stays inside parent
+        // RenderBox bounds (RenderBox.hitTest rejects points outside bounds).
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final rootW = constraints.maxWidth.isFinite ? constraints.maxWidth : widget.size;
+            final discLeftInRoot = (rootW - widget.size) / 2;
+            final boxLeft = discLeftInRoot - _armHitPad.dx;
+            return SizedBox(
+              width: rootW,
+              height: widget.size,
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  Positioned(
+                    left: discLeftInRoot,
+                    top: 0,
+                    width: widget.size,
+                    height: widget.size,
+                    child: Material(
+                      type: MaterialType.transparency,
+                      child: InkWell(
+                        onTap: widget.onTap,
+                        customBorder: const CircleBorder(),
+                        child: disc,
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    left: boxLeft,
+                    top: -_armHitPad.dy,
+                    width: widget.size + _armHitPad.dx + 140,
+                    height: widget.size + _armHitPad.dy,
+                    child: ExcludeSemantics(
+                      child: GestureDetector(
+                        key: vinylDiscTonearmKey,
+                        behavior: HitTestBehavior.deferToChild,
+                        onPanStart: (details) => _armDragStart(details.localPosition - _armHitPad),
+                        onPanUpdate: (details) {
+                          if (_dragging) {
+                            _dragTravel += details.delta.distance;
+                            _armDragTo(details.localPosition - _armHitPad);
+                          }
+                        },
+                        onPanEnd: (_) => _armRelease(),
+                        onPanCancel: _armCancel,
+                        child: Listener(
+                          onPointerDown: (event) {
+                            _pointerCancelled = false;
+                            _pendingGrabOffsetDegrees =
+                                _armDegrees - _angleFromPointer(event.localPosition - _armHitPad);
+                          },
+                          onPointerCancel: (_) => _pointerCancelled = true,
+                          child: CustomPaint(
+                            painter: _TonearmPainter(
+                              degrees: _armDegrees,
+                              pivot: _pivot,
+                              needleBase: _needleBase,
+                              scale: widget.size / 312,
+                              armColor: colors.text,
+                              originOffset: _armHitPad,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            );
+          },
         ),
       ),
     );

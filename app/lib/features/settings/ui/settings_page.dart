@@ -13,6 +13,7 @@ import 'package:minusic/features/settings/ui/settings_widgets.dart';
 import 'package:minusic/l10n/app_localizations.dart';
 import 'package:minusic/shared/feedback/undo_controller.dart';
 import 'package:minusic/shared/widgets/inline_feedback.dart';
+import 'package:minusic/ui/icons.dart';
 
 final _settingsVersionProvider = FutureProvider<String>((ref) async {
   final label = await ref.watch(appVersionRepositoryProvider).readVersionLabel();
@@ -120,7 +121,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
           SettingsGroup(
             children: [
               SettingsEntry(
-                icon: Icons.tune_outlined,
+                icon: MinusicIcons.sliders,
                 title: l10n.appearanceTitle,
                 note: appearanceNote(l10n, appSettings),
                 trailingDotColor: Color(appSettings.accentColorValue),
@@ -133,7 +134,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
           SettingsGroup(
             children: [
               SettingsEntry(
-                icon: Icons.graphic_eq_outlined,
+                icon: MinusicIcons.waveform,
                 title: l10n.playbackTitle,
                 note: appSettings.autoLyrics
                     ? l10n.settingsPlaybackNoteLyrics(transitionName(l10n, appSettings.transition))
@@ -146,7 +147,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
           SettingsGroup(
             children: [
               SettingsEntry(
-                icon: Icons.download_outlined,
+                icon: MinusicIcons.download,
                 title: l10n.backupRestoreTitle,
                 note: l10n.backupRestoreNote,
                 onTap: () => _push(context, '/settings/backup'),
@@ -157,7 +158,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
           SettingsGroup(
             children: [
               SettingsEntry(
-                icon: Icons.info_outline,
+                icon: MinusicIcons.info,
                 title: l10n.aboutLicensesTitle,
                 note: l10n.aboutNote,
                 expanded: _aboutExpanded,
@@ -206,7 +207,7 @@ class _AboutDetails extends ConsumerWidget {
               applicationName: l10n.appName,
               applicationVersion: version,
             ),
-            icon: const Icon(Icons.description_outlined, size: 18),
+            icon: const MinusicIcon(MinusicIcons.file, size: 18),
             label: Text(l10n.thirdPartyLicenses),
           ),
         ],
@@ -240,7 +241,7 @@ class _LanguageSelector extends ConsumerWidget {
         children: [
           Row(
             children: [
-              const SettingsIcon(icon: Icons.language_outlined),
+              const SettingsIcon(icon: MinusicIcons.globe),
               const SizedBox(width: 14),
               Expanded(
                 child: Column(

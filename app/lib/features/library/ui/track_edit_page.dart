@@ -10,6 +10,8 @@ import 'package:minusic/features/library/ui/cover_palette.dart';
 import 'package:minusic/features/library/ui/immersive_detail_scaffold.dart';
 import 'package:minusic/l10n/app_localizations.dart';
 import 'package:minusic/shared/widgets/app_bottom_sheet.dart';
+import 'package:minusic/ui/buttons.dart';
+import 'package:minusic/ui/icons.dart';
 
 /// PAGE-TRACK-EDIT（深色详情式，2026-12-29 定版）：封面取色渐变融进近黑整屏、
 /// 左上返回纯图标，无标题、无路由标记；160dp 方形封面（圆角 8dp）居中 +
@@ -247,13 +249,26 @@ class _TrackEditPageState extends ConsumerState<TrackEditPage> {
                             children: [
                               Align(
                                 alignment: Alignment.centerLeft,
-                                child: IconButton(
-                                  onPressed: _saving
-                                      ? null
-                                      : () => Navigator.of(context).maybePop(),
-                                  icon: const Icon(Icons.chevron_left, color: Colors.white),
-                                  tooltip: MaterialLocalizations.of(context).backButtonTooltip,
-                                  constraints: const BoxConstraints.tightFor(width: 48, height: 48),
+                                child: Tooltip(
+                                  message: MaterialLocalizations.of(context).backButtonTooltip,
+                                  excludeFromSemantics: true,
+                                  child: UiPressable(
+                                    onTap: _saving ? null : () => Navigator.of(context).maybePop(),
+                                    enabled: !_saving,
+                                    semanticLabel: MaterialLocalizations.of(context)
+                                        .backButtonTooltip,
+                                    builder: (context, pressed) => SizedBox(
+                                      width: 48,
+                                      height: 48,
+                                      child: Center(
+                                        child: MinusicIcon(
+                                          MinusicIcons.back,
+                                          color: pressed ? Colors.white70 : Colors.white,
+                                          size: 24,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
                                 ),
                               ),
                               const SizedBox(height: 10),
@@ -310,7 +325,11 @@ class _TrackEditPageState extends ConsumerState<TrackEditPage> {
                                       minimumSize: const Size(48, 48),
                                       foregroundColor: immersiveCurrentTitle,
                                     ),
-                                    icon: const Icon(Icons.restart_alt_rounded, size: 18),
+                                    icon: const MinusicIcon(
+                                      MinusicIcons.rotateCcw,
+                                      size: 18,
+                                      color: immersiveCurrentTitle,
+                                    ),
                                     label: Text('${l10n.restoreTagArtist}（$_tagArtistName）'),
                                   ),
                                 ),
@@ -373,9 +392,10 @@ class _TrackEditPageState extends ConsumerState<TrackEditPage> {
                                       fontWeight: FontWeight.w700,
                                     ),
                                   ),
-                                  icon: Icon(
-                                    _saving ? Icons.hourglass_top : Icons.check_rounded,
-                                    size: 17,
+                                  icon: MinusicIcon(
+                                    _saving ? MinusicIcons.hourglass : MinusicIcons.check,
+                                    size: 18,
+                                    color: immersiveAccentInk,
                                   ),
                                   label: Text(_saving ? l10n.processing : l10n.save),
                                 ),
@@ -406,7 +426,7 @@ class _TrackEditPageState extends ConsumerState<TrackEditPage> {
               height: 160,
               color: const Color(0xFF101418),
               child: _artworkRef == null
-                  ? const Icon(Icons.album_outlined, color: Colors.white54, size: 48)
+                  ? const MinusicIcon(MinusicIcons.disc, color: Colors.white54, size: 48)
                   : Image.file(
                       File(_artworkRef!),
                       width: 160,
@@ -415,7 +435,7 @@ class _TrackEditPageState extends ConsumerState<TrackEditPage> {
                       cacheWidth: 480,
                       cacheHeight: 480,
                       errorBuilder: (_, _, _) =>
-                          const Icon(Icons.album_outlined, color: Colors.white54, size: 48),
+                          const MinusicIcon(MinusicIcons.disc, color: Colors.white54, size: 48),
                     ),
             ),
           ),
@@ -431,7 +451,7 @@ class _TrackEditPageState extends ConsumerState<TrackEditPage> {
                 color: const Color(0xD118181C),
                 border: Border.all(color: Colors.white.withValues(alpha: 0.3)),
               ),
-              child: const Icon(Icons.photo_camera_outlined, size: 11, color: Colors.white),
+              child: const MinusicIcon(MinusicIcons.camera, size: 12, color: Colors.white),
             ),
           ),
         ],
@@ -537,7 +557,11 @@ class _LyricEntry extends StatelessWidget {
                   ],
                 ),
               ),
-              Icon(Icons.chevron_right, color: Colors.white.withValues(alpha: 0.45)),
+              MinusicIcon(
+                MinusicIcons.forward,
+                size: 20,
+                color: Colors.white.withValues(alpha: 0.45),
+              ),
             ],
           ),
         ),

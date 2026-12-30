@@ -1,6 +1,7 @@
 // ignore: deprecated_member_use — 待设计重做迁移 material_ui
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 import 'package:minusic/features/collections/data/history_repository.dart';
 import 'package:minusic/l10n/app_localizations.dart';
 import 'package:minusic/shared/feedback/undo_controller.dart';
@@ -8,6 +9,9 @@ import 'package:minusic/shared/playback/queue_launcher.dart';
 import 'package:minusic/shared/widgets/confirm_dialog.dart';
 import 'package:minusic/shared/widgets/track_tile.dart';
 import 'package:minusic/shared/widgets/app_list_row.dart';
+import 'package:minusic/shared/widgets/bottom_clearance.dart';
+import 'package:minusic/ui/buttons.dart';
+import 'package:minusic/ui/icons.dart';
 
 class RecentPage extends ConsumerWidget {
   const RecentPage({super.key});
@@ -21,11 +25,18 @@ class RecentPage extends ConsumerWidget {
     return SafeArea(
       bottom: false,
       child: Padding(
-        padding: EdgeInsets.only(bottom: 122 + MediaQuery.viewPaddingOf(context).bottom),
+        padding: EdgeInsets.only(bottom: bottomContentInset(context, discVisible: true)),
         child: Column(
           children: [
             AppListRow(
-              leading: BackButton(onPressed: () => Navigator.maybePop(context)),
+              leading: UiIconButton(
+                plain: true,
+                icon: MinusicIcons.back,
+                iconSize: 20,
+                semanticLabel: MaterialLocalizations.of(context).backButtonTooltip,
+                tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+                onPressed: () => Navigator.maybePop(context),
+              ),
               title: Text(l10n.recentTitle, style: const TextStyle(fontWeight: FontWeight.w800)),
               trailing: entries.isEmpty
                   ? null
@@ -54,7 +65,7 @@ class RecentPage extends ConsumerWidget {
                             Padding(
                               padding: const EdgeInsets.fromLTRB(18, 14, 18, 4),
                               child: Text(
-                                _dayLabel(l10n, group.day),
+                                _dayLabel(context, l10n, group.day),
                                 style: const TextStyle(fontWeight: FontWeight.w700),
                               ),
                             ),
@@ -89,12 +100,12 @@ class RecentPage extends ConsumerWidget {
     );
   }
 
-  static String _dayLabel(AppLocalizations l10n, DateTime day) {
+  static String _dayLabel(BuildContext context, AppLocalizations l10n, DateTime day) {
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
     if (day == today) return l10n.recentGroupToday;
     if (day == today.subtract(const Duration(days: 1))) return l10n.recentGroupYesterday;
-    return '${day.year}年${day.month}月${day.day}日';
+    return DateFormat.yMMMd(Localizations.localeOf(context).toLanguageTag()).format(day);
   }
 
   static String _time(DateTime value) =>

@@ -75,9 +75,9 @@ for required in ["360", "480", "2.0", "整包替换", "歌单列表区", "新建
 design = text(DESIGN / "DESIGN.md")
 for required in ["204dp", "58dp", "72dp", "60dp", "66×52dp", "620ms", "56dp", "3dp", "朱弦", "青玉案", "紫竹调", "节奏融合", "自然衔接"]:
     require(required in design, f"missing compact navigation dimension: {required}")
-require("控制行五键为播放模式·上一曲·播放/暂停大圆钮·下一曲·当前播放列表" in pages, "player must keep the current five-key control row")
-require("底部保留 56dp 纯色 accent 播放/暂停按钮" in pages, "player must keep the bottom persistent solid play button")
-require("非播放页点中央小唱片纯进入 PLAYER" in pages, "small disc must purely open player")
+require("播放页只保留一颗 56dp 播放/暂停按钮" in pages, "player must keep one 56dp play/pause button")
+require("四个切歌与模式按钮与播放暂停按钮平行且无背景" in pages, "player transport four buttons parallel and borderless")
+require("无当前曲目时点击小唱片直接起播全部音乐" in pages, "cold mini disc plays all music directly")
 require("Tab 栏只在首页与我的页显示" in pages, "tab bar visibility contract missing")
 require("所有 `/settings/*` 设置页均不显示小唱片" in pages, "small disc visibility contract missing")
 require("系统媒体控制（有线/蓝牙耳机、通知栏、锁屏的播放/暂停、上一曲、下一曲）同样走当前队列与播放模式" in pages, "system media control skip contract missing")
@@ -131,16 +131,21 @@ for retired in ["青瓷", "森屿", "藤紫", "多语言", "繁體"]:
 # v1.12.0 overlay toast/dialog contract (approved 2026-12-27)
 for retired_copy in ["全应用不使用 Toast 或 Snackbar", "全应用使用内嵌反馈不用 Snackbar"]:
     require(retired_copy not in design and retired_copy not in pages, f"retired zero-toast rule remains in design docs: {retired_copy}")
-for ov_doc_required in ["124dp", "320dp", "24dp", "顶部", "底部消息 Toast", "不自动消失"]:
+for ov_doc_required in ["124dp", "320dp", "24dp", "顶部", "底部消息 Toast", "5s 自动关闭"]:
     require(ov_doc_required in design, f"missing v1.12.0 overlay rule in DESIGN: {ov_doc_required}")
 for ov_required in [
     "id=\"toastLayer\"", "function pushImportantAlert(", "function pushMessageToast(", "function dialogHtml(",
-    "function toastBottomPx()", "top:32px", "bottom:${toastBottomPx()}px", "--toast-msg-bg:#FFFFFF", "--toast-msg-bg:#24323B",
+    "function toastBottomPx()", "top:88px", "bottom:${toastBottomPx()}px", "--toast-msg-bg:#FFFFFF", "--toast-msg-bg:#24323B",
     "--dlg-surface:#1C252B", "data-overlay-demo=\"dlg-confirm-delete\"", "data-overlay-demo=\"dlg-new-playlist\"",
     "data-overlay-demo=\"dlg-restore-summary\"", "closeOverlaySafe", "width:320px", "border-radius:24px",
 ]:
     require(ov_required in prototype, f"missing v1.12.0 overlay prototype contract: {ov_required}")
 require((ROOT / "docs/superpowers/specs/2026-12-27-toast-dialog-system-design.md").is_file(), "missing v1.12.0 overlay spec doc")
+for p0_sync in ["function onMiniDiscTap(", "top:88px", "m6 9 6 6 6-6", 'action("next")', "grid-template-columns:repeat(4,minmax(0,1fr))", "flex:0 0 96px"]:
+    require(p0_sync in prototype, f"missing 2026-12-30 P0 UX prototype contract: {p0_sync}")
+for p0_pages in ["左上角显示 `Minusic`", "右上角设置图标", "不显示时长秒数", "音乐来源页不显示小唱片", "未知系统语言回退英文"]:
+    require(p0_pages in pages, f"missing 2026-12-30 P0 UX PAGES contract: {p0_pages}")
+
 for forbidden in ["class=\"snackbar\"", "seek-back", "seek-forward", "class=\"controls\"", "class=\"seek-alt\"", "class=\"secondary-actions\"", ".controls{", ".seek-alt{", ".secondary-actions{", "shell.inert=inPlayer"]:
     require(forbidden not in prototype, f"retired prototype structure remains: {forbidden}")
 require('data-action="shuffle"' not in prototype and 'data-action="repeat"' not in prototype, "separate shuffle/repeat controls remain")

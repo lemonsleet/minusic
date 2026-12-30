@@ -34,9 +34,13 @@ abstract final class UiTokens {
   // Geometry (dp).
   static const double iconViewBox = 24;
   static const double iconStrokeWidth = 1.5;
+  static const double iconSizeXs = 16;
   static const double iconSizeSm = 18;
   static const double iconSizeMd = 20;
+  static const double iconSizeTransport = 22;
   static const double iconSizeLg = 24;
+  static const double iconSizeNav = 24;
+  static const double segmentedHeight = 44;
   static const double touchMin = 48;
   static const double controlMinHeight = 48;
   static const double rowMinHeight = 56;
@@ -49,7 +53,7 @@ abstract final class UiTokens {
   static const double toastMaxWidth = 360;
   static const double toastBottomOffset = 124;
   static const double toastSettingsBottomOffset = 32;
-  static const double importantToastTopOffset = 8;
+  static const double importantToastTopOffset = 64;
   static const double sliderTrackHeight = 5;
   static const double sliderHitHeight = 48;
   static const double sliderThumbSize = 18;
@@ -104,7 +108,9 @@ abstract final class UiColors {
   /// Elevated surface for overlays (dark toast/sheet raises above the page).
   static Color elevatedSurface(BuildContext context) {
     final colors = of(context);
-    return isDark(context) ? Color.lerp(colors.surface, colors.text, 0.08)! : colors.surface;
+    return isDark(context)
+        ? Color.lerp(colors.opaqueSurface, colors.text, 0.06)!
+        : colors.opaqueSurface;
   }
 
   /// Border for elevated overlays.

@@ -4,6 +4,18 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:minusic/core/theme/app_theme.dart';
 import 'package:minusic/l10n/app_localizations.dart';
 import 'package:minusic/shared/widgets/track_tile.dart';
+import 'package:minusic/ui/buttons.dart';
+import 'package:minusic/ui/icons.dart';
+import 'package:minusic/ui/tokens.dart';
+
+Finder _menuButton() => find.byWidgetPredicate(
+  (widget) =>
+      widget is UiIconButton &&
+      widget.icon == MinusicIcons.more &&
+      widget.plain &&
+      widget.iconSize == 20 &&
+      widget.size == 48,
+);
 
 void main() {
   testWidgets('TrackTile more-actions IconButton keeps at least 48x48dp touch target', (
@@ -32,8 +44,9 @@ void main() {
         ),
       ),
     );
-    final button = find.widgetWithIcon(IconButton, Icons.more_horiz);
+    final button = _menuButton();
     expect(button, findsOneWidget);
+    expect(find.byType(IconButton), findsNothing);
     final size = tester.getSize(button);
     expect(size.width, greaterThanOrEqualTo(48));
     expect(size.height, greaterThanOrEqualTo(48));
@@ -72,7 +85,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
-    final button = find.widgetWithIcon(IconButton, Icons.more_horiz);
+    final button = _menuButton();
     final size = tester.getSize(button);
     expect(size.width, greaterThanOrEqualTo(48));
     expect(size.height, greaterThanOrEqualTo(48));
@@ -104,5 +117,61 @@ void main() {
     style = tester.widget<Text>(find.text('当前歌曲')).style ?? const TextStyle();
     expect(style.color, isNot(const Color(0xFF206864)));
     expect(style.fontWeight, isNot(FontWeight.w600));
+  });
+
+  testWidgets('TrackTile uses single-line title, 9dp artwork radius and Lucide icons', (
+    tester,
+  ) async {
+    Widget buildTile({String? artworkRef, bool isFavorite = true}) => MaterialApp(
+      theme: AppTheme.light,
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      locale: const Locale('zh'),
+      supportedLocales: AppLocalizations.supportedLocales,
+      home: Scaffold(
+        body: TrackTile(
+          data: TrackTileData(
+            trackId: 't9',
+            title: '一首非常非常非常非常非常长不会换行的歌曲标题',
+            artistName: '歌手',
+            availability: 'available',
+            artworkRef: artworkRef,
+          ),
+          isFavorite: isFavorite,
+          onTap: () {},
+          onMenu: () {},
+        ),
+      ),
+    );
+
+    await tester.pumpWidget(buildTile(artworkRef: 'missing-cover.png'));
+    final clip = tester.widget<ClipRRect>(find.byType(ClipRRect));
+    expect(clip.borderRadius, BorderRadius.circular(UiTokens.radiusCover));
+    expect(UiTokens.radiusCover, 9);
+
+    await tester.pumpWidget(buildTile());
+    final title = tester.widget<Text>(find.text('一首非常非常非常非常非常长不会换行的歌曲标题'));
+    expect(title.maxLines, 1);
+    expect(title.overflow, TextOverflow.ellipsis);
+
+    final favorite = find.byWidgetPredicate(
+      (widget) =>
+          widget is MinusicIcon && widget.icon == MinusicIcons.heartFilled && widget.size == 18,
+    );
+    expect(favorite, findsOneWidget);
+
+    final fallbackIcon = find.byWidgetPredicate(
+      (widget) => widget is MinusicIcon && widget.icon == MinusicIcons.music && widget.size == 22,
+    );
+    expect(fallbackIcon, findsOneWidget);
+    final fallbackBox = find.byWidgetPredicate(
+      (widget) =>
+          widget is Container &&
+          widget.constraints?.maxWidth == 44 &&
+          widget.constraints?.maxHeight == 44,
+    );
+    expect(tester.getSize(fallbackBox), const Size(44, 44));
+    final decoration = tester.widget<Container>(fallbackBox).decoration! as BoxDecoration;
+    expect(decoration.borderRadius, BorderRadius.circular(UiTokens.radiusCover));
+    expect(find.byType(Icon), findsNothing);
   });
 }

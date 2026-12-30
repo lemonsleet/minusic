@@ -106,6 +106,10 @@ class AppColors extends ThemeExtension<AppColors> {
 
   final Color vinyl;
 
+  /// Opaque surface for bottom sheets / overlays. Blending surface over the
+  /// opaque page background guarantees alpha == 1 even in glass material.
+  Color get opaqueSurface => Color.alphaBlend(surface, background);
+
   static const dark = AppColors(
     background: Color(0xFF12181C),
     surface: Color(0xFF1C252B),
@@ -267,13 +271,24 @@ abstract final class AppTheme {
     var hasBorder = true;
     List<Color>? pageGradient;
 
+    final softLight =
+        palette?.soft ?? Color.alphaBlend(accentFill.withValues(alpha: 0.12), base.background);
+    final softDark =
+        palette?.darkSoft ?? Color.alphaBlend(accentFill.withValues(alpha: 0.26), base.background);
     switch (material) {
       case AppMaterial.standard:
+        // Palette-linked page background: changing accent visibly tints the
+        // whole app background in both light and dark themes (maintainer P0-2).
+        background = dark
+            ? Color.alphaBlend(softDark.withValues(alpha: 0.50), base.background)
+            : Color.alphaBlend(softLight.withValues(alpha: 0.52), base.background);
         break;
       case AppMaterial.neumorphic:
-        background = dark ? const Color(0xFF161E24) : const Color(0xFFEEF4F6);
+        background = dark
+            ? Color.alphaBlend(softDark.withValues(alpha: 0.45), base.background)
+            : Color.alphaBlend(softLight.withValues(alpha: 0.45), base.background);
         surface = background;
-        muted = dark ? base.muted : const Color(0xFF59656D);
+        muted = ensureAccentContrast(dark ? base.muted : const Color(0xFF59656D), background, 4.6);
         hasBorder = false;
         shadows = dark
             ? const [
@@ -327,12 +342,12 @@ abstract final class AppTheme {
       background: background,
       surface: surface,
       accent: accentFill,
-      accentFg: accentFg,
+      accentFg: ensureAccentContrast(accentFg, background, 4.6),
       accentSoft: accentSoft,
       accentAux: palette?.aux ?? accentFill,
       accentInk: palette?.ink ?? base.accentInk,
       text: palette != null && !dark ? palette.ink : base.text,
-      muted: muted,
+      muted: ensureAccentContrast(muted, background, 4.6),
     );
 
     return ThemeData(

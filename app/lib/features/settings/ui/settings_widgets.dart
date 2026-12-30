@@ -3,6 +3,14 @@ import 'package:flutter/material.dart';
 import 'package:minusic/core/theme/app_theme.dart';
 import 'package:minusic/shared/widgets/app_surface_card.dart';
 import 'package:minusic/shared/widgets/app_bottom_sheet.dart' show appInputDecoration;
+import 'package:minusic/ui/buttons.dart';
+import 'package:minusic/ui/controls.dart';
+import 'package:minusic/ui/icons.dart';
+import 'package:minusic/ui/tokens.dart';
+
+/// Public keys for [SettingsSegmented] tests and layout assertions.
+const Key settingsSegmentedKey = Key('settings-segmented');
+const Key settingsSegmentedPillKey = Key('settings-segmented-pill');
 
 /// Shared settings surfaces (2026-12-29 定版): group label with wide
 /// letter-spacing, ~27dp group card, tinted circle icon (accent 11%),
@@ -51,7 +59,7 @@ class SettingsGroup extends StatelessWidget {
 
 class SettingsIcon extends StatelessWidget {
   const SettingsIcon({super.key, required this.icon});
-  final IconData icon;
+  final MinusicIconData icon;
   @override
   Widget build(BuildContext context) {
     final colors = appColorsOf(context);
@@ -62,7 +70,7 @@ class SettingsIcon extends StatelessWidget {
         color: colors.accent.withValues(alpha: 0.11),
         shape: BoxShape.circle,
       ),
-      child: Icon(icon, color: colors.accentFg, size: 20),
+      child: MinusicIcon(icon, color: colors.accentFg, size: 20),
     );
   }
 }
@@ -77,7 +85,7 @@ class SettingsEntry extends StatelessWidget {
     this.expanded,
     this.trailingDotColor,
   });
-  final IconData icon;
+  final MinusicIconData icon;
   final String title;
   final String note;
   final VoidCallback? onTap;
@@ -117,9 +125,13 @@ class SettingsEntry extends StatelessWidget {
               const SizedBox(width: 8),
             ],
             if (expanded != null)
-              Icon(expanded! ? Icons.expand_less : Icons.expand_more, color: colors.muted, size: 22)
+              MinusicIcon(
+                expanded! ? MinusicIcons.chevronUp : MinusicIcons.chevronDown,
+                color: colors.muted,
+                size: 20,
+              )
             else if (onTap != null)
-              Icon(Icons.chevron_right, color: colors.muted, size: 20),
+              MinusicIcon(MinusicIcons.forward, color: colors.muted, size: 18),
           ],
         ),
       ),
@@ -139,8 +151,9 @@ class SettingsEntry extends StatelessWidget {
   }
 }
 
-/// Segmented capsule; selected segment fills with accent, white text.
-/// Wraps to a column at large text so labels never truncate.
+/// 40dp sliding-pill segmented control: a single accent pill slides under
+/// transparent segment labels. Falls back to a vertical stack of ≥36dp rows
+/// at large text (~1.5x) or narrow width (<280dp) so labels never clip.
 class SettingsSegmented<T> extends StatelessWidget {
   const SettingsSegmented({
     super.key,
@@ -148,62 +161,164 @@ class SettingsSegmented<T> extends StatelessWidget {
     required this.selected,
     required this.labelOf,
     required this.onChanged,
+    this.containerKey,
   });
   final List<T> values;
   final T selected;
   final String Function(T) labelOf;
   final ValueChanged<T> onChanged;
+  final Key? containerKey;
+
   @override
   Widget build(BuildContext context) {
     final colors = appColorsOf(context);
-    final largeText = MediaQuery.textScalerOf(context).scale(14) > 20;
-    Widget segment(T value) {
-      final isSelected = value == selected;
-      return Semantics(
-        button: true,
-        selected: isSelected,
-        label: labelOf(value),
-        child: Material(
-          color: isSelected ? colors.accent : Colors.transparent,
-          borderRadius: BorderRadius.circular(14),
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: () => onChanged(value),
-            child: Container(
-              constraints: const BoxConstraints(minHeight: 48),
-              alignment: Alignment.center,
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
-              child: Text(
-                labelOf(value),
-                textAlign: TextAlign.center,
-                maxLines: largeText ? 2 : 1,
-                overflow: largeText ? TextOverflow.visible : TextOverflow.ellipsis,
-                style: TextStyle(
-                  color: isSelected ? Colors.white : colors.muted,
-                  fontSize: 15,
-                  fontWeight: FontWeight.w700,
+    final reducedMotion = MediaQuery.disableAnimationsOf(context);
+    final decoration = BoxDecoration(
+      color: colors.line.withValues(alpha: 0.55),
+      borderRadius: BorderRadius.circular(13),
+    );
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final largeText = MediaQuery.textScalerOf(context).scale(13) >= 19.5;
+        if (largeText || constraints.maxWidth < 280) {
+          return Container(
+            key: containerKey ?? settingsSegmentedKey,
+            padding: const EdgeInsets.all(3),
+            decoration: decoration,
+            child: Column(
+              children: [
+                for (final (index, value) in values.indexed) ...[
+                  if (index > 0) const SizedBox(height: 4),
+                  _verticalSegment(context, value),
+                ],
+              ],
+            ),
+          );
+        }
+
+        final n = values.length;
+        final rawIndex = values.indexOf(selected);
+        final selectedIndex = rawIndex < 0 ? 0 : rawIndex.clamp(0, n > 0 ? n - 1 : 0);
+        final pillAlignment = Alignment(n > 1 ? -1.0 + 2.0 * selectedIndex / (n - 1) : 0.0, 0);
+
+        return Container(
+          key: containerKey ?? settingsSegmentedKey,
+          height: UiTokens.segmentedHeight,
+          padding: const EdgeInsets.all(3),
+          decoration: decoration,
+          child: Stack(
+            children: [
+              if (n > 0)
+                Positioned.fill(
+                  child: AnimatedAlign(
+                    alignment: pillAlignment,
+                    duration: reducedMotion ? Duration.zero : const Duration(milliseconds: 180),
+                    curve: const Cubic(0.2, 0.8, 0.2, 1),
+                    child: FractionallySizedBox(
+                      widthFactor: 1 / n,
+                      heightFactor: 1,
+                      child: Container(
+                        key: settingsSegmentedPillKey,
+                        decoration: BoxDecoration(
+                          color: colors.accent,
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              Positioned.fill(
+                child: Row(
+                  children: [
+                    for (final value in values)
+                      Expanded(child: _normalSegment(context, value, reducedMotion)),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _normalSegment(BuildContext context, T value, bool reducedMotion) {
+    final colors = appColorsOf(context);
+    final isSelected = value == selected;
+    final label = labelOf(value);
+    return Semantics(
+      button: true,
+      selected: isSelected,
+      label: label,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: () => onChanged(value),
+          borderRadius: BorderRadius.circular(10),
+          child: Center(
+            child: AnimatedDefaultTextStyle(
+              duration: reducedMotion ? Duration.zero : const Duration(milliseconds: 140),
+              style: TextStyle(
+                color: isSelected ? UiColors.onAccent(context) : colors.muted,
+                fontSize: 13.5,
+                fontWeight: FontWeight.w600,
+              ),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
                 ),
               ),
             ),
           ),
         ),
-      );
-    }
-
-    return Container(
-      padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(
-        color: colors.line.withValues(alpha: 0.55),
-        borderRadius: BorderRadius.circular(16),
       ),
-      child: largeText
-          ? Column(
-              children: [
-                for (final value in values)
-                  Padding(padding: const EdgeInsets.only(bottom: 4), child: segment(value)),
-              ],
-            )
-          : Row(children: [for (final value in values) Expanded(child: segment(value))]),
+    );
+  }
+
+  Widget _verticalSegment(BuildContext context, T value) {
+    final colors = appColorsOf(context);
+    final isSelected = value == selected;
+    final label = labelOf(value);
+    return Semantics(
+      button: true,
+      selected: isSelected,
+      label: label,
+      child: SizedBox(
+        width: double.infinity,
+        child: Material(
+          color: isSelected ? colors.accent : Colors.transparent,
+          borderRadius: BorderRadius.circular(10),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: () => onChanged(value),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 36),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                child: Center(
+                  widthFactor: 1,
+                  child: Text(
+                    label,
+                    maxLines: 2,
+                    overflow: TextOverflow.visible,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: isSelected ? UiColors.onAccent(context) : colors.text,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
@@ -220,7 +335,7 @@ class SettingsSwitchRow extends StatelessWidget {
     this.expanded,
     this.enabled = true,
   });
-  final IconData icon;
+  final MinusicIconData icon;
   final String title;
   final String note;
   final bool value;
@@ -256,10 +371,7 @@ class SettingsSwitchRow extends StatelessWidget {
                   ],
                 ),
               ),
-              Semantics(
-                label: title,
-                child: Switch(value: value, onChanged: enabled ? onChanged : null),
-              ),
+              UiSwitch(value: value, onChanged: enabled ? onChanged : null, semanticLabel: title),
             ],
           ),
           if (value && expanded != null) expanded!,
@@ -373,7 +485,13 @@ class SettingsPageHeader extends StatelessWidget {
     final colors = appColorsOf(context);
     return Row(
       children: [
-        BackButton(onPressed: () => Navigator.maybePop(context)),
+        UiIconButton(
+          icon: MinusicIcons.back,
+          plain: true,
+          iconSize: 20,
+          semanticLabel: MaterialLocalizations.of(context).backButtonTooltip,
+          onPressed: () => Navigator.maybePop(context),
+        ),
         Expanded(
           child: Text(
             title,

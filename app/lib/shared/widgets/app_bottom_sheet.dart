@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:minusic/core/theme/app_theme.dart';
 import 'package:minusic/l10n/app_localizations.dart';
 import 'package:minusic/shared/widgets/app_list_row.dart';
+import 'package:minusic/ui/icons.dart';
 
 /// Single modal entry for every bottom sheet in the app.
 Future<T?> showAppBottomSheet<T>({
@@ -256,7 +257,7 @@ class _AppBottomSheetState extends State<AppBottomSheet> {
                 ),
           },
           child: Material(
-            color: colors.surface,
+            color: colors.opaqueSurface,
             elevation: 10,
             shadowColor: colors.text.withValues(alpha: 0.22),
             surfaceTintColor: Colors.transparent,
@@ -397,7 +398,7 @@ class AppSheetActionRow extends StatelessWidget {
     this.iconColor,
   });
 
-  final IconData icon;
+  final MinusicIconData icon;
   final String label;
   final String? subtitle;
   final Widget? trailing;
@@ -447,7 +448,7 @@ class AppSheetActionRow extends StatelessWidget {
                       color: boxColor,
                       borderRadius: BorderRadius.circular(13),
                     ),
-                    child: ExcludeSemantics(child: Icon(icon, size: 21, color: iconTint)),
+                    child: ExcludeSemantics(child: MinusicIcon(icon, size: 20, color: iconTint)),
                   ),
                   const SizedBox(width: 14),
                   Expanded(
@@ -569,6 +570,6 @@ Widget appSheetCheckboxTile({
     value: value,
     tristate: tristate,
     onChanged: onChanged,
-    leadingIcon: Icons.category_outlined,
+    leadingIcon: MinusicIcons.tag,
   );
 }

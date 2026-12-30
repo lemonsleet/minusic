@@ -8,6 +8,7 @@ import 'package:minusic/features/library/ui/browse_providers.dart';
 import 'package:minusic/features/library/ui/cover_palette.dart';
 import 'package:minusic/features/library/ui/immersive_detail_scaffold.dart';
 import 'package:minusic/l10n/app_localizations.dart';
+import 'package:minusic/ui/icons.dart';
 
 const albumHeroKey = Key('album-hero');
 const albumPlayAllKey = Key('album-play-all');
@@ -56,7 +57,7 @@ class AlbumDetailPage extends ConsumerWidget {
               height: 160,
               color: const Color(0xFF101418),
               child: album?.artworkRef == null
-                  ? const Icon(Icons.album_outlined, color: Colors.white54, size: 56)
+                  ? const MinusicIcon(MinusicIcons.disc, color: Colors.white54, size: 56)
                   : Image.file(
                       File(album!.artworkRef!),
                       width: 160,
@@ -65,7 +66,7 @@ class AlbumDetailPage extends ConsumerWidget {
                       cacheWidth: 480,
                       cacheHeight: 480,
                       errorBuilder: (_, _, _) =>
-                          const Icon(Icons.album_outlined, color: Colors.white54, size: 56),
+                          const MinusicIcon(MinusicIcons.disc, color: Colors.white54, size: 56),
                     ),
             ),
           ),
@@ -83,14 +84,17 @@ class AlbumDetailPage extends ConsumerWidget {
                       height: 24,
                       color: const Color(0xFF101418),
                       child: album?.artworkRef == null
-                          ? const Icon(Icons.person_outline, color: Colors.white54, size: 14)
+                          ? const MinusicIcon(MinusicIcons.user, color: Colors.white54, size: 14)
                           : Image.file(
                               File(album!.artworkRef!),
                               width: 24,
                               height: 24,
                               fit: BoxFit.cover,
-                              errorBuilder: (_, _, _) =>
-                                  const Icon(Icons.person_outline, color: Colors.white54, size: 14),
+                              errorBuilder: (_, _, _) => const MinusicIcon(
+                                MinusicIcons.user,
+                                color: Colors.white54,
+                                size: 14,
+                              ),
                             ),
                     ),
                   ),

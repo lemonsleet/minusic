@@ -1,0 +1,887 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>minusic P0 UX 批次 · 候选评审稿（未批准，不改正式原型）</title>
+<style>
+:root{
+  --bg:#F4F6F7;--surface:#FFFFFF;--text:#172027;--muted:#66727A;--line:#E4E9EC;
+  --accent:#206864;--accent-soft:#EAF2F1;--accent-fg:#206864;--accent-aux:#93B5CF;--accent-ink:#22363B;
+  --page-bg:#F4F6F7;--danger:#B4483C;--vinyl:#101418;--ts:1;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Segoe UI","Microsoft YaHei",system-ui,sans-serif;background:#E8EEF0;color:#172027;padding:20px}
+header.board-head{max-width:2120px;margin:0 auto 16px}
+h1{font-size:22px;margin:0 0 6px}
+.sub{color:#4A5B63;font-size:13px;margin:0 0 14px}
+.controls{display:flex;flex-wrap:wrap;gap:14px;align-items:center;background:#fff;border-radius:14px;padding:10px 14px;margin-bottom:18px;font-size:13px;box-shadow:0 2px 8px rgba(20,40,40,.06)}
+.controls label{display:flex;align-items:center;gap:6px}
+.controls select,.controls button{font:inherit;border:1px solid #CFDADD;border-radius:8px;background:#F7FAFA;color:#172027;padding:5px 9px;cursor:pointer}
+.controls button.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+.controls .palette-btn{width:24px;height:24px;border-radius:50%;padding:0;border:2px solid #fff;box-shadow:0 0 0 1px #CFDADD}
+.controls .palette-btn.active{box-shadow:0 0 0 2px var(--accent)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(390px,1fr));gap:26px;max-width:2120px;margin:0 auto;align-items:start}
+.card-wrap{background:#fff;border-radius:18px;padding:14px;box-shadow:0 6px 22px rgba(20,40,40,.08);min-width:0}
+.card-wrap h2{font-size:15px;margin:0 0 4px}
+.card-wrap .desc{font-size:12.5px;color:#4F6068;line-height:1.5;margin:0 0 10px;min-height:56px}
+.card-wrap .mini-actions{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.card-wrap .mini-actions button{font-size:12px;border:1px solid #D4DEE1;background:#F5F9F9;border-radius:999px;padding:4px 10px;cursor:pointer}
+.card-wrap .mini-actions button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.stage{overflow-x:auto;padding:4px 0}
+.phone{
+  position:relative;width:390px;height:844px;border-radius:34px;overflow:hidden;margin:0 auto;
+  background:var(--page-bg);color:var(--text);border:6px solid #1C252B;
+  box-shadow:0 16px 36px rgba(16,24,24,.2);isolation:isolate;user-select:none;touch-action:pan-y;
+}
+.statusbar{height:28px;display:flex;align-items:center;justify-content:space-between;padding:0 20px;font-size:11px;font-weight:600;color:var(--text);position:relative;z-index:3}
+.page-area{position:absolute;inset:28px 0 0 0;overflow-y:auto;overflow-x:hidden;scrollbar-width:none}
+.page-area::-webkit-scrollbar{display:none}
+.pad{padding:0 18px}
+.title-lg{font-size:calc(24px*var(--ts));font-weight:800;line-height:1.3;margin:4px 0 12px;color:var(--text)}
+.search-entry{height:52px;border-radius:16px;background:var(--surface);border:1px solid var(--line);display:flex;align-items:center;gap:10px;padding:0 14px;color:var(--muted);font-size:calc(14px*var(--ts));margin-bottom:8px;box-shadow:0 1px 2px rgba(20,40,40,.02)}
+.search-entry span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1}
+.list-meta{display:flex;justify-content:space-between;align-items:center;color:var(--muted);font-size:12px;padding:2px 2px 8px}
+.song{display:flex;align-items:center;gap:12px;min-height:64px;padding:6px 0;border-bottom:1px solid transparent}
+.song .cov{width:44px;height:44px;border-radius:9px;flex:none;position:relative;overflow:hidden;display:grid;place-items:center;color:#fff;font-weight:700;font-size:13px}
+.song .meta{flex:1;min-width:0}
+.song .st{font-size:calc(15px*var(--ts));font-weight:500;line-height:1.35;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.song.cur .st{color:var(--accent-fg);font-weight:600}
+.song .sm{font-size:calc(12.5px*var(--ts));color:var(--muted);line-height:1.35;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.song .dur{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;flex:none}
+.icon-hit{width:48px;height:48px;display:inline-flex;align-items:center;justify-content:center;background:transparent;border:0;color:inherit;flex:none;padding:0}
+.icon-hit svg{width:20px;height:20px;stroke-width:1.75}
+.eq-badge{position:absolute;inset:0;background:rgba(16,20,24,.48);display:flex;align-items:center;justify-content:center;gap:2px}
+.eq-badge i{width:2.5px;height:12px;background:#fff;border-radius:2px;display:block}
+/* Nav & mini disc */
+.nav-wrap{position:absolute;left:0;right:0;bottom:12px;display:flex;justify-content:center;z-index:20;pointer-events:none}
+.nav-capsule{width:204px;height:58px;border-radius:29px;background:rgba(255,255,255,.98);box-shadow:0 16px 34px rgba(36,58,54,.20),0 2px 8px rgba(36,58,54,.10);border:1px solid rgba(190,202,207,.85);position:relative;display:flex;align-items:center;justify-content:space-between;padding:0 3px;pointer-events:auto}
+.nav-tab{width:66px;height:52px;border-radius:26px;display:grid;place-items:center;color:var(--muted)}
+.nav-tab.active{background:color-mix(in srgb,var(--accent) 13%,#FFFFFF);color:var(--accent-fg)}
+.nav-tab svg{width:23px;height:23px;stroke-width:1.6}
+.mini-disc{position:absolute;left:50%;top:-17px;transform:translateX(-50%);width:56px;height:56px;border-radius:50%;padding:0;border:0;z-index:6;pointer-events:auto;
+  background:var(--accent-soft);box-shadow:0 10px 22px rgba(16,24,24,.22),0 0 0 2px var(--surface);display:grid;place-items:center;color:var(--accent-fg);cursor:pointer}
+.mini-disc svg.ring{position:absolute;inset:-1px;width:58px;height:58px;pointer-events:none;transform:rotate(-90deg)}
+.mini-disc .grooves{width:42px;height:42px;border-radius:50%;border:1.5px solid color-mix(in srgb,var(--accent) 32%,transparent);display:grid;place-items:center;position:relative}
+.mini-disc .grooves:before{content:"";position:absolute;inset:5px;border-radius:50%;border:1.5px solid color-mix(in srgb,var(--accent) 24%,transparent)}
+.mini-disc .grooves svg{width:20px;height:20px;stroke-width:1.8;position:relative}
+.mini-disc.black-demo{background:var(--vinyl);box-shadow:0 0 0 5px #F4F6F7,0 12px 24px rgba(36,58,54,.28)}
+.kb{position:absolute;left:0;right:0;bottom:0;height:336px;background:#CFD6DA;z-index:40;padding:12px 8px;display:none}
+.kb.on{display:block}
+.kb-row{display:flex;gap:5px;margin-bottom:8px;justify-content:center}
+.kb-key{flex:1;height:44px;background:#fff;border-radius:6px;box-shadow:0 1px 0 #AEB9BE;display:grid;place-items:center;font-size:14px;color:#26343A}
+/* Player */
+.player-view{position:absolute;inset:28px 0 0 0;display:flex;flex-direction:column;padding:6px 22px 0;background:linear-gradient(180deg,color-mix(in srgb,var(--accent-soft) 70%,var(--page-bg)) 0%,var(--page-bg) 34%);z-index:5;transition:transform 180ms cubic-bezier(.2,.8,.2,1),opacity .22s}
+.player-view.dragging{transition:none}
+.player-top{display:flex;align-items:center;min-height:48px;justify-content:space-between;flex:none}
+.player-src{font-size:11.5px;color:var(--muted);text-align:center;line-height:1.4}
+.player-src b{display:block;font-size:13px;color:var(--text);letter-spacing:.04em}
+.deck-stage{flex:1;min-height:180px;display:flex;align-items:center;justify-content:center;position:relative}
+.deck{width:296px;height:296px;border-radius:50%;position:relative;background:repeating-radial-gradient(circle at center,#14191D 0px,#1E252B 2px,#12171B 4px);box-shadow:inset 0 0 0 6px #2A333A,0 14px 28px rgba(16,20,24,.14);display:grid;place-items:center}
+.deck:before{content:"33⅓ RPM";position:absolute;left:22px;bottom:30px;color:rgba(255,255,255,.38);font-size:10px;letter-spacing:.1em}
+.deck .label{width:196px;height:196px;border-radius:50%;background:linear-gradient(135deg,#D99B66,#7C4A3A 55%,#2F4858);border:4px solid #101418;box-shadow:0 0 0 2px rgba(255,255,255,.08)}
+.tonearm-svg{position:absolute;width:360px;height:296px;right:-22px;top:0;pointer-events:none;transform-origin:280px 232px;transform:rotate(var(--arm-rot,24deg));transition:transform .3s}
+.player-meta-group{display:flex;align-items:center;gap:8px;margin-bottom:12px;flex:none}
+.pm-txt{flex:1;text-align:center;min-width:0;padding-left:48px}
+.pm-txt h3{margin:0 0 3px;font-size:calc(21px*var(--ts));font-weight:600;line-height:1.3;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pm-txt p{margin:0;font-size:calc(13px*var(--ts));color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.plain-icon{width:48px;height:48px;border-radius:50%;border:0;background:transparent;display:inline-flex;align-items:center;justify-content:center;color:var(--text);padding:0;flex:none;cursor:pointer}
+.plain-icon svg{width:22px;height:22px;stroke-width:1.6}
+.fav-btn{color:var(--muted)}
+.fav-btn.on{color:#D95F4B}
+.progress-track{height:4px;border-radius:4px;background:var(--line);position:relative;margin:8px 0 6px;flex:none}
+.progress-fill{position:absolute;left:0;top:0;bottom:0;width:24%;background:var(--accent);border-radius:4px}
+.progress-thumb{position:absolute;left:24%;top:50%;transform:translate(-50%,-50%);width:13px;height:13px;border-radius:50%;background:var(--accent);border:3px solid var(--surface);box-shadow:0 0 0 1px rgba(0,0,0,.06)}
+.times{display:flex;justify-content:space-between;font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums;margin-bottom:14px}
+.player-controls-unified{display:flex;align-items:center;justify-content:space-between;height:64px;flex:none;margin-bottom:calc(12px + var(--nav-extra,0px))}
+.player-controls-unified .play-main{width:56px;height:56px;border-radius:50%;background:var(--accent);color:#fff;border:0;display:grid;place-items:center;box-shadow:0 8px 20px rgba(16,20,24,.22);padding:0;cursor:pointer;flex:none}
+.play-main svg{width:24px;height:24px;stroke-width:1.9}
+.controls-caption{font-size:11px;color:var(--muted);text-align:center;padding:4px 0 10px}
+/* Segmented */
+.seg{position:relative;height:40px;background:color-mix(in srgb,var(--line) 65%,transparent);border-radius:13px;padding:3px;display:grid;grid-template-columns:repeat(var(--n,3),1fr);isolation:isolate}
+.seg .pill{position:absolute;top:3px;bottom:3px;left:3px;width:calc((100% - 6px)/var(--n,3));border-radius:10px;background:var(--accent);z-index:0;transition:transform 180ms cubic-bezier(.2,.8,.2,1);box-shadow:0 1px 3px rgba(16,40,40,.18)}
+.seg button{position:relative;z-index:1;border:0;background:transparent;color:var(--muted);font-size:calc(13px*var(--ts));font-weight:600;display:flex;align-items:center;justify-content:center;padding:0 4px;min-width:0;cursor:pointer;transition:color .16s}
+.seg button .sl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.seg button.sel{color:#fff}
+.seg.vertical{display:flex;flex-direction:column;height:auto;gap:3px}
+.seg.vertical .pill{display:none}
+.seg.vertical button{height:36px;border-radius:9px}
+.seg.vertical button.sel{background:var(--accent)}
+/* Cards & settings */
+.group-label{font-size:calc(12px*var(--ts));letter-spacing:.12em;font-weight:700;color:var(--muted);margin:14px 4px 8px}
+.surface-card{background:var(--surface);border:1px solid var(--line);border-radius:22px;padding:12px}
+.accent-grid{display:grid;grid-template-columns:repeat(4,1fr);row-gap:10px;column-gap:4px}
+.accent-item{border:0;background:transparent;display:flex;flex-direction:column;align-items:center;gap:4px;padding:3px 0;cursor:pointer;color:var(--muted);min-width:0}
+.accent-item .dot{width:32px;height:32px;border-radius:50%;box-shadow:0 0 0 2px var(--surface);border:2px solid transparent;position:relative}
+.accent-item.sel{color:var(--accent-fg);font-weight:700}
+.accent-item.sel .dot{box-shadow:0 0 0 2px var(--surface),0 0 0 4px var(--accent)}
+.accent-item .an{font-size:calc(11.5px*var(--ts));white-space:nowrap;line-height:1.25;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.accent-grid.two-col{grid-template-columns:repeat(2,1fr)}
+.accent-grid.two-col .accent-item{flex-direction:row;justify-content:flex-start;padding-left:8px;gap:10px}
+.accent-grid.dots-only{grid-template-columns:repeat(8,1fr)}
+.accent-grid.dots-only .an{display:none}
+.tr-scroll{display:flex;gap:8px;overflow-x:auto;padding:3px 2px 6px;scrollbar-width:none;position:relative}
+.tr-scroll::-webkit-scrollbar{display:none}
+.tr-card{flex:0 0 96px;width:96px;border-radius:14px;border:1px solid var(--line);background:transparent;padding:9px 4px;display:flex;flex-direction:column;align-items:center;gap:5px;cursor:pointer;color:var(--muted)}
+.tr-card svg{width:20px;height:20px;stroke-width:1.7}
+.tr-card .tl{font-size:calc(11.5px*var(--ts));font-weight:600;white-space:nowrap;line-height:1.25;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.tr-list .tr-card .tl{flex:1;min-width:0;font-size:calc(13px*var(--ts))}
+.tr-card.sel{border-color:var(--accent-fg);border-width:1.6px;background:var(--accent-soft);color:var(--accent-fg)}
+.tr-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.tr-grid .tr-card{flex:none;width:auto}
+.tr-list{display:flex;flex-direction:column;gap:6px}
+.tr-list .tr-card{flex:none;width:100%;flex-direction:row;justify-content:flex-start;padding:10px 12px;gap:10px}
+.tr-list .tr-card .tl{font-size:calc(13px*var(--ts))}
+.tr-note{font-size:calc(12px*var(--ts));color:var(--muted);text-align:center;margin-top:8px;line-height:1.4}
+.tr-wrap{position:relative}
+.tr-wrap.fade-right:after{content:"";position:absolute;right:0;top:0;bottom:6px;width:28px;background:linear-gradient(90deg,transparent,var(--surface));pointer-events:none}
+/* Toast card */
+.top-toast{position:absolute;left:16px;right:16px;z-index:60;background:var(--surface);border-radius:18px;border:1px solid var(--line);box-shadow:0 12px 28px rgba(20,36,36,.18);overflow:hidden;transition:transform .2s ease-out,opacity .2s ease-out}
+.top-toast .inner{display:flex;align-items:center;padding:10px 6px 10px 12px;min-height:56px}
+.top-toast .bar{width:4px;height:34px;background:var(--danger);border-radius:2px;flex:none;margin-right:10px}
+.top-toast .ticon{width:20px;height:20px;color:var(--danger);flex:none;margin-right:8px}
+.top-toast .msg{flex:1;font-size:13px;font-weight:600;color:var(--text);line-height:1.35;min-width:0}
+.top-toast .act{font-size:12.5px;color:var(--accent-fg);font-weight:700;border:0;background:transparent;padding:10px 6px;cursor:pointer;flex:none}
+.top-toast .timer{height:3px;background:var(--accent);transform-origin:left center;animation:shrink 5s linear forwards}
+@keyframes shrink{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+/* Sheet */
+.sheet-mask{position:absolute;inset:0;background:rgba(23,32,39,.36);z-index:70;display:none;align-items:flex-end}
+.sheet-mask.on{display:flex}
+.sheet{background:var(--surface);width:100%;border-radius:28px 28px 0 0;padding:10px 16px 26px;box-shadow:0 -12px 34px rgba(16,24,24,.24);border:1px solid var(--line);border-bottom:0;position:relative}
+.sheet-handle{width:36px;height:4px;border-radius:99px;background:color-mix(in srgb,var(--muted) 40%,transparent);margin:0 auto 10px}
+.sheet-title{font-size:18px;font-weight:700;color:var(--text);margin:0 0 10px;padding:0 4px}
+.sheet-row{display:flex;align-items:center;gap:14px;padding:9px 10px;border-radius:14px;color:var(--text);font-size:15px;font-weight:500;cursor:pointer}
+.sheet-row:hover{background:var(--accent-soft)}
+.sheet-ico{width:38px;height:38px;border-radius:12px;background:color-mix(in srgb,var(--accent-soft) 75%,var(--surface));display:grid;place-items:center;color:var(--accent-fg);flex:none}
+.sheet-ico svg{width:20px;height:20px;stroke-width:1.7}
+.sheet-sub{font-size:12px;color:var(--muted);font-weight:400;margin-top:1px}
+.toast-anchor{position:absolute;top:0;left:0;right:0;pointer-events:none}
+.multisel-pill{position:absolute;left:16px;right:16px;bottom:14px;height:60px;border-radius:30px;background:#1E262C;color:#fff;display:grid;grid-template-columns:repeat(4,1fr);z-index:25;box-shadow:0 10px 24px rgba(0,0,0,.28);overflow:hidden}
+.multisel-pill div{display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:10.5px;gap:2px}
+.multisel-pill svg{width:18px;height:18px;stroke-width:1.8}
+.note-box{background:#F3F7F8;border-left:3px solid var(--accent);padding:8px 10px;border-radius:8px;font-size:12px;color:#34464E;line-height:1.5;margin-top:10px}
+</style>
+</head>
+<body>
+<header class="board-head">
+  <h1>minusic P0 UX 批次 · 候选评审稿</h1>
+  <p class="sub">状态：<b>待维护者确认</b>（未修改 app/lib 业务代码、未修改正式 prototype.html / DESIGN.md）。切换下方控件可实时检查英文、字号、配色材质与不同屏宽下的表现。</p>
+  <div class="controls">
+    <label>语言：
+      <select id="ctl-locale"><option value="zh">中文</option><option value="en">English</option></select>
+    </label>
+    <label>字号倍率：
+      <select id="ctl-ts"><option value="1">1.0×</option><option value="1.3">1.3×</option><option value="2">2.0×（无障碍回退布局）</option></select>
+    </label>
+    <label>屏宽 dp：
+      <select id="ctl-w"><option value="360">360</option><option value="390" selected>390</option><option value="411">411（小米12 Pro）</option><option value="480">480</option></select>
+    </label>
+    <label>材质：
+      <select id="ctl-material"><option value="standard">标准（扁平）</option><option value="glass">玻璃（测试 Sheet 不透明）</option></select>
+    </label>
+    <span>配色（看页面底色联动）：</span>
+    <button class="palette-btn active" data-pal="qingyu" style="background:#206864" title="青玉案"></button>
+    <button class="palette-btn" data-pal="zhuxian" style="background:#9D2933" title="朱弦"></button>
+    <button class="palette-btn" data-pal="xinghua" style="background:#A45507" title="杏花天"></button>
+    <button class="palette-btn" data-pal="zizhu" style="background:#5F4B8B" title="紫竹调"></button>
+  </div>
+</header>
+
+<main class="grid" id="board">
+  <!-- 1. Library -->
+  <section class="card-wrap" data-card="library">
+    <h2>1. 首页还原 + Tabbar/小唱片叠放 + 键盘行为</h2>
+    <p class="desc">去掉路由标记、48dp 空块与排序行；标题下挂 52dp 全宽吸顶搜索框；歌曲行 44dp 封面（圆角9）+ 单行标题/歌手 + 时长 + 20px 更多图标；小唱片压在白胶囊上（去掉挖槽感）；无歌曲时小唱片为主题浅底唱纹非黑色，点击从「所有音乐」起播。</p>
+    <div class="mini-actions">
+      <button data-lib-kb>模拟键盘弹出（Tabbar 不随键盘上弹）</button>
+      <button data-lib-idle class="on">无歌单待机小唱片</button>
+      <button data-lib-multi>多选（隐藏底栏）</button>
+    </div>
+    <div class="stage">
+      <div class="phone" id="phone-lib">
+        <div class="statusbar"><span>9:41</span><span>5G ▰</span></div>
+        <div class="page-area" id="lib-scroll">
+          <div class="pad" style="padding-bottom:118px">
+            <div class="title-lg" data-t="allMusic">所有音乐</div>
+            <div class="search-entry" data-kb-target="search">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+              <span data-t="searchHint">搜索歌名、歌手、歌单</span>
+            </div>
+            <div class="list-meta"><span data-t="trackCount">共 60 首</span><span data-t="defaultOrder">默认顺序</span></div>
+            <div id="lib-songs"></div>
+          </div>
+        </div>
+        <div class="nav-wrap" id="lib-nav">
+          <div class="nav-capsule">
+            <div class="nav-tab active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></div>
+            <div style="width:60px"></div>
+            <div class="nav-tab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></div>
+            <button class="mini-disc" id="lib-disc" aria-label="播放/进入播放页">
+              <svg class="ring" viewBox="0 0 58 58"><circle cx="29" cy="29" r="26.5" fill="none" stroke="rgba(28,37,43,.08)" stroke-width="3.6"/></svg>
+              <div class="grooves"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></div>
+            </button>
+          </div>
+        </div>
+        <div class="multisel-pill" id="lib-multi-pill" style="display:none">
+          <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01"/></svg><span data-t="addQueue">加队列</span></div>
+          <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 5v14M5 12h14"/></svg><span data-t="addList">加歌单</span></div>
+          <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1L12 21l7.7-7.6 1.1-1a5.5 5.5 0 0 0 0-7.8z"/></svg><span data-t="fav">收藏</span></div>
+          <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg><span data-t="del">删除</span></div>
+        </div>
+        <div class="kb" id="lib-kb"></div>
+      </div>
+    </div>
+    <div class="note-box">小唱片点击规则（撤销 2026-12-29 纯进页）：<br>① 无当前曲目/空队列 → 按当前模式从「所有音乐」起播并打开播放页；曲库为空 → 打开播放页空态（提示无歌曲）。<br>② 暂停/可恢复错误且有当前曲 → 恢复或重试当前曲并打开播放页。<br>③ 正在播放 → 只打开播放页，不打断播放；加载中 → 按钮显示小进度圈防连点。</div>
+  </section>
+
+  <!-- 2. Player -->
+  <section class="card-wrap" data-card="player">
+    <h2>2. 播放页：下箭头返回 + 下拉互动关闭 + 平行无背景控制键</h2>
+    <p class="desc">候选 A（推荐）：去掉中部重复的 64dp 播放钮和底部悬浮层重复键，只留一颗 56dp accent 播放/暂停钮（原小唱片锚点变身位），4 个切歌/模式键与它严格同一水平中心线、透明无背景。歌名/歌手与无背景点赞整组下移紧贴进度条上方。</p>
+    <div class="mini-actions">
+      <button data-player-variant="A" class="on">候选 A：播放键在底部锚点</button>
+      <button data-player-variant="B">候选 B：整组上移 32dp（离手势条更远）</button>
+      <button data-player-fav>切换点赞</button>
+      <button data-player-reset>重置下拉位置</button>
+    </div>
+    <div class="stage">
+      <div class="phone" id="phone-player" style="background:var(--page-bg)">
+        <div class="player-view" id="player-view">
+          <div class="statusbar" style="height:22px"><span>9:41</span><span>5G ▰</span></div>
+          <div class="player-top">
+            <button class="plain-icon" aria-label="向下收起播放页" id="player-back-btn" title="向下箭头（也可下拉页面关闭）">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" style="width:24px;height:24px;stroke-width:2"><path d="m6 9 6 6 6-6"/></svg>
+            </button>
+            <div class="player-src"><span data-t="playingFrom">播放自</span><b data-t="myLib">我的音乐库</b></div>
+            <button class="plain-icon" aria-label="更多">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg>
+            </button>
+          </div>
+          <div class="deck-stage">
+            <div class="deck">
+              <div class="label"></div>
+            </div>
+            <svg class="tonearm-svg" viewBox="0 0 360 296" id="tonearm-svg" style="pointer-events:auto;cursor:grab" title="拖动唱臂：抬臂→切下一曲并重新落针（不再快进）">
+              <g id="arm-g">
+                <line x1="280" y1="232" x2="230" y2="104" stroke="rgba(0,0,0,0.001)" stroke-width="38"/>
+                <line x1="280" y1="232" x2="230" y2="104" stroke="#37454C" stroke-width="5.5" stroke-linecap="round"/>
+                <rect x="217" y="98" width="26" height="12" rx="3" transform="rotate(-111 230 104)" fill="#263238"/>
+                <circle cx="230" cy="104" r="3" fill="#D5A64B"/>
+                <circle cx="280" cy="232" r="9" fill="#54666E"/><circle cx="280" cy="232" r="3.5" fill="#B9C6CC"/>
+              </g>
+            </svg>
+          </div>
+          <div class="player-meta-group">
+            <div class="pm-txt">
+              <h3 class="pm-title" data-title="title">Old City Market</h3>
+              <p data-title="artist">Mili · Ender Magnolia OST</p>
+            </div>
+            <button class="plain-icon fav-btn on" id="player-fav-btn" aria-label="收藏">
+              <svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" id="heart-svg"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1L12 21l7.7-7.6 1.1-1a5.5 5.5 0 0 0 0-7.8z"/></svg>
+            </button>
+          </div>
+          <div class="progress-track"><div class="progress-fill" id="p-fill"></div><div class="progress-thumb" id="p-thumb"></div></div>
+          <div class="times"><span id="cur-time">0:36</span><span>2:36</span></div>
+          <div class="player-controls-unified" id="player-controls">
+            <button class="plain-icon tr-btn" aria-label="播放模式" title="播放模式（顺序→随机→列表循环→单曲循环）">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg>
+            </button>
+            <button class="plain-icon tr-btn" aria-label="上一曲" title="上一曲">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M19 20 9 12l10-8v16Z"/><path d="M5 19V5"/></svg>
+            </button>
+            <button class="play-main" aria-label="播放或暂停">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5v14M15 5v14"/></svg>
+            </button>
+            <button class="plain-icon tr-btn" aria-label="下一曲" title="下一曲">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="m5 4 10 8-10 8V4Z"/><path d="M19 5v14"/></svg>
+            </button>
+            <button class="plain-icon tr-btn" aria-label="当前播放列表" title="当前播放列表">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15V6"/><path d="M18.5 18a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z"/><path d="M12 12H3"/><path d="M16 6H3"/><path d="M12 18H3"/></svg>
+            </button>
+          </div>
+        </div>
+        <div class="controls-caption" id="player-tip">提示：直接向下拖拽本播放页背景，可跟手互动关闭（松手位移 &gt;110dp 或下甩 &gt;800px/s 关闭，否则回弹）。拖动唱臂松手在盘面上 → 切下一曲。</div>
+      </div>
+    </div>
+    <div class="note-box">手势冲突规则：下拉关闭手势只在「竖直位移超过 18dp 且 |dy| &gt; 1.2|dx|」时抢占，起点落在进度滑杆、队列面板或唱臂横向拖拽热区外；与唱臂手势用方向分类器仲裁，互不抢事件。候选 B 会把「歌名/进度/五键行」整体再上移 32dp，远离底部全面屏手势条，小唱片飞入落点需改到页内新位置。</div>
+  </section>
+
+  <!-- 3. Notification -->
+  <section class="card-wrap" data-card="toast">
+    <h2>3. 带关闭的通知条：自动关闭 + 左右横滑关闭 + 下移一个条高</h2>
+    <p class="desc">统一收口到 root Overlay（不再插进列表文档流推挤页面）。原位置是状态栏下 8dp（盖住页头），现下移一个通知条高度（56dp）：状态栏下 <b>64dp</b>（top = viewPadding.top + 64）。保留右上角 ×（热区48dp）但也可不用 × 关闭：默认 5s 自动消失（按住暂停计时，底部有倒计时细条），左右任意方向横滑均可关闭。</p>
+    <div class="mini-actions">
+      <button data-toast-show>弹出示例通知</button>
+      <button data-toast-clear>立即清除</button>
+    </div>
+    <div class="stage">
+      <div class="phone" id="phone-toast">
+        <div class="statusbar"><span>9:41</span><span>5G ▰</span></div>
+        <div class="page-area">
+          <div class="pad">
+            <div style="display:flex;align-items:center;height:52px;gap:8px">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="m15 18-6-6 6-6"/></svg>
+              <div style="font-size:20px;font-weight:800" data-t="playlistTitle">歌单详情</div>
+            </div>
+            <div class="surface-card" style="margin-top:8px;padding:14px">
+              <div style="font-size:15px;font-weight:700;margin-bottom:6px">页面标题与返回按钮不再被通知条盖住</div>
+              <div style="font-size:13px;color:var(--muted);line-height:1.55">通知条在 Overlay 层浮在下方（顶缘 = 状态栏 + 64dp），关闭或自动消失后无残影、页面列表坐标完全不动（CLS=0）。</div>
+            </div>
+            <div id="fake-list" style="margin-top:12px"></div>
+          </div>
+        </div>
+        <div id="toast-slot"></div>
+      </div>
+    </div>
+    <div class="note-box">同步改造：现有 `AppMessageOverlay`（顶部 warning 卡原先永不自动关、不能横滑）与 10+ 处页面内 `InlineFeedbackBanner`（带 × 永不消失、占文档流）统一接入同一 Overlay 通知逻辑；`UiToastHost` 库组件同步口径。</div>
+  </section>
+
+  <!-- 4. Appearance -->
+  <section class="card-wrap" data-card="appearance">
+    <h2>4. 矮分段滑动动画 + 配色/材质英文防截断 + 背景配色联动</h2>
+    <p class="desc">主题模式与语言分段控件压矮为 40dp（原约 56dp），选中块改为一颗整体滑动胶囊（220ms 滑动 + 文字颜色过渡）。配色推荐改 4×2 网格让英文名完整显示；字号 &gt;1.3× 自动切换「圆点在左、名称在右」两列行，2.0× 分段变纵向列表，零省略。</p>
+    <div class="mini-actions">
+      <button data-acc-mode="grid4" class="on">配色方案甲：4×2 全名显示（推荐）</button>
+      <button data-acc-mode="dots8">配色方案乙：单行 8 点+下方选中名</button>
+    </div>
+    <div class="stage">
+      <div class="phone" id="phone-appearance">
+        <div class="statusbar"><span>9:41</span><span>5G ▰</span></div>
+        <div class="page-area">
+          <div class="pad" style="padding-bottom:32px">
+            <div class="title-lg" data-t="appearance">外观</div>
+            <div class="group-label" data-t="themeMode">主题模式</div>
+            <div class="seg" id="seg-theme" style="--n:3">
+              <div class="pill" id="seg-theme-pill"></div>
+              <button class="sel" data-i="0"><span class="sl" data-t="sys">跟随系统</span></button>
+              <button data-i="1"><span class="sl" data-t="light">浅色</span></button>
+              <button data-i="2"><span class="sl" data-t="dark">深色</span></button>
+            </div>
+            <div class="group-label" data-t="material">材质</div>
+            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px" id="mat-grid">
+              <div class="surface-card" style="padding:10px;border-radius:16px">
+                <div style="height:34px;border-radius:8px;background:var(--page-bg);border:1px solid var(--line);margin-bottom:6px"></div>
+                <div class="mat-title" style="font-size:13.5px;font-weight:700;color:var(--text)" data-t="matDef">默认</div>
+              </div>
+              <div class="surface-card" style="padding:10px;border-radius:16px">
+                <div style="height:34px;border-radius:8px;background:var(--page-bg);box-shadow:inset 2px 2px 4px #CBD8DE;margin-bottom:6px"></div>
+                <div class="mat-title" style="font-size:13.5px;font-weight:700;color:var(--text)" data-t="matNeu">拟态</div>
+              </div>
+              <div class="surface-card" style="padding:10px;border-radius:16px;border-color:var(--accent-fg)">
+                <div style="height:34px;border-radius:8px;background:linear-gradient(135deg,#5B7FA6,#D99A6C);margin-bottom:6px"></div>
+                <div class="mat-title" style="font-size:13.5px;font-weight:700;color:var(--text)" data-t="matGla">玻璃</div>
+              </div>
+            </div>
+            <div class="group-label" data-t="palette">配色</div>
+            <div class="surface-card">
+              <div class="accent-grid" id="accent-grid"></div>
+              <div id="accent-sel-note" style="display:none;text-align:center;margin-top:10px;font-size:14px;font-weight:700;color:var(--accent-fg)"></div>
+              <div style="border-top:1px solid var(--line);margin-top:10px;padding-top:10px;display:flex;align-items:center;justify-content:space-between;font-size:14px;font-weight:600">
+                <span data-t="wallpaper">跟随壁纸</span><span style="font-size:12px;color:var(--muted)">OFF</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="note-box">背景配色根因：`AppTheme.build` 在标准/拟态材质把 `background` 写死中性灰白/灰黑。方案：浅色 `background = blend(#F4F6F7, palette.soft, 0.52)`（自定义色由 accent 派生同明度 soft），深色 `blend(#12181C, palette.darkSoft, 0.55)`，`surface` 卡片仍保持高对比白/深灰；主题模式浅/深切换同样即时生效。</div>
+  </section>
+
+  <!-- 5. Playback transition & Sheet -->
+  <section class="card-wrap" data-card="playback">
+    <h2>5. 过渡选项英文防变形 + BottomSheet 去右上叉号且不透明</h2>
+    <p class="desc">过渡五卡英文在 55dp 卡内宽必截断。候选甲（推荐）：等宽 96dp 横向滑卡（右缘渐隐、选中自动滚入），英文 11.5–12sp 完整显示；&gt;1.3× 字号自动切纵向列表行。BottomSheet 去除所有右上角叉号，面板背景强制 alpha=1.0 实色，保留顶部抓手点击/下滑与点遮罩关闭。</p>
+    <div class="mini-actions">
+      <button data-tr-mode="scroll" class="on">过渡方案甲：等宽横向滑卡（推荐）</button>
+      <button data-tr-mode="grid3">过渡方案乙：3+2 两行网格</button>
+      <button data-sheet-open>打开 BottomSheet（玻璃材质下测不透）</button>
+    </div>
+    <div class="stage">
+      <div class="phone" id="phone-playback">
+        <div class="statusbar"><span>9:41</span><span>5G ▰</span></div>
+        <div class="page-area">
+          <div class="pad" style="padding-bottom:32px">
+            <div class="title-lg" data-t="playback">播放体验</div>
+            <div class="group-label" data-t="trGroup">歌曲过渡效果</div>
+            <div class="surface-card">
+              <div class="tr-wrap" id="tr-wrap"><div class="tr-scroll" id="tr-container"></div></div>
+              <div class="tr-note" id="tr-note"></div>
+            </div>
+            <div class="group-label" data-t="segDemo">语言切换（40dp 滑动动画）</div>
+            <div class="seg" id="seg-lang" style="--n:3">
+              <div class="pill" id="seg-lang-pill"></div>
+              <button class="sel" data-i="0"><span class="sl" data-t="sys">跟随系统</span></button>
+              <button data-i="1"><span class="sl">中文</span></button>
+              <button data-i="2"><span class="sl">English</span></button>
+            </div>
+          </div>
+        </div>
+        <div class="sheet-mask" id="demo-sheet-mask">
+          <div class="sheet" id="demo-sheet">
+            <div class="sheet-handle"></div>
+            <h4 class="sheet-title" data-t="songMenu">歌曲菜单（无右上角叉号）</h4>
+            <div class="sheet-row"><div class="sheet-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1L12 21l7.7-7.6 1.1-1a5.5 5.5 0 0 0 0-7.8z"/></svg></div><div><div data-t="favSong">收藏歌曲</div></div></div>
+            <div class="sheet-row"><div class="sheet-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h13M3 12h9M3 18h9M19 11v10M14 16l5 5 5-5"/></svg></div><div><div data-t="nextPlay">下一首播放</div></div></div>
+            <div class="sheet-row"><div class="sheet-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></div><div><div data-t="editSong">编辑歌曲</div><div class="sheet-sub">修改标题、歌手、封面与歌词</div></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="note-box">不改遮挡返回路径：点遮罩、下滑把手/面板非列表区、列表到顶接力下拉、系统返回键都能关。队列行的移除 X 与 Toast 的关闭 X 属于功能图标，保留并换为 Lucide `x`（20px/18px）。</div>
+  </section>
+</main>
+
+<pre id="audit-json" style="display:none"></pre>
+
+<script>
+const ICON = {
+  music:'<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
+  heart:'<path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1L12 21l7.7-7.6 1.1-1a5.5 5.5 0 0 0 0-7.8z"/>',
+  more:'<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>'
+};
+const SONGS = [
+  ['Old City Market','Mili · Ender Magnolia OST','2:36','#6D8B94','#2F4858'],
+  ['Departures ~Blessing~','EGOIST','4:28','#B08968','#5E503F'],
+  ['01.夜曲','周杰伦','3:46','#5F6C7B','#2C333C'],
+  ['Bo Peep - 鹿港 (Explicit Version Long Title Demo)','Bo Peep','3:12','#A47551','#4B3621'],
+  ['Charli xcx - Boom Clap (From the Motion Picture)','Charli xcx','2:49','#8E7CC3','#3D336B'],
+  ['arctsound-arabian-cinematic-trailer','Unknown Artist','1:58','#6B9080','#283E36'],
+  ['Binary Haze Interactive - Harmonious','Binary Haze','3:05','#C08497','#4A2C40'],
+  ['Brilliant Universe','林间的夏','3:32','#7393B3','#2B4562'],
+  ['SKYFALL','Damiano、敏雅','3:21','#9D7B66','#3B2A20']
+];
+const PALS = {
+  qingyu:{nameZh:'青玉案',nameEn:'Qingyu',accent:'#206864',soft:'#EAF2F1',ink:'#22363B',aux:'#93B5CF',darkSoft:'#1E3336',darkFg:'#9FD3CE'},
+  zhuxian:{nameZh:'朱弦',nameEn:'Zhuxian',accent:'#9D2933',soft:'#F6E7E2',ink:'#33272A',aux:'#ED5736',darkSoft:'#3A2326',darkFg:'#F0A49A'},
+  xinghua:{nameZh:'杏花天',nameEn:'Xinghua',accent:'#A45507',soft:'#F9EED8',ink:'#4A3421',aux:'#FFA631',darkSoft:'#3A2A1A',darkFg:'#FFC078'},
+  zizhu:{nameZh:'紫竹调',nameEn:'Zizhu',accent:'#5F4B8B',soft:'#F0E8F1',ink:'#382A36',aux:'#B79ACB',darkSoft:'#2E2738',darkFg:'#CDB4E0'}
+};
+const ALL_ACCENT_NAMES = [
+  ['朱弦','Zhuxian'],['杏花天','Xinghua'],['黄莺儿','Huangying'],['绿腰','Lvyao'],
+  ['青玉案','Qingyu'],['沧浪','Canglang'],['紫竹调','Zizhu'],['自定义','Custom']
+];
+const TR_ITEMS = [
+  {zh:'节奏融合',en:'Beat blend',noteZh:'按节拍对齐两首歌，交叠过渡',noteEn:'Align beats and overlap',d:'M3 18v-6a2 2 0 0 1 2-2h1v6H5a2 2 0 0 1-2 2Zm6 0V6h2v12H9Zm6 0V9h2v9h-2Zm4-3v-3h2v3h-2Z'},
+  {zh:'自然衔接',en:'Natural blend',noteZh:'分析每首歌首尾的音量，智能找衔接点',noteEn:'Analyze head/tail volume to find a natural join',d:'M2 12c2.5-6 5.5-6 8 0s5.5 6 8 0 4-4 4-4'},
+  {zh:'淡入淡出',en:'Crossfade',noteZh:'上一首渐出、下一首渐入，固定时长交叠',noteEn:'Previous fades out, next fades in',d:'M8 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h3M16 3h3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-3M12 2v20'},
+  {zh:'无缝播放',en:'Gapless',noteZh:'去掉歌曲之间的间隔，连续播放',noteEn:'Remove gaps between songs',d:'M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7'},
+  {zh:'关闭',en:'Off',noteZh:'一首播完，直接切到下一首',noteEn:'Play to the end, then cut to the next song',d:'M12 2v10M18.4 6.6a9 9 0 1 1-12.77.04'}
+];
+const TXT = {
+  zh:{allMusic:'所有音乐',searchHint:'搜索歌名、歌手、歌单',trackCount:'共 60 首',defaultOrder:'默认顺序 · 标题',playingFrom:'播放自',myLib:'我的音乐库',playlistTitle:'歌单详情',appearance:'外观',themeMode:'主题模式',material:'材质',palette:'配色',wallpaper:'跟随壁纸',playback:'播放体验',trGroup:'歌曲过渡效果',segDemo:'语言切换（40dp 滑动动画）',songMenu:'歌曲菜单（无右上角叉号）',favSong:'收藏歌曲',nextPlay:'下一首播放',editSong:'编辑歌曲',sys:'跟随系统',light:'浅色',dark:'深色',matDef:'默认',matNeu:'拟态',matGla:'玻璃',addQueue:'加队列',addList:'加歌单',fav:'收藏',del:'删除'},
+  en:{allMusic:'All Music',searchHint:'Search songs, artists, playlists',trackCount:'60 songs',defaultOrder:'Default order',playingFrom:'Playing from',myLib:'My Music Library',playlistTitle:'Playlist',appearance:'Appearance',themeMode:'Theme mode',material:'Material',palette:'Palette',wallpaper:'Follow wallpaper',playback:'Playback',trGroup:'Song transition',segDemo:'Language (40dp sliding)',songMenu:'Track menu (no top-right X)',favSong:'Favorite',nextPlay:'Play next',editSong:'Edit track',sys:'System',light:'Light',dark:'Dark',matDef:'Default',matNeu:'Neumorphic',matGla:'Glass',addQueue:'Queue',addList:'Playlist',fav:'Like',del:'Delete'}
+};
+
+const state = {
+  locale:'zh', ts:1, width:390, material:'standard', pal:'qingyu',
+  libKb:false, libIdle:true, libMulti:false,
+  playerVariant:'A', playerFav:true, armAngle:24, playerDismissed:false, playerTrackIdx:0,
+  accMode:'grid4', accSel:4, trMode:'scroll', trSel:1,
+  segTheme:0, segLang:0, sheetOpen:false
+};
+
+function svgIcon(paths, size=20, fill='none'){
+  return `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="${fill}" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${paths}</svg>`;
+}
+
+function hexBlend(hexA, hexB, ratioB){
+  const a=parseInt(hexA.slice(1),16), b=parseInt(hexB.slice(1),16);
+  const ch=(s)=>[ (s>>16)&255, (s>>8)&255, s&255 ];
+  const [r1,g1,b1]=ch(a),[r2,g2,b2]=ch(b);
+  const m=(x,y)=>Math.round(x*(1-ratioB)+y*ratioB);
+  return '#'+((1<<24)+(m(r1,r2)<<16)+(m(g1,g2)<<8)+m(b1,b2)).toString(16).slice(1);
+}
+
+function applyTheme(){
+  const p = PALS[state.pal];
+  const r = document.documentElement.style;
+  r.setProperty('--accent', p.accent);
+  r.setProperty('--accent-soft', p.soft);
+  r.setProperty('--accent-fg', p.accent);
+  r.setProperty('--accent-aux', p.aux);
+  r.setProperty('--accent-ink', p.ink);
+  const isGlass = state.material === 'glass';
+  const baseBg = isGlass ? hexBlend('#F4F6F7', p.soft, 0.75) : hexBlend('#F4F6F7', p.soft, 0.52);
+  r.setProperty('--page-bg', baseBg);
+}
+
+function renderTexts(){
+  const t = TXT[state.locale];
+  document.querySelectorAll('[data-t]').forEach(el=>{ el.textContent = t[el.dataset.t] || el.textContent; });
+  document.documentElement.lang = state.locale === 'zh' ? 'zh-CN' : 'en';
+}
+
+function renderLibrary(){
+  document.getElementById('lib-songs').innerHTML = SONGS.map((s,i)=>`
+    <div class="song ${i===0?'cur':''}">
+      <div class="cov" style="background:linear-gradient(135deg,${s[3]},${s[4]})">${s[0].slice(0,1)}
+        ${i===0?'<div class="eq-badge"><i></i><i style="height:8px"></i><i style="height:14px"></i></div>':''}
+      </div>
+      <div class="meta"><div class="st">${s[0]}</div><div class="sm">${s[1]}</div></div>
+      <div class="dur">${s[2]}</div>
+      <button class="icon-hit" aria-label="更多">${svgIcon(ICON.more,20)}</button>
+    </div>`).join('');
+  const disc = document.getElementById('lib-disc');
+  const isIdle = state.libIdle;
+  const grooves = disc.querySelector('.grooves');
+  disc.classList.toggle('black-demo', false);
+  if(isIdle){
+    disc.style.background = 'var(--accent-soft)';
+    grooves.style.display = '';
+  } else {
+    disc.style.background = 'linear-gradient(135deg,#C97B63,#5C3D2E)';
+    grooves.style.display = 'none';
+    disc.innerHTML = `<div style="width:50px;height:50px;border-radius:50%;background:linear-gradient(135deg,#D8A48F,#6B4F3A)"></div>` + disc.querySelector('svg.ring').outerHTML;
+    return;
+  }
+  if(!disc.querySelector('svg.ring')){
+    disc.insertAdjacentHTML('afterbegin','<svg class="ring" viewBox="0 0 58 58"><circle cx="29" cy="29" r="26.5" fill="none" stroke="rgba(28,37,43,.08)" stroke-width="3.6"/></svg>');
+  }
+}
+
+function renderPlayer(){
+  const view = document.getElementById('player-view');
+  const meta = document.querySelector('.player-meta-group');
+  const track = document.querySelector('.progress-track');
+  const times = document.querySelector('.times');
+  const controls = document.getElementById('player-controls');
+  const fav = document.getElementById('player-fav-btn');
+  fav.classList.toggle('on', state.playerFav);
+  fav.querySelector('svg').setAttribute('fill', state.playerFav ? 'currentColor' : 'none');
+  document.getElementById('arm-g').setAttribute('transform',`rotate(${state.armAngle} 280 232)`);
+  document.getElementById('p-fill').style.width = (state.playerTrackIdx===0?24:4)+'%';
+  document.getElementById('p-thumb').style.left = (state.playerTrackIdx===0?24:4)+'%';
+  document.getElementById('cur-time').textContent = state.playerTrackIdx===0?'0:36':'0:06';
+  view.style.transform = state.playerDismissed ? 'translateY(100%)' : 'translateY(0px)';
+  view.style.opacity = state.playerDismissed ? '0' : '1';
+
+  if(state.playerVariant==='A'){
+    // Play button stays on the bottom anchor axis; all 4 buttons parallel on same row, no background.
+    controls.style.marginBottom = 'calc(12px + var(--nav-extra,0px))';
+    view.style.paddingBottom = '0px';
+  } else {
+    // Variant B: entire row (including 56dp play button) sits 14dp below progress; no bottom anchor button.
+    controls.style.marginBottom = '44px';
+    view.style.paddingBottom = 'calc(8px + var(--view-pad,0px))';
+  }
+}
+
+function renderAppearance(){
+  document.documentElement.style.setProperty('--ts', state.ts);
+  const themeSeg = document.getElementById('seg-theme');
+  const langSeg = document.getElementById('seg-lang');
+  [themeSeg, langSeg].forEach((seg, idx)=>{
+    const sel = idx===0?state.segTheme:state.segLang;
+    const btns = [...seg.querySelectorAll('button')];
+    const vertical = state.ts > 1.45;
+    seg.classList.toggle('vertical', vertical);
+    seg.style.height = vertical ? 'auto' : '40px';
+    btns.forEach((b,i)=>{
+      b.classList.toggle('sel', i===sel);
+      const lbl = b.querySelector('.sl');
+      lbl.style.fontSize = (13 * state.ts) + 'px';
+    });
+    if(!vertical){
+      const pill = seg.querySelector('.pill');
+      pill.style.transform = `translateX(${sel*100}%)`;
+    }
+  });
+  // Material card titles scale guard
+  document.querySelectorAll('.mat-title').forEach(el=>{
+    el.style.fontSize = Math.min(13.5*state.ts, 16) + 'px';
+    el.style.whiteSpace = state.ts >= 1.3 ? 'normal' : 'nowrap';
+  });
+  const grid = document.getElementById('accent-grid');
+  grid.className = 'accent-grid' + (state.ts >= 1.3 ? ' two-col' : state.accMode==='dots8' ? ' dots-only' : '');
+  const colors = ['#9D2933','#A45507','#89660D','#4F6B45','#206864','#065279','#5F4B8B'];
+  grid.innerHTML = ALL_ACCENT_NAMES.map((n,i)=>{
+    const sel = i===state.accSel;
+    const bg = i===7 ? 'conic-gradient(#9D2933,#A45507,#89660D,#4F6B45,#065279,#5F4B8B,#9D2933)' : colors[i];
+    return `<button class="accent-item ${sel?'sel':''}" data-acc-idx="${i}">
+      <div class="dot" style="background:${bg}"></div>
+      <span class="an" style="${sel?'color:var(--accent-fg)':'color:var(--muted)'}">${n[state.locale==='zh'?0:1]}</span>
+    </button>`;
+  }).join('');
+  grid.querySelectorAll('[data-acc-idx]').forEach(b=>b.onclick=()=>{state.accSel=+b.dataset.accIdx; renderAll();});
+  const note = document.getElementById('accent-sel-note');
+  if(state.accMode==='dots8' && state.ts<=1.3){
+    note.style.display='block';
+    const n = ALL_ACCENT_NAMES[state.accSel];
+    note.textContent = n[state.locale==='zh'?0:1];
+  } else note.style.display='none';
+}
+
+function renderTransition(){
+  const c = document.getElementById('tr-container');
+  const wrap = document.getElementById('tr-wrap');
+  wrap.className = 'tr-wrap';
+  if(state.ts >= 1.3){
+    c.className = 'tr-list';
+  } else if(state.trMode==='grid3'){
+    c.className = 'tr-grid';
+  } else {
+    c.className = 'tr-scroll';
+    wrap.className = 'tr-wrap fade-right';
+  }
+  c.innerHTML = TR_ITEMS.map((t,i)=>`
+    <button class="tr-card ${i===state.trSel?'sel':''}" data-tr-idx="${i}">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="${t.d}"/></svg>
+      <span class="tl">${state.locale==='zh'?t.zh:t.en}</span>
+    </button>`).join('');
+  c.querySelectorAll('[data-tr-idx]').forEach(b=>b.onclick=()=>{
+    state.trSel = +b.dataset.trIdx;
+    renderTransition();
+    const selEl = c.querySelector(`[data-tr-idx="${state.trSel}"]`);
+    if(c.classList.contains('tr-scroll') && selEl) selEl.scrollIntoView({behavior:'smooth',inline:'center',block:'nearest'});
+  });
+  document.getElementById('tr-note').textContent = state.locale==='zh'?TR_ITEMS[state.trSel].noteZh:TR_ITEMS[state.trSel].noteEn;
+  if(c.classList.contains('tr-scroll')){
+    c.scrollLeft = 0;
+  }
+}
+
+function buildKeyboard(){
+  const kb = document.getElementById('lib-kb');
+  const rows = [['Q','W','E','R','T','Y','U','I','O','P'],['A','S','D','F','G','H','J','K','L'],['Z','X','C','V','B','N','M']];
+  kb.innerHTML = rows.map(r=>`<div class="kb-row">${r.map(k=>`<div class="kb-key">${k}</div>`).join('')}</div>`).join('') + `<div class="kb-row"><div class="kb-key" style="flex:4">Space</div><div class="kb-key" style="flex:2">Enter</div></div>`;
+}
+
+// Toast demo with real 5s timer, horizontal swipe, close X, and position top = statusbar(28) + 64dp (in phone coords top = 64 below statusbar)
+let toastTimer = null, toastRaf = null, toastStart = 0, toastRemaining = 5000, toastPaused = false;
+function showToast(){
+  clearTimeout(toastTimer); cancelAnimationFrame(toastRaf);
+  const slot = document.getElementById('toast-slot');
+  slot.innerHTML = `<div class="top-toast" id="demo-toast" style="top:${28 + 64}px">
+    <div class="inner">
+      <div class="bar"></div>
+      <svg class="ticon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg>
+      <div class="msg">${state.locale==='zh'?'部分来源读取失败（点 ×、左右滑或 5 秒自动关闭）':'Some sources could not be read (swipe or auto-close 5s)'}</div>
+      <button class="act" id="toast-act">${state.locale==='zh'?'查看':'View'}</button>
+      <button class="icon-hit" id="toast-x" aria-label="关闭" style="width:44px;height:44px">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <div class="timer" id="toast-bar"></div>
+  </div>`;
+  const el = document.getElementById('demo-toast');
+  toastRemaining = 5000; toastStart = performance.now(); toastPaused = false;
+  document.getElementById('toast-x').onclick = hideToast;
+  document.getElementById('toast-act').onclick = hideToast;
+  el.addEventListener('pointerdown', ()=>{ toastPaused = true; });
+  window.addEventListener('pointerup', ()=>{ toastPaused = false; toastStart = performance.now(); }, {once:false});
+  // Horizontal swipe via pointer events
+  let sx=0, dx=0, dragging=false, st=0;
+  el.addEventListener('pointerdown', e=>{ sx=e.clientX; dx=0; dragging=true; st=performance.now(); el.setPointerCapture(e.pointerId); });
+  el.addEventListener('pointermove', e=>{
+    if(!dragging) return;
+    dx = e.clientX - sx;
+    el.style.transform = `translateX(${dx}px)`;
+    el.style.opacity = String(Math.max(0.15, 1 - Math.abs(dx)/180));
+  });
+  const endDrag = ()=>{
+    if(!dragging) return; dragging=false;
+    if(Math.abs(dx)>60){ hideToast(dx>0?'right':'left'); }
+    else { el.style.transform=''; el.style.opacity='1'; }
+  };
+  el.addEventListener('pointerup', endDrag);
+  el.addEventListener('pointercancel', endDrag);
+  toastTimer = setTimeout(()=>hideToast(), 5000);
+  function tick(now){
+    if(!document.getElementById('demo-toast')) return;
+    if(toastPaused){ toastStart = now - (5000 - toastRemaining); }
+    toastRemaining = Math.max(0, 5000 - (now - toastStart));
+    const bar = document.getElementById('toast-bar');
+    if(bar) bar.style.transform = `scaleX(${toastRemaining/5000})`;
+    toastRaf = requestAnimationFrame(tick);
+  }
+  toastRaf = requestAnimationFrame(tick);
+}
+function hideToast(dir){
+  clearTimeout(toastTimer); cancelAnimationFrame(toastRaf);
+  const el = document.getElementById('demo-toast');
+  if(el){
+    el.style.transform = dir==='left' ? 'translateX(-120%)' : dir==='right' ? 'translateX(120%)' : 'translateY(-20px)';
+    el.style.opacity = '0';
+    setTimeout(()=>{ const s=document.getElementById('toast-slot'); if(s) s.innerHTML=''; }, 200);
+  }
+}
+
+function renderSheet(){
+  const mask = document.getElementById('demo-sheet-mask');
+  mask.classList.toggle('on', state.sheetOpen);
+  const sheet = document.getElementById('demo-sheet');
+  // Force opaque surface regardless of glass material
+  sheet.style.backgroundColor = 'var(--surface)';
+  sheet.style.opacity = '1';
+}
+
+function applyViewport(){
+  const phones = document.querySelectorAll('.phone');
+  phones.forEach(p=>{
+    p.style.width = state.width + 'px';
+    p.style.setProperty('--ts', state.ts);
+  });
+}
+
+function renderAll(){
+  applyTheme();
+  document.documentElement.style.setProperty('--ts', state.ts);
+  applyViewport();
+  renderTexts();
+  renderLibrary();
+  renderPlayer();
+  renderAppearance();
+  renderTransition();
+  renderSheet();
+  document.getElementById('lib-kb').classList.toggle('on', state.libKb);
+  document.querySelector('[data-lib-kb]').classList.toggle('on', state.libKb);
+  document.querySelector('[data-lib-idle]').classList.toggle('on', state.libIdle);
+  document.getElementById('lib-nav').style.display = state.libMulti ? 'none' : '';
+  document.getElementById('lib-multi-pill').style.display = state.libMulti ? 'grid' : 'none';
+  document.querySelectorAll('[data-player-variant]').forEach(b=>b.classList.toggle('on', b.dataset.playerVariant===state.playerVariant));
+  document.querySelectorAll('[data-acc-mode]').forEach(b=>b.classList.toggle('on', b.dataset.accMode===state.accMode));
+  document.querySelectorAll('[data-tr-mode]').forEach(b=>b.classList.toggle('on', b.dataset.trMode===state.trMode));
+  document.querySelectorAll('.palette-btn').forEach(b=>b.classList.toggle('active', b.dataset.pal===state.pal));
+}
+
+// Controls wiring
+document.getElementById('ctl-locale').onchange = e=>{state.locale=e.target.value; renderAll();};
+document.getElementById('ctl-ts').onchange = e=>{state.ts=+e.target.value; renderAll();};
+document.getElementById('ctl-w').onchange = e=>{state.width=+e.target.value; renderAll();};
+document.getElementById('ctl-material').onchange = e=>{state.material=e.target.value; renderAll();};
+document.querySelectorAll('.palette-btn').forEach(b=>b.onclick=()=>{state.pal=b.dataset.pal; renderAll();});
+document.querySelector('[data-lib-kb]').onclick = ()=>{state.libKb=!state.libKb; renderAll();};
+document.querySelector('[data-lib-idle]').onclick = ()=>{state.libIdle=!state.libIdle; renderAll();};
+document.querySelector('[data-lib-multi]').onclick = ()=>{state.libMulti=!state.libMulti; renderAll();};
+document.querySelectorAll('[data-player-variant]').forEach(b=>b.onclick=()=>{state.playerVariant=b.dataset.playerVariant; renderAll();});
+document.querySelector('[data-player-fav]').onclick = ()=>{state.playerFav=!state.playerFav; renderAll();};
+document.getElementById('player-fav-btn').onclick = ()=>{state.playerFav=!state.playerFav; renderAll();};
+document.querySelector('[data-player-reset]').onclick = ()=>{state.playerDismissed=false; state.playerTrackIdx=0; state.armAngle=24; renderAll();};
+document.getElementById('player-back-btn').onclick = ()=>{ state.playerDismissed=true; renderPlayer(); setTimeout(()=>{state.playerDismissed=false; renderPlayer();},900); };
+
+// Segmented click demos
+[['seg-theme','segTheme'],['seg-lang','segLang']].forEach(([id,key])=>{
+  const seg = document.getElementById(id);
+  seg.querySelectorAll('button').forEach(b=>b.onclick=()=>{state[key]=+b.dataset.i; renderAppearance();});
+});
+document.querySelectorAll('[data-acc-mode]').forEach(b=>b.onclick=()=>{state.accMode=b.dataset.accMode; renderAll();});
+document.querySelectorAll('[data-tr-mode]').forEach(b=>b.onclick=()=>{state.trMode=b.dataset.trMode; renderAll();});
+document.querySelector('[data-toast-show]').onclick = showToast;
+document.querySelector('[data-toast-clear]').onclick = ()=>hideToast();
+document.querySelector('[data-sheet-open]').onclick = ()=>{state.sheetOpen=true; renderSheet();};
+document.getElementById('demo-sheet-mask').onclick = e=>{if(e.target.id==='demo-sheet-mask'){state.sheetOpen=false; renderSheet();}};
+document.querySelectorAll('#demo-sheet .sheet-row').forEach(r=>r.onclick=()=>{state.sheetOpen=false; renderSheet();});
+
+// Tonearm drag -> next track simulation
+(function(){
+  const arm = document.getElementById('tonearm-svg');
+  let down=false, startX=0, moved=0;
+  arm.addEventListener('pointerdown', e=>{down=true; startX=e.clientX; moved=0; arm.setPointerCapture(e.pointerId);});
+  arm.addEventListener('pointermove', e=>{ if(!down)return; moved=Math.max(moved, e.clientX-startX); state.armAngle = Math.max(-14, 24 + moved*0.15); document.getElementById('arm-g').setAttribute('transform',`rotate(${state.armAngle} 280 232)`); });
+  arm.addEventListener('pointerup', ()=>{ if(!down)return; down=false; if(moved>12){ state.playerTrackIdx=(state.playerTrackIdx+1)%3; state.armAngle = -14; renderPlayer(); setTimeout(()=>{state.armAngle=24; renderPlayer();},260); } else { state.armAngle=24; renderPlayer(); } });
+})();
+
+// Player interactive pull-down-to-dismiss demo on background/header/meta (excluding slider & buttons)
+(function(){
+  const view = document.getElementById('player-view');
+  let tracking=false, startY=0, dy=0;
+  view.addEventListener('pointerdown', e=>{
+    if(e.target.closest('button') || e.target.closest('.progress-track') || e.target.closest('#tonearm-svg')) return;
+    tracking=true; startY=e.clientY; dy=0; view.classList.add('dragging');
+  });
+  window.addEventListener('pointermove', e=>{
+    if(!tracking) return;
+    dy = Math.max(0, e.clientY - startY);
+    view.style.transform = `translateY(${dy}px)`;
+    view.style.opacity = String(Math.max(0.35, 1 - dy/700));
+  });
+  window.addEventListener('pointerup', ()=>{
+    if(!tracking) return;
+    tracking=false; view.classList.remove('dragging');
+    if(dy>110){ state.playerDismissed=true; renderPlayer(); setTimeout(()=>{state.playerDismissed=false; renderPlayer();},1100); }
+    else renderPlayer();
+  });
+})();
+
+// Automated audit mode (?audit=1) -> writes JSON measurements for headless Chrome
+function runAudit(){
+  const cases = [];
+  const combos = [
+    {locale:'zh',width:360,ts:1},{locale:'zh',width:390,ts:1},{locale:'zh',width:411,ts:1},
+    {locale:'en',width:360,ts:1},{locale:'en',width:390,ts:1},{locale:'en',width:411,ts:1},
+    {locale:'en',width:390,ts:1.3},{locale:'zh',width:360,ts:2}
+  ];
+  for(const c of combos){
+    state.locale=c.locale; state.width=c.width; state.ts=c.ts;
+    state.material = 'glass'; state.accMode = 'grid4'; state.trMode = 'scroll';
+    state.sheetOpen = true; state.libMulti = false; state.libKb = false;
+    renderAll();
+    const errs = [];
+    const overflowEls = [];
+    document.querySelectorAll('.phone').forEach(ph=>{
+      const pr = ph.getBoundingClientRect();
+      // Check text truncation on key labels where visible
+      ph.querySelectorAll('.an, .tl, .seg .sl').forEach(el=>{
+        if(el.offsetParent===null) return;
+        if(el.scrollWidth > el.clientWidth + 1){
+          overflowEls.push({cls:el.className, text:el.textContent, sw:el.scrollWidth, cw:el.clientWidth});
+        }
+      });
+      // Ensure horizontal scrolling strips stay within phone bounds
+      ph.querySelectorAll('.tr-scroll').forEach(sc=>{
+        const r = sc.getBoundingClientRect();
+        if(r.right > pr.right + 1 || r.left < pr.left - 1) errs.push('tr-scroll exceeds phone bounds');
+      });
+    });
+    // Player parallel center check (candidate A)
+    const ctrl = document.getElementById('player-controls');
+    const playC = ctrl.querySelector('.play-main').getBoundingClientRect();
+    const pcy = playC.top + playC.height/2;
+    ctrl.querySelectorAll('.tr-btn').forEach(b=>{
+      const r = b.getBoundingClientRect();
+      const cy = r.top + r.height/2;
+      if(Math.abs(cy - pcy) > 0.5) errs.push(`transport Y mismatch ${cy-pcy}`);
+      const bg = getComputedStyle(b).backgroundColor;
+      if(bg !== 'rgba(0, 0, 0, 0)' && bg !== 'transparent') errs.push('transport bg not transparent: '+bg);
+    });
+    const favBg = getComputedStyle(document.getElementById('player-fav-btn')).backgroundColor;
+    if(favBg !== 'rgba(0, 0, 0, 0)' && favBg !== 'transparent') errs.push('fav bg not transparent: '+favBg);
+    // Sheet opacity and no X check
+    const shBg = getComputedStyle(document.getElementById('demo-sheet')).backgroundColor;
+    const rgba = shBg.match(/rgba?\(([^)]+)\)/);
+    if(rgba){ const parts=rgba[1].split(',').map(s=>parseFloat(s)); if(parts.length===4 && parts[3]<1) errs.push('sheet alpha <1'); }
+    if(document.querySelector('#demo-sheet .sheet-close')) errs.push('sheet close X present');
+    // Idle mini disc non-black
+    const dBg = getComputedStyle(document.getElementById('lib-disc')).backgroundColor;
+    if(dBg==='rgb(16, 20, 24)') errs.push('idle mini disc is black');
+    // Notification offset: top = 28 statusbar + 64dp => 92px from phone top
+    showToast();
+    const toastEl = document.getElementById('demo-toast');
+    const tRect = toastEl.getBoundingClientRect();
+    const sbRect = document.querySelector('#phone-toast .statusbar').getBoundingClientRect();
+    const offsetFromStatus = tRect.top - sbRect.bottom;
+    if(Math.abs(offsetFromStatus - 64) > 1) errs.push('toast offset != 64: '+offsetFromStatus);
+    hideToast();
+    cases.push({...c, errs, truncated:overflowEls});
+  }
+  // Segmented height check at 1x
+  state.ts=1; renderAll();
+  const segH = document.getElementById('seg-theme').getBoundingClientRect().height;
+  if(segH !== 40) cases[0].errs.push('seg height != 40: '+segH);
+  state.libMulti=true; state.libKb=false; renderAll();
+  if(getComputedStyle(document.getElementById('lib-nav')).display!=='none') cases[0].errs.push('multi-select nav not hidden');
+  state.libMulti=false; state.sheetOpen=false; renderAll();
+  const out = {allPass: cases.every(c=>c.errs.length===0 && c.truncated.length===0), segHeight:segH, cases};
+  document.getElementById('audit-json').textContent = JSON.stringify(out, null, 2);
+  document.title = out.allPass ? 'AUDIT-PASS' : 'AUDIT-FAIL';
+}
+
+buildKeyboard();
+renderAll();
+if(new URLSearchParams(location.search).get('audit')==='1'){
+  showToast();
+  runAudit();
+}
+</script>
+</body>
+</html>

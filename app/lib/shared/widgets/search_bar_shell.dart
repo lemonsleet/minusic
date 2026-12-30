@@ -2,6 +2,8 @@
 import 'package:flutter/material.dart';
 import 'package:minusic/core/theme/app_theme.dart';
 import 'package:minusic/l10n/app_localizations.dart';
+import 'package:minusic/ui/buttons.dart';
+import 'package:minusic/ui/icons.dart';
 
 const Key sharedSearchFieldKey = Key('shared-search-field');
 const Key searchShellKey = Key('search-bar-shell-box');
@@ -98,25 +100,21 @@ class _SearchBarShellState extends State<SearchBarShell> {
 
     Widget lead;
     if (widget.inSearchMode) {
-      lead = SizedBox(
-        width: 48,
-        height: 48,
-        child: IconButton(
-          key: sharedSearchBackKey,
-          onPressed: widget.onBack,
-          icon: const Icon(Icons.chevron_left, size: 24),
-          color: colors.muted,
-          tooltip: l10n.backToLibrary,
-          constraints: const BoxConstraints.tightFor(width: 48, height: 48),
-          padding: EdgeInsets.zero,
-        ),
+      lead = UiIconButton(
+        key: sharedSearchBackKey,
+        onPressed: widget.onBack,
+        icon: MinusicIcons.back,
+        iconSize: 20,
+        plain: true,
+        semanticLabel: l10n.backToLibrary,
+        tooltip: l10n.backToLibrary,
       );
     } else {
       lead = ExcludeSemantics(
         child: SizedBox(
           width: 48,
           height: 48,
-          child: Center(child: Icon(Icons.search, size: 20, color: colors.muted)),
+          child: Center(child: MinusicIcon(MinusicIcons.search, size: 20, color: colors.muted)),
         ),
       );
     }
@@ -182,21 +180,17 @@ class _SearchBarShellState extends State<SearchBarShell> {
             const SizedBox(width: 4),
             middle,
             if (widget.inSearchMode && _hasText)
-              SizedBox(
-                width: 48,
-                height: 48,
-                child: IconButton(
-                  key: sharedSearchClearKey,
-                  onPressed: () {
-                    widget.controller?.clear();
-                    widget.onChanged?.call('');
-                  },
-                  icon: const Icon(Icons.close, size: 20),
-                  color: colors.muted,
-                  tooltip: l10n.clearSearch,
-                  constraints: const BoxConstraints.tightFor(width: 48, height: 48),
-                  padding: EdgeInsets.zero,
-                ),
+              UiIconButton(
+                key: sharedSearchClearKey,
+                onPressed: () {
+                  widget.controller?.clear();
+                  widget.onChanged?.call('');
+                },
+                icon: MinusicIcons.close,
+                iconSize: 20,
+                plain: true,
+                semanticLabel: l10n.clearSearch,
+                tooltip: l10n.clearSearch,
               )
             else if (!widget.inSearchMode || !_hasText)
               const SizedBox(width: 6),

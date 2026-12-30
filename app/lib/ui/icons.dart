@@ -129,7 +129,10 @@ abstract final class MinusicIcons {
   static const plus = MinusicIconData('plus', 'M12 5v14M5 12h14');
   static const check = MinusicIconData('check', 'm5 12 4 4L19 6');
   static const close = MinusicIconData('close', 'M18 6 6 18M6 6l12 12');
-  static const more = MinusicIconData('more', 'M5 12h.01M12 12h.01M19 12h.01');
+  static const more = MinusicIconData(
+    'more',
+    'M5 12a1 1 0 1 0 2 0 1 1 0 1 0-2 0M11 12a1 1 0 1 0 2 0 1 1 0 1 0-2 0M17 12a1 1 0 1 0 2 0 1 1 0 1 0-2 0',
+  );
   static const volume = MinusicIconData(
     'volume',
     'M11 5 6 9H3v6h3l5 4V5ZM15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14',
@@ -206,6 +209,96 @@ abstract final class MinusicIcons {
   );
   static const file = MinusicIconData('file', 'M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h4');
 
+  // Lucide 24x24 vector paths (ISC license, see docs/release/LICENSES.md).
+  static const chevronDown = MinusicIconData('chevronDown', 'm6 9 6 6 6-6');
+  static const chevronUp = MinusicIconData('chevronUp', 'm18 15-6-6-6 6');
+  static const arrowDown = MinusicIconData('arrowDown', 'M12 5v14m-7-7 7 7 7-7');
+  static const arrowUp = MinusicIconData('arrowUp', 'm5 12 7-7 7 7M12 19V5');
+  static const circleAlert = MinusicIconData(
+    'circleAlert',
+    'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20ZM12 8v4m0 4h.01',
+  );
+  static const circleCheck = MinusicIconData(
+    'circleCheck',
+    'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20Zm-5-10 3.5 3.5L17 9',
+  );
+  static const circlePlay = MinusicIconData(
+    'circlePlay',
+    'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20Zm-2-15 7 5-7 5V7Z',
+  );
+  static const listMusic = MinusicIconData(
+    'listMusic',
+    'M21 15V6M18.5 18a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5ZM12 12H3M16 6H3M12 18H3',
+  );
+  static const listX = MinusicIconData(
+    'listX',
+    'M21 6H8M21 12H8M13 18H8M3 6h.01M3 12h.01M3 18h.01M18 16l4 4m0-4-4 4',
+  );
+  static const listOrdered = MinusicIconData(
+    'listOrdered',
+    'M10 6h11M10 12h11M10 18h11M4 6h1v4M4 10h2M6 18H4c0-1 2-2 2-3s-1-1.5-2-1',
+  );
+  static const folderOpen = MinusicIconData(
+    'folderOpen',
+    'm6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2',
+  );
+  static const folderPlus = MinusicIconData(
+    'folderPlus',
+    'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7ZM12 11v6M9 14h6',
+  );
+  static const arrowUpDown = MinusicIconData(
+    'arrowUpDown',
+    'm21 16-4 4-4-4M17 20V4M3 8l4-4 4 4M7 4v16',
+  );
+  static const history = MinusicIconData(
+    'history',
+    'M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8M3 3v5h5M12 7v5l4 2',
+  );
+  static const smartphone = MinusicIconData(
+    'smartphone',
+    'M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2ZM12 18h.01',
+  );
+  static const musicOff = MinusicIconData(
+    'musicOff',
+    'M9 18V5l12-2v13M9 9l12-2M6 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm12-2a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM3 3l18 18',
+  );
+  static const userX = MinusicIconData(
+    'userX',
+    'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M8 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM17 8l5 5m0-5-5 5',
+  );
+  static const searchX = MinusicIconData(
+    'searchX',
+    'M13.5 8.5l-5 5M8.5 8.5l5 5M19 11a8 8 0 1 0-16 0 8 8 0 0 0 16 0Zm2 10-4.35-4.35',
+  );
+  static const hourglass = MinusicIconData(
+    'hourglass',
+    'M5 22h14M5 2h14M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2',
+  );
+  static const linkIcon = MinusicIconData(
+    'link',
+    'M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71',
+  );
+  static const infinity = MinusicIconData(
+    'infinity',
+    'M6 16c5 0 7-8 12-8a4 4 0 0 1 0 8c-5 0-7-8-12-8a4 4 0 0 0 0 8',
+  );
+  static const power = MinusicIconData('power', 'M12 2v10M18.4 6.6a9 9 0 1 1-12.77.04');
+  static const swap = MinusicIconData('swap', 'M8 3 4 7l4 4M4 7h16M16 21l4-4-4-4M20 17H4');
+  static const activity = MinusicIconData('activity', 'M22 12h-4l-3 9L9 3l-3 9H2');
+  static const eye = MinusicIconData(
+    'eye',
+    'M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0M15 12a3 3 0 1 0-6 0 3 3 0 0 0 6 0',
+  );
+  static const eyeOff = MinusicIconData(
+    'eyeOff',
+    'M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49M14.084 14.158a3 3 0 0 1-4.242-4.242M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143M2 2l20 20',
+  );
+  static const minus = MinusicIconData('minus', 'M5 12h14');
+  static const rotateCcw = MinusicIconData(
+    'rotateCcw',
+    'M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8M3 3v5h5',
+  );
+
   /// All named icons, useful for catalog/gallery views and tests.
   static const List<MinusicIconData> all = [
     play,
@@ -259,6 +352,34 @@ abstract final class MinusicIcons {
     globe,
     image,
     file,
+    chevronDown,
+    chevronUp,
+    arrowDown,
+    arrowUp,
+    circleAlert,
+    circleCheck,
+    circlePlay,
+    listMusic,
+    listX,
+    listOrdered,
+    folderOpen,
+    folderPlus,
+    arrowUpDown,
+    history,
+    smartphone,
+    musicOff,
+    userX,
+    searchX,
+    hourglass,
+    linkIcon,
+    infinity,
+    power,
+    swap,
+    activity,
+    minus,
+    eye,
+    eyeOff,
+    rotateCcw,
   ];
 
   /// Resolves a semantic name to its icon (falls back to [music]).
@@ -478,6 +599,9 @@ class _MinusicIconPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_MinusicIconPainter old) => old.icon != icon || old.color != color;
+
+  @override
+  bool hitTest(Offset position) => true;
 }
 
 /// Themed custom vector icon. Decorative by default (hidden from TalkBack);

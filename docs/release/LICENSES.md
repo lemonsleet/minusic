@@ -38,3 +38,31 @@ App 内 `我的 → 设置 → 关于 → 第三方许可` 通过 Flutter 内置
 
 **App 本身不打包、不分发 FFmpeg 二进制或编解码库。** 音频解码完全由 Android 系统 MediaCodec / ExoPlayer（Media3）完成。
 FFmpeg 仅在开发/测试阶段于 PC 宿主机命令行运行，用于生成自动化测试音频样本与合成千级性能测试样本，不随应用分发；因此应用分发不受 FFmpeg LGPL/GPL 构建配置义务的约束。若未来版本改为在 App 内打包 FFmpeg，必须先重新审查构建选项、专利与 LGPL/GPL 许可义务。
+
+
+## 5. Lucide 矢量路径（`app/lib/ui/icons.dart` 内 MinusicIcons）
+
+部分矢量图标路径移植自 Lucide 图标集（24×24 viewBox，stroke 线稿），通过项目自建 `MinusicIcons` CustomPainter 直接绘制，未打包任何第三方字体或图标运行时依赖。图标映射快照见 `scripts/lucide-icon-map.json`。
+
+Lucide 采用 ISC License：
+
+```
+ISC License
+
+Copyright (c) for portions of Lucide are held by Cole Bemis 2013-2022 as part of Feather (MIT).
+All other copyright (c) for Lucide are held by Lucide Contributors 2022.
+
+Permission to use, copy, modify, and/or distribute this software for any
+purpose with or without fee is hereby granted, provided that the above
+copyright notice and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+```
+
+来源：https://lucide.dev/license ；Feather（部分图标源）MIT License：https://github.com/feathericons/feather/blob/main/LICENSE 。

@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:minusic/core/theme/app_theme.dart';
 import 'package:minusic/l10n/app_localizations.dart';
+import 'package:minusic/ui/icons.dart';
 
 const navShellKey = Key('nav-shell');
 const navTabbarLayerKey = Key('nav-tabbar-layer');
@@ -167,9 +168,7 @@ class _FloatingNavBarState extends State<FloatingNavBar> with SingleTickerProvid
     final root = widget.mode == NavMode.tabbar;
     final shellColors = _shellColors(theme.brightness, material);
     final centerLabel = _centerLabel(l10n);
-    final canTapCenter = inPlayer
-        ? (widget.hasTrack && !widget.isLoading && !widget.isUnavailable)
-        : (widget.hasTrack || !widget.isLoading);
+    final canTapCenter = inPlayer ? widget.hasTrack : true;
     final centerTap = canTapCenter ? widget.onCenter : null;
     final shellFade = reducedMotion ? Duration.zero : const Duration(milliseconds: 160);
     final slotMotion = reducedMotion ? Duration.zero : const Duration(milliseconds: 140);
@@ -778,11 +777,14 @@ class _VinylButtonState extends State<_VinylButton>
         ? const Color(0xEB1C252B)
         : const Color(0xE0FFFFFF);
     final canTap = widget.onTap != null;
+    // No page-background moat ring: the disc visibly rests ON TOP of the
+    // plain capsule with a 2dp surface separator and soft drop shadow.
+    final idle = !widget.hasTrack;
     final shadow = elevated
         ? const [BoxShadow(color: Color(0x47101418), blurRadius: 22, offset: Offset(0, 6))]
-        : [
-            BoxShadow(color: colors.background, spreadRadius: 5),
-            const BoxShadow(color: Color(0x47243A36), blurRadius: 24, offset: Offset(0, 12)),
+        : const [
+            BoxShadow(color: Color(0x38243A36), blurRadius: 18, offset: Offset(0, 8)),
+            BoxShadow(color: Color(0x1F243A36), blurRadius: 4, offset: Offset(0, 2)),
           ];
 
     return ExcludeSemantics(
@@ -822,7 +824,8 @@ class _VinylButtonState extends State<_VinylButton>
                 curve: Curves.easeOut,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: colors.vinyl,
+                  color: idle ? colors.accentSoft : colors.vinyl,
+                  border: Border.all(color: colors.surface, width: 2),
                   boxShadow: shadow,
                 ),
                 child: Stack(
@@ -838,18 +841,23 @@ class _VinylButtonState extends State<_VinylButton>
                           duration: motion,
                           curve: Curves.easeOut,
                           child: ClipOval(
-                            child: AnimatedBuilder(
-                              animation: _controller,
-                              builder: (context, child) => Transform.rotate(
-                                key: vinylRotationKey,
-                                angle: _controller.value * math.pi * 2,
-                                child: child,
-                              ),
-                              child: _DiscArtwork(
-                                artworkPath: widget.artworkPath,
-                                fallbackColor: colors.vinyl,
-                              ),
-                            ),
+                            child: idle
+                                ? _IdleMiniDiscFace(
+                                    key: const Key('nav-idle-disc-face'),
+                                    color: colors.accentFg,
+                                  )
+                                : AnimatedBuilder(
+                                    animation: _controller,
+                                    builder: (context, child) => Transform.rotate(
+                                      key: vinylRotationKey,
+                                      angle: _controller.value * math.pi * 2,
+                                      child: child,
+                                    ),
+                                    child: _DiscArtwork(
+                                      artworkPath: widget.artworkPath,
+                                      fallbackColor: const Color(0xFFE8C39A),
+                                    ),
+                                  ),
                           ),
                         ),
                       ),
@@ -878,6 +886,47 @@ class _VinylButtonState extends State<_VinylButton>
       ),
     );
   }
+}
+
+/// Non-black idle mini disc shown when there is no current track / queue:
+/// theme accentSoft face, subtle concentric vinyl grooves and a Lucide music
+/// glyph. Reads as a vinyl you can tap to start the library, not a black puck.
+class _IdleMiniDiscFace extends StatelessWidget {
+  const _IdleMiniDiscFace({super.key, required this.color});
+
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return CustomPaint(
+      painter: _IdleGroovePainter(color: color),
+      child: Center(child: MinusicIcon(MinusicIcons.music, size: 20, color: color)),
+    );
+  }
+}
+
+class _IdleGroovePainter extends CustomPainter {
+  _IdleGroovePainter({required this.color});
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, size.height / 2);
+    final r = size.width / 2;
+    for (final f in const [0.92, 0.78, 0.64]) {
+      canvas.drawCircle(
+        center,
+        r * f,
+        Paint()
+          ..color = color.withValues(alpha: 0.22)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _IdleGroovePainter oldDelegate) => oldDelegate.color != color;
 }
 
 class _DiscArtwork extends StatelessWidget {

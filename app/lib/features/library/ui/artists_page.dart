@@ -7,6 +7,8 @@ import 'package:minusic/features/library/ui/browse_providers.dart';
 import 'package:minusic/features/library/ui/library_page.dart';
 import 'package:minusic/l10n/app_localizations.dart';
 import 'package:minusic/shared/widgets/browse_cards.dart';
+import 'package:minusic/shared/widgets/bottom_clearance.dart';
+import 'package:minusic/ui/icons.dart';
 
 /// 歌手页（PAGE-ARTISTS，2026-12-29 B 画廊网格定版）：大标题左对齐 +
 /// 「共 X 位歌手」副标题 + 右上角搜索；三列 84dp 圆图 + 居中歌手名 + 歌曲数。
@@ -37,7 +39,7 @@ class ArtistsPage extends ConsumerWidget {
                   Padding(
                     padding: const EdgeInsets.only(left: 0),
                     child: BrowseIconButton(
-                      icon: Icons.chevron_left,
+                      icon: MinusicIcons.back,
                       tooltip: MaterialLocalizations.of(context).backButtonTooltip,
                       onPressed: () => Navigator.maybePop(context),
                     ),
@@ -68,7 +70,7 @@ class ArtistsPage extends ConsumerWidget {
                     ),
                   ),
                   BrowseIconButton(
-                    icon: Icons.search,
+                    icon: MinusicIcons.search,
                     tooltip: l10n.searchTitle,
                     onPressed: () => context.push('$prefix/search'),
                   ),
@@ -95,7 +97,7 @@ class ArtistsPage extends ConsumerWidget {
             error: (_, _) => SliverFillRemaining(
               hasScrollBody: false,
               child: BrowseMessage(
-                icon: Icons.error_outline,
+                icon: MinusicIcons.circleAlert,
                 message: l10n.libraryReadFailed,
                 actionLabel: l10n.retry,
                 onAction: () => ref.invalidate(artistsProvider('')),
@@ -104,10 +106,7 @@ class ArtistsPage extends ConsumerWidget {
             data: (items) => items.isEmpty
                 ? SliverFillRemaining(
                     hasScrollBody: false,
-                    child: BrowseMessage(
-                      icon: Icons.person_off_outlined,
-                      message: l10n.emptyLibrary,
-                    ),
+                    child: BrowseMessage(icon: MinusicIcons.userX, message: l10n.emptyLibrary),
                   )
                 : SliverPadding(
                     padding: EdgeInsets.fromLTRB(inset, 18, inset, 0),
@@ -135,7 +134,7 @@ class ArtistsPage extends ConsumerWidget {
                   ),
           ),
           SliverToBoxAdapter(
-            child: SizedBox(height: 122 + MediaQuery.viewPaddingOf(context).bottom),
+            child: SizedBox(height: bottomContentInset(context, discVisible: true)),
           ),
         ],
       ),

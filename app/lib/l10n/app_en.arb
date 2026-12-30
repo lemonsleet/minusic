@@ -1,7 +1,13 @@
 {
   "@@locale": "en",
   "appName": "minusic",
+  "@appName": {
+    "description": "Application name"
+  },
   "appReady": "App shell is ready",
+  "@appReady": {
+    "description": "Message shown by the initial engineering shell"
+  },
   "permissionTitle": "Offline music, ready anytime",
   "permissionExplanation": "With permission, minusic scans all shared audio on this device. You can also skip it and pick files or folders manually. Your library is never uploaded.",
   "allowAudio": "Allow audio access",
@@ -12,9 +18,33 @@
   "manualPickDirectory": "Pick a folder",
   "allSongs": "All songs",
   "scanProgress": "{processed} songs processed",
+  "@scanProgress": {
+    "placeholders": {
+      "processed": {
+        "type": "int"
+      }
+    }
+  },
   "scanProgressWithTotal": "{processed} / {total} songs processed",
+  "@scanProgressWithTotal": {
+    "placeholders": {
+      "processed": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
   "cancelScan": "Cancel scan",
   "partialFailureSummary": "{count} files not imported",
+  "@partialFailureSummary": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "viewDetails": "View details",
   "failureDetailsTitle": "Import failures",
   "close": "Close",
@@ -30,23 +60,103 @@
   "previousTrack": "Previous track",
   "nextTrack": "Next track",
   "openPlayerFor": "Now playing, {title}. Tap to open Now Playing",
+  "@openPlayerFor": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
   "openPlayerForState": "Now playing, {title}, {state}. Tap to open Now Playing",
+  "@openPlayerForState": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "state": {
+        "type": "String"
+      }
+    }
+  },
   "pausedState": "Paused",
   "openPlayerEmpty": "No song selected. Tap to open Now Playing",
   "playAllMusic": "Play all music",
   "playTrack": "Play {title}",
+  "@playTrack": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
   "pauseTrack": "Pause {title}",
+  "@pauseTrack": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
   "loadingTrack": "Loading {title}",
+  "@loadingTrack": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
   "unavailableTrack": "{title} can't be played right now",
+  "@unavailableTrack": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
   "modeSequence": "Play in order",
   "modeShuffle": "Shuffle",
   "modeList": "Repeat all",
   "modeOne": "Repeat one",
   "playbackMode": "Playback mode: {label}. Tap to change",
+  "@playbackMode": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
   "favoriteTrack": "Favorite {title}",
+  "@favoriteTrack": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
   "unfavoriteTrack": "Remove {title} from favorites",
+  "@unfavoriteTrack": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
   "favoriteStateOn": "{title} is favorited. Tap to remove",
+  "@favoriteStateOn": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
   "favoriteStateOff": "{title} is not favorited. Tap to favorite",
+  "@favoriteStateOff": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
   "moreTrackActions": "More song actions",
   "trackInfo": "Song info",
   "addToPlaylist": "Add to playlist",
@@ -54,11 +164,32 @@
   "playlistName": "Playlist name",
   "create": "Create",
   "addedToPlaylist": "Added to playlist “{name}”",
+  "@addedToPlaylist": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "noPlaylists": "No playlists yet. Create one first",
   "playlistLoadFailed": "Playlists can't be read right now",
   "trackInfoUnavailable": "Song info isn't available right now",
   "favorited": "Favorited “{title}”",
+  "@favorited": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
   "unfavorited": "Removed “{title}” from favorites",
+  "@unfavorited": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
   "undo": "Undo",
   "undone": "Undid the last action",
   "retry": "Retry",
@@ -70,6 +201,16 @@
   "resume": "Resume",
   "notificationDenied": "Notifications are off, so background media controls may not work",
   "progressLabel": "Playback progress, {position} of {duration}",
+  "@progressLabel": {
+    "placeholders": {
+      "position": {
+        "type": "String"
+      },
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
   "unknownDuration": "--:--",
   "unknownArtist": "Unknown artist",
   "album": "Album",
@@ -89,19 +230,71 @@
   "sortByRecentlyAdded": "By recently added",
   "sortPanelTitle": "Sort by",
   "trackCount": "{count} songs",
+  "@trackCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "noFilterResults": "No songs match these filters. You can clear them.",
   "mineFavorites": "Favorites",
   "mineRecent": "Recently played",
   "minePlaylists": "Playlists",
   "mineSubtitle": "Keep what you love here",
   "mineRecentToday": "{count} today",
+  "@mineRecentToday": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "mineArtistCount": "{count} artists",
+  "@mineArtistCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "minePlaylistSummary": "{count} playlists · {tracks} songs",
+  "@minePlaylistSummary": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "tracks": {
+        "type": "int"
+      }
+    }
+  },
   "mineLatestFavorite": "Latest favorite: {title}",
   "mineAlbumCount": "{count} albums",
+  "@mineAlbumCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "distinctTrackCount": "{count} unique songs",
+  "@distinctTrackCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "albumsTitle": "Albums",
   "albumsNote": "{count} albums · Sorted by name, unknown album last",
+  "@albumsNote": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "unknownAlbum": "Unknown album",
   "favoritesTitle": "Favorites",
   "favoritesEmpty": "No favorite songs yet. Tap Favorite in a song's menu.",
@@ -123,9 +316,30 @@
   "playlistMoveUp": "Move up",
   "playlistMoveDown": "Move down",
   "playlistDeleteConfirm": "Delete playlist “{name}”? Audio files won't be deleted.",
+  "@playlistDeleteConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "playlistDeleted": "Deleted playlist “{name}”",
+  "@playlistDeleted": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "playlistNameTaken": "A playlist with this name already exists. Try another name.",
   "playlistLastUsed": "Last used {time}",
+  "@playlistLastUsed": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
   "playlistRemove": "Remove from playlist",
   "playlistRemoved": "Removed from playlist",
   "playlistPlayAll": "Play all",
@@ -136,11 +350,28 @@
   "queueNextDone": "Set to play next",
   "queueAppendDone": "Added to queue",
   "multiSelectTitle": "{count} songs selected",
+  "@multiSelectTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "selectAll": "Select all",
   "exitMultiSelect": "Exit selection",
   "selectTrack": "Select",
   "batchAddToPlaylist": "Add to playlist in bulk",
   "batchPartialResult": "{done} succeeded, {skipped} skipped",
+  "@batchPartialResult": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "skipped": {
+        "type": "int"
+      }
+    }
+  },
   "sourcesTitle": "Music sources",
   "sourcesEmpty": "No playable sources yet. Scan again or add files manually.",
   "sourcesRefresh": "Refresh",
@@ -148,6 +379,13 @@
   "sourcesAddDirectory": "Add folder",
   "sourcesRemove": "Remove source",
   "sourcesRemoveConfirm": "Remove “{name}”? Only the source record is removed. Files on disk, favorites and playlists are kept.",
+  "@sourcesRemoveConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "sourcesRemoved": "Source removed. Its songs are kept as unplayable",
   "sourcesStatusOnline": "Online",
   "sourcesStatusOffline": "Offline",
@@ -155,6 +393,13 @@
   "sourcesStatusRemoved": "Removed",
   "sourcesStatusPartial": "Some files unavailable",
   "sourcesFailures": "{count} files couldn't be imported",
+  "@sourcesFailures": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "trackSourceLabel": "Source",
   "trackPathLabel": "Path",
   "trackViewSources": "View sources and reconnect",
@@ -168,11 +413,31 @@
   "cancel": "Cancel",
   "undoAvailable": "Undo the last action",
   "collectionCount": "{count}",
+  "@collectionCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "queueUndoUnavailable": "The queue has changed, so this can't be undone",
   "playlistNameEmpty": "Playlist name can't be empty",
   "favoriteFailed": "Favorite wasn't saved. Try again",
   "queueEditFailed": "Queue wasn't updated. Try again",
   "batchResult": "{changed} changed, {unchanged} unchanged, {failed} failed",
+  "@batchResult": {
+    "placeholders": {
+      "changed": {
+        "type": "int"
+      },
+      "unchanged": {
+        "type": "int"
+      },
+      "failed": {
+        "type": "int"
+      }
+    }
+  },
   "save": "Save",
   "playlistSearchHint": "Search playlists",
   "playlistAlreadyContains": "This song is already in the playlist. You can add it again",
@@ -183,7 +448,7 @@
   "settingsAboutGroup": "About",
   "settingsPlaybackGroup": "Playback",
   "languageTitle": "Language",
-  "languageSystem": "Follow system",
+  "languageSystem": "System",
   "languageCurrent": "Current: {name}",
   "crossfadeTitle": "Song fade in/out",
   "crossfadeNote": "Fade in on play, fade out on pause",
@@ -218,13 +483,37 @@
   "restoreHistoryRange": "History time range",
   "restoreCounts": "Will replace: favorites, playlists, history, settings, manual edits and lyrics",
   "restoreBackupCount": "Backup {backup} / Current {current}",
+  "@restoreBackupCount": {
+    "placeholders": {
+      "backup": {
+        "type": "int"
+      },
+      "current": {
+        "type": "int"
+      }
+    }
+  },
   "appVersion": "Version {version}",
+  "@appVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
   "backupPickerActive": "A file picker is already open. Finish or close it first",
   "backupTooLarge": "Backup file is too large to process",
   "backupIoError": "Backup read/write failed. Check storage space and source permissions",
   "backupInvalid": "Backup file format is invalid or the version isn't supported",
   "backupSafetyFailed": "Safety backup of current data failed. Nothing was changed",
   "restoreSafetyNote": "Previous data backed up to {uri}",
+  "@restoreSafetyNote": {
+    "placeholders": {
+      "uri": {
+        "type": "String"
+      }
+    }
+  },
   "restoreConcurrent": "Current data changed during restore, so replacement was cancelled to protect new data",
   "backupSafetyCancelled": "Safety backup cancelled. No data was changed",
   "backupPickerStartFailed": "Couldn't open the system file picker. Check your file manager",
@@ -248,6 +537,16 @@
   "accentWallpaper": "Follow wallpaper",
   "accentWallpaperNote": "Generate a theme color from your wallpaper",
   "accentCurrent": "Current accent: {name} {hex}",
+  "@accentCurrent": {
+    "placeholders": {
+      "hex": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "accentWallpaperFallback": "Could not read wallpaper color; using Qingyu",
   "aboutLicensesTitle": "About & open-source licenses",
   "mineLoadingSubtitle": "Organizing favorites and library…",
@@ -256,6 +555,13 @@
   "exitSelection": "Exit",
   "batchAddQueue": "Add to queue",
   "addedToQueueFeedback": "Added {count} songs to the playback queue",
+  "@addedToQueueFeedback": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "settingsSaveFailed": "Could not save setting. Please try again.",
   "editTrack": "Edit song",
   "basicInfoSection": "Basic information",
@@ -271,6 +577,16 @@
   "pickLyricsFile": "Choose lyrics file",
   "clearLyrics": "Clear",
   "lyricsTextStats": "{lines} lines · {chars} chars",
+  "@lyricsTextStats": {
+    "placeholders": {
+      "lines": {
+        "type": "int"
+      },
+      "chars": {
+        "type": "int"
+      }
+    }
+  },
   "lrcLyricsLabel": "LRC timed lyrics",
   "plainLyricsLabel": "Plain text lyrics",
   "lyricsSourceFile": "Lyrics file",
@@ -314,8 +630,29 @@
   "playlistMoreActions": "Playlist actions",
   "languageChinese": "中文",
   "languageCurrentSystem": "Follow system (currently {name})",
+  "@languageCurrentSystem": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "settingsPlaybackNote": "Transition · {name}",
+  "@settingsPlaybackNote": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "settingsPlaybackNoteLyrics": "Transition · {name} · Auto lyrics on",
+  "@settingsPlaybackNoteLyrics": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "accentZhuxian": "Zhuxian",
   "accentXinghua": "Xinghua",
   "accentHuangying": "Huangying",
@@ -357,14 +694,29 @@
   "vinylNoiseMedium": "Medium",
   "vinylNoiseRich": "Rich",
   "vinylNoiseValue": "{level} · {percent}%",
+  "@vinylNoiseValue": {
+    "placeholders": {
+      "level": {
+        "type": "String"
+      },
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
   "secondsValue": "{seconds} s",
+  "@secondsValue": {
+    "placeholders": {
+      "seconds": {
+        "type": "String"
+      }
+    }
+  },
   "playingFrom": "Playing from",
   "sourceMyLibrary": "My library",
   "sourceSearchResults": "Search results",
   "currentPlaylist": "Current playlist",
   "currentPlaylistCount": "Current playlist · {count} songs",
-  "removeFromQueue": "Remove {title} from playlist",
-  "back": "Back",
   "@currentPlaylistCount": {
     "placeholders": {
       "count": {
@@ -372,10 +724,152 @@
       }
     }
   },
+  "removeFromQueue": "Remove {title} from playlist",
   "@removeFromQueue": {
     "placeholders": {
       "title": {
         "type": "String"
+      }
+    }
+  },
+  "back": "Back",
+  "themeModeSystem": "System",
+  "@themeModeSystem": {
+    "description": "P0 UX batch label: themeModeSystem"
+  },
+  "loadingLibrary": "Loading library…",
+  "@loadingLibrary": {
+    "description": "P0 UX batch label: loadingLibrary"
+  },
+  "showPassword": "Show password",
+  "@showPassword": {
+    "description": "P0 UX batch label: showPassword"
+  },
+  "hidePassword": "Hide password",
+  "@hidePassword": {
+    "description": "P0 UX batch label: hidePassword"
+  },
+  "emptyLibraryPlayToast": "No songs in library yet. Scan or import music first.",
+  "@emptyLibraryPlayToast": {
+    "description": "P0 UX batch label: emptyLibraryPlayToast"
+  },
+  "searchLibraryEntry": "Search songs, artists, playlists",
+  "@searchLibraryEntry": {
+    "description": "P0 UX batch label: searchLibraryEntry"
+  },
+  "batchDelete": "Delete",
+  "@batchDelete": {
+    "description": "P0 UX batch label: batchDelete"
+  },
+  "databaseDowngradeTitle": "Library database is from a newer version",
+  "@databaseDowngradeTitle": {
+    "description": "P0 UX batch label: databaseDowngradeTitle"
+  },
+  "customColor0": "Carmine",
+  "@customColor0": {
+    "description": "P0 UX batch label: customColor0"
+  },
+  "customColor1": "Coral",
+  "@customColor1": {
+    "description": "P0 UX batch label: customColor1"
+  },
+  "customColor2": "Sandal",
+  "@customColor2": {
+    "description": "P0 UX batch label: customColor2"
+  },
+  "customColor3": "Apricot",
+  "@customColor3": {
+    "description": "P0 UX batch label: customColor3"
+  },
+  "customColor4": "Camel",
+  "@customColor4": {
+    "description": "P0 UX batch label: customColor4"
+  },
+  "customColor5": "Gamboge",
+  "@customColor5": {
+    "description": "P0 UX batch label: customColor5"
+  },
+  "customColor6": "Tawny",
+  "@customColor6": {
+    "description": "P0 UX batch label: customColor6"
+  },
+  "customColor7": "Bamboo",
+  "@customColor7": {
+    "description": "P0 UX batch label: customColor7"
+  },
+  "customColor8": "Pine",
+  "@customColor8": {
+    "description": "P0 UX batch label: customColor8"
+  },
+  "customColor9": "Mugwort",
+  "@customColor9": {
+    "description": "P0 UX batch label: customColor9"
+  },
+  "customColor10": "Malachite",
+  "@customColor10": {
+    "description": "P0 UX batch label: customColor10"
+  },
+  "customColor11": "Teal",
+  "@customColor11": {
+    "description": "P0 UX batch label: customColor11"
+  },
+  "customColor12": "Sky",
+  "@customColor12": {
+    "description": "P0 UX batch label: customColor12"
+  },
+  "customColor13": "Indigo",
+  "@customColor13": {
+    "description": "P0 UX batch label: customColor13"
+  },
+  "customColor14": "Navy",
+  "@customColor14": {
+    "description": "P0 UX batch label: customColor14"
+  },
+  "customColor15": "DeepBlue",
+  "@customColor15": {
+    "description": "P0 UX batch label: customColor15"
+  },
+  "customColor16": "Mauve",
+  "@customColor16": {
+    "description": "P0 UX batch label: customColor16"
+  },
+  "customColor17": "Lilac",
+  "@customColor17": {
+    "description": "P0 UX batch label: customColor17"
+  },
+  "customColor18": "Crimson",
+  "@customColor18": {
+    "description": "P0 UX batch label: customColor18"
+  },
+  "customColor19": "Lotus",
+  "@customColor19": {
+    "description": "P0 UX batch label: customColor19"
+  },
+  "customColor20": "Rosewood",
+  "@customColor20": {
+    "description": "P0 UX batch label: customColor20"
+  },
+  "customColor21": "Ink",
+  "@customColor21": {
+    "description": "P0 UX batch label: customColor21"
+  },
+  "customColor22": "Graphite",
+  "@customColor22": {
+    "description": "P0 UX batch label: customColor22"
+  },
+  "customColor23": "Sable",
+  "@customColor23": {
+    "description": "P0 UX batch label: customColor23"
+  },
+  "databaseDowngradeBody": "This library was created by a newer minusic (data version {dbVersion}, supported by this app {appVersion}). This version cannot open it safely.\n\nPlease reinstall the newer app to keep using it with your favorites, playlists and edits intact. Do not uninstall the app, as that deletes local library data.",
+  "@databaseDowngradeBody": {
+    "description": "Database version downgrade guard explanation",
+    "placeholders": {
+      "dbVersion": {
+        "type": "int"
+      },
+      "appVersion": {
+        "type": "int"
       }
     }
   }

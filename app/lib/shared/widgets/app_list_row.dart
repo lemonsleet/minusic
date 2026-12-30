@@ -1,6 +1,7 @@
 // ignore: deprecated_member_use — 待设计重做迁移 material_ui
 import 'package:flutter/material.dart';
 import 'package:minusic/core/theme/app_theme.dart';
+import 'package:minusic/ui/icons.dart';
 
 /// Contract list row replacing bare Material `ListTile` in business pages
 /// (AGENTS.md: no bare Material default visuals). Geometry follows
@@ -109,9 +110,9 @@ class AppCheckbox extends StatelessWidget {
         borderRadius: BorderRadius.circular(6),
       ),
       child: checked
-          ? const Icon(Icons.check, size: 16, color: Colors.white)
+          ? const MinusicIcon(MinusicIcons.check, size: 16, color: Colors.white)
           : mixed
-          ? const Icon(Icons.remove, size: 16, color: Colors.white)
+          ? const MinusicIcon(MinusicIcons.minus, size: 16, color: Colors.white)
           : null,
     );
     if (onChanged == null) return ExcludeSemantics(child: box);
@@ -145,7 +146,7 @@ class AppCheckRow extends StatelessWidget {
   final bool? value;
   final bool tristate;
   final ValueChanged<bool?>? onChanged;
-  final IconData? leadingIcon;
+  final MinusicIconData? leadingIcon;
 
   @override
   Widget build(BuildContext context) {
@@ -181,7 +182,9 @@ class AppCheckRow extends StatelessWidget {
                 ExcludeSemantics(child: AppCheckbox(value: value)),
                 if (leadingIcon != null) ...[
                   const SizedBox(width: 4),
-                  ExcludeSemantics(child: Icon(leadingIcon, size: 18, color: colors.accentFg)),
+                  ExcludeSemantics(
+                    child: MinusicIcon(leadingIcon!, size: 18, color: colors.accentFg),
+                  ),
                 ],
                 const SizedBox(width: 8),
                 Expanded(

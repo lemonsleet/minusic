@@ -1,6 +1,8 @@
 // ignore: deprecated_member_use — 待设计重做迁移 material_ui
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:minusic/core/theme/app_theme.dart';
+import 'package:minusic/l10n/app_localizations.dart';
 import 'package:minusic/ui/controls.dart';
 import 'package:minusic/ui/icons.dart';
 
@@ -166,15 +168,58 @@ void main() {
     });
 
     testWidgets('obscure toggles visibility', (tester) async {
-      await tester.pumpWidget(wrapWithTheme(const UiTextField(obscure: true, hint: '密码')));
-      // Initially obscured - shows forward icon to reveal.
-      expect(findMinusicIcon('forward'), findsOneWidget);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light,
+          locale: const Locale('zh'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: const Scaffold(body: UiTextField(obscure: true, hint: '密码')),
+        ),
+      );
+      // Initially obscured - shows eye icon to reveal.
+      expect(findMinusicIcon('eye'), findsOneWidget);
+      expect(findMinusicIcon('eyeOff'), findsNothing);
+      expect(find.text('显示密码'), findsNothing); // label is in semantics, not text
+      expect(
+        find.byWidgetPredicate((w) => w is Semantics && w.properties.label == '显示密码'),
+        findsWidgets,
+      );
 
       // Tap to reveal.
-      await tester.tap(findMinusicIcon('forward'));
+      await tester.tap(findMinusicIcon('eye'));
       await tester.pump();
-      // Now shows close icon to hide.
-      expect(findMinusicIcon('close'), findsOneWidget);
+      // Now shows eyeOff icon to hide.
+      expect(findMinusicIcon('eyeOff'), findsOneWidget);
+      expect(findMinusicIcon('eye'), findsNothing);
+      expect(tester.widget<TextField>(find.byType(TextField)).obscureText, isFalse);
+      expect(
+        find.byWidgetPredicate((w) => w is Semantics && w.properties.label == '隐藏密码'),
+        findsWidgets,
+      );
+    });
+
+    testWidgets('obscure toggle uses localized show/hide password labels in EN', (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light,
+          locale: const Locale('en'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: const Scaffold(body: UiTextField(obscure: true, hint: 'Password')),
+        ),
+      );
+      expect(
+        find.byWidgetPredicate((w) => w is Semantics && w.properties.label == 'Show password'),
+        findsWidgets,
+      );
+      await tester.tap(findMinusicIcon('eye'));
+      await tester.pump();
+      expect(
+        find.byWidgetPredicate((w) => w is Semantics && w.properties.label == 'Hide password'),
+        findsWidgets,
+      );
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('onChanged fires on text input', (tester) async {

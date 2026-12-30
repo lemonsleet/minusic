@@ -5,6 +5,8 @@ import 'package:minusic/ui/feedback.dart';
 
 import 'helpers.dart';
 
+import 'package:flutter/gestures.dart';
+
 void main() {
   group('UiToastHost', () {
     testWidgets('shows bottom toast for success tone', (tester) async {
@@ -21,8 +23,102 @@ void main() {
       key.currentState!.show(const UiToast(message: '解码失败', tone: UiToastTone.important));
       await tester.pump();
       expect(find.text('解码失败'), findsOneWidget);
+      // Important toast sits at viewPadding.top + importantToastTopOffset (0 + 64).
+      expect(tester.getTopLeft(find.byType(UiToastCard)).dy, 64);
       // Important toast has a close button.
       expect(findMinusicIcon('close'), findsOneWidget);
+    });
+
+    testWidgets('important toast auto-closes after 5s and replaces reset timer', (tester) async {
+      final key = GlobalKey<UiToastHostState>();
+      await tester.pumpWidget(wrapWithTheme(UiToastHost(key: key)));
+      key.currentState!.show(const UiToast(message: '首条警告', tone: UiToastTone.important));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 3000));
+      key.currentState!.show(const UiToast(message: '替换警告', tone: UiToastTone.important));
+      await tester.pump();
+      expect(find.text('首条警告'), findsNothing);
+      await tester.pump(const Duration(milliseconds: 4900));
+      expect(find.text('替换警告'), findsOneWidget);
+      await tester.pump(const Duration(milliseconds: 200));
+      await tester.pump();
+      expect(find.text('替换警告'), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('important toast with action closes after 6s or custom autoDismissAfter', (
+      tester,
+    ) async {
+      final key = GlobalKey<UiToastHostState>();
+      await tester.pumpWidget(wrapWithTheme(UiToastHost(key: key)));
+      key.currentState!.show(
+        const UiToast(message: '动作警告', tone: UiToastTone.important, actionLabel: '查看'),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 5200));
+      expect(find.text('动作警告'), findsOneWidget);
+      await tester.pump(const Duration(milliseconds: 900));
+      await tester.pump();
+      expect(find.text('动作警告'), findsNothing);
+
+      key.currentState!.show(
+        const UiToast(
+          message: '自定义时长',
+          tone: UiToastTone.important,
+          autoDismissAfter: Duration(seconds: 2),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 2100));
+      expect(find.text('自定义时长'), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('important toast pauses auto-close on mouse hover and resumes on exit', (
+      tester,
+    ) async {
+      final key = GlobalKey<UiToastHostState>();
+      await tester.pumpWidget(wrapWithTheme(UiToastHost(key: key)));
+      key.currentState!.show(const UiToast(message: '悬停警告', tone: UiToastTone.important));
+      await tester.pump();
+
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      addTearDown(mouse.removePointer);
+      await mouse.addPointer(location: tester.getCenter(find.text('悬停警告')));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 8));
+      expect(find.text('悬停警告'), findsOneWidget);
+
+      await mouse.moveTo(const Offset(0, 0));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 5100));
+      await tester.pump();
+      expect(find.text('悬停警告'), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('important toast closes via horizontal swipe both ways or close X', (tester) async {
+      final key = GlobalKey<UiToastHostState>();
+      await tester.pumpWidget(wrapWithTheme(UiToastHost(key: key)));
+
+      key.currentState!.show(const UiToast(message: '左滑', tone: UiToastTone.important));
+      await tester.pump();
+      await tester.drag(find.text('左滑'), const Offset(-90, 0));
+      await tester.pump();
+      expect(find.text('左滑'), findsNothing);
+
+      key.currentState!.show(const UiToast(message: '右滑', tone: UiToastTone.important));
+      await tester.pump();
+      await tester.drag(find.text('右滑'), const Offset(90, 0));
+      await tester.pump();
+      expect(find.text('右滑'), findsNothing);
+
+      key.currentState!.show(const UiToast(message: '叉关', tone: UiToastTone.important));
+      await tester.pump();
+      await tester.tap(findMinusicIcon('close'));
+      await tester.pump();
+      expect(find.text('叉关'), findsNothing);
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('dismissBottom removes toast', (tester) async {

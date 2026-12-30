@@ -73,7 +73,10 @@ class StartupController extends Notifier<StartupState> {
   }
 
   void onLibraryChanged(LibraryState? previous, LibraryState next) {
-    if ((next.progress?.insertedCount ?? 0) > 0) {
+    // Once persisted tracks are confirmed present, per-batch inserts during a
+    // scan do not need to re-query hasTracks (which also rebuilt this notifier's
+    // watched dependency on every progress tick).
+    if ((next.progress?.insertedCount ?? 0) > 0 && !state.hasPersistedTracks) {
       ref.invalidate(hasTracksProvider);
     }
     if ((next.progress?.insertedCount ?? 0) > 0 &&

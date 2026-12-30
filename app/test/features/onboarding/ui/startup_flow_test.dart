@@ -116,7 +116,7 @@ void main() {
 
     expect(permission.requests, 1);
     expect(library.scanCalls, 1);
-    expect(find.text('全部歌曲'), findsOneWidget);
+    expect(find.text('Minusic'), findsOneWidget);
   });
 
   testWidgets('denial shows recovery choices without starting a MediaStore scan', (tester) async {
@@ -233,7 +233,7 @@ void main() {
     await pumpGate(tester, permission, library);
     await tester.pump();
 
-    expect(find.text('全部歌曲'), findsOneWidget);
+    expect(find.text('Minusic'), findsOneWidget);
     expect(library.scanCalls, 0);
   });
 

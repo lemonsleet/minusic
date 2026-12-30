@@ -7,6 +7,7 @@ import 'package:minusic/features/collections/data/playlist_repository.dart';
 import 'package:minusic/l10n/app_localizations.dart';
 import 'package:minusic/shared/feedback/undo_controller.dart';
 import 'package:minusic/shared/widgets/app_bottom_sheet.dart';
+import 'package:minusic/ui/icons.dart';
 
 /// Adds one or more tracks to a playlist (docs/design/PAGES.md 3).
 ///
@@ -65,7 +66,7 @@ class _PlaylistPickerSheetState extends ConsumerState<_PlaylistPickerSheet> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Padding(
-                padding: const EdgeInsets.fromLTRB(18, 0, 8, 4),
+                padding: const EdgeInsets.fromLTRB(18, 0, 18, 4),
                 child: Row(
                   children: [
                     Expanded(
@@ -74,11 +75,6 @@ class _PlaylistPickerSheetState extends ConsumerState<_PlaylistPickerSheet> {
                         style: Theme.of(context).textTheme.titleLarge
                             ?.copyWith(fontWeight: FontWeight.w800),
                       ),
-                    ),
-                    IconButton(
-                      onPressed: () => Navigator.of(context).pop(),
-                      icon: const Icon(Icons.close),
-                      tooltip: l10n.close,
                     ),
                   ],
                 ),
@@ -90,7 +86,7 @@ class _PlaylistPickerSheetState extends ConsumerState<_PlaylistPickerSheet> {
                   onChanged: (value) => setState(() => _query = value.trim()),
                   decoration: InputDecoration(
                     hintText: l10n.playlistSearchHint,
-                    prefixIcon: const Icon(Icons.search),
+                    prefixIcon: MinusicIcon(MinusicIcons.search, size: 20, color: colors.muted),
                     border: const OutlineInputBorder(),
                     isDense: true,
                   ),
@@ -190,7 +186,7 @@ class _PlaylistPickerSheetState extends ConsumerState<_PlaylistPickerSheet> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         AppSheetActionRow(
-          icon: Icons.queue_music_rounded,
+          icon: MinusicIcons.listMusic,
           label: playlist.name,
           subtitle: l10n.trackCount(playlist.itemCount),
           trailing: Container(
@@ -199,7 +195,7 @@ class _PlaylistPickerSheetState extends ConsumerState<_PlaylistPickerSheet> {
             decoration: BoxDecoration(color: colors.accentSoft, shape: BoxShape.circle),
             alignment: Alignment.center,
             child: ExcludeSemantics(
-              child: Icon(Icons.add_rounded, size: 18, color: colors.accentFg),
+              child: MinusicIcon(MinusicIcons.plus, size: 18, color: colors.accentFg),
             ),
           ),
           enabled: !_busy,

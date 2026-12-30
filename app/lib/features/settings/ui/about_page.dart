@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:minusic/features/settings/data/app_version_repository.dart';
 import 'package:minusic/l10n/app_localizations.dart';
+import 'package:minusic/ui/icons.dart';
 
 /// Fallback mirroring pubspec.yaml (0.2.0+4) before PackageInfo resolves.
 const appVersion = '0.2.0+4';
@@ -38,7 +39,7 @@ class AboutPage extends ConsumerWidget {
               applicationName: l10n.appName,
               applicationVersion: version,
             ),
-            icon: const Icon(Icons.description_outlined),
+            icon: const MinusicIcon(MinusicIcons.file, size: 18),
             label: Text(l10n.thirdPartyLicenses),
           ),
         ],

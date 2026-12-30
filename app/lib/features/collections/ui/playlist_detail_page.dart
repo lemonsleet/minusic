@@ -16,6 +16,10 @@ import 'package:minusic/shared/widgets/inline_feedback.dart';
 import 'package:minusic/shared/widgets/track_actions_sheet.dart';
 import 'package:minusic/shared/widgets/track_tile.dart';
 import 'package:minusic/shared/widgets/app_bottom_sheet.dart';
+import 'package:minusic/shared/widgets/bottom_clearance.dart';
+import 'package:minusic/ui/buttons.dart';
+import 'package:minusic/ui/icons.dart';
+import 'package:minusic/ui/tokens.dart';
 
 final playlistItemsProvider = StreamProvider.family<List<PlaylistItemView>, String>(
   (ref, id) => ref.watch(playlistRepositoryProvider).watchItems(id),
@@ -77,7 +81,7 @@ class _PlaylistDetailPageState extends ConsumerState<PlaylistDetailPage> {
       child: SafeArea(
         bottom: false,
         child: Padding(
-          padding: EdgeInsets.only(bottom: 122 + MediaQuery.viewPaddingOf(context).bottom),
+          padding: EdgeInsets.only(bottom: bottomContentInset(context, discVisible: true)),
           child: Column(
             children: [
               _topBar(context, l10n, colors, summary),
@@ -92,11 +96,14 @@ class _PlaylistDetailPageState extends ConsumerState<PlaylistDetailPage> {
                     onChanged: (_) => setState(() {}),
                     decoration: InputDecoration(
                       hintText: l10n.playlistSearchSongsHint,
-                      prefixIcon: const Icon(Icons.search),
+                      prefixIcon: const MinusicIcon(MinusicIcons.search, size: 20),
                       suffixIcon: _searchController.text.isEmpty
                           ? null
-                          : IconButton(
-                              icon: const Icon(Icons.close),
+                          : UiIconButton(
+                              plain: true,
+                              icon: MinusicIcons.close,
+                              iconSize: 18,
+                              semanticLabel: l10n.clearSearch,
                               tooltip: l10n.clearSearch,
                               onPressed: () => setState(_searchController.clear),
                             ),
@@ -129,7 +136,11 @@ class _PlaylistDetailPageState extends ConsumerState<PlaylistDetailPage> {
                               selectedEntryId: items.first.itemId,
                               reason: 'playlist',
                             ),
-                      icon: const Icon(Icons.play_arrow),
+                      icon: MinusicIcon(
+                        MinusicIcons.play,
+                        size: 20,
+                        color: UiColors.onAccent(context),
+                      ),
                       label: Text(l10n.playlistPlayAll),
                     ),
                   ),
@@ -138,7 +149,7 @@ class _PlaylistDetailPageState extends ConsumerState<PlaylistDetailPage> {
                 child: itemsAsync.when(
                   loading: () => const Center(child: CircularProgressIndicator()),
                   error: (_, _) => BrowseMessage(
-                    icon: Icons.error_outline,
+                    icon: MinusicIcons.circleAlert,
                     message: l10n.playlistLoadFailed,
                     actionLabel: l10n.retry,
                     onAction: () => ref.invalidate(playlistItemsProvider(widget.playlistId)),
@@ -153,7 +164,11 @@ class _PlaylistDetailPageState extends ConsumerState<PlaylistDetailPage> {
                           Center(
                             child: FilledButton.icon(
                               onPressed: summary == null ? null : () => _addSongs(summary),
-                              icon: const Icon(Icons.add),
+                              icon: MinusicIcon(
+                                MinusicIcons.plus,
+                                size: 20,
+                                color: UiColors.onAccent(context),
+                              ),
                               label: Text(l10n.playlistAddSongs),
                             ),
                           ),
@@ -162,7 +177,7 @@ class _PlaylistDetailPageState extends ConsumerState<PlaylistDetailPage> {
                     }
                     if (visible.isEmpty) {
                       return BrowseMessage(
-                        icon: Icons.search_off_outlined,
+                        icon: MinusicIcons.searchX,
                         message: l10n.playlistSearchNoResults,
                         actionLabel: l10n.clearSearch,
                         onAction: () => setState(_searchController.clear),
@@ -216,8 +231,10 @@ class _PlaylistDetailPageState extends ConsumerState<PlaylistDetailPage> {
       padding: const EdgeInsets.fromLTRB(6, 6, 6, 6),
       child: Row(
         children: [
-          IconButton(
+          UiIconButton(
             key: const Key('playlist-detail-back'),
+            plain: true,
+            iconSize: 20,
             onPressed: () {
               if (_searching) {
                 _closeSearch();
@@ -225,9 +242,9 @@ class _PlaylistDetailPageState extends ConsumerState<PlaylistDetailPage> {
                 Navigator.maybePop(context);
               }
             },
-            icon: const Icon(Icons.chevron_left),
+            icon: MinusicIcons.back,
+            semanticLabel: MaterialLocalizations.of(context).backButtonTooltip,
             tooltip: MaterialLocalizations.of(context).backButtonTooltip,
-            constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
           ),
           Expanded(
             child: Text(
@@ -237,19 +254,23 @@ class _PlaylistDetailPageState extends ConsumerState<PlaylistDetailPage> {
               style: TextStyle(color: colors.text, fontSize: 20, fontWeight: FontWeight.w800),
             ),
           ),
-          IconButton(
+          UiIconButton(
             key: const Key('playlist-detail-search'),
+            plain: true,
+            iconSize: 20,
             onPressed: () => setState(() => _searching = !_searching),
-            icon: const Icon(Icons.search),
+            icon: MinusicIcons.search,
+            semanticLabel: l10n.searchTitle,
             tooltip: l10n.searchTitle,
-            constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
           ),
-          IconButton(
+          UiIconButton(
             key: const Key('playlist-detail-more'),
+            plain: true,
+            iconSize: 20,
             onPressed: summary == null ? null : () => _showMoreSheet(summary),
-            icon: const Icon(Icons.more_horiz_rounded),
+            icon: MinusicIcons.more,
+            semanticLabel: l10n.playlistMoreActions,
             tooltip: l10n.playlistMoreActions,
-            constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
           ),
         ],
       ),
@@ -282,7 +303,7 @@ class _PlaylistDetailPageState extends ConsumerState<PlaylistDetailPage> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Padding(
-                padding: const EdgeInsets.fromLTRB(20, 0, 8, 6),
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 6),
                 child: Row(
                   children: [
                     Expanded(
@@ -294,27 +315,21 @@ class _PlaylistDetailPageState extends ConsumerState<PlaylistDetailPage> {
                             ?.copyWith(color: colors.text, fontWeight: FontWeight.w600),
                       ),
                     ),
-                    IconButton(
-                      onPressed: () => Navigator.of(sheetContext).pop(),
-                      icon: const Icon(Icons.close_rounded),
-                      tooltip: l10n.close,
-                      constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-                    ),
                   ],
                 ),
               ),
               AppSheetActionRow(
-                icon: Icons.drive_file_rename_outline_rounded,
+                icon: MinusicIcons.edit,
                 label: l10n.playlistRename,
                 onTap: () => Navigator.pop(sheetContext, 'rename'),
               ),
               AppSheetActionRow(
-                icon: Icons.playlist_add_rounded,
+                icon: MinusicIcons.listPlus,
                 label: l10n.playlistAddSongs,
                 onTap: () => Navigator.pop(sheetContext, 'add'),
               ),
               AppSheetActionRow(
-                icon: Icons.delete_outline_rounded,
+                icon: MinusicIcons.trash,
                 label: l10n.playlistDelete,
                 onTap: () => Navigator.pop(sheetContext, 'delete'),
               ),
@@ -353,7 +368,7 @@ class _PlaylistDetailPageState extends ConsumerState<PlaylistDetailPage> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Padding(
-                padding: const EdgeInsets.fromLTRB(20, 0, 8, 6),
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 6),
                 child: Row(
                   children: [
                     Expanded(
@@ -363,45 +378,39 @@ class _PlaylistDetailPageState extends ConsumerState<PlaylistDetailPage> {
                             ?.copyWith(color: colors.text, fontWeight: FontWeight.w600),
                       ),
                     ),
-                    IconButton(
-                      onPressed: () => Navigator.of(sheetContext).pop(),
-                      icon: const Icon(Icons.close_rounded),
-                      tooltip: l10n.close,
-                      constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-                    ),
                   ],
                 ),
               ),
               AppSheetActionRow(
-                icon: Icons.arrow_upward_rounded,
+                icon: MinusicIcons.arrowUp,
                 label: l10n.playlistMoveUp,
                 enabled: index > 0,
                 onTap: () => Navigator.pop(sheetContext, 'up'),
               ),
               AppSheetActionRow(
-                icon: Icons.arrow_downward_rounded,
+                icon: MinusicIcons.arrowDown,
                 label: l10n.playlistMoveDown,
                 enabled: index >= 0 && index < items.length - 1,
                 onTap: () => Navigator.pop(sheetContext, 'down'),
               ),
               AppSheetActionRow(
-                icon: Icons.more_horiz_rounded,
+                icon: MinusicIcons.more,
                 label: l10n.moreTrackActions,
                 onTap: () => Navigator.pop(sheetContext, 'track'),
               ),
               AppSheetActionRow(
-                icon: Icons.edit_note_rounded,
+                icon: MinusicIcons.edit,
                 label: l10n.editTrack,
                 accent: true,
                 onTap: () => Navigator.pop(sheetContext, 'edit'),
               ),
               AppSheetActionRow(
-                icon: Icons.playlist_remove_rounded,
+                icon: MinusicIcons.listX,
                 label: l10n.playlistRemove,
                 onTap: () => Navigator.pop(sheetContext, 'remove'),
               ),
               AppSheetActionRow(
-                icon: Icons.close_rounded,
+                icon: MinusicIcons.close,
                 label: l10n.close,
                 onTap: () => Navigator.pop(sheetContext),
               ),
@@ -583,7 +592,7 @@ class _AddSongsSheetState extends ConsumerState<_AddSongsSheet> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Padding(
-                padding: const EdgeInsets.fromLTRB(20, 0, 8, 6),
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 6),
                 child: Row(
                   children: [
                     Expanded(
@@ -592,12 +601,6 @@ class _AddSongsSheetState extends ConsumerState<_AddSongsSheet> {
                         style: Theme.of(context).textTheme.titleLarge
                             ?.copyWith(color: colors.text, fontWeight: FontWeight.w600),
                       ),
-                    ),
-                    IconButton(
-                      onPressed: () => Navigator.of(context).pop(),
-                      icon: const Icon(Icons.close_rounded),
-                      tooltip: l10n.close,
-                      constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
                     ),
                   ],
                 ),
@@ -611,11 +614,14 @@ class _AddSongsSheetState extends ConsumerState<_AddSongsSheet> {
                   onChanged: (_) => setState(() {}),
                   decoration: InputDecoration(
                     hintText: l10n.searchHint,
-                    prefixIcon: const Icon(Icons.search),
+                    prefixIcon: const MinusicIcon(MinusicIcons.search, size: 20),
                     suffixIcon: _searchController.text.isEmpty
                         ? null
-                        : IconButton(
-                            icon: const Icon(Icons.close),
+                        : UiIconButton(
+                            plain: true,
+                            icon: MinusicIcons.close,
+                            iconSize: 18,
+                            semanticLabel: l10n.clearSearch,
                             tooltip: l10n.clearSearch,
                             onPressed: () => setState(_searchController.clear),
                           ),
@@ -627,7 +633,7 @@ class _AddSongsSheetState extends ConsumerState<_AddSongsSheet> {
                 child: tracksAsync.isLoading && tracks.isEmpty
                     ? const Center(child: CircularProgressIndicator())
                     : tracks.isEmpty
-                    ? BrowseMessage(icon: Icons.search_off_outlined, message: l10n.searchNoResults)
+                    ? BrowseMessage(icon: MinusicIcons.searchX, message: l10n.searchNoResults)
                     : NotificationListener<ScrollNotification>(
                         // Same bottom-trigger paging as album detail: the
                         // first page is 60 tracks, loadMore widens the
@@ -674,13 +680,30 @@ class _AddSongsSheetState extends ConsumerState<_AddSongsSheet> {
                                     onTap: () => _add(track),
                                   ),
                                 ),
-                                IconButton(
-                                  key: ValueKey('playlist-add-button-${track.id}'),
-                                  onPressed: _adding.contains(track.id) ? null : () => _add(track),
-                                  icon: const Icon(Icons.playlist_add_rounded),
-                                  color: colors.accentFg,
-                                  tooltip: '${l10n.addToPlaylist}：${track.title}',
-                                  constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+                                Tooltip(
+                                  message: '${l10n.addToPlaylist}：${track.title}',
+                                  excludeFromSemantics: true,
+                                  child: UiPressable(
+                                    key: ValueKey('playlist-add-button-${track.id}'),
+                                    enabled: !_adding.contains(track.id),
+                                    onTap: _adding.contains(track.id) ? null : () => _add(track),
+                                    semanticLabel: '${l10n.addToPlaylist}：${track.title}',
+                                    builder: (context, pressed) => SizedBox(
+                                      width: 48,
+                                      height: 48,
+                                      child: Center(
+                                        child: MinusicIcon(
+                                          MinusicIcons.listPlus,
+                                          size: 20,
+                                          color: _adding.contains(track.id)
+                                              ? colors.muted.withValues(alpha: 0.55)
+                                              : pressed
+                                              ? colors.accentFg.withValues(alpha: 0.72)
+                                              : colors.accentFg,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
                                 ),
                               ],
                             );

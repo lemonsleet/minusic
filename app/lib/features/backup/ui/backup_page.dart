@@ -6,6 +6,7 @@ import 'package:minusic/features/backup/ui/backup_providers.dart';
 import 'package:minusic/l10n/app_localizations.dart';
 import 'package:minusic/shared/feedback/undo_controller.dart';
 import 'package:minusic/shared/widgets/inline_feedback.dart';
+import 'package:minusic/ui/icons.dart';
 
 /// Backup entry: export the five user-data sets or open restore. All results use
 /// inline feedback, never a toast (AGENTS.md 5).
@@ -85,7 +86,7 @@ class _BackupPageState extends ConsumerState<BackupPage> {
             child: FilledButton.icon(
               style: FilledButton.styleFrom(minimumSize: const Size(64, 48)),
               onPressed: _busy ? null : _export,
-              icon: const Icon(Icons.upload_outlined),
+              icon: const MinusicIcon(MinusicIcons.upload, size: 20),
               label: Text(_busy ? l10n.backupExporting : l10n.backupExport),
             ),
           ),
@@ -101,7 +102,7 @@ class _BackupPageState extends ConsumerState<BackupPage> {
                           : '/library';
                       context.push('$prefix/settings/restore');
                     },
-              icon: const Icon(Icons.download_outlined),
+              icon: const MinusicIcon(MinusicIcons.download, size: 20),
               label: Text(l10n.restoreTitle),
             ),
           ),

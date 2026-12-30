@@ -5,6 +5,8 @@ import 'package:minusic/core/theme/app_theme.dart';
 import 'package:minusic/features/library/ui/albums_page.dart';
 import 'package:minusic/features/library/ui/artists_page.dart';
 import 'package:minusic/shared/widgets/browse_cards.dart';
+import 'package:minusic/shared/widgets/bottom_clearance.dart';
+import 'package:minusic/ui/icons.dart';
 
 import '../../../helpers/task5_page_harness.dart';
 import '../../library/fixtures.dart';
@@ -41,8 +43,20 @@ void main() {
     expect(find.text('林一'), findsOneWidget);
     expect(find.text('1 首'), findsWidgets);
     // Search entry in the top bar, no route marker text.
-    expect(find.byIcon(Icons.search), findsOneWidget);
+    expect(
+      find.byWidgetPredicate((w) => w is MinusicIcon && w.icon == MinusicIcons.search),
+      findsOneWidget,
+    );
     expect(find.text('/artists'), findsNothing);
+
+    // Trailing clearance keeps the last grid row above the floating mini disc.
+    final scrollContext = tester.element(find.byType(CustomScrollView));
+    final expectedBottom = bottomContentInset(scrollContext, discVisible: true);
+    expect(expectedBottom, greaterThanOrEqualTo(112));
+    expect(
+      find.byWidgetPredicate((w) => w is SizedBox && w.height == expectedBottom),
+      findsWidgets,
+    );
   });
 
   testWidgets('artists drops to 2 columns at 2.0x text scale', (tester) async {
@@ -87,7 +101,10 @@ void main() {
     expect(decoration.borderRadius, BorderRadius.circular(18));
     expect(find.text('测试专辑'), findsOneWidget);
     expect(find.textContaining('· 1 首'), findsOneWidget);
-    expect(find.byIcon(Icons.search), findsOneWidget);
+    expect(
+      find.byWidgetPredicate((w) => w is MinusicIcon && w.icon == MinusicIcons.search),
+      findsOneWidget,
+    );
     expect(find.text('/albums'), findsNothing);
   });
 

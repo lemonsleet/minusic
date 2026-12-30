@@ -12,6 +12,9 @@ import 'package:minusic/shared/widgets/inline_feedback.dart';
 import 'package:minusic/shared/widgets/playlist_picker_sheet.dart';
 import 'package:minusic/shared/widgets/track_actions_sheet.dart';
 import 'package:minusic/shared/widgets/track_tile.dart';
+import 'package:minusic/shared/widgets/bottom_clearance.dart';
+import 'package:minusic/ui/icons.dart';
+import 'package:minusic/ui/tokens.dart';
 
 /// Shared paged track surface for artist details. Filtering, stable
 /// order and playback source all use the same [TrackListParams]. Sorting and
@@ -56,7 +59,7 @@ class _FilteredTracksPageState extends ConsumerState<FilteredTracksPage> {
       child: SafeArea(
         bottom: false,
         child: Padding(
-          padding: EdgeInsets.only(bottom: 122 + MediaQuery.viewPaddingOf(context).bottom),
+          padding: EdgeInsets.only(bottom: bottomContentInset(context, discVisible: true)),
           child: Column(
             children: [
               Padding(
@@ -64,7 +67,7 @@ class _FilteredTracksPageState extends ConsumerState<FilteredTracksPage> {
                 child: Row(
                   children: [
                     BrowseIconButton(
-                      icon: _selecting ? Icons.close : Icons.chevron_left,
+                      icon: _selecting ? MinusicIcons.close : MinusicIcons.back,
                       tooltip: _selecting
                           ? l10n.exitMultiSelect
                           : MaterialLocalizations.of(context).backButtonTooltip,
@@ -127,7 +130,7 @@ class _FilteredTracksPageState extends ConsumerState<FilteredTracksPage> {
                     error: (error, stackTrace) => ListView(
                       children: [
                         BrowseMessage(
-                          icon: Icons.error_outline,
+                          icon: MinusicIcons.circleAlert,
                           message: l10n.libraryReadFailed,
                           actionLabel: l10n.retry,
                           onAction: () => ref.invalidate(pagedTracksProvider(_params)),
@@ -137,7 +140,10 @@ class _FilteredTracksPageState extends ConsumerState<FilteredTracksPage> {
                     data: (items) => items.isEmpty
                         ? ListView(
                             children: [
-                              BrowseMessage(icon: Icons.music_off, message: widget.emptyMessage),
+                              BrowseMessage(
+                                icon: MinusicIcons.musicOff,
+                                message: widget.emptyMessage,
+                              ),
                             ],
                           )
                         : ListView.builder(
@@ -179,6 +185,7 @@ class _FilteredTracksPageState extends ConsumerState<FilteredTracksPage> {
                   padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
                   child: Wrap(
                     spacing: 8,
+                    runSpacing: 8,
                     children: [
                       FilledButton.icon(
                         onPressed: _busy
@@ -196,12 +203,20 @@ class _FilteredTracksPageState extends ConsumerState<FilteredTracksPage> {
                                   });
                                 }
                               },
-                        icon: const Icon(Icons.playlist_add),
+                        icon: MinusicIcon(
+                          MinusicIcons.listPlus,
+                          size: 18,
+                          color: UiColors.onAccent(context),
+                        ),
                         label: Text(l10n.batchAddToPlaylist),
                       ),
                       OutlinedButton.icon(
                         onPressed: _busy ? null : () => _addToQueue(),
-                        icon: const Icon(Icons.queue_outlined),
+                        icon: MinusicIcon(
+                          MinusicIcons.listMusic,
+                          size: 18,
+                          color: UiColors.of(context).accentFg,
+                        ),
                         label: Text(l10n.batchAddQueue),
                       ),
                     ],

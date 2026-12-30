@@ -63,3 +63,23 @@ tags: [evidence, manifest, task-7]
 | `m11/device_playback.json` | 589 B / `296CA3376E07979AA9ADDC3BE91F9F8B3FC3F58CD768F61123D40327A608BDF4` | 第一首播放、下一首顺序、切回不重扫；来自验证过程实际 `dumpsys media_session` 与 `uiautomator` 输出的整理摘要（不是完整原始日志） | `01.夜曲` PLAYING → 点击真实「下一首」→ `arctsound-arabian-cinematic-trailer-653497` PLAYING；切回无 `已处理/正在扫描` |
 
 说明：早期把键值 85（播放/暂停）误用作下一首以及坐标变化导致的无效尝试，已排除，不作为通过证据。上述最终结论只采用真实播放页「下一首」点击后的系统媒体元数据。完整命令和排除说明见 `docs/qa/reports/2026-12-25-m11-ux-firefighting.md`。
+
+## 2026-12-30 P0 UX 批次（小米 12 Pro 2201122C / Android 15 / App 0.2.0+9）
+
+来源命令、环境、排除的中间尝试与结果明细见 `docs/qa/reports/2026-12-30-p0-ux-batch.md` 与目录内 `README.md`（`results.json` 为合并后的正式结果汇总）。
+
+| 文件 | 字节 / SHA-256 | 来源 | 结果摘要 |
+|---|---|---|---|
+| `2026-12-30-p0-ux-batch/01-home-minusic-brand-pinned-search.png` | 298199 B / `10C0A074A939EF7CE9F7CABF21B04D544587FAB515AF4F9B53AD87E75D8BFE26` | adb exec-out screencap -p 真机截屏 | PASS（关联 BUG-039~050，详见报告与 results.json） |
+| `2026-12-30-p0-ux-batch/02-keyboard-tabbar-not-pushed-up.png` | 296783 B / `5266318C0FC56ADA7A104005B7450653D871A5B2F287708AFA1AB9AFEFA16E82` | adb exec-out screencap -p 真机截屏 | PASS（关联 BUG-039~050，详见报告与 results.json） |
+| `2026-12-30-p0-ux-batch/03-appearance-accent-initial.png` | 187250 B / `FD9217A9A45D50DBB6179C07A34EBDF8E578E2165C34DDCBC3F191F168D4BDF0` | adb exec-out screencap -p 真机截屏 | PASS（关联 BUG-039~050，详见报告与 results.json） |
+| `2026-12-30-p0-ux-batch/04-appearance-accent-zhuxian-bg.png` | 187507 B / `2F72A0B64D60695BC7222140C95071195FBE7F70CEFAF6202CDFC540DE93D6BA` | adb exec-out screencap -p 真机截屏 | PASS（关联 BUG-039~050，详见报告与 results.json） |
+| `2026-12-30-p0-ux-batch/05-appearance-accent-zizhu-bg.png` | 187433 B / `EFE857DAD9BCDD5217AA37D11977F227074461D2FAB2E883D5EE5735EF03C462` | adb exec-out screencap -p 真机截屏 | PASS（关联 BUG-039~050，详见报告与 results.json） |
+| `2026-12-30-p0-ux-batch/06-en-appearance-palette-segmented.png` | 196283 B / `BB836BB94D6E83421CD2EA57CAF6CA872AECA127515E48EDAE5E0642FFA67FFB` | adb exec-out screencap -p 真机截屏 | PASS（关联 BUG-039~050，详见报告与 results.json） |
+| `2026-12-30-p0-ux-batch/07-en-playback-transition-horizontal-cards.png` | 232626 B / `EDCE2BA9F3B07E467E91A2C71A6717CD8F9AB5E99DF292B38945113D8B1712D0` | adb exec-out screencap -p 真机截屏 | PASS（关联 BUG-039~050，详见报告与 results.json） |
+| `2026-12-30-p0-ux-batch/07b-en-transition-off-card-after-swipe.png` | 229449 B / `5DFD43892FA9FBBD35171DB9105F780CDC4AADDDBFDC571D806FA661B52D7A8B` | adb exec-out screencap -p 真机截屏 | PASS（关联 BUG-039~050，详见报告与 results.json） |
+| `2026-12-30-p0-ux-batch/08-player-single-play-parallel-buttons.png` | 996976 B / `7F42C962AB6CD944D8FF37109DCE5B203C3E1F92B9BD720A6FA49B42A5AFFF2D` | adb exec-out screencap -p 真机截屏 | PASS（关联 BUG-039~050，详见报告与 results.json） |
+| `2026-12-30-p0-ux-batch/09-bottom-sheet-no-x-opaque.png` | 155276 B / `BD4FEBBD6539F1B480C2C9A1F7BA03297E010CA293BF3481BE97E5E40793AA1D` | adb exec-out screencap -p 真机截屏 | PASS（关联 BUG-039~050，详见报告与 results.json） |
+| `2026-12-30-p0-ux-batch/10-sources-page-no-mini-disc.png` | 58528 B / `72D9D69C3537A5ED97546B24F9870931D39195939446DFE07722624288A27CD2` | adb exec-out screencap -p 真机截屏 | PASS（关联 BUG-039~050，详见报告与 results.json） |
+| `2026-12-30-p0-ux-batch/11-mini-disc-8x-pass-home.png` | 297147 B / `8E4B5D1E5CC85675A9C54904DE08E63C500BC3CD535B00030A03C4730FCD4FBD` | adb exec-out screencap -p 真机截屏 | PASS（关联 BUG-039~050，详见报告与 results.json） |
+| `2026-12-30-p0-ux-batch/results.json` | 4687 B / `AE4C5FF8130622897BA108C171E83C029DCA6A79A3F7FB214D29246F7D0CED29` | 脚本汇总（综合 uiautomator、dumpsys、像素采样与 logcat） | PASS（关联 BUG-039~050，详见报告与 results.json） |

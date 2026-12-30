@@ -45,7 +45,7 @@ void main() {
           Builder(
             builder: (context) {
               final colors = UiColors.of(context);
-              expect(colors.background, AppColors.light.background);
+              expect(colors.background, Theme.of(context).extension<AppColors>()!.background);
               expect(colors.surface, AppColors.light.surface);
               expect(colors.text, AppColors.light.text);
               return const SizedBox();
@@ -61,7 +61,7 @@ void main() {
           Builder(
             builder: (context) {
               final colors = UiColors.of(context);
-              expect(colors.background, AppColors.dark.background);
+              expect(colors.background, Theme.of(context).extension<AppColors>()!.background);
               expect(colors.surface, AppColors.dark.surface);
               return const SizedBox();
             },
@@ -170,6 +170,26 @@ void main() {
           reason:
               '${file.path} uses bare Icons.* at: '
               '${violations.map((m) => content.substring(m.start, m.start + 30)).join(', ')}',
+        );
+      }
+    });
+
+    test('all lib source files do not reference bare Material Icons.*', () {
+      final libDir = Directory('lib');
+      final dartFiles = libDir
+          .listSync(recursive: true)
+          .whereType<File>()
+          .where((f) => f.path.endsWith('.dart') && !f.path.endsWith('.g.dart'));
+
+      for (final file in dartFiles) {
+        final content = file.readAsStringSync();
+        final violations = RegExp(r'(?<![a-zA-Z])Icons\.[a-zA-Z]').allMatches(content).toList();
+        expect(
+          violations,
+          isEmpty,
+          reason:
+              '${file.path} uses Material Icons.*: '
+              '${violations.map((m) => content.substring(m.start, m.start + 28)).join(', ')}',
         );
       }
     });

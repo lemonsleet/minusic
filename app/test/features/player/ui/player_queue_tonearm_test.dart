@@ -53,8 +53,8 @@ Widget _discHost({
 /// Pointer position whose angle around the tonearm pivot equals
 /// [degrees] in tonearm coordinates (312dp disc geometry).
 Offset _pointForAngle(Offset center, double degrees) {
-  const pivot = Offset(219, -96);
-  const base = Offset(-106, 27);
+  const pivot = Offset(157, 58);
+  const base = Offset(-50, -128);
   final rad = degrees * math.pi / 180;
   final rotated = Offset(
     base.dx * math.cos(rad) - base.dy * math.sin(rad),
@@ -71,7 +71,7 @@ void main() {
     expect(tonearmProgressForAngle(0), 0);
     expect(tonearmProgressForAngle(-7), closeTo(0.5, 0.001));
     expect(tonearmProgressForAngle(-14), 1);
-    expect(tonearmRestDegrees, 36);
+    expect(tonearmRestDegrees, 24);
   });
 
   test('queue display order inserts manual entries after the cursor', () {
@@ -103,7 +103,7 @@ void main() {
   });
 
   testWidgets(
-    'dragging the tonearm onto the disc reports a seek ratio, dragging out reports rest',
+    'dragging the tonearm onto the disc reports a drop ratio, dragging out reports rest',
     (tester) async {
       final releases = <double?>[];
       await tester.pumpWidget(
@@ -126,30 +126,25 @@ void main() {
         ),
       );
       await tester.pump();
-      final discRect = tester.getRect(find.byKey(vinylDiscKey));
-      // Needle rest position is up-right of the disc; grab near the arm tube
-      // (right edge, upper third) and drag it down onto the disc.
-      final grab = Offset(discRect.left + 300, discRect.top + 25);
-      final gesture = await tester.startGesture(grab);
-      await gesture.moveBy(const Offset(-10, 30));
-      await gesture.moveBy(const Offset(-14, 45));
-      await gesture.moveTo(Offset(discRect.center.dx + 108, discRect.center.dy - 40));
+      final rect = tester.getRect(find.byKey(vinylDiscKey));
+      // Grab directly on the tube along the resting arm axis (zero grab offset).
+      var g = await tester.startGesture(_pointForAngle(rect.center, tonearmRestDegrees));
+      await g.moveBy(const Offset(0, 18));
+      await g.moveTo(_pointForAngle(rect.center, -7));
       await tester.pump(const Duration(milliseconds: 50));
-      await gesture.up();
+      await g.up();
       await tester.pump();
       expect(releases, hasLength(1));
       expect(releases.single, isNotNull);
-      expect(releases.single!, inInclusiveRange(0, 1));
+      expect(releases.single!, closeTo(0.5, 0.1));
       await tester.pumpAndSettle();
 
-      // Drag back out to the upper right: rest (pause) signal.
-      final gesture2 = await tester.startGesture(
-        Offset(discRect.center.dx + 108, discRect.center.dy - 40),
-      );
-      await gesture2.moveBy(const Offset(20, -40));
-      await gesture2.moveTo(Offset(discRect.right + 30, discRect.top - 30));
+      // Drag back out toward the resting off-disc angle: rest (null) release.
+      g = await tester.startGesture(_pointForAngle(rect.center, -7));
+      await g.moveBy(const Offset(12, -20));
+      await g.moveTo(_pointForAngle(rect.center, tonearmRestDegrees + 2));
       await tester.pump(const Duration(milliseconds: 50));
-      await gesture2.up();
+      await g.up();
       await tester.pump();
       expect(releases, hasLength(2));
       expect(releases.last, isNull);
@@ -165,13 +160,16 @@ void main() {
     await tester.pumpWidget(_discHost(releases: releases, previews: previews));
     await tester.pump();
     final rect = tester.getRect(find.byKey(vinylDiscKey));
-    await tester.tapAt(Offset(rect.left + 300, rect.top + 25));
+    final pt = _pointForAngle(rect.center, tonearmRestDegrees);
+    final down = await tester.startGesture(pt);
+    await tester.pump(const Duration(milliseconds: 30));
+    await down.up();
     await tester.pump();
     expect(releases, isEmpty);
 
-    final gesture = await tester.startGesture(Offset(rect.left + 300, rect.top + 25));
-    await gesture.moveBy(const Offset(-24, 75));
-    await gesture.moveTo(Offset(rect.center.dx + 108, rect.center.dy - 40));
+    final gesture = await tester.startGesture(_pointForAngle(rect.center, tonearmRestDegrees));
+    await gesture.moveBy(const Offset(0, 20));
+    await gesture.moveTo(_pointForAngle(rect.center, -7));
     await tester.pump(const Duration(milliseconds: 50));
     expect(previews.last, isNotNull);
     await gesture.cancel();
@@ -180,20 +178,21 @@ void main() {
     expect(previews.last, isNull, reason: 'cancel only revokes preview');
   });
 
-  testWidgets('drop threshold boundary: above rests, below seeks', (tester) async {
+  testWidgets('drop threshold boundary: above rests, below cuts', (tester) async {
     final releases = <double?>[];
-    await tester.pumpWidget(_discHost(releases: releases));
-    await tester.pump();
-    final rect = tester.getRect(find.byKey(vinylDiscKey));
-    final needleRest = _pointForAngle(rect.center, tonearmRestDegrees);
-    for (final (angle, seeks) in [(5.0, false), (3.0, true)]) {
-      final gesture = await tester.startGesture(needleRest);
-      await gesture.moveBy(const Offset(-10, 20));
+    for (final (angle, cuts) in [(5.0, false), (3.0, true)]) {
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump();
+      await tester.pumpWidget(_discHost(releases: releases));
+      await tester.pump();
+      final rect = tester.getRect(find.byKey(vinylDiscKey));
+      final gesture = await tester.startGesture(_pointForAngle(rect.center, tonearmRestDegrees));
+      await gesture.moveBy(const Offset(-4, 16));
       await gesture.moveTo(_pointForAngle(rect.center, angle));
       await tester.pump(const Duration(milliseconds: 50));
       await gesture.up();
       await tester.pump();
-      expect(releases.last == null, !seeks, reason: 'angle $angle');
+      expect(releases.last == null, !cuts, reason: 'angle $angle');
       await tester.pumpAndSettle();
     }
     expect(releases, hasLength(2));
@@ -204,27 +203,18 @@ void main() {
     await tester.pumpWidget(_discHost(releases: releases));
     await tester.pump();
     final rect = tester.getRect(find.byKey(vinylDiscKey));
-    final target = _pointForAngle(rect.center, -7);
-    // Centered grab on the needle: arm follows pointer angle.
-    var gesture = await tester.startGesture(_pointForAngle(rect.center, tonearmRestDegrees));
-    await gesture.moveBy(const Offset(-10, 20));
-    await gesture.moveTo(target);
+    // Arm rests at 24deg. Grab 8deg off the arm axis (angle 16, within [-16, 28] clamp):
+    // grabOffset = 24 - 16 = +8deg.
+    final gesture = await tester.startGesture(_pointForAngle(rect.center, 16));
+    await gesture.moveBy(const Offset(0, 6));
+    // Pointer angle -15 + offset 8 = arm angle -7 -> ratio ~0.5 (not pointer's ~0.93).
+    await gesture.moveTo(_pointForAngle(rect.center, -15));
     await tester.pump(const Duration(milliseconds: 50));
     await gesture.up();
     await tester.pump();
-    final centered = releases.last!;
-    expect(centered, closeTo(0.5, 0.08));
+    expect(releases, hasLength(1));
+    expect(releases.last, closeTo(0.5, 0.02));
     await tester.pumpAndSettle();
-    // Arm now rests at -7deg. Grab it off-center (pointer angle -19):
-    // dragging the pointer back to -7 must leave the needle near the
-    // outer groove instead of snapping to the pointer's -7 (0.5).
-    gesture = await tester.startGesture(_pointForAngle(rect.center, -19));
-    await gesture.moveBy(const Offset(10, -20));
-    await gesture.moveTo(target);
-    await tester.pump(const Duration(milliseconds: 50));
-    await gesture.up();
-    await tester.pump();
-    expect(releases.last, closeTo(0, 0.05));
   });
 
   testWidgets('drag start fires for a whole outside drag, cancel fires on cancel', (tester) async {
@@ -240,7 +230,7 @@ void main() {
     );
     await tester.pump();
     final rect = tester.getRect(find.byKey(vinylDiscKey));
-    final grab = Offset(rect.left + 300, rect.top + 25);
+    final grab = _pointForAngle(rect.center, tonearmRestDegrees);
     var gesture = await tester.startGesture(grab);
     await gesture.moveBy(const Offset(30, -30));
     await tester.pump(const Duration(milliseconds: 50));
@@ -251,7 +241,7 @@ void main() {
     expect(releases, [null]);
     await tester.pumpAndSettle();
     gesture = await tester.startGesture(grab);
-    await gesture.moveBy(const Offset(-24, 75));
+    await gesture.moveBy(const Offset(0, 20));
     await gesture.cancel();
     await tester.pump();
     expect(starts, 2);

@@ -2,13 +2,21 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
+import 'package:minusic/core/di/providers.dart';
+import 'package:minusic/core/theme/app_theme.dart';
 import 'package:minusic/features/library/data/library_models.dart';
 import 'package:minusic/features/collections/data/favorite_repository.dart';
 import 'package:minusic/features/collections/ui/favorites_page.dart';
 import 'package:minusic/features/collections/ui/mine_page.dart';
 import 'package:minusic/features/collections/ui/playlist_detail_page.dart';
+import 'package:minusic/features/collections/ui/playlist_widgets.dart';
 import 'package:minusic/features/collections/ui/recent_page.dart';
+import 'package:minusic/l10n/app_localizations.dart';
 import 'package:minusic/shared/widgets/app_dialog.dart';
+import 'package:minusic/ui/buttons.dart';
+import 'package:minusic/ui/icons.dart';
 
 import '../../../helpers/task5_page_harness.dart';
 import '../../library/fixtures.dart';
@@ -358,7 +366,10 @@ void main() {
     );
     await tester.pumpAndSettle();
     // Detail rows keep their real "…" menu; the add sheet must not add more.
-    final menuIconsBefore = find.byIcon(Icons.more_horiz).evaluate().length;
+    final menuIconFinder = find.byWidgetPredicate(
+      (w) => w is MinusicIcon && w.icon == MinusicIcons.more,
+    );
+    final menuIconsBefore = menuIconFinder.evaluate().length;
 
     await tester.tap(find.byKey(const Key('playlist-detail-more')));
     await tester.pumpAndSettle();
@@ -366,8 +377,11 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('playlist-add-songs-search')), findsOneWidget);
-    expect(find.byIcon(Icons.more_horiz).evaluate().length, menuIconsBefore);
-    expect(find.byIcon(Icons.playlist_add_rounded), findsWidgets);
+    expect(menuIconFinder.evaluate().length, menuIconsBefore);
+    expect(
+      find.byWidgetPredicate((w) => w is MinusicIcon && w.icon == MinusicIcons.listPlus),
+      findsWidgets,
+    );
 
     // Tapping the trailing add icon (not the row) appends the track.
     await tester.tap(find.byTooltip('加入歌单：晚风'));
@@ -416,6 +430,156 @@ void main() {
     final items = await db.playlistDao.watchItems(id).first;
     expect(items, hasLength(1));
     expect(items.single.trackId, stableTrackIdForFile('media-store:65'));
+  });
+
+  test('formatPlaylistLastUsed localizes month-day and full dates for zh and en', () {
+    final now = DateTime(2026, 12, 30, 15, 0);
+    final sameDay = DateTime(2026, 12, 30, 9, 5);
+    final sameYear = DateTime(2026, 6, 3, 10, 0);
+    final otherYear = DateTime(2025, 6, 3, 10, 0);
+
+    expect(formatPlaylistLastUsed(sameDay, now: now, localeTag: 'zh'), '09:05');
+    expect(formatPlaylistLastUsed(sameYear, now: now, localeTag: 'zh'), '6月3日');
+    expect(formatPlaylistLastUsed(otherYear, now: now, localeTag: 'zh'), '2025年6月3日');
+    expect(
+      formatPlaylistLastUsed(sameYear, now: now, localeTag: 'en'),
+      DateFormat.MMMd('en').format(sameYear),
+    );
+    expect(formatPlaylistLastUsed(sameYear, now: now, localeTag: 'en'), 'Jun 3');
+    expect(formatPlaylistLastUsed(otherYear, now: now, localeTag: 'en'), 'Jun 3, 2025');
+  });
+
+  testWidgets('recent group headers render English DateFormat when locale is en', (tester) async {
+    final db = task5TestDatabase();
+    await db.libraryDao.upsertAudio(scannedAudio());
+    final now = DateTime.now();
+    final day = DateTime(now.year, now.month, now.day - 5);
+    await db.historyDao.record(
+      trackId: 'track-fab096379bd8eb3636966d5649a975de',
+      playedAt: day.add(const Duration(hours: 10)),
+      listenedMs: 30000,
+    );
+
+    final router = GoRouter(
+      initialLocation: '/mine/recent',
+      routes: [GoRoute(path: '/mine/recent', builder: (_, _) => const RecentPage())],
+    );
+    final container = ProviderContainer(overrides: [appDatabaseProvider.overrideWithValue(db)]);
+    addTearDown(() async {
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump(const Duration(milliseconds: 100));
+      router.dispose();
+      container.dispose();
+      await db.close();
+    });
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp.router(
+          theme: AppTheme.light,
+          locale: const Locale('en'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          routerConfig: router,
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 150));
+
+    expect(find.text(DateFormat.yMMMd('en').format(day)), findsOneWidget);
+    expect(find.textContaining('年'), findsNothing);
+  });
+
+  testWidgets('playlist sheets omit top-right close X and close via handle or back', (
+    tester,
+  ) async {
+    Future<void> settleBounded() async {
+      await tester.pump();
+      for (var i = 0; i < 8; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+    }
+
+    final db = task5TestDatabase();
+    addTearDown(db.close);
+    await db.libraryDao.upsertAudio(scannedAudio());
+    final id = await db.playlistDao.createPlaylist('通勤');
+    await db.playlistDao.addTrack(id, 'track-fab096379bd8eb3636966d5649a975de');
+    await pumpTask5Page(
+      tester,
+      database: db,
+      path: '/mine/playlists/$id',
+      page: PlaylistDetailPage(playlistId: id),
+    );
+    await settleBounded();
+
+    void expectNoHeaderCloseButton(Finder titleFinder) {
+      final headerRow = find.ancestor(of: titleFinder, matching: find.byType(Row)).first;
+      expect(find.descendant(of: headerRow, matching: find.byType(IconButton)), findsNothing);
+      expect(find.descendant(of: headerRow, matching: find.byType(UiIconButton)), findsNothing);
+      expect(
+        find.descendant(
+          of: headerRow,
+          matching: find.byWidgetPredicate((w) => w is MinusicIcon && w.icon == MinusicIcons.close),
+        ),
+        findsNothing,
+      );
+    }
+
+    // 1) Playlist more sheet: closes by tapping the drag handle.
+    await tester.tap(find.byKey(const Key('playlist-detail-more')));
+    await settleBounded();
+    final moreSheetTitle = find.byWidgetPredicate(
+      (w) => w is Text && w.data == '通勤' && w.style?.fontWeight == FontWeight.w600,
+    );
+    expect(moreSheetTitle, findsOneWidget);
+    expectNoHeaderCloseButton(moreSheetTitle);
+    expect(find.byTooltip('关闭'), findsNothing);
+    expect(find.text('重命名'), findsOneWidget);
+    await tester.tap(find.bySemanticsLabel('向下拖动或点按关闭面板'));
+    await settleBounded();
+    expect(find.text('重命名'), findsNothing);
+
+    // 2) Item menu sheet: bottom 关闭 action row kept, header X removed.
+    await tester.tap(find.byTooltip('更多歌曲操作').first);
+    await settleBounded();
+    final itemSheetTitle = find.byWidgetPredicate(
+      (w) => w is Text && w.data == '更多歌曲操作' && w.style?.fontWeight == FontWeight.w600,
+    );
+    expect(itemSheetTitle, findsOneWidget);
+    expectNoHeaderCloseButton(itemSheetTitle);
+    expect(find.text('关闭'), findsOneWidget);
+    expect(find.byTooltip('关闭'), findsNothing);
+    await tester.binding.handlePopRoute();
+    await settleBounded();
+    expect(find.text('上移'), findsNothing);
+
+    // 3) Add songs sheet: header X removed, input clear button kept and working.
+    await tester.tap(find.byKey(const Key('playlist-detail-more')));
+    await settleBounded();
+    await tester.tap(find.text('添加歌曲'));
+    await settleBounded();
+    final addSheetTitle = find.byWidgetPredicate(
+      (w) => w is Text && w.data == '添加歌曲' && w.style?.fontWeight == FontWeight.w600,
+    );
+    expect(addSheetTitle, findsOneWidget);
+    expectNoHeaderCloseButton(addSheetTitle);
+    expect(find.byTooltip('关闭'), findsNothing);
+
+    await tester.enterText(find.byKey(const Key('playlist-add-songs-search')), '夜');
+    await settleBounded();
+    expect(find.byTooltip('清除搜索'), findsOneWidget);
+    await tester.tap(find.byTooltip('清除搜索'));
+    await settleBounded();
+    final searchField = tester.widget<TextField>(
+      find.byKey(const Key('playlist-add-songs-search')),
+    );
+    expect(searchField.controller!.text, isEmpty);
+
+    await tester.binding.handlePopRoute();
+    await settleBounded();
+    expect(find.byKey(const Key('playlist-add-songs-search')), findsNothing);
   });
 }
 

@@ -1,6 +1,10 @@
+import 'dart:io';
+import 'dart:typed_data';
+
 import 'package:drift/native.dart';
 // ignore: deprecated_member_use — 待设计重做迁移 material_ui
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show FontLoader;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:minusic/core/database/app_database.dart';
@@ -10,8 +14,50 @@ import 'package:minusic/features/settings/data/app_settings_repository.dart';
 import 'package:minusic/features/settings/ui/playback_settings_page.dart';
 import 'package:minusic/features/settings/ui/settings_widgets.dart';
 import 'package:minusic/l10n/app_localizations.dart';
+import 'package:minusic/ui/controls.dart';
+import 'package:flutter/rendering.dart';
 
-Future<AppDatabase> _pump(WidgetTester tester, {double width = 390, double scale = 1}) async {
+bool _robotoLoaded = false;
+
+Future<void> _ensureRobotoLoaded() async {
+  if (_robotoLoaded) return;
+  String? root = Platform.environment['FLUTTER_ROOT'];
+  if (root == null ||
+      !File('$root/bin/cache/artifacts/material_fonts/roboto-regular.ttf').existsSync()) {
+    var dir = Directory(Platform.resolvedExecutable).parent;
+    for (var i = 0; i < 10; i++) {
+      final candidate = '${dir.path}/bin/cache/artifacts/material_fonts/roboto-regular.ttf';
+      if (File(candidate).existsSync()) {
+        root = dir.path;
+        break;
+      }
+      if (dir.parent.path == dir.path) break;
+      dir = dir.parent;
+    }
+  }
+  if (root == null) return;
+  final loader = FontLoader('Roboto');
+  var count = 0;
+  for (final name in ['regular', 'medium', 'bold']) {
+    final file = File('$root/bin/cache/artifacts/material_fonts/roboto-$name.ttf');
+    if (file.existsSync()) {
+      loader.addFont(Future.value(ByteData.view(file.readAsBytesSync().buffer)));
+      count++;
+    }
+  }
+  if (count > 0) {
+    await loader.load();
+    _robotoLoaded = true;
+  }
+}
+
+Future<AppDatabase> _pump(
+  WidgetTester tester, {
+  double width = 390,
+  double scale = 1,
+  Locale locale = const Locale('zh'),
+  bool useRoboto = false,
+}) async {
   tester.view.physicalSize = Size(width, 844);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
@@ -22,12 +68,15 @@ Future<AppDatabase> _pump(WidgetTester tester, {double width = 390, double scale
       overrides: [appDatabaseProvider.overrideWithValue(db)],
       child: MaterialApp(
         theme: AppTheme.light,
-        locale: const Locale('zh'),
+        locale: locale,
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: MediaQuery(
           data: MediaQueryData(textScaler: TextScaler.linear(scale)),
-          child: const Scaffold(body: PlaybackSettingsPage()),
+          child: DefaultTextStyle(
+            style: TextStyle(fontFamily: useRoboto ? 'Roboto' : null),
+            child: const Scaffold(body: PlaybackSettingsPage()),
+          ),
         ),
       ),
     ),
@@ -43,7 +92,7 @@ Future<AppDatabase> _pump(WidgetTester tester, {double width = 390, double scale
 
 Finder _switchIn(String title) => find.descendant(
   of: find.widgetWithText(SettingsSwitchRow, title),
-  matching: find.byType(Switch),
+  matching: find.byType(UiSwitch),
 );
 
 Finder _sliderWithLabel(String label) => find.descendant(
@@ -66,6 +115,8 @@ Future<void> _tapSwitch(WidgetTester tester, String title) async {
 
 Future<void> _selectTransition(WidgetTester tester, String name) async {
   await _scrollTo(tester, find.text(name));
+  await tester.ensureVisible(find.text(name).first);
+  await tester.pump();
   await tester.tap(find.text(name).first);
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 100));
@@ -86,6 +137,8 @@ Future<AppSettings> _readSettings(WidgetTester tester, AppDatabase db) async =>
     (await tester.runAsync(() => DriftAppSettingsRepository(db).watch().first))!;
 
 void main() {
+  setUpAll(_ensureRobotoLoaded);
+
   testWidgets('general defaults, five transitions, sound; sliders collapse when off', (
     tester,
   ) async {
@@ -106,7 +159,9 @@ void main() {
     expect(find.text('待接入'), findsNothing);
     final greyed = tester.widgetList<Opacity>(find.byType(Opacity)).any((o) => o.opacity == 0.55);
     expect(greyed, isFalse, reason: 'transition cards are not greyed out');
-    final switches = tester.widgetList<Switch>(find.byType(Switch, skipOffstage: false)).toList();
+    final switches = tester
+        .widgetList<UiSwitch>(find.byType(UiSwitch, skipOffstage: false))
+        .toList();
     expect(switches, hasLength(5));
     for (var i = 0; i < switches.length; i++) {
       expect(switches[i].onChanged, isNotNull, reason: 'switch $i enabled');
@@ -246,4 +301,43 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  for (final width in [360.0, 390.0]) {
+    testWidgets('transition cards use horizontal scroll and labels never ellipsize (EN $width)', (
+      tester,
+    ) async {
+      await _pump(tester, width: width, locale: const Locale('en'), useRoboto: true);
+      expect(find.byKey(const Key('transition-picker-scroll')), findsOneWidget);
+      final l10n = lookupAppLocalizations(const Locale('en'));
+      for (final label in [
+        l10n.transitionRhythm,
+        l10n.transitionNatural,
+        l10n.transitionCrossfade,
+        l10n.transitionGapless,
+        l10n.transitionOff,
+      ]) {
+        final finder = find.text(label, skipOffstage: false);
+        expect(finder, findsOneWidget, reason: label);
+        final render = finder.evaluate().single.renderObject;
+        expect(render, isA<RenderParagraph>());
+        expect(
+          (render! as RenderParagraph).didExceedMaxLines,
+          isFalse,
+          reason: '"$label" must fit without ellipsis',
+        );
+      }
+      // Last card is horizontally reachable and selectable.
+      await tester.ensureVisible(find.text(l10n.transitionOff).first);
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets('transition picker switches to vertical list rows at large text', (tester) async {
+    await _pump(tester, width: 360, scale: 1.4);
+    expect(find.byKey(const Key('transition-picker-scroll')), findsNothing);
+    expect(tester.takeException(), isNull);
+    await _selectTransition(tester, '无缝播放');
+    expect(tester.takeException(), isNull);
+  });
 }

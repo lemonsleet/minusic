@@ -1,5 +1,6 @@
 // ignore: deprecated_member_use — 待设计重做迁移 material_ui
 import 'package:flutter/material.dart';
+import 'package:minusic/l10n/app_localizations.dart';
 import 'package:minusic/ui/buttons.dart';
 import 'package:minusic/ui/icons.dart';
 import 'package:minusic/ui/tokens.dart';
@@ -448,11 +449,16 @@ class _UiTextFieldState extends State<UiTextField> {
             ),
       prefixIconConstraints: const BoxConstraints(minWidth: 44, minHeight: 48),
       suffixIcon: widget.obscure
-          ? UiIconButton(
-              icon: _obscured ? MinusicIcons.forward : MinusicIcons.close,
-              semanticLabel: _obscured ? '显示密码' : '隐藏密码',
-              iconSize: UiTokens.iconSizeMd,
-              onPressed: () => setState(() => _obscured = !_obscured),
+          ? Builder(
+              builder: (context) {
+                final l10n = AppLocalizations.of(context)!;
+                return UiIconButton(
+                  icon: _obscured ? MinusicIcons.eye : MinusicIcons.eyeOff,
+                  semanticLabel: _obscured ? l10n.showPassword : l10n.hidePassword,
+                  iconSize: UiTokens.iconSizeMd,
+                  onPressed: () => setState(() => _obscured = !_obscured),
+                );
+              },
             )
           : widget.trailing == null
           ? null

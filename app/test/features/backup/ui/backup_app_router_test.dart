@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:drift/native.dart';
 // ignore: deprecated_member_use — 待设计重做迁移 material_ui
 import 'package:flutter/material.dart';
+import 'package:minusic/ui/buttons.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -218,7 +219,7 @@ void main() {
       expect(_path(router), '/mine');
       expect(find.byType(MinePage), findsOneWidget);
 
-      await tester.tap(find.byIcon(Icons.settings_outlined));
+      await tester.tap(find.byTooltip('设置'));
       await _settle(tester);
       expect(_path(router), '/mine/settings');
       expect(find.byType(SettingsPage), findsOneWidget);
@@ -245,7 +246,7 @@ void main() {
       expect(await db.favoriteDao.isFavorite('track-fab096379bd8eb3636966d5649a975de'), isTrue);
       expect(await container.read(favoriteCountProvider.future), 1);
 
-      await tester.tap(find.byType(BackButton));
+      await tester.tap(find.byType(UiIconButton).first);
       await _settle(tester);
       expect(_path(router), '/mine');
       expect(find.byType(MinePage), findsOneWidget);
@@ -291,7 +292,7 @@ void main() {
       expect(_path(router), '/library');
       router.go('/mine');
       await _settle(tester);
-      await tester.tap(find.byIcon(Icons.settings_outlined));
+      await tester.tap(find.byTooltip('设置'));
       await _settle(tester);
       expect(_path(router), '/mine/settings');
       expect(find.byType(SettingsPage), findsOneWidget);

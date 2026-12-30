@@ -10,6 +10,9 @@ import 'package:minusic/features/collections/ui/playlist_widgets.dart';
 import 'package:minusic/features/library/ui/browse_providers.dart';
 import 'package:minusic/l10n/app_localizations.dart';
 import 'package:minusic/shared/widgets/app_surface_card.dart';
+import 'package:minusic/shared/widgets/bottom_clearance.dart';
+import 'package:minusic/ui/buttons.dart';
+import 'package:minusic/ui/icons.dart';
 
 /// “我的”页（v1.13 §2.4 PAGE-MINE）：收藏、最近播放、歌手、专辑 4 张小卡，
 /// 其后是内嵌的「歌单」列表区（零歌单空态 + 新建 CTA），均为真实数据与跳转。
@@ -51,7 +54,7 @@ class MinePage extends ConsumerWidget {
 
     final cards = <Widget>[
       _MineCard(
-        icon: Icons.favorite_outline,
+        icon: MinusicIcons.heart,
         title: l10n.mineFavorites,
         countLabel: l10n.trackCount(favorites.value?.length ?? 0),
         detail: favorites.value?.firstOrNull == null
@@ -60,7 +63,7 @@ class MinePage extends ConsumerWidget {
         onTap: () => context.push('$prefix/favorites'),
       ),
       _MineCard(
-        icon: Icons.schedule_outlined,
+        icon: MinusicIcons.clock,
         title: l10n.mineRecent,
         countLabel: l10n.mineRecentToday(todayCount),
         detail: recent.value?.firstOrNull == null
@@ -69,7 +72,7 @@ class MinePage extends ConsumerWidget {
         onTap: () => context.push('$prefix/recent'),
       ),
       _MineCard(
-        icon: Icons.people_outline,
+        icon: MinusicIcons.users,
         title: l10n.artistsTitle,
         countLabel: l10n.mineArtistCount(artists.value?.length ?? 0),
         detail: (artists.value ?? const []).isEmpty
@@ -78,7 +81,7 @@ class MinePage extends ConsumerWidget {
         onTap: () => context.push('$prefix/artists'),
       ),
       _MineCard(
-        icon: Icons.album_outlined,
+        icon: MinusicIcons.disc,
         title: l10n.albumsTitle,
         countLabel: l10n.mineAlbumCount(albums.value?.length ?? 0),
         detail: (albums.value ?? const []).isEmpty
@@ -95,7 +98,7 @@ class MinePage extends ConsumerWidget {
           inset,
           12,
           inset,
-          122 + MediaQuery.viewPaddingOf(context).bottom,
+          bottomContentInset(context, discVisible: true),
         ),
         children: [
           Row(
@@ -122,17 +125,17 @@ class MinePage extends ConsumerWidget {
                   ],
                 ),
               ),
-              Semantics(
-                label: l10n.settingsTitle,
-                container: true,
-                child: Material(
-                  color: colors.surface,
-                  shape: CircleBorder(side: BorderSide(color: colors.line)),
-                  child: IconButton(
-                    tooltip: l10n.settingsTitle,
-                    icon: Icon(Icons.settings_outlined, color: colors.text),
-                    onPressed: () => context.push('$prefix/settings'),
-                  ),
+              Material(
+                color: colors.surface,
+                shape: CircleBorder(side: BorderSide(color: colors.line)),
+                clipBehavior: Clip.antiAlias,
+                child: UiIconButton(
+                  plain: true,
+                  tooltip: l10n.settingsTitle,
+                  semanticLabel: l10n.settingsTitle,
+                  icon: MinusicIcons.settings,
+                  iconSize: 22,
+                  onPressed: () => context.push('$prefix/settings'),
                 ),
               ),
             ],
@@ -250,7 +253,7 @@ class _MineCard extends StatelessWidget {
     required this.onTap,
   });
 
-  final IconData icon;
+  final MinusicIconData icon;
   final String title;
   final String countLabel;
   final String detail;
@@ -286,7 +289,9 @@ class _MineCard extends StatelessWidget {
                 children: [
                   _IconBadge(icon: icon),
                   const Spacer(),
-                  ExcludeSemantics(child: Icon(Icons.chevron_right, color: colors.muted, size: 20)),
+                  ExcludeSemantics(
+                    child: MinusicIcon(MinusicIcons.forward, color: colors.muted, size: 18),
+                  ),
                 ],
               ),
               const SizedBox(height: 14),
@@ -323,7 +328,7 @@ class _MineCard extends StatelessWidget {
 class _IconBadge extends StatelessWidget {
   const _IconBadge({required this.icon});
 
-  final IconData icon;
+  final MinusicIconData icon;
 
   @override
   Widget build(BuildContext context) {
@@ -332,7 +337,7 @@ class _IconBadge extends StatelessWidget {
       width: 40,
       height: 40,
       decoration: BoxDecoration(color: colors.accentSoft, borderRadius: BorderRadius.circular(12)),
-      child: Icon(icon, color: colors.accentFg, size: 22),
+      child: MinusicIcon(icon, color: colors.accentFg, size: 22),
     );
   }
 }

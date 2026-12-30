@@ -3,6 +3,7 @@ import 'dart:io';
 // ignore: deprecated_member_use — 待设计重做迁移 material_ui
 import 'package:flutter/material.dart';
 import 'package:minusic/core/theme/app_theme.dart';
+import 'package:minusic/ui/icons.dart';
 
 /// Artist gallery item (DESIGN.md 歌手 / 专辑列表 B 画廊网格, 2026-12-29 定版):
 /// transparent background, 84×84dp circular cover, centered 14/600 name and a
@@ -39,7 +40,7 @@ class ArtistBrowseItem extends StatelessWidget {
       width: 84,
       height: 84,
       decoration: BoxDecoration(color: colors.vinyl, shape: BoxShape.circle),
-      child: Icon(Icons.person_outline, color: colors.accentSoft, size: 36),
+      child: MinusicIcon(MinusicIcons.user, color: colors.accentSoft, size: 36),
     );
     return Semantics(
       button: true,
@@ -140,7 +141,7 @@ class AlbumBrowseItem extends StatelessWidget {
                 color: colors.vinyl,
                 borderRadius: BorderRadius.circular(18),
               ),
-              child: Icon(Icons.album_outlined, color: colors.accentSoft, size: 44),
+              child: MinusicIcon(MinusicIcons.disc, color: colors.accentSoft, size: 44),
             );
             return Column(
               mainAxisSize: MainAxisSize.min,

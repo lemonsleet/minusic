@@ -6,6 +6,7 @@ import 'package:minusic/l10n/app_localizations.dart';
 import 'package:minusic/features/library/data/library_models.dart';
 import 'package:minusic/shared/widgets/sort_sheet.dart';
 import 'package:minusic/shared/widgets/app_bottom_sheet.dart';
+import 'package:minusic/ui/icons.dart';
 
 Widget _app(Widget home) => MaterialApp(
   theme: AppTheme.light,
@@ -32,7 +33,11 @@ Future<void> _openListSheet(WidgetTester tester, {int itemCount = 12}) async {
                       child: ListView(
                         children: [
                           for (var i = 0; i < itemCount; i++)
-                            AppSheetActionRow(icon: Icons.edit_note, label: '菜单项 $i', onTap: () {}),
+                            AppSheetActionRow(
+                              icon: MinusicIcons.edit,
+                              label: '菜单项 $i',
+                              onTap: () {},
+                            ),
                         ],
                       ),
                     ),
@@ -57,8 +62,17 @@ void main() {
     await _openListSheet(tester);
     expect(find.text('菜单项 0'), findsOneWidget);
 
+    final rowIcon = find.byWidgetPredicate(
+      (widget) => widget is MinusicIcon && widget.icon == MinusicIcons.edit,
+    );
+    expect(rowIcon, findsWidgets);
     final iconBoxFinder = find
-        .ancestor(of: find.byIcon(Icons.edit_note).first, matching: find.byType(Container))
+        .byWidgetPredicate(
+          (widget) =>
+              widget is Container &&
+              widget.constraints?.maxWidth == 40 &&
+              widget.constraints?.maxHeight == 40,
+        )
         .first;
     final iconRect = tester.getRect(iconBoxFinder);
     final labelRect = tester.getRect(find.text('菜单项 0'));
@@ -120,7 +134,11 @@ void main() {
                           ),
                         ],
                       ),
-                      AppSheetActionRow(icon: Icons.edit, label: '点按操作', onTap: () => taps++),
+                      AppSheetActionRow(
+                        icon: MinusicIcons.edit,
+                        label: '点按操作',
+                        onTap: () => taps++,
+                      ),
                     ],
                   ),
                 ),
@@ -163,7 +181,21 @@ void main() {
     );
     await tester.tap(find.text('open-sort'));
     await tester.pumpAndSettle();
-    final iconRect = tester.getRect(find.byIcon(Icons.person_outline_rounded));
+    final artistIcon = find.byWidgetPredicate(
+      (widget) => widget is MinusicIcon && widget.icon == MinusicIcons.user,
+    );
+    expect(artistIcon, findsOneWidget);
+    expect(
+      find.descendant(of: find.byType(AppBottomSheet), matching: find.byType(IconButton)),
+      findsNothing,
+    );
+    expect(
+      find.byWidgetPredicate(
+        (widget) => widget is MinusicIcon && widget.icon == MinusicIcons.close,
+      ),
+      findsNothing,
+    );
+    final iconRect = tester.getRect(artistIcon);
     final labelRect = tester.getRect(find.text('按歌手'));
     expect(iconRect.right, lessThan(labelRect.left));
     expect(labelRect.left - iconRect.right, lessThan(16));
@@ -171,6 +203,42 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('按歌手'), findsNothing);
     expect(chosen, isNull);
+  });
+
+  testWidgets('sort sheet has no header close button and closes via system back or mask', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _app(
+        Builder(
+          builder: (context) => Scaffold(
+            body: TextButton(
+              onPressed: () => showSortSheet(context, current: TrackSort.title),
+              child: const Text('open-sort-close-paths'),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('open-sort-close-paths'));
+    await tester.pumpAndSettle();
+    expect(find.text('按歌手'), findsOneWidget);
+    expect(
+      find.descendant(of: find.byType(AppBottomSheet), matching: find.byType(IconButton)),
+      findsNothing,
+    );
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('按歌手'), findsNothing);
+
+    await tester.tap(find.text('open-sort-close-paths'));
+    await tester.pumpAndSettle();
+    expect(find.text('按歌手'), findsOneWidget);
+    await tester.tapAt(const Offset(8, 8));
+    await tester.pumpAndSettle();
+    expect(find.text('按歌手'), findsNothing);
   });
 
   testWidgets('pull beyond slop on action row cancels tap and snaps sheet back open', (
@@ -190,7 +258,11 @@ void main() {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       const Text('动作面板'),
-                      AppSheetActionRow(icon: Icons.star, label: '可点按行', onTap: () => taps++),
+                      AppSheetActionRow(
+                        icon: MinusicIcons.heart,
+                        label: '可点按行',
+                        onTap: () => taps++,
+                      ),
                     ],
                   ),
                 ),

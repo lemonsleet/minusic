@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'dart:ui' show Tristate;
 
 import 'package:drift/native.dart';
@@ -17,6 +18,7 @@ import 'package:minusic/features/collections/data/playlist_repository.dart';
 import 'package:minusic/features/library/data/library_models.dart';
 import 'package:minusic/features/library/data/library_repository.dart';
 import 'package:minusic/features/library/ui/library_controller.dart';
+import 'package:minusic/features/library/ui/library_page.dart';
 import 'package:minusic/features/onboarding/data/permission_repository.dart';
 import 'package:minusic/features/player/data/playback_providers.dart';
 import 'package:minusic/features/player/domain/playback_engine.dart';
@@ -27,6 +29,8 @@ import 'package:minusic/features/player/ui/vinyl_disc.dart';
 import 'package:minusic/features/library/ui/track_edit_page.dart';
 import 'package:minusic/shared/widgets/floating_nav_bar.dart';
 import 'package:minusic/shared/widgets/track_tile.dart';
+import 'package:minusic/ui/icons.dart';
+import 'package:minusic/ui/buttons.dart';
 
 import '../library/fixtures.dart';
 
@@ -468,13 +472,29 @@ Future<void> goTo(WidgetTester tester, String path) async {
 }
 
 void main() {
-  testWidgets('library home has no category entry or filter chips', (tester) async {
-    await pumpShell(tester, engine: FakePlaybackEngine(const PlaybackSnapshot()));
+  testWidgets(
+    'library home matches design: All Music title, full-width pinned search, no sort/icons',
+    (tester) async {
+      await pumpShell(tester, engine: FakePlaybackEngine(const PlaybackSnapshot()));
 
-    expect(find.text('全部歌曲'), findsOneWidget);
-    expect(find.byIcon(Icons.category_outlined), findsNothing);
-    expect(find.byType(FilterChip), findsNothing);
-  });
+      expect(find.text('Minusic'), findsOneWidget);
+      expect(find.text('所有音乐'), findsNothing);
+      expect(find.byKey(librarySettingsKey), findsOneWidget);
+      // No track-count row or duration seconds in library list rows.
+      expect(find.textContaining('共 '), findsNothing);
+      expect(find.byKey(libraryArtistsKey), findsNothing);
+      expect(find.byIcon(Icons.category_outlined), findsNothing);
+      expect(find.byType(FilterChip), findsNothing);
+      // Sort row and header icon-only search/artist buttons removed.
+      expect(find.byKey(librarySortKey), findsNothing);
+      expect(find.text('按标题'), findsNothing);
+      // Full-width 52dp search entry box exists in pinned header.
+      expect(find.byKey(librarySearchKey), findsOneWidget);
+      final searchRect = tester.getRect(find.byKey(librarySearchKey));
+      expect(searchRect.height, 52);
+      expect(searchRect.width, greaterThan(250));
+    },
+  );
 
   testWidgets('tabbar matches 204x58 plain capsule, -17dp disc and icon-only slots', (
     tester,
@@ -528,7 +548,7 @@ void main() {
     expect(libraryShell.right - mineBg.right, 3);
   });
 
-  testWidgets('paused mini disc only enters player and becomes a solid play/pause button', (
+  testWidgets('paused mini disc resumes playback, keeps anchor and becomes one solid play button', (
     tester,
   ) async {
     final engine = FakePlaybackEngine(
@@ -543,11 +563,11 @@ void main() {
 
     expect(find.byType(PlayerPage), findsOneWidget);
     expect(tester.getRect(find.byKey(navCenterKey)), before);
-    expect(tester.widget<AnimatedOpacity>(find.byKey(navTabbarLayerKey)).opacity, 0);
+    expect(find.byType(FloatingNavBar), findsNothing);
     expect(find.bySemanticsLabel('音乐'), findsNothing);
     expect(find.bySemanticsLabel('我的'), findsNothing);
-    expect(engine.commands, isEmpty);
-    expect(engine.snapshot.status, PlaybackStatus.paused);
+    expect(engine.commands, contains('playExplicit'));
+    expect(engine.snapshot.status, PlaybackStatus.playing);
 
     // Player mode has no mini vinyl: only a solid accent play/pause button.
     expect(find.byKey(navPlayerButtonKey), findsOneWidget);
@@ -557,7 +577,7 @@ void main() {
     final button = tester.widget<AnimatedContainer>(find.byKey(navPlayerButtonKey));
     expect((button.decoration as BoxDecoration).color, AppColors.light.accent);
     expect(tester.getSize(find.byKey(navPlayerButtonKey)), const Size(56, 56));
-    expect(tester.getSemantics(find.byKey(navCenterKey)).label, '播放测试歌曲');
+    expect(tester.getSemantics(find.byKey(navCenterKey)).label, '暂停测试歌曲');
   });
 
   testWidgets('the protruding upper half of the mini disc is tappable', (tester) async {
@@ -703,7 +723,11 @@ void main() {
     await settle(tester);
     expect(find.text('加入歌单'), findsOneWidget);
     expect(find.text('歌曲信息'), findsOneWidget);
-    expect(find.byIcon(Icons.close), findsOneWidget);
+    expect(find.byTooltip('关闭'), findsNothing);
+    expect(
+      find.byWidgetPredicate((w) => w is MinusicIcon && w.icon == MinusicIcons.close),
+      findsNothing,
+    );
 
     await tester.tap(find.text('加入歌单'));
     await settle(tester);
@@ -756,6 +780,7 @@ void main() {
     await pumpShell(tester, engine: engine);
     await goTo(tester, '/library/tracks/track-1');
 
+    expect(find.byType(FloatingNavBar), findsOneWidget);
     expect(tester.widget<AnimatedOpacity>(find.byKey(navTabbarLayerKey)).opacity, 0);
     expect(find.bySemanticsLabel('音乐'), findsNothing);
     expect(find.bySemanticsLabel('我的'), findsNothing);
@@ -830,7 +855,7 @@ void main() {
       ),
     );
 
-    await tester.drag(find.byType(ListView).first, const Offset(0, -300));
+    await tester.drag(find.byType(CustomScrollView).first, const Offset(0, -300));
     await settle(tester);
     final state = tester.state<ScrollableState>(find.byType(Scrollable).first);
     expect(state.context.size?.height, greaterThan(0));
@@ -941,7 +966,7 @@ void main() {
     GoRouter.of(tester.element(find.byType(PlayerPage))).pop();
     await settle(tester);
 
-    expect(find.text('全部歌曲'), findsOneWidget);
+    expect(find.text('Minusic'), findsWidgets);
     expect(find.byKey(navCenterKey), findsOneWidget);
     expect(find.byType(PlayerPage), findsNothing);
   });
@@ -1011,7 +1036,7 @@ void main() {
     expect(engine.commands, isEmpty);
   });
 
-  testWidgets('cold disc only opens the player without starting playback', (tester) async {
+  testWidgets('cold mini disc starts all music directly and opens the player', (tester) async {
     final tracks = [
       testTrack(id: 'track-1', title: '第一首'),
       testTrack(id: 'track-2', title: '第二首'),
@@ -1024,12 +1049,12 @@ void main() {
     await tester.tap(find.byKey(navCenterKey));
     await settle(tester);
 
-    expect(engine.commands, isEmpty);
-    expect(engine.playedTrackLists, isEmpty);
+    expect(engine.playedStartIds, ['track-1']);
+    expect(engine.commands.where((c) => c.startsWith('play:')), hasLength(1));
     expect(find.byType(PlayerPage), findsOneWidget);
   });
 
-  testWidgets('cold disc in shuffle mode only opens the player', (tester) async {
+  testWidgets('cold disc in shuffle mode starts all music (a track from library)', (tester) async {
     final tracks = [for (var i = 0; i < 6; i++) testTrack(id: 'track-$i', title: '歌曲 $i')];
     final engine = FakePlaybackEngine(const PlaybackSnapshot(mode: PlaybackMode.shuffle));
     await pumpShell(tester, engine: engine, tracks: tracks);
@@ -1037,12 +1062,12 @@ void main() {
     await tester.tap(find.byKey(navCenterKey));
     await settle(tester);
 
-    expect(engine.commands, isEmpty);
-    expect(engine.playedTrackLists, isEmpty);
+    expect(engine.playedStartIds, hasLength(1));
+    expect(tracks.map((t) => t.id), contains(engine.playedStartIds.single));
     expect(find.byType(PlayerPage), findsOneWidget);
   });
 
-  testWidgets('cold disc on a detail page only opens the player', (tester) async {
+  testWidgets('cold disc on a detail page starts all music and opens the player', (tester) async {
     final tracks = [for (var i = 0; i < 3; i++) testTrack(id: 'track-$i', title: '歌曲 $i')];
     final engine = FakePlaybackEngine(const PlaybackSnapshot());
     await pumpShell(tester, engine: engine, tracks: tracks);
@@ -1051,8 +1076,7 @@ void main() {
     await tester.tap(find.byKey(navCenterKey));
     await settle(tester);
 
-    expect(engine.commands, isEmpty);
-    expect(engine.playedTrackLists, isEmpty);
+    expect(engine.playedStartIds, ['track-0']);
     expect(find.byType(PlayerPage), findsOneWidget);
   });
 
@@ -1087,7 +1111,7 @@ void main() {
     expect(engine.commands, isEmpty);
   });
 
-  testWidgets('paused current track stays paused while the player opens', (tester) async {
+  testWidgets('paused current track resumes when mini disc tapped on detail page', (tester) async {
     final engine = FakePlaybackEngine(
       PlaybackSnapshot(currentTrackId: 'track-1', status: PlaybackStatus.paused),
       currentTrack: testTrack(),
@@ -1099,9 +1123,8 @@ void main() {
     await settle(tester);
 
     expect(find.byType(PlayerPage), findsOneWidget);
-    expect(engine.commands, isEmpty);
-    expect(engine.snapshot.status, PlaybackStatus.paused);
-    expect(tester.getSemantics(find.byKey(navCenterKey)).label, '播放测试歌曲');
+    expect(engine.commands, contains('playExplicit'));
+    expect(engine.snapshot.status, PlaybackStatus.playing);
   });
 
   testWidgets('disc on the player page toggles play and pause', (tester) async {
@@ -1129,11 +1152,13 @@ void main() {
 
     await tester.tap(find.byKey(navCenterKey));
     await tester.pump();
-    await tester.tap(find.byKey(navCenterKey));
+    // While route push is in flight, second tap on the anchor must not push another route.
+    if (find.byKey(navCenterKey).evaluate().isNotEmpty) {
+      await tester.tap(find.byKey(navCenterKey));
+    }
     await settle(tester);
 
-    expect(engine.commands, isEmpty);
-    expect(engine.playedTrackLists, isEmpty);
+    expect(engine.playedStartIds, ['track-0']);
     expect(find.byType(PlayerPage), findsOneWidget);
   });
 
@@ -1211,12 +1236,12 @@ void main() {
 
     GoRouter.of(tester.element(find.byType(PlayerPage))).pop();
     await settle(tester);
-    expect(find.text('全部歌曲'), findsOneWidget);
+    expect(find.text('Minusic'), findsWidgets);
     expect(find.byType(PlayerPage), findsNothing);
   });
 
   testWidgets(
-    'player redesign enlarges vinyl, uses regular two-line metadata and docks progress near mini vinyl',
+    'player uses one 56dp play button parallel with 4 borderless keys, meta next to progress',
     (tester) async {
       tester.view.physicalSize = const Size(390, 844);
       tester.view.devicePixelRatio = 1;
@@ -1235,26 +1260,55 @@ void main() {
       await goTo(tester, '/library/player');
 
       final discRect = tester.getRect(find.byKey(vinylDiscKey));
-      final titleFinder = find.byKey(playerTitleKey);
-      final artistFinder = find.byKey(playerArtistKey);
-      final titleRect = tester.getRect(titleFinder);
-      final artistRect = tester.getRect(artistFinder);
+      final titleRect = tester.getRect(find.byKey(playerTitleKey));
+      final artistRect = tester.getRect(find.byKey(playerArtistKey));
       final timeRect = tester.getRect(find.byKey(playerTimeRowKey));
-      final miniVinylRect = tester.getRect(find.byKey(navCenterKey));
-      final titleText = tester.widget<Text>(titleFinder);
+      final playRect = tester.getRect(find.byKey(playerPlayKey));
 
       expect(discRect.width, greaterThanOrEqualTo(300));
-      expect(titleText.style?.fontWeight, FontWeight.w400);
-      expect(tester.widget<Text>(artistFinder).data, '测试歌手');
+      expect(tester.widget<Text>(find.byKey(playerTitleKey)).style?.fontWeight, FontWeight.w400);
+      expect(tester.widget<Text>(find.byKey(playerArtistKey)).data, '测试歌手');
       expect(titleRect.top, greaterThanOrEqualTo(discRect.bottom));
       expect(artistRect.top, greaterThanOrEqualTo(titleRect.bottom));
-      expect(artistRect.bottom, lessThan(timeRect.top));
-      expect(timeRect.bottom, lessThan(miniVinylRect.top));
-      // Five-key control row sits between the progress/time row and the
-      // floating play button anchor.
-      final playRect = tester.getRect(find.byKey(playerPlayKey));
-      expect(playRect.top, greaterThan(timeRect.bottom));
-      expect(playRect.bottom, lessThan(miniVinylRect.top));
+
+      // Meta group sits right above progress (no huge Spacer gap between them).
+      final sliderTop = tester.getRect(find.byType(Slider)).top;
+      expect(artistRect.bottom, lessThan(sliderTop));
+      expect(sliderTop - artistRect.bottom, lessThanOrEqualTo(24));
+
+      // Only ONE play button; navCenterKey & navPlayerButtonKey refer to it.
+      expect(find.byKey(playerPlayKey), findsOneWidget);
+      expect(find.byKey(navPlayerButtonKey), findsOneWidget);
+      expect(tester.getRect(find.byKey(navCenterKey)), playRect);
+      expect(find.byKey(navDiscSurfaceKey), findsNothing);
+
+      // Four track/mode buttons are parallel (same center Y) with no background,
+      // and like button has no background either.
+      for (final key in [playerModeKey, playerPreviousKey, playerNextKey, playerQueueKey]) {
+        final r = tester.getRect(find.byKey(key));
+        expect((r.center.dy - playRect.center.dy).abs(), lessThan(1.0), reason: '$key center Y');
+        final mat = tester.widget<Material>(
+          find.descendant(of: find.byKey(key), matching: find.byType(Material)).first,
+        );
+        expect(mat.color, Colors.transparent, reason: '$key background');
+      }
+      final favMat = tester.widget<Material>(
+        find.descendant(of: find.byKey(playerFavoriteKey), matching: find.byType(Material)).first,
+      );
+      expect(favMat.color, Colors.transparent);
+      expect(timeRect.bottom, lessThan(playRect.top));
+      expect(playRect.top - timeRect.bottom, lessThanOrEqualTo(24));
+
+      // Back affordance is a downward chevron icon.
+      expect(find.byKey(playerBackKey), findsOneWidget);
+      final backIcons = tester.widgetList<MinusicIcon>(
+        find.descendant(of: find.byKey(playerBackKey), matching: find.byType(Icon)),
+      );
+      expect(backIcons, isEmpty);
+      expect(
+        find.descendant(of: find.byKey(playerBackKey), matching: find.byType(MinusicIcon)),
+        findsOneWidget,
+      );
       expect(tester.takeException(), isNull);
     },
   );
@@ -1363,7 +1417,7 @@ void main() {
     await tester.tap(find.byKey(navCenterKey));
     await settle(tester);
     expect(find.byType(PlayerPage), findsOneWidget);
-    expect(engine.commands, isEmpty);
+    expect(engine.commands, contains('playExplicit'));
     semantics.dispose();
   });
 
@@ -1383,7 +1437,8 @@ void main() {
     await pumpShell(tester, engine: engine);
     await goTo(tester, '/library/player');
     final rect = tester.getRect(find.byKey(vinylDiscKey));
-    final gesture = await tester.startGesture(Offset(rect.left + 300, rect.top + 25));
+    final k = rect.width / 312;
+    final gesture = await tester.startGesture(Offset(rect.left + 308 * k, rect.top + 135 * k));
     await gesture.moveBy(const Offset(30, -30));
     await tester.pump(const Duration(milliseconds: 50));
     engine.currentTrack = testTrack(id: 'track-2', title: '第二首');
@@ -1396,7 +1451,7 @@ void main() {
     expect(engine.snapshot.status, PlaybackStatus.playing);
   });
 
-  testWidgets('tonearm drop during loading arms play without seeking incoming track', (
+  testWidgets('tonearm drop cuts to next track without seeking (including loading state)', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(390, 844);
@@ -1414,15 +1469,27 @@ void main() {
     await pumpShell(tester, engine: engine);
     await goTo(tester, '/library/player');
     final rect = tester.getRect(find.byKey(vinylDiscKey));
-    final gesture = await tester.startGesture(Offset(rect.left + 300, rect.top + 25));
-    await gesture.moveBy(const Offset(-10, 30));
-    await gesture.moveBy(const Offset(-14, 45));
-    await gesture.moveTo(Offset(rect.center.dx + 108, rect.center.dy - 40));
+    final k = rect.width / 312;
+    // Pivot in disc-local (157k,58k) from center; base vector (-50k,-128k); angle 0 = outer groove.
+    final pivot = Offset(rect.center.dx + 157 * k, rect.center.dy + 58 * k);
+    const base = Offset(-50, -128);
+    Offset atAngle(double deg) {
+      final rad = deg * math.pi / 180;
+      final dx = base.dx * k;
+      final dy = base.dy * k;
+      return pivot +
+          Offset(dx * math.cos(rad) - dy * math.sin(rad), dx * math.sin(rad) + dy * math.cos(rad));
+    }
+
+    final gesture = await tester.startGesture(atAngle(tonearmRestDegrees));
+    await gesture.moveBy(const Offset(-4, 20));
+    await gesture.moveTo(atAngle(-7));
     await tester.pump(const Duration(milliseconds: 50));
     await gesture.up();
     await settle(tester);
-    expect(engine.commands, contains('playExplicit'));
+    expect(engine.commands.where((c) => c.startsWith('next:')), isNotEmpty);
     expect(engine.commands.where((c) => c.startsWith('seek:')), isEmpty);
+    expect(engine.commands, isNot(contains('playExplicit')));
   });
 
   testWidgets(
@@ -1489,7 +1556,7 @@ void main() {
       await settle(tester);
       await tester.tap(
         find
-            .descendant(of: find.byKey(playerQueueSheetKey), matching: find.byType(IconButton))
+            .descendant(of: find.byKey(playerQueueSheetKey), matching: find.byType(UiIconButton))
             .last,
       );
       await settle(tester);
@@ -1503,4 +1570,89 @@ void main() {
       semantics.dispose();
     },
   );
+
+  testWidgets('tabbar stays at physical bottom when keyboard viewInsets appear', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await pumpShell(tester, engine: FakePlaybackEngine(const PlaybackSnapshot()));
+    final before = tester.getRect(find.byKey(navShellKey));
+
+    tester.view.viewInsets = const FakeViewPadding(bottom: 320);
+    await tester.pumpAndSettle();
+
+    final during = tester.getRect(find.byKey(navShellKey));
+    expect(during.bottom, before.bottom, reason: 'tabbar must not ride up with keyboard');
+    expect(during.top, before.top);
+  });
+
+  testWidgets('sources page hides mini disc and bottom nav completely', (tester) async {
+    final semantics = tester.ensureSemantics();
+    final engine = FakePlaybackEngine(
+      PlaybackSnapshot(currentTrackId: 'track-1', status: PlaybackStatus.playing),
+      currentTrack: testTrack(),
+    );
+    await pumpShell(tester, engine: engine);
+    await goTo(tester, '/library/sources');
+
+    final opacity = tester.widget<AnimatedOpacity>(
+      find.ancestor(of: find.byType(FloatingNavBar), matching: find.byType(AnimatedOpacity)).first,
+    );
+    expect(opacity.opacity, 0);
+    final ignore = tester.widget<IgnorePointer>(
+      find.ancestor(of: find.byType(FloatingNavBar), matching: find.byType(IgnorePointer)).first,
+    );
+    expect(ignore.ignoring, isTrue);
+    expect(find.semantics.byLabel(RegExp('当前播放')), findsNothing);
+    await tester.tapAt(tester.getCenter(find.byKey(navCenterKey)));
+    await settle(tester);
+    expect(find.byType(PlayerPage), findsNothing);
+    expect(engine.commands, isEmpty);
+    semantics.dispose();
+  });
+
+  testWidgets('player down arrow closes player and pull-down gesture dismisses or springs back', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await pumpShell(
+      tester,
+      engine: FakePlaybackEngine(
+        PlaybackSnapshot(currentTrackId: 'track-1', status: PlaybackStatus.playing),
+        currentTrack: testTrack(),
+      ),
+    );
+
+    // 1. Down arrow closes.
+    await goTo(tester, '/library/player');
+    expect(find.byType(PlayerPage), findsOneWidget);
+    await tester.tap(find.byKey(playerBackKey));
+    await settle(tester);
+    expect(find.byType(PlayerPage), findsNothing);
+
+    // 2. Small pull springs back without closing.
+    await goTo(tester, '/library/player');
+    final startTop = tester.getRect(find.byKey(playerTitleKey)).top;
+    var g = await tester.startGesture(tester.getCenter(find.byKey(playerTitleKey)));
+    await g.moveBy(const Offset(0, 25));
+    await g.moveBy(const Offset(0, 25));
+    await tester.pump(const Duration(milliseconds: 50));
+    final midOffset = tester.getRect(find.byKey(playerTitleKey)).top - startTop;
+    expect(midOffset, greaterThan(20), reason: 'page should follow finger during pull');
+    await g.up();
+    await settle(tester);
+    expect(find.byType(PlayerPage), findsOneWidget);
+    expect(tester.getRect(find.byKey(playerTitleKey)).top, closeTo(startTop, 0.5));
+
+    // 3. Large pull dismisses player page.
+    g = await tester.startGesture(tester.getCenter(find.byKey(playerTitleKey)));
+    await g.moveBy(const Offset(0, 80));
+    await g.moveBy(const Offset(0, 80));
+    await tester.pump(const Duration(milliseconds: 50));
+    await g.up();
+    await settle(tester);
+    expect(find.byType(PlayerPage), findsNothing);
+  });
 }

@@ -10,11 +10,13 @@ import 'package:minusic/shared/widgets/app_message_overlay.dart';
 
 /// Resolves supported app locales: any zh (incl. zh-TW/HK/MO) maps to
 /// Simplified Chinese (no Traditional option, 2026-12-29 定版), en maps to
-/// English, unsupported fallback to zh.
+/// English, unsupported language falls back to English (default remains system).
 Locale resolveAppLocale(Locale? locale, Iterable<Locale> supportedLocales) {
   if (locale != null && locale.languageCode == 'zh') return const Locale('zh');
   if (locale != null && locale.languageCode == 'en') return const Locale('en');
-  return const Locale('zh');
+  // Maintainer decision (2026-12-30): unknown system language falls back to
+  // English (app default remains LanguageChoice.system, not forced English).
+  return const Locale('en');
 }
 
 class MinusicApp extends ConsumerStatefulWidget {
@@ -63,7 +65,7 @@ class _MinusicAppState extends ConsumerState<MinusicApp> with WidgetsBindingObse
     };
     return MaterialApp.router(
       // 跟随系统时 locale 为 null，系统语言不受支持时回退 supportedLocales
-      // 首项简体中文 (docs/design DESIGN.md 多语言)。
+      // 回退到英文（首项或 localeResolutionCallback 返回 en）。
       locale:
           widget.localeOverride ??
           switch (language) {

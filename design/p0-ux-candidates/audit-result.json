@@ -1,0 +1,68 @@
+{
+  "allPass": true,
+  "segHeight": 40,
+  "cases": [
+    {
+      "locale": "zh",
+      "width": 360,
+      "ts": 1,
+      "errs": [],
+      "truncated": []
+    },
+    {
+      "locale": "zh",
+      "width": 390,
+      "ts": 1,
+      "errs": [],
+      "truncated": []
+    },
+    {
+      "locale": "zh",
+      "width": 411,
+      "ts": 1,
+      "errs": [],
+      "truncated": []
+    },
+    {
+      "locale": "en",
+      "width": 360,
+      "ts": 1,
+      "errs": [],
+      "truncated": []
+    },
+    {
+      "locale": "en",
+      "width": 390,
+      "ts": 1,
+      "errs": [],
+      "truncated": []
+    },
+    {
+      "locale": "en",
+      "width": 411,
+      "ts": 1,
+      "errs": [],
+      "truncated": []
+    },
+    {
+      "locale": "en",
+      "width": 390,
+      "ts": 1.3,
+      "errs": [],
+      "truncated": []
+    },
+    {
+      "locale": "zh",
+      "width": 360,
+      "ts": 2,
+      "errs": [],
+      "truncated": []
+    }
+  ],
+  "_meta": {
+    "generatedAt": "2026-12-30T13:31:32.171782+08:00",
+    "browser": "Chrome headless (--headless=new, --virtual-time-budget=4000)",
+    "artifact": "design/p0-ux-candidates/index.html?audit=1 (180ms segment pill)",
+    "task": "P0 UX batch candidate draft geometry/overflow audit (pre-implementation)"
+  }
+}

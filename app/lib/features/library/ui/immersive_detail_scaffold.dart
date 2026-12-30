@@ -18,6 +18,9 @@ import 'package:minusic/shared/widgets/confirm_dialog.dart';
 import 'package:minusic/shared/widgets/playlist_picker_sheet.dart';
 import 'package:minusic/shared/widgets/track_actions_sheet.dart';
 import 'package:minusic/shared/widgets/track_tile.dart';
+import 'package:minusic/shared/widgets/bottom_clearance.dart';
+import 'package:minusic/ui/buttons.dart';
+import 'package:minusic/ui/icons.dart';
 
 /// Selection-visibility channel for the app shell (lead integration): while any
 /// immersive detail page is in multi-select mode, or while the track editor is
@@ -420,12 +423,12 @@ class ImmersiveDetailPageState extends ConsumerState<ImmersiveDetailPage> {
                       child: _buildSearchResults(l10n),
                     ),
                 ] else ...[
-                  _buildDetailScroll(l10n, bottomInset),
+                  _buildDetailScroll(l10n),
                   Positioned(
                     top: topInset + 8,
                     left: 16,
                     child: _BareIconButton(
-                      icon: Icons.chevron_left,
+                      icon: MinusicIcons.back,
                       tooltip: MaterialLocalizations.of(context).backButtonTooltip,
                       onPressed: () => Navigator.of(context).maybePop(),
                     ),
@@ -435,7 +438,7 @@ class ImmersiveDetailPageState extends ConsumerState<ImmersiveDetailPage> {
                     right: 16,
                     child: _BareIconButton(
                       focusNode: _searchButtonFocus,
-                      icon: Icons.search,
+                      icon: MinusicIcons.search,
                       tooltip: l10n.searchTitle,
                       onPressed: () => setState(() => _searching = true),
                     ),
@@ -460,7 +463,7 @@ class ImmersiveDetailPageState extends ConsumerState<ImmersiveDetailPage> {
     return Row(
       children: [
         _BareIconButton(
-          icon: Icons.chevron_left,
+          icon: MinusicIcons.back,
           tooltip: MaterialLocalizations.of(context).backButtonTooltip,
           onPressed: _closeSearch,
         ),
@@ -475,7 +478,7 @@ class ImmersiveDetailPageState extends ConsumerState<ImmersiveDetailPage> {
             padding: const EdgeInsets.symmetric(horizontal: 12),
             child: Row(
               children: [
-                const Icon(Icons.search, size: 18, color: Color(0xFF42535C)),
+                const MinusicIcon(MinusicIcons.search, size: 18, color: Color(0xFF42535C)),
                 const SizedBox(width: 6),
                 Expanded(
                   child: TextField(
@@ -522,7 +525,12 @@ class ImmersiveDetailPageState extends ConsumerState<ImmersiveDetailPage> {
               ),
             )
           : ListView.builder(
-              padding: const EdgeInsets.fromLTRB(18, 4, 18, 110),
+              padding: EdgeInsets.fromLTRB(
+                18,
+                4,
+                18,
+                bottomContentInset(context, discVisible: true),
+              ),
               itemCount: items.length,
               itemBuilder: (context, index) => _TrackRow(
                 item: items[index],
@@ -569,7 +577,7 @@ class ImmersiveDetailPageState extends ConsumerState<ImmersiveDetailPage> {
     );
   }
 
-  Widget _buildDetailScroll(AppLocalizations l10n, double bottomInset) {
+  Widget _buildDetailScroll(AppLocalizations l10n) {
     final tracks = widget.tracks;
     final allSelected = tracks.isNotEmpty && _selected.length == tracks.length;
     return NotificationListener<ScrollNotification>(
@@ -633,7 +641,7 @@ class ImmersiveDetailPageState extends ConsumerState<ImmersiveDetailPage> {
                         const Spacer(),
                         _BareIconButton(
                           key: const Key('detail-confirm-selection'),
-                          icon: Icons.check,
+                          icon: MinusicIcons.check,
                           color: immersiveCurrentTitle,
                           tooltip: l10n.exitMultiSelect,
                           onPressed: _exitSelection,
@@ -662,7 +670,11 @@ class ImmersiveDetailPageState extends ConsumerState<ImmersiveDetailPage> {
                                   fontWeight: FontWeight.w700,
                                 ),
                               ),
-                              icon: const Icon(Icons.play_arrow, size: 17),
+                              icon: const MinusicIcon(
+                                MinusicIcons.play,
+                                size: 18,
+                                color: immersiveAccentInk,
+                              ),
                               label: Text(l10n.playlistPlayAll),
                             ),
                           ),
@@ -670,7 +682,7 @@ class ImmersiveDetailPageState extends ConsumerState<ImmersiveDetailPage> {
                         const SizedBox(width: 10),
                         _BareIconButton(
                           key: widget.multiSelectKey,
-                          icon: Icons.library_add_check_outlined,
+                          icon: MinusicIcons.listCheck,
                           tooltip: l10n.selectTrack,
                           onPressed: _toggleSelecting,
                         ),
@@ -722,7 +734,9 @@ class ImmersiveDetailPageState extends ConsumerState<ImmersiveDetailPage> {
               },
             ),
           if (widget.limitNotice != null) SliverToBoxAdapter(child: widget.limitNotice),
-          SliverToBoxAdapter(child: SizedBox(height: (_selecting ? 110 : 122) + bottomInset)),
+          SliverToBoxAdapter(
+            child: SizedBox(height: bottomContentInset(context, discVisible: true)),
+          ),
         ],
       ),
     );
@@ -743,25 +757,25 @@ class ImmersiveDetailPageState extends ConsumerState<ImmersiveDetailPage> {
       child: Row(
         children: [
           _FloatBarButton(
-            icon: Icons.queue_music,
+            icon: MinusicIcons.listMusic,
             label: l10n.batchAddQueue,
             enabled: enabled,
             onTap: _addToQueue,
           ),
           _FloatBarButton(
-            icon: Icons.playlist_add,
+            icon: MinusicIcons.listPlus,
             label: l10n.addToPlaylist,
             enabled: enabled,
             onTap: _addToPlaylistBatch,
           ),
           _FloatBarButton(
-            icon: widget.favoritesMode ? Icons.heart_broken_outlined : Icons.favorite_border,
+            icon: MinusicIcons.heart,
             label: widget.favoritesMode ? l10n.unfavoriteTrack('') : l10n.favoriteTrack(''),
             enabled: enabled,
             onTap: _favoriteBatch,
           ),
           _FloatBarButton(
-            icon: Icons.delete_outline,
+            icon: MinusicIcons.trash,
             label: l10n.playlistDelete.substring(0, 2),
             enabled: enabled,
             danger: true,
@@ -783,7 +797,7 @@ class _BareIconButton extends StatelessWidget {
     this.color = Colors.white,
   });
 
-  final IconData icon;
+  final MinusicIconData icon;
   final String tooltip;
   final VoidCallback onPressed;
   final FocusNode? focusNode;
@@ -791,13 +805,27 @@ class _BareIconButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return IconButton(
-      focusNode: focusNode,
-      tooltip: tooltip,
-      onPressed: onPressed,
-      icon: Icon(icon, color: color, size: 22),
-      constraints: const BoxConstraints.tightFor(width: 48, height: 48),
-      style: IconButton.styleFrom(backgroundColor: Colors.transparent),
+    return Tooltip(
+      message: tooltip,
+      excludeFromSemantics: true,
+      child: Focus(
+        focusNode: focusNode,
+        child: UiPressable(
+          onTap: onPressed,
+          semanticLabel: tooltip,
+          builder: (context, pressed) => SizedBox(
+            width: 48,
+            height: 48,
+            child: Center(
+              child: MinusicIcon(
+                icon,
+                size: 22,
+                color: pressed ? color.withValues(alpha: 0.72) : color,
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
@@ -834,7 +862,9 @@ class _SelectCircle extends StatelessWidget {
                   width: 1.8,
                 ),
               ),
-              child: selected ? const Icon(Icons.check, size: 13, color: Colors.white) : null,
+              child: selected
+                  ? const MinusicIcon(MinusicIcons.check, size: 14, color: Colors.white)
+                  : null,
             ),
           ),
         ),
@@ -910,14 +940,17 @@ class _TrackRow extends StatelessWidget {
                     height: 46,
                     color: const Color(0xFF101418),
                     child: track.artworkRef == null
-                        ? const Icon(Icons.music_note, color: Colors.white54, size: 22)
+                        ? const MinusicIcon(MinusicIcons.music, color: Colors.white54, size: 22)
                         : Image.file(
                             File(track.artworkRef!),
                             fit: BoxFit.cover,
                             cacheWidth: 92,
                             cacheHeight: 92,
-                            errorBuilder: (_, _, _) =>
-                                const Icon(Icons.music_note, color: Colors.white54, size: 22),
+                            errorBuilder: (_, _, _) => const MinusicIcon(
+                              MinusicIcons.music,
+                              color: Colors.white54,
+                              size: 22,
+                            ),
                           ),
                   ),
                 ),
@@ -949,15 +982,11 @@ class _TrackRow extends StatelessWidget {
               ),
               if (!selecting && trailing != null) trailing!,
               if (!selecting && onMenu != null)
-                IconButton(
-                  onPressed: onMenu,
+                _BareIconButton(
+                  onPressed: onMenu!,
                   tooltip: AppLocalizations.of(context)!.moreTrackActions,
-                  icon: Icon(
-                    Icons.more_horiz,
-                    color: Colors.white.withValues(alpha: 0.75),
-                    size: 22,
-                  ),
-                  constraints: const BoxConstraints.tightFor(width: 48, height: 48),
+                  icon: MinusicIcons.more,
+                  color: Colors.white.withValues(alpha: 0.75),
                 ),
             ],
           ),
@@ -976,7 +1005,7 @@ class _FloatBarButton extends StatelessWidget {
     this.danger = false,
   });
 
-  final IconData icon;
+  final MinusicIconData icon;
   final String label;
   final bool enabled;
   final VoidCallback onTap;
@@ -994,7 +1023,7 @@ class _FloatBarButton extends StatelessWidget {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(icon, size: 18, color: color),
+              MinusicIcon(icon, size: 18, color: color),
               const SizedBox(height: 2),
               Text(
                 label,
