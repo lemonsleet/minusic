@@ -29,7 +29,7 @@
 | docs/superpowers/plans/2026-12-23-compact-persistent-player-nav.md | 紧凑导航历史施工计划 | superseded |
 | docs/superpowers/specs/2026-12-23-contextual-player-controls-design.md | 上下文底部控制与无 Toast 播放页设计（其零 Toast 条款已被 v1.12.0 取代） | approved(部分 superseded) |
 | docs/superpowers/specs/2026-12-27-toast-dialog-system-design.md | Toast 与 Dialog 弹窗系统设计（顶部重要/底部消息、明暗 token、不占布局） | approved |
-| docs/superpowers/specs/2026-12-27-motion-haptics-spring-draft.md | 弹簧滚动与触感反馈契约草案（与 BottomSheet 内部列表 Clamping 豁免一致） | draft(待维护者确认，不改代码) |
+| docs/superpowers/specs/2026-12-27-motion-haptics-spring-draft.md | 弹簧滚动与触感反馈契约草案（已全部合入 MOTION.md v1.13.0/v1.14.0） | superseded |
 | docs/superpowers/plans/2026-12-27-toast-dialog-overlay-implementation.md | Toast 与 Dialog Flutter 实施计划（Task 0–7 TDD、迁移清单、门禁与真机） | review(待维护者批准执行) |
 | docs/superpowers/specs/2026-12-30-p0-ux-batch-design.md | P0 UX 批次修复与视觉统一设计与技术方案（Tabbar/小唱片/首页/播放页/通知条/Sheet/配色背景/英文排版/多语言英文模板/Lucide 图标） | approved（维护者已确认实施；候选过程稿见 design/p0-ux-candidates/） |
 | docs/superpowers/plans/2026-12-23-contextual-player-controls.md | 上下文底部控制历史施工计划 | superseded |
@@ -83,6 +83,6 @@
 | scripts/validate_design.py | 设计 Tokens/页面/流程/原型/弹窗契约/链接检查 | active |
 | docs/qa/reports/2026-12-28-main-health-batch-d.md | main 健康修复批次 D（UI/设计契约/P2）：698e21f 差异冻结清单、搜索恢复、契约组件、P2 与残余 | current（本地 batch-d-ui，未推送/未合并，真机未测） |
 | docs/qa/reports/2026-12-27-toast-dialog-design.md | v1.12.0 弹窗系统设计原型与契约验证报告 | current |
-| .dsh/skills/README.md | 项目级 Skills 清单、使用约定与来源（22 个，Flutter 3.35.7/Dart 3.9.2 口径） | current |
+| .agents/skills/README.md | 项目级 Skills 清单、使用约定与来源（22 个，Flutter 3.35.7/Dart 3.9.2 口径） | current |
 规则：新文档登记本索引；superseded 保留并链接替代者。
 注：docs/archive/08-… 为被本 INDEX 取代的旧索引；HANDOFF.md(原00) 为历史交接，当前以 INDEX/STATUS 为准。

@@ -1,5 +1,7 @@
 # 项目跨会话交接
 
+> **2026-12-30 动效增强契约（仅文档）**：维护者确认并已修改 `MOTION.md` v1.13.0（一级 Tab 横向滑动 240ms、二级/三级页面覆盖式层叠 280/240ms、触感反馈 `AppHaptics` 触发表、新功能默认继承），同步 `AGENTS.md`、`A11Y.md`、`TEST-PLAN.md`、`UI-LIBRARY.md`、`CHANGES.md`、`INDEX.md` 与触感草案状态。同日 v1.14.0 追加滚动弹性回弹与弹簧落位条款（纵向列表默认橡皮筋过滚动 + 拉伸指示器、豁免列表夹持滚动、大标题下拉放大渐隐、跟手松手弹簧落位），弹簧草案已标记 superseded。下一步实现：统一 `core/router/` 转场工厂、`app_shell.dart` Tab 滑动、`AppHaptics` 封装与 UI 库接入、滚动物理与弹簧 token、存量路由/触发点迁移、源码守卫与 widget 测试、真机手感验收。
+
 > **2026-12-30 P0 UX 批次交接**：工作分支 `fix/p0-ux-batch-2026-12-30`（从 `3b5a5d0` 切出），代码与文档全部落地，本地门禁 688/688 测试、analyze 0 issues、原生单测、设计校验全绿，小米 12 Pro（Android 15，versionCode=9）真机验收通过（证据与报告见 `docs/qa/reports/2026-12-30-p0-ux-batch.md`）。关键修复：小唱片打开播放页改为向分支 Navigator 原生直压栈（`player_open_route.dart` + 分支固定 `navigatorKey`），并抑制扫描期 `hasTracksProvider` 反复 invalidate 引起的 GoRouter `refreshListenable` 风暴（只在 `showLibrary`/`isResolving` 变化时刷新路由）。未做真机专项手势注入的项目（唱臂拖拽切下一曲手感、顶部通知条 5s 秒表计时、网格最后一行底部净空截图）已在报告 §6 如实列出，建议主人上手复核。若主人批准，后续动作：合并 `main`、打 tag/发布需主人当次批准。
 
 > **2026-12-30 真机补充（第 2 步已真机自测）**：release 包已装到主人手机（小米 2201122C / Android 15，`adb install -r` 一次成功保留原数据），媒体控制（系统媒体键前后台/熄屏、通知栏按钮）、全设置页隐藏小唱片、播放体验全量 UI 与冷启动持久化、新设计页面（含深色编辑页像素与几何断言、播放页进编辑返回回播放页）均真机自测通过，全程 0 ANR/FATAL，报告见 `docs/qa/reports/2026-12-30-step2-realdevice.md`。真机注意事项：列表中部分 `.kgg` 加密文件手动切歌会触发既定的「失败恢复旧源并暂停」；上一曲 >3s 重播当前曲是 `QueueEngine` 既定规则；`audio_service` 原生 `eventToButton` 把实体 PLAY(126)/PAUSE(127) 映射为 toggle。仍待办：物理耳机硬件插拔/线控实测、编辑页封面换图原生图片选择通道、Flutter 唱臂几何同步原型新参数（pivot 352,214 / 停靠 24°）、存量页 UI 库增量迁移、远端 `origin/design/traditional-color-themes` 合并。

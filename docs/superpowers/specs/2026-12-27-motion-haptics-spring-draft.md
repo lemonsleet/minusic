@@ -1,16 +1,18 @@
 ---
 id: DOC-SPEC-2026-12-27-MOTION-HAPTICS-SPRING
 title: 弹簧滚动与触感反馈契约草案（待确认后合入 docs/design/MOTION.md）
-status: draft
+status: superseded（§2 触感合入 MOTION.md v1.13.0；§1 弹簧滚动合入 MOTION.md v1.14.0）
 owner: 项目维护者
-version: 0.1.0
-updated: 2026-12-27
+version: 0.2.0
+updated: 2026-12-30
 supersedes: null
 tags: [motion, haptics, scroll, draft]
 ---
 
 # 弹簧滚动与触感反馈契约草案
 
+> 2026-12-30：维护者已确认触感反馈与弹簧滚动条款：§2 已合入 `docs/design/MOTION.md` v1.13.0（含 `AppHaptics`、触发表、默认继承与禁止裸调），§1 滚动物理与弹簧已合入 `MOTION.md` v1.14.0。本文仅保留草案历史，实施以 `MOTION.md` 为准。
+>
 > 本文是待维护者确认的新增交互契约草案，当前**不是**已批准设计；确认后合入 `docs/design/MOTION.md` 并同步 `docs/design/A11Y.md`、对应实施计划。未批准前不得据此改 `app/lib`。
 > 现状事实：`docs/design/MOTION.md` v1.12.0 已覆盖页面/面板/弹窗/Toast/按压/唱片等 20 条动效契约，但未规定滚动物理与触感反馈；`app/lib` 中 `ScrollPhysics`、`HapticFeedback`、`Vibration` 均为 0 处，现有 40+ 处列表走 Android 默认 `ClampingScrollPhysics` + 发光边缘。
 

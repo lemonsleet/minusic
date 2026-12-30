@@ -234,6 +234,12 @@ UiInlineFeedback(
 
 页面内嵌反馈条；替代内嵌错误横幅。
 
+## 动效与触感继承（2026-12-30）
+
+- `UiButton` / `UiIconButton` / `UiCard` / `UiListRow` / `UiSwitch` / `UiSlider` / `UiSegmentedCapsule` 的按压、切换、步进吸附等交互自带对应动效与 `AppHaptics` 触感（按 `MOTION.md` 触感表），新页面使用库组件即自动获得，不在页面内重复手写。
+- 新页面/新路由必须经 `core/router/` 统一转场工厂注册（一级 Tab 横向滑动、二级/三级页面层叠），不允许页面内自建 `MaterialPageRoute` 或裸 `FadeTransition` 代替。
+- 业务触发点（播放/暂停、切歌、收藏、模式切换、加入歌单、删除确认）统一调用 `AppHaptics`，禁止裸调 `HapticFeedback`。
+
 ## 2026-12-30 更新约定
 
 - `UiIconButton` 增加 `plain: true`（静止态全透明无圆框描边，选中仅改图标色），默认 `iconSize` 20dp。图标尺寸统一：`iconSizeXs` 16、`iconSizeSm` 18、`iconSizeMd` 20、`iconSizeTransport` 22、`iconSizeLg`/`iconSizeNav` 24。
