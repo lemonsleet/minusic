@@ -4,7 +4,9 @@ import 'dart:ui' show ImageFilter;
 // ignore: deprecated_member_use — 待设计重做迁移 material_ui
 import 'package:flutter/material.dart';
 import 'package:minusic/ui/buttons.dart';
+import 'package:minusic/ui/haptics.dart';
 import 'package:minusic/ui/icons.dart';
+import 'package:minusic/ui/scroll_behavior.dart';
 import 'package:minusic/ui/tokens.dart';
 
 /// Themed card surface honoring [AppMaterialStyle] (flat / neumorphic /
@@ -45,6 +47,7 @@ class UiCard extends StatelessWidget {
       final pressableChild = content;
       content = UiPressable(
         onTap: onTap,
+        pressScale: 0.97,
         semanticLabel: semanticLabel,
         builder: (context, pressed) => AnimatedContainer(
           duration: UiTokens.pressMotion(context),
@@ -168,7 +171,12 @@ class UiListRow extends StatelessWidget {
 
     return UiPressable(
       onTap: onTap,
-      onLongPress: onLongPress,
+      onLongPress: onLongPress == null
+          ? null
+          : () {
+              AppHaptics.mediumImpact();
+              onLongPress!();
+            },
       selected: selected,
       semanticLabel: semanticLabel,
       builder: (context, pressed) => AnimatedContainer(
@@ -306,7 +314,10 @@ Future<T?> showUiSheet<T>({
     backgroundColor: Colors.transparent,
     barrierColor: UiColors.scrim(context),
     constraints: constraints ?? const BoxConstraints(maxWidth: 640),
-    builder: (sheetContext) => builder(sheetContext),
+    builder: (sheetContext) => ScrollConfiguration(
+      behavior: const AppClampingScrollBehavior(),
+      child: builder(sheetContext),
+    ),
   );
 }
 

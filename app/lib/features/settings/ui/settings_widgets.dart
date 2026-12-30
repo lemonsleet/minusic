@@ -5,7 +5,10 @@ import 'package:minusic/shared/widgets/app_surface_card.dart';
 import 'package:minusic/shared/widgets/app_bottom_sheet.dart' show appInputDecoration;
 import 'package:minusic/ui/buttons.dart';
 import 'package:minusic/ui/controls.dart';
+import 'package:minusic/ui/haptics.dart';
 import 'package:minusic/ui/icons.dart';
+import 'package:minusic/ui/large_title.dart';
+import 'package:minusic/ui/springs.dart';
 import 'package:minusic/ui/tokens.dart';
 
 /// Public keys for [SettingsSegmented] tests and layout assertions.
@@ -254,7 +257,10 @@ class SettingsSegmented<T> extends StatelessWidget {
       child: Material(
         color: Colors.transparent,
         child: InkWell(
-          onTap: () => onChanged(value),
+          onTap: () {
+            if (!isSelected) AppHaptics.selectionClick();
+            onChanged(value);
+          },
           borderRadius: BorderRadius.circular(10),
           child: Center(
             child: AnimatedDefaultTextStyle(
@@ -295,7 +301,10 @@ class SettingsSegmented<T> extends StatelessWidget {
           borderRadius: BorderRadius.circular(10),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
-            onTap: () => onChanged(value),
+            onTap: () {
+              if (!isSelected) AppHaptics.selectionClick();
+              onChanged(value);
+            },
             child: ConstrainedBox(
               constraints: const BoxConstraints(minHeight: 36),
               child: Padding(
@@ -405,12 +414,35 @@ class SettingsSliderRow extends StatefulWidget {
   State<SettingsSliderRow> createState() => _SettingsSliderRowState();
 }
 
-class _SettingsSliderRowState extends State<SettingsSliderRow> {
+class _SettingsSliderRowState extends State<SettingsSliderRow> with SingleTickerProviderStateMixin {
   double? _local;
+  late final AnimationController _scaleController = AnimationController(vsync: this, value: 1);
+
+  @override
+  void dispose() {
+    _scaleController.dispose();
+    super.dispose();
+  }
+
+  void _pressScale(bool active) {
+    if (MediaQuery.maybeOf(context)?.disableAnimations ?? false) {
+      _scaleController.value = 1;
+      return;
+    }
+    if (active) {
+      _scaleController.animateTo(1.04, duration: UiTokens.inline, curve: Curves.easeOut);
+    } else {
+      _scaleController.animateWith(
+        AppSprings.sliderSimulation(from: _scaleController.value, to: 1.0),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = appColorsOf(context);
     final value = (_local ?? widget.value).clamp(widget.min, widget.max);
+    final reduced = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -427,17 +459,27 @@ class _SettingsSliderRowState extends State<SettingsSliderRow> {
             ),
           ],
         ),
-        Slider(
-          value: value,
-          min: widget.min,
-          max: widget.max,
-          divisions: widget.divisions,
-          label: widget.valueLabel(value),
-          onChanged: (v) => setState(() => _local = v),
-          onChangeEnd: (v) {
-            widget.onSave(v);
-            setState(() => _local = null);
-          },
+        AnimatedBuilder(
+          animation: _scaleController,
+          builder: (context, child) =>
+              Transform.scale(scale: reduced ? 1 : _scaleController.value, child: child),
+          child: Slider(
+            value: value,
+            min: widget.min,
+            max: widget.max,
+            divisions: widget.divisions,
+            label: widget.valueLabel(value),
+            onChangeStart: (_) => _pressScale(true),
+            onChanged: (v) {
+              if (v != value) AppHaptics.selectionClick();
+              setState(() => _local = v);
+            },
+            onChangeEnd: (v) {
+              widget.onSave(v);
+              setState(() => _local = null);
+              _pressScale(false);
+            },
+          ),
         ),
       ],
     );
@@ -493,12 +535,15 @@ class SettingsPageHeader extends StatelessWidget {
           onPressed: () => Navigator.maybePop(context),
         ),
         Expanded(
-          child: Text(
-            title,
-            textAlign: TextAlign.center,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(color: colors.text, fontSize: 24, fontWeight: FontWeight.w800),
+          child: LargeTitleTransform(
+            alignment: Alignment.bottomCenter,
+            child: Text(
+              title,
+              textAlign: TextAlign.center,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(color: colors.text, fontSize: 24, fontWeight: FontWeight.w800),
+            ),
           ),
         ),
         const SizedBox(width: 48),

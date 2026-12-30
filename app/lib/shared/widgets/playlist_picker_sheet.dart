@@ -7,6 +7,7 @@ import 'package:minusic/features/collections/data/playlist_repository.dart';
 import 'package:minusic/l10n/app_localizations.dart';
 import 'package:minusic/shared/feedback/undo_controller.dart';
 import 'package:minusic/shared/widgets/app_bottom_sheet.dart';
+import 'package:minusic/ui/haptics.dart';
 import 'package:minusic/ui/icons.dart';
 
 /// Adds one or more tracks to a playlist (docs/design/PAGES.md 3).
@@ -265,6 +266,7 @@ class _PlaylistPickerSheetState extends ConsumerState<_PlaylistPickerSheet> {
       }
       return;
     }
+    AppHaptics.lightImpact();
     notifier.push(
       UndoAction(
         message: skipped > 0

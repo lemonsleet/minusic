@@ -11,6 +11,7 @@ import 'package:minusic/l10n/app_localizations.dart';
 import 'package:minusic/shared/feedback/undo_controller.dart';
 import 'package:minusic/shared/widgets/inline_feedback.dart';
 import 'package:minusic/ui/icons.dart';
+import 'package:minusic/ui/scroll_behavior.dart';
 
 /// 播放体验子页（PAGE-PLAYBACK）：通用三项（自动歌词开关 + 本机服务地址/
 /// 令牌）→ 歌曲过渡五项 B 图标横排（全部可选中并持久化，非「关闭」展示
@@ -340,17 +341,21 @@ class _TransitionPicker extends StatelessWidget {
                 ],
               );
             }
-            return SingleChildScrollView(
-              key: const Key('transition-picker-scroll'),
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  for (final (index, choice) in TransitionChoice.values.indexed) ...[
-                    if (index > 0) const SizedBox(width: 8),
-                    SizedBox(width: 96, child: card(choice, largeText: false)),
+            return ScrollConfiguration(
+              behavior: const AppClampingScrollBehavior(),
+              child: SingleChildScrollView(
+                key: const Key('transition-picker-scroll'),
+                physics: const ClampingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    for (final (index, choice) in TransitionChoice.values.indexed) ...[
+                      if (index > 0) const SizedBox(width: 8),
+                      SizedBox(width: 96, child: card(choice, largeText: false)),
+                    ],
                   ],
-                ],
+                ),
               ),
             );
           },

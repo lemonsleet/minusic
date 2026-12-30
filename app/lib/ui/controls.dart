@@ -2,7 +2,9 @@
 import 'package:flutter/material.dart';
 import 'package:minusic/l10n/app_localizations.dart';
 import 'package:minusic/ui/buttons.dart';
+import 'package:minusic/ui/haptics.dart';
 import 'package:minusic/ui/icons.dart';
+import 'package:minusic/ui/springs.dart';
 import 'package:minusic/ui/tokens.dart';
 
 /// Theme-aware switch. 46×28dp visual inside a 48dp touch target, semantics
@@ -108,9 +110,40 @@ class UiSlider extends StatefulWidget {
   State<UiSlider> createState() => _UiSliderState();
 }
 
-class _UiSliderState extends State<UiSlider> {
+class _UiSliderState extends State<UiSlider> with SingleTickerProviderStateMixin {
   var _dragging = false;
   late double _preview;
+  late final AnimationController _thumbScale = AnimationController(vsync: this, value: 1);
+
+  @override
+  void dispose() {
+    _thumbScale.dispose();
+    super.dispose();
+  }
+
+  bool get _reduced => MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+
+  void _setDragging() {
+    if (_reduced) {
+      _thumbScale.value = 1;
+      return;
+    }
+    _thumbScale.value = 1.05;
+  }
+
+  void _settleThumb([double velocity = 0]) {
+    if (_reduced) {
+      _thumbScale.value = 1;
+      return;
+    }
+    _thumbScale.animateWith(
+      AppSprings.sliderSimulation(
+        from: _thumbScale.value,
+        to: 1.0,
+        velocity: AppSprings.clampVelocity(velocity / 1000),
+      ),
+    );
+  }
 
   double get _value => _dragging ? _preview : widget.value;
 
@@ -131,6 +164,9 @@ class _UiSliderState extends State<UiSlider> {
     if (width <= 0) return;
     final fraction = (local.dx / width).clamp(0.0, 1.0);
     final value = _snap(widget.min + fraction * (widget.max - widget.min));
+    if (widget.step != null && value != _preview) {
+      AppHaptics.selectionClick();
+    }
     setState(() => _preview = value);
   }
 
@@ -178,9 +214,10 @@ class _UiSliderState extends State<UiSlider> {
                   _update(Offset(clamped, 0), width);
                 }
 
-                void commit() {
+                void commit([double velocity = 0]) {
                   if (!_dragging) return;
                   setState(() => _dragging = false);
+                  _settleThumb(velocity);
                   if (active) widget.onChanged!(_snap(_preview));
                 }
 
@@ -189,6 +226,7 @@ class _UiSliderState extends State<UiSlider> {
                   onTapDown: active
                       ? (details) {
                           setState(() => _dragging = true);
+                          _setDragging();
                           update(details.localPosition.dx);
                         }
                       : null,
@@ -196,14 +234,17 @@ class _UiSliderState extends State<UiSlider> {
                   onHorizontalDragStart: active
                       ? (details) {
                           setState(() => _dragging = true);
+                          _setDragging();
                           update(details.localPosition.dx);
                         }
                       : null,
                   onHorizontalDragUpdate: active
                       ? (details) => update(details.localPosition.dx)
                       : null,
-                  onHorizontalDragEnd: active ? (_) => commit() : null,
-                  onHorizontalDragCancel: active ? commit : null,
+                  onHorizontalDragEnd: active
+                      ? (details) => commit(details.primaryVelocity ?? 0)
+                      : null,
+                  onHorizontalDragCancel: active ? () => commit() : null,
                   child: Stack(
                     alignment: Alignment.centerLeft,
                     children: [
@@ -226,20 +267,27 @@ class _UiSliderState extends State<UiSlider> {
                       ),
                       Align(
                         alignment: Alignment(-1 + 2 * _fraction, 0),
-                        child: Container(
-                          width: UiTokens.sliderThumbSize,
-                          height: UiTokens.sliderThumbSize,
-                          decoration: BoxDecoration(
-                            color: active ? colors.surface : colors.line,
-                            shape: BoxShape.circle,
-                            border: Border.all(color: fill, width: 3),
-                            boxShadow: [
-                              BoxShadow(
-                                color: colors.text.withValues(alpha: 0.15),
-                                blurRadius: 4,
-                                offset: const Offset(0, 2),
-                              ),
-                            ],
+                        child: AnimatedBuilder(
+                          animation: _thumbScale,
+                          builder: (context, child) => Transform.scale(
+                            scale: _reduced ? 1 : _thumbScale.value,
+                            child: child,
+                          ),
+                          child: Container(
+                            width: UiTokens.sliderThumbSize,
+                            height: UiTokens.sliderThumbSize,
+                            decoration: BoxDecoration(
+                              color: active ? colors.surface : colors.line,
+                              shape: BoxShape.circle,
+                              border: Border.all(color: fill, width: 3),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: colors.text.withValues(alpha: 0.15),
+                                  blurRadius: 4,
+                                  offset: const Offset(0, 2),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                       ),
@@ -307,7 +355,12 @@ class UiSegmentedCapsule<T> extends StatelessWidget {
                   button: false,
                   selected: segment.value == value,
                   semanticLabel: segment.label,
-                  onTap: active ? () => onChanged!(segment.value) : null,
+                  onTap: active
+                      ? () {
+                          if (segment.value != value) AppHaptics.selectionClick();
+                          onChanged!(segment.value);
+                        }
+                      : null,
                   builder: (context, pressed) {
                     final selected = segment.value == value;
                     final bg = !active

@@ -13,7 +13,9 @@ import 'package:minusic/shared/widgets/search_bar_shell.dart';
 import 'package:minusic/shared/widgets/track_actions_sheet.dart';
 import 'package:minusic/shared/widgets/track_tile.dart';
 import 'package:minusic/shared/widgets/bottom_clearance.dart';
+import 'package:minusic/ui/haptics.dart';
 import 'package:minusic/ui/icons.dart';
+import 'package:minusic/ui/scroll_behavior.dart';
 import 'package:minusic/ui/tokens.dart';
 
 enum SearchScope { all, tracks, artists, playlists }
@@ -309,51 +311,60 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                                         );
                                         return false;
                                       },
-                                      child: SingleChildScrollView(
-                                        controller: _chipScrollController,
-                                        scrollDirection: Axis.horizontal,
-                                        child: Row(
-                                          children: [
-                                            _scopeChip(
-                                              l10n.searchScopeAll,
-                                              scope == SearchScope.all,
-                                              true,
-                                              chipVisualH,
-                                              () => _onScopeChanged(SearchScope.all),
-                                            ),
-                                            _scopeChip(
-                                              l10n.searchGroupTracks,
-                                              scope == SearchScope.tracks,
-                                              true,
-                                              chipVisualH,
-                                              () => _onScopeChanged(SearchScope.tracks),
-                                            ),
-                                            _scopeChip(
-                                              l10n.searchGroupArtists,
-                                              scope == SearchScope.artists,
-                                              true,
-                                              chipVisualH,
-                                              () => _onScopeChanged(SearchScope.artists),
-                                            ),
-                                            _scopeChip(
-                                              l10n.playlistsTitle,
-                                              scope == SearchScope.playlists,
-                                              true,
-                                              chipVisualH,
-                                              () => _onScopeChanged(SearchScope.playlists),
-                                            ),
-                                            _scopeChip(
-                                              l10n.multiSelectChip,
-                                              _selecting,
-                                              canMulti,
-                                              chipVisualH,
-                                              () => setState(() {
-                                                _selecting = !_selecting;
-                                                if (!_selecting) _selected.clear();
-                                              }),
-                                              showCheck: _selecting,
-                                            ),
-                                          ],
+                                      child: ScrollConfiguration(
+                                        behavior: const AppClampingScrollBehavior(),
+                                        child: SingleChildScrollView(
+                                          controller: _chipScrollController,
+                                          physics: const ClampingScrollPhysics(
+                                            parent: AlwaysScrollableScrollPhysics(),
+                                          ),
+                                          scrollDirection: Axis.horizontal,
+                                          child: Row(
+                                            children: [
+                                              _scopeChip(
+                                                l10n.searchScopeAll,
+                                                scope == SearchScope.all,
+                                                true,
+                                                chipVisualH,
+                                                () => _onScopeChanged(SearchScope.all),
+                                              ),
+                                              _scopeChip(
+                                                l10n.searchGroupTracks,
+                                                scope == SearchScope.tracks,
+                                                true,
+                                                chipVisualH,
+                                                () => _onScopeChanged(SearchScope.tracks),
+                                              ),
+                                              _scopeChip(
+                                                l10n.searchGroupArtists,
+                                                scope == SearchScope.artists,
+                                                true,
+                                                chipVisualH,
+                                                () => _onScopeChanged(SearchScope.artists),
+                                              ),
+                                              _scopeChip(
+                                                l10n.playlistsTitle,
+                                                scope == SearchScope.playlists,
+                                                true,
+                                                chipVisualH,
+                                                () => _onScopeChanged(SearchScope.playlists),
+                                              ),
+                                              _scopeChip(
+                                                l10n.multiSelectChip,
+                                                _selecting,
+                                                canMulti,
+                                                chipVisualH,
+                                                () {
+                                                  if (!_selecting) AppHaptics.mediumImpact();
+                                                  setState(() {
+                                                    _selecting = !_selecting;
+                                                    if (!_selecting) _selected.clear();
+                                                  });
+                                                },
+                                                showCheck: _selecting,
+                                              ),
+                                            ],
+                                          ),
                                         ),
                                       ),
                                     );

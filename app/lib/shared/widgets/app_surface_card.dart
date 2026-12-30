@@ -3,6 +3,8 @@ import 'dart:ui' show ImageFilter;
 // ignore: deprecated_member_use — 待设计重做迁移 material_ui
 import 'package:flutter/material.dart';
 import 'package:minusic/core/theme/app_theme.dart';
+import 'package:minusic/ui/buttons.dart';
+import 'package:minusic/ui/tokens.dart';
 
 /// Shared card surface that consumes [AppMaterialStyle] and [AppColors]
 /// (DESIGN.md:147): standard flat border, neumorphic double shadow, glass
@@ -35,7 +37,19 @@ class AppSurfaceCard extends StatelessWidget {
 
     Widget content = Padding(padding: padding, child: child);
     if (onTap != null) {
-      content = InkWell(onTap: onTap, borderRadius: borderRadius, child: content);
+      final pressableChild = content;
+      content = UiPressable(
+        onTap: onTap,
+        pressScale: 0.97,
+        builder: (context, pressed) => AnimatedContainer(
+          duration: UiTokens.pressMotion(context),
+          decoration: BoxDecoration(
+            color: pressed ? colors.accentSoft.withValues(alpha: 0.35) : Colors.transparent,
+            borderRadius: borderRadius,
+          ),
+          child: pressableChild,
+        ),
+      );
     }
 
     final body = useBlur

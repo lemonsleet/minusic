@@ -7,6 +7,7 @@ import 'package:minusic/l10n/app_localizations.dart';
 import 'package:minusic/shared/feedback/undo_controller.dart';
 import 'package:minusic/shared/widgets/track_tile.dart';
 import 'package:minusic/ui/buttons.dart';
+import 'package:minusic/ui/haptics.dart';
 import 'package:minusic/ui/icons.dart';
 
 /// PAGE-FAVORITES（Spotify 式，2026-12-29 定版）：固定梅子色渐变整屏、
@@ -96,6 +97,7 @@ class FavoritesPage extends ConsumerWidget {
     final repository = ref.read(favoriteRepositoryProvider);
     final addedAt = await repository.favoriteAddedAt(trackId);
     await repository.setFavorite(trackId, false);
+    AppHaptics.lightImpact();
     ref
         .read(undoControllerProvider.notifier)
         .push(

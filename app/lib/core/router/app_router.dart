@@ -3,7 +3,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:minusic/core/router/app_shell.dart';
+import 'package:minusic/core/router/page_transitions.dart';
 import 'package:minusic/core/router/player_open_route.dart';
+import 'package:minusic/core/router/tab_slide_container.dart';
 import 'package:minusic/core/startup/startup_controller.dart';
 import 'package:minusic/features/collections/ui/favorites_page.dart';
 import 'package:minusic/features/collections/ui/mine_page.dart';
@@ -28,7 +30,7 @@ import 'package:minusic/features/settings/ui/playback_settings_page.dart';
 import 'package:minusic/features/settings/ui/settings_page.dart';
 
 GoRouter createAppRouter({required Ref ref, required Listenable refreshListenable}) {
-  // MOTION.md 一级页切换: 180ms ease-out fade; reduced-motion direct replace.
+  // Startup/onboarding only: 180ms ease-out fade; reduced-motion direct replace.
   Page<void> fadePage(GoRouterState state, Widget child) {
     final reduced =
         WidgetsBinding.instance.platformDispatcher.accessibilityFeatures.disableAnimations;
@@ -74,101 +76,99 @@ GoRouter createAppRouter({required Ref ref, required Listenable refreshListenabl
     );
   }
 
-  Page<void> buildEditorPage(GoRouterState state) {
-    final reduceMotion =
-        WidgetsBinding.instance.platformDispatcher.accessibilityFeatures.disableAnimations;
-    final trackId = state.pathParameters['trackId']!;
-    return CustomTransitionPage<void>(
-      key: state.pageKey,
-      transitionDuration: Duration(milliseconds: reduceMotion ? 0 : 180),
-      reverseTransitionDuration: Duration(milliseconds: reduceMotion ? 0 : 180),
-      child: TrackEditPage(trackId: trackId),
-      transitionsBuilder: (context, animation, secondary, child) =>
-          MediaQuery.disableAnimationsOf(context)
-          ? child
-          : FadeTransition(
-              opacity: CurvedAnimation(parent: animation, curve: Curves.easeOut),
-              child: child,
-            ),
-    );
-  }
-
   GoRoute branchRoute(String rootPath, Widget rootPage) => GoRoute(
     path: rootPath,
+    // Branch roots fade in (startup/onboarding contract); Tab switches slide
+    // horizontally via TabSlideContainer. Child routes use layered pages.
     pageBuilder: (context, state) => fadePage(state, rootPage),
     routes: [
       GoRoute(path: 'player', pageBuilder: (context, state) => buildPlayerPage(state)),
       GoRoute(
         path: 'tracks/:trackId',
         pageBuilder: (context, state) =>
-            fadePage(state, TrackInfoPage(trackId: state.pathParameters['trackId']!)),
-        routes: [GoRoute(path: 'edit', pageBuilder: (context, state) => buildEditorPage(state))],
+            buildLayeredPage(state, TrackInfoPage(trackId: state.pathParameters['trackId']!)),
+        routes: [
+          GoRoute(
+            path: 'edit',
+            pageBuilder: (context, state) =>
+                buildLayeredPage(state, TrackEditPage(trackId: state.pathParameters['trackId']!)),
+          ),
+        ],
       ),
       GoRoute(
         path: 'artists',
-        pageBuilder: (context, state) => fadePage(state, const ArtistsPage()),
+        pageBuilder: (context, state) => buildLayeredPage(state, const ArtistsPage()),
       ),
       GoRoute(
         path: 'artists/:artistId',
         pageBuilder: (context, state) =>
-            fadePage(state, ArtistDetailPage(artistId: state.pathParameters['artistId']!)),
+            buildLayeredPage(state, ArtistDetailPage(artistId: state.pathParameters['artistId']!)),
       ),
-      GoRoute(path: 'albums', pageBuilder: (context, state) => fadePage(state, const AlbumsPage())),
+      GoRoute(
+        path: 'albums',
+        pageBuilder: (context, state) => buildLayeredPage(state, const AlbumsPage()),
+      ),
       GoRoute(
         path: 'albums/unknown',
-        pageBuilder: (context, state) => fadePage(state, const AlbumDetailPage(albumName: null)),
+        pageBuilder: (context, state) =>
+            buildLayeredPage(state, const AlbumDetailPage(albumName: null)),
       ),
       GoRoute(
         path: 'albums/name/:albumName',
         pageBuilder: (context, state) =>
-            fadePage(state, AlbumDetailPage(albumName: state.pathParameters['albumName']!)),
+            buildLayeredPage(state, AlbumDetailPage(albumName: state.pathParameters['albumName']!)),
       ),
       GoRoute(
         path: 'search',
-        pageBuilder: (context, state) => fadePage(
+        pageBuilder: (context, state) => buildLayeredPage(
           state,
           SearchPage(initialScrollOffset: state.extra is double ? state.extra! as double : 0),
         ),
       ),
       GoRoute(
         path: 'settings',
-        pageBuilder: (context, state) => fadePage(state, const SettingsPage()),
+        pageBuilder: (context, state) => buildLayeredPage(state, const SettingsPage()),
         routes: [
           GoRoute(
             path: 'appearance',
-            pageBuilder: (context, state) => fadePage(state, const AppearancePage()),
+            pageBuilder: (context, state) => buildLayeredPage(state, const AppearancePage()),
           ),
           GoRoute(
             path: 'playback',
-            pageBuilder: (context, state) => fadePage(state, const PlaybackSettingsPage()),
+            pageBuilder: (context, state) => buildLayeredPage(state, const PlaybackSettingsPage()),
           ),
           GoRoute(
             path: 'about',
-            pageBuilder: (context, state) => fadePage(state, const AboutPage()),
+            pageBuilder: (context, state) => buildLayeredPage(state, const AboutPage()),
           ),
           GoRoute(
             path: 'backup',
-            pageBuilder: (context, state) => fadePage(state, const BackupPage()),
+            pageBuilder: (context, state) => buildLayeredPage(state, const BackupPage()),
           ),
           GoRoute(
             path: 'restore',
-            pageBuilder: (context, state) => fadePage(state, const RestorePage()),
+            pageBuilder: (context, state) => buildLayeredPage(state, const RestorePage()),
           ),
         ],
       ),
       GoRoute(
         path: 'sources',
-        pageBuilder: (context, state) => fadePage(state, const SourcesPage()),
+        pageBuilder: (context, state) => buildLayeredPage(state, const SourcesPage()),
       ),
       GoRoute(
         path: 'favorites',
-        pageBuilder: (context, state) => fadePage(state, const FavoritesPage()),
+        pageBuilder: (context, state) => buildLayeredPage(state, const FavoritesPage()),
       ),
-      GoRoute(path: 'recent', pageBuilder: (context, state) => fadePage(state, const RecentPage())),
+      GoRoute(
+        path: 'recent',
+        pageBuilder: (context, state) => buildLayeredPage(state, const RecentPage()),
+      ),
       GoRoute(
         path: 'playlists/:playlistId',
-        pageBuilder: (context, state) =>
-            fadePage(state, PlaylistDetailPage(playlistId: state.pathParameters['playlistId']!)),
+        pageBuilder: (context, state) => buildLayeredPage(
+          state,
+          PlaylistDetailPage(playlistId: state.pathParameters['playlistId']!),
+        ),
       ),
     ],
   );
@@ -202,8 +202,10 @@ GoRouter createAppRouter({required Ref ref, required Listenable refreshListenabl
         path: '/player',
         redirect: (context, state) => '${ref.read(lastBranchProvider)}/player',
       ),
-      StatefulShellRoute.indexedStack(
+      StatefulShellRoute(
         builder: (context, state, shell) => AppShell(shell: shell, location: state.uri.path),
+        navigatorContainerBuilder: (context, shell, children) =>
+            TabSlideContainer(currentIndex: shell.currentIndex, children: children),
         branches: [
           StatefulShellBranch(
             navigatorKey: libraryBranchNavigatorKey,

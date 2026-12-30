@@ -18,7 +18,9 @@ import 'package:minusic/shared/widgets/track_tile.dart';
 import 'package:minusic/shared/widgets/app_bottom_sheet.dart';
 import 'package:minusic/shared/widgets/bottom_clearance.dart';
 import 'package:minusic/ui/buttons.dart';
+import 'package:minusic/ui/haptics.dart';
 import 'package:minusic/ui/icons.dart';
+import 'package:minusic/ui/scroll_behavior.dart';
 import 'package:minusic/ui/tokens.dart';
 
 final playlistItemsProvider = StreamProvider.family<List<PlaylistItemView>, String>(
@@ -197,19 +199,27 @@ class _PlaylistDetailPageState extends ConsumerState<PlaylistDetailPage> {
                         },
                       );
                     }
-                    return ReorderableListView.builder(
-                      itemCount: value.length,
-                      onReorderItem: _busy ? (_, _) {} : _reorder,
-                      itemBuilder: (context, index) {
-                        final item = value[index];
-                        return TrackTile(
-                          key: ValueKey(item.itemId),
-                          data: TrackTileData.fromPlaylistItem(item)
-                              .copyWith(trailingText: '${index + 1}'),
-                          onTap: () => _playItem(item, items, tracks),
-                          onMenu: () => _showItemMenu(item),
-                        );
-                      },
+                    return ScrollConfiguration(
+                      behavior: const AppClampingScrollBehavior(),
+                      child: ReorderableListView.builder(
+                        physics: const ClampingScrollPhysics(
+                          parent: AlwaysScrollableScrollPhysics(),
+                        ),
+                        itemCount: value.length,
+                        onReorderStart: (_) => AppHaptics.mediumImpact(),
+                        onReorderEnd: (_) => AppHaptics.mediumImpact(),
+                        onReorderItem: _busy ? (_, _) {} : _reorder,
+                        itemBuilder: (context, index) {
+                          final item = value[index];
+                          return TrackTile(
+                            key: ValueKey(item.itemId),
+                            data: TrackTileData.fromPlaylistItem(item)
+                                .copyWith(trailingText: '${index + 1}'),
+                            onTap: () => _playItem(item, items, tracks),
+                            onMenu: () => _showItemMenu(item),
+                          );
+                        },
+                      ),
                     );
                   },
                 ),
@@ -551,6 +561,7 @@ class _AddSongsSheetState extends ConsumerState<_AddSongsSheet> {
           .watchItemCount(widget.playlistId)
           .first;
       if (!mounted) return;
+      AppHaptics.lightImpact();
       ref
           .read(undoControllerProvider.notifier)
           .pushMessage(

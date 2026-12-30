@@ -4,6 +4,7 @@ import 'dart:math' as math;
 // ignore: deprecated_member_use — project material import convention
 import 'package:flutter/material.dart';
 import 'package:flutter/gestures.dart';
+import 'package:flutter/physics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:minusic/core/theme/app_theme.dart';
@@ -20,6 +21,7 @@ import 'package:minusic/shared/widgets/floating_nav_bar.dart' show navCenterKey,
 import 'package:minusic/shared/widgets/track_tile.dart';
 import 'package:minusic/ui/buttons.dart';
 import 'package:minusic/ui/icons.dart';
+import 'package:minusic/ui/springs.dart';
 
 const playerModeKey = Key('player-mode');
 const playerFavoriteKey = Key('player-favorite');
@@ -63,7 +65,8 @@ class _PlayerPageState extends ConsumerState<PlayerPage> with SingleTickerProvid
     super.initState();
     _pullController.addListener(() {
       if (!mounted) return;
-      final t = const Cubic(0.2, 0.8, 0.2, 1).transform(_pullController.value);
+      final value = _pullController.value.clamp(0.0, 1.0);
+      final t = _pullThenPop ? const Cubic(0.2, 0.8, 0.2, 1).transform(value) : value;
       setState(() => _pullOffset = _pullBegin + (_pullTarget - _pullBegin) * t);
     });
     _pullController.addStatusListener((status) {
@@ -84,6 +87,9 @@ class _PlayerPageState extends ConsumerState<PlayerPage> with SingleTickerProvid
         );
       } else {
         _closing = false;
+        if (_pullOffset != _pullTarget && mounted) {
+          setState(() => _pullOffset = _pullTarget);
+        }
       }
     });
   }
@@ -94,12 +100,13 @@ class _PlayerPageState extends ConsumerState<PlayerPage> with SingleTickerProvid
     super.dispose();
   }
 
-  void _animatePullTo(double target, {required bool thenPop}) {
+  void _animatePullTo(double target, {required bool thenPop, double velocityY = 0}) {
     _pullBegin = _pullOffset;
     _pullTarget = target;
     _pullThenPop = thenPop;
     final reduced = MediaQuery.disableAnimationsOf(context);
     if (reduced) {
+      _pullController.stop();
       _pullController.value = 1;
       _pullOffset = target;
       if (thenPop) {
@@ -112,11 +119,31 @@ class _PlayerPageState extends ConsumerState<PlayerPage> with SingleTickerProvid
             });
           }
         });
+      } else {
+        _closing = false;
       }
       return;
     }
-    _pullController.duration = Duration(milliseconds: thenPop ? 180 : 200);
-    _pullController.forward(from: 0);
+    if (thenPop) {
+      // Closing slide-out keeps the fixed 180ms threshold slide.
+      _pullController.duration = const Duration(milliseconds: 180);
+      _pullController.forward(from: 0);
+      return;
+    }
+    final delta = target - _pullBegin;
+    if (delta.abs() < 1e-6) {
+      _pullController.stop();
+      _pullController.value = 1;
+      _closing = false;
+      if (_pullOffset != target && mounted) {
+        setState(() => _pullOffset = target);
+      }
+      return;
+    }
+    final velocity = AppSprings.clampVelocity(velocityY / delta, max: 6);
+    _pullController.stop();
+    _pullController.value = 0;
+    _pullController.animateWith(SpringSimulation(AppSprings.settle, 0, 1, velocity));
   }
 
   void _closePlayer() {
@@ -159,6 +186,7 @@ class _PlayerPageState extends ConsumerState<PlayerPage> with SingleTickerProvid
 
   void _onPullUpdate(double dy) {
     if (_closing) return;
+    _pullController.stop();
     setState(() => _pullOffset = dy.clamp(0.0, 2400.0).toDouble());
   }
 
@@ -168,7 +196,7 @@ class _PlayerPageState extends ConsumerState<PlayerPage> with SingleTickerProvid
     if (_pullOffset > 110 || velocityY > 800) {
       _animatePullTo(screenH, thenPop: true);
     } else {
-      _animatePullTo(0, thenPop: false);
+      _animatePullTo(0, thenPop: false, velocityY: velocityY);
     }
   }
 

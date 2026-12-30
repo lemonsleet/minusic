@@ -11,6 +11,7 @@ import 'package:minusic/shared/feedback/undo_controller.dart';
 import 'package:minusic/shared/widgets/app_bottom_sheet.dart';
 import 'package:minusic/shared/widgets/playlist_picker_sheet.dart';
 import 'package:minusic/shared/widgets/track_tile.dart';
+import 'package:minusic/ui/haptics.dart';
 import 'package:minusic/ui/icons.dart';
 
 /// The song menu shared by every list that shows a [TrackTile]
@@ -36,6 +37,7 @@ Future<void> showTrackActionsSheet(
   if (followUp == null || !context.mounted) return;
   switch (followUp) {
     case _TrackAction.select:
+      AppHaptics.mediumImpact();
       onSelect?.call();
     case _TrackAction.playlist:
       await showPlaylistPicker(context, trackIds: [data.trackId]);
@@ -200,6 +202,7 @@ class _TrackActionsSheetState extends ConsumerState<_TrackActionsSheet> {
           ? await repository.favoriteAddedAt(widget.data.trackId)
           : null;
       await repository.setFavorite(widget.data.trackId, !isFavorite);
+      AppHaptics.lightImpact();
       notifier.push(
         UndoAction(
           message: isFavorite

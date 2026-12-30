@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 // ignore: deprecated_member_use — 待设计重做迁移 material_ui
 import 'package:flutter/material.dart';
+import 'package:minusic/core/router/page_transitions.dart';
 
 double _srgbChannelToLinear(double value) =>
     value <= 0.04045 ? value / 12.92 : math.pow((value + 0.055) / 1.055, 2.4).toDouble();
@@ -352,15 +353,15 @@ abstract final class AppTheme {
 
     return ThemeData(
       useMaterial3: true,
-      // MOTION.md 一级页切换: 180ms fade, no whole-page slide. Router pages
-      // set the same duration explicitly; this covers MaterialPageRoute pushes.
+      // MOTION.md 页面层级转场: layered stack transition. Router pages set
+      // durations explicitly; this covers other MaterialPageRoute pushes.
       pageTransitionsTheme: const PageTransitionsTheme(
         builders: {
-          TargetPlatform.android: AppFadePageTransitionsBuilder(),
-          TargetPlatform.iOS: AppFadePageTransitionsBuilder(),
-          TargetPlatform.linux: AppFadePageTransitionsBuilder(),
-          TargetPlatform.macOS: AppFadePageTransitionsBuilder(),
-          TargetPlatform.windows: AppFadePageTransitionsBuilder(),
+          TargetPlatform.android: AppLayeredPageTransitionsBuilder(),
+          TargetPlatform.iOS: AppLayeredPageTransitionsBuilder(),
+          TargetPlatform.linux: AppLayeredPageTransitionsBuilder(),
+          TargetPlatform.macOS: AppLayeredPageTransitionsBuilder(),
+          TargetPlatform.windows: AppLayeredPageTransitionsBuilder(),
         },
       ),
       brightness: brightness,
@@ -387,8 +388,22 @@ abstract final class AppTheme {
   }
 }
 
-/// 180ms ease-out fade page transition (MOTION.md). Reduced-motion replaces
-/// content directly (opacity pinned, route duration handled by router).
+/// Layered page transition fallback (MOTION.md 页面层级转场).
+class AppLayeredPageTransitionsBuilder extends PageTransitionsBuilder {
+  const AppLayeredPageTransitionsBuilder();
+
+  @override
+  Widget buildTransitions<T>(
+    PageRoute<T> route,
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) => buildLayeredTransition(context, animation, secondaryAnimation, child);
+}
+
+/// 180ms ease-out fade for startup/onboarding (MOTION.md). Reduced-motion
+/// replaces content directly (opacity pinned, route duration handled by router).
 class AppFadePageTransitionsBuilder extends PageTransitionsBuilder {
   const AppFadePageTransitionsBuilder();
 

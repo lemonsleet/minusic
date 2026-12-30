@@ -1,10 +1,13 @@
 import 'package:flutter/gestures.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:flutter/physics.dart';
 import 'package:minusic/core/theme/app_theme.dart';
 import 'package:minusic/l10n/app_localizations.dart';
 import 'package:minusic/shared/widgets/app_list_row.dart';
 import 'package:minusic/ui/icons.dart';
+import 'package:minusic/ui/scroll_behavior.dart';
+import 'package:minusic/ui/springs.dart';
 
 /// Single modal entry for every bottom sheet in the app.
 Future<T?> showAppBottomSheet<T>({
@@ -93,15 +96,33 @@ class _AppBottomSheetState extends State<AppBottomSheet> {
     final controller = sheet.animationController!;
     final height = _sheetHeight;
     var closing = false;
+    final reduced = MediaQuery.disableAnimationsOf(context);
     if (velocityY > _dismissFlingVelocity && controller.value > 0.0) {
       final flingVelocity = -velocityY / height;
-      controller.fling(velocity: flingVelocity);
+      if (reduced) {
+        controller.value = 0;
+      } else {
+        controller.fling(velocity: flingVelocity);
+      }
       if (flingVelocity < 0) closing = true;
     } else if (controller.value < _closeThreshold) {
-      if (controller.value > 0.0) controller.fling(velocity: -1.0);
+      if (reduced) {
+        controller.value = 0;
+      } else if (controller.value > 0.0) {
+        controller.fling(velocity: -1.0);
+      }
       closing = true;
+    } else if (reduced) {
+      controller.value = 1.0;
     } else {
-      controller.forward();
+      controller.animateWith(
+        SpringSimulation(
+          AppSprings.settle,
+          controller.value,
+          1.0,
+          AppSprings.clampVelocity(-velocityY / height, max: 4),
+        ),
+      );
     }
     final details = DragEndDetails(
       primaryVelocity: velocityY,
@@ -190,7 +211,14 @@ class _AppBottomSheetState extends State<AppBottomSheet> {
     _draggingSheet = false;
     if (_routeSafeToMove()) {
       final sheet = _sheet!;
-      sheet.animationController?.forward();
+      final controller = sheet.animationController;
+      if (controller != null) {
+        if (MediaQuery.disableAnimationsOf(context)) {
+          controller.value = 1.0;
+        } else {
+          controller.animateWith(SpringSimulation(AppSprings.settle, controller.value, 1.0, 0));
+        }
+      }
       sheet.onDragEnd?.call(
         DragEndDetails(primaryVelocity: 0, velocity: Velocity.zero),
         isClosing: false,
@@ -270,7 +298,12 @@ class _AppBottomSheetState extends State<AppBottomSheet> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 handle,
-                Flexible(child: widget.child),
+                Flexible(
+                  child: ScrollConfiguration(
+                    behavior: const AppClampingScrollBehavior(),
+                    child: widget.child,
+                  ),
+                ),
               ],
             ),
           ),

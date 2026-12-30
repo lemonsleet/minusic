@@ -1,6 +1,7 @@
 // ignore: deprecated_member_use — 待设计重做迁移 material_ui
 import 'package:flutter/material.dart';
 import 'package:minusic/core/theme/app_theme.dart';
+import 'package:minusic/ui/haptics.dart';
 import 'package:minusic/ui/icons.dart';
 
 /// Contract list row replacing bare Material `ListTile` in business pages
@@ -79,7 +80,12 @@ class AppListRow extends StatelessWidget {
         type: MaterialType.transparency,
         child: InkWell(
           onTap: onTap,
-          onLongPress: onLongPress,
+          onLongPress: onLongPress == null
+              ? null
+              : () {
+                  AppHaptics.mediumImpact();
+                  onLongPress!();
+                },
           borderRadius: BorderRadius.circular(12),
           child: row,
         ),
@@ -248,7 +254,10 @@ class AppRadioRow<T> extends StatelessWidget {
       child: Material(
         type: MaterialType.transparency,
         child: InkWell(
-          onTap: () => onChanged(value),
+          onTap: () {
+            if (!selected) AppHaptics.selectionClick();
+            onChanged(value);
+          },
           borderRadius: BorderRadius.circular(16),
           child: Container(
             constraints: const BoxConstraints(minHeight: 56),

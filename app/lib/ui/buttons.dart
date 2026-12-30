@@ -1,6 +1,8 @@
 // ignore: deprecated_member_use — 待设计重做迁移 material_ui
 import 'package:flutter/material.dart';
+import 'package:flutter/physics.dart';
 import 'package:minusic/ui/icons.dart';
+import 'package:minusic/ui/springs.dart';
 import 'package:minusic/ui/tokens.dart';
 
 /// Reusable press-feedback shell: 90ms background change only (MOTION.md),
@@ -19,6 +21,7 @@ class UiPressable extends StatefulWidget {
     this.selected,
     this.semanticLabel,
     this.excludeSemantics = false,
+    this.pressScale = 1.0,
   });
 
   final Widget Function(BuildContext context, bool pressed) builder;
@@ -30,22 +33,57 @@ class UiPressable extends StatefulWidget {
   final String? semanticLabel;
   final bool excludeSemantics;
 
+  /// Optional card press scale (0.97 for cards; 1.0 = no scale).
+  final double pressScale;
+
   @override
   State<UiPressable> createState() => _UiPressableState();
 }
 
-class _UiPressableState extends State<UiPressable> {
+class _UiPressableState extends State<UiPressable> with SingleTickerProviderStateMixin {
   var _pressed = false;
+  late final AnimationController _scaleController = AnimationController(vsync: this, value: 1);
 
   bool get _active => widget.enabled && (widget.onTap != null || widget.onLongPress != null);
 
+  @override
+  void dispose() {
+    _scaleController.dispose();
+    super.dispose();
+  }
+
   void _setPressed(bool value) {
     if (_pressed != value && mounted) setState(() => _pressed = value);
+    if (!widget.enabled || widget.pressScale == 1.0) return;
+    if (MediaQuery.maybeOf(context)?.disableAnimations ?? false) {
+      _scaleController.value = 1;
+      return;
+    }
+    if (value) {
+      _scaleController.animateTo(
+        widget.pressScale,
+        duration: UiTokens.inline,
+        curve: Curves.easeOut,
+      );
+    } else {
+      _scaleController.animateWith(
+        SpringSimulation(AppSprings.press, _scaleController.value, 1.0, 0),
+      );
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final child = widget.builder(context, _active && _pressed);
+    final reduced = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+    final visual = widget.pressScale == 1.0
+        ? child
+        : AnimatedBuilder(
+            animation: _scaleController,
+            child: child,
+            builder: (context, inner) =>
+                reduced ? inner! : Transform.scale(scale: _scaleController.value, child: inner),
+          );
     final interactive = Semantics(
       button: widget.button,
       enabled: _active,
@@ -63,7 +101,7 @@ class _UiPressableState extends State<UiPressable> {
                 widget.onLongPress?.call();
               }
             : null,
-        child: child,
+        child: visual,
       ),
     );
     return widget.excludeSemantics ? ExcludeSemantics(child: interactive) : interactive;

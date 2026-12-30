@@ -7,6 +7,7 @@ import 'package:minusic/core/theme/app_theme.dart';
 import 'package:minusic/features/settings/data/app_settings_repository.dart';
 import 'package:minusic/l10n/app_localizations.dart';
 import 'package:minusic/shared/widgets/app_message_overlay.dart';
+import 'package:minusic/ui/scroll_behavior.dart';
 
 /// Resolves supported app locales: any zh (incl. zh-TW/HK/MO) maps to
 /// Simplified Chinese (no Traditional option, 2026-12-29 定版), en maps to
@@ -93,6 +94,7 @@ class _MinusicAppState extends ConsumerState<MinusicApp> with WidgetsBindingObse
         ThemeModeChoice.system => ThemeMode.system,
       },
       routerConfig: router,
+      scrollBehavior: const AppScrollBehavior(),
       localeResolutionCallback: resolveAppLocale,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,

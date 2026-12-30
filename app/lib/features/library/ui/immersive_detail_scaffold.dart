@@ -20,7 +20,9 @@ import 'package:minusic/shared/widgets/track_actions_sheet.dart';
 import 'package:minusic/shared/widgets/track_tile.dart';
 import 'package:minusic/shared/widgets/bottom_clearance.dart';
 import 'package:minusic/ui/buttons.dart';
+import 'package:minusic/ui/haptics.dart';
 import 'package:minusic/ui/icons.dart';
+import 'package:minusic/ui/scroll_behavior.dart';
 
 /// Selection-visibility channel for the app shell (lead integration): while any
 /// immersive detail page is in multi-select mode, or while the track editor is
@@ -205,6 +207,7 @@ class ImmersiveDetailPageState extends ConsumerState<ImmersiveDetailPage> {
   }
 
   void _toggleSelecting() {
+    if (!_selecting) AppHaptics.mediumImpact();
     setState(() {
       _selecting = !_selecting;
       _selected.clear();
@@ -314,7 +317,10 @@ class ImmersiveDetailPageState extends ConsumerState<ImmersiveDetailPage> {
     }
     if (!mounted) return;
     setState(() => _busy = false);
-    if (done > 0) _exitSelection();
+    if (done > 0) {
+      AppHaptics.lightImpact();
+      _exitSelection();
+    }
     ref
         .read(undoControllerProvider.notifier)
         .pushMessage(
@@ -582,162 +588,167 @@ class ImmersiveDetailPageState extends ConsumerState<ImmersiveDetailPage> {
     final allSelected = tracks.isNotEmpty && _selected.length == tracks.length;
     return NotificationListener<ScrollNotification>(
       onNotification: _onScroll,
-      child: CustomScrollView(
-        slivers: [
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: EdgeInsets.fromLTRB(18, MediaQuery.viewPaddingOf(context).top + 64, 18, 0),
-              child: KeyedSubtree(key: widget.heroKey, child: widget.header),
-            ),
-          ),
-          SliverPadding(
-            padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
-            sliver: SliverToBoxAdapter(
-              child: _selecting
-                  ? Row(
-                      children: [
-                        _SelectCircle(
-                          key: const Key('detail-select-all-circle'),
-                          selected: allSelected,
-                          onTap: () => setState(() {
-                            if (allSelected) {
-                              _selected.clear();
-                            } else {
-                              _selected.addAll(tracks.map((item) => item.track.id));
-                            }
-                          }),
-                          semanticLabel: allSelected ? l10n.clearSelection : l10n.selectAll,
-                        ),
-                        const SizedBox(width: 12),
-                        GestureDetector(
-                          behavior: HitTestBehavior.opaque,
-                          onTap: () => setState(() {
-                            if (allSelected) {
-                              _selected.clear();
-                            } else {
-                              _selected.addAll(tracks.map((item) => item.track.id));
-                            }
-                          }),
-                          child: Text(
-                            allSelected ? l10n.clearSelection : l10n.selectAll,
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 15.5,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                        if (_selected.isNotEmpty) ...[
-                          const SizedBox(width: 10),
-                          Text(
-                            l10n.multiSelectTitle(_selected.length),
-                            key: const Key('detail-selected-count'),
-                            style: TextStyle(
-                              color: Colors.white.withValues(alpha: 0.62),
-                              fontSize: 12,
-                            ),
-                          ),
-                        ],
-                        const Spacer(),
-                        _BareIconButton(
-                          key: const Key('detail-confirm-selection'),
-                          icon: MinusicIcons.check,
-                          color: immersiveCurrentTitle,
-                          tooltip: l10n.exitMultiSelect,
-                          onPressed: _exitSelection,
-                        ),
-                      ],
-                    )
-                  : Row(
-                      children: [
-                        Expanded(
-                          child: SizedBox(
-                            height: 38,
-                            child: FilledButton.icon(
-                              key: widget.playAllKey,
-                              onPressed: tracks.isEmpty || _busy ? null : _playAll,
-                              style: FilledButton.styleFrom(
-                                backgroundColor: immersiveAccent,
-                                foregroundColor: immersiveAccentInk,
-                                disabledBackgroundColor: immersiveAccent.withValues(alpha: 0.45),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(999),
-                                ),
-                                elevation: 0,
-                                padding: const EdgeInsets.symmetric(horizontal: 20),
-                                textStyle: const TextStyle(
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                              icon: const MinusicIcon(
-                                MinusicIcons.play,
-                                size: 18,
-                                color: immersiveAccentInk,
-                              ),
-                              label: Text(l10n.playlistPlayAll),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        _BareIconButton(
-                          key: widget.multiSelectKey,
-                          icon: MinusicIcons.listCheck,
-                          tooltip: l10n.selectTrack,
-                          onPressed: _toggleSelecting,
-                        ),
-                      ],
-                    ),
-            ),
-          ),
-          if (tracks.isEmpty)
+      child: ScrollConfiguration(
+        behavior: const AppClampingScrollBehavior(),
+        child: CustomScrollView(
+          physics: const ClampingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
+          slivers: [
             SliverToBoxAdapter(
               child: Padding(
-                padding: const EdgeInsets.all(32),
-                child: Text(
-                  widget.emptyMessage,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: Colors.white.withValues(alpha: 0.8), fontSize: 14),
-                ),
+                padding: EdgeInsets.fromLTRB(18, MediaQuery.viewPaddingOf(context).top + 64, 18, 0),
+                child: KeyedSubtree(key: widget.heroKey, child: widget.header),
               ),
-            )
-          else
-            SliverList.builder(
-              itemCount: tracks.length,
-              itemBuilder: (context, index) {
-                final item = tracks[index];
-                return Padding(
-                  padding: const EdgeInsets.fromLTRB(18, 0, 18, 0),
-                  child: _TrackRow(
-                    item: item,
-                    numbered: widget.numberedRows,
-                    number: index + 1,
-                    selecting: _selecting,
-                    selected: _selected.contains(item.track.id),
-                    current:
-                        ref.watch(playbackSnapshotProvider).value?.currentTrackId == item.track.id,
-                    onTap: () {
-                      if (_selecting) {
-                        setState(() {
-                          if (!_selected.remove(item.track.id)) {
-                            _selected.add(item.track.id);
-                          }
-                        });
-                        return;
-                      }
-                      _playFrom(tracks, item);
-                    },
-                    onMenu: _selecting ? null : () => _openMenu(item),
-                    trailing: widget.rowTrailing?.call(item),
-                  ),
-                );
-              },
             ),
-          if (widget.limitNotice != null) SliverToBoxAdapter(child: widget.limitNotice),
-          SliverToBoxAdapter(
-            child: SizedBox(height: bottomContentInset(context, discVisible: true)),
-          ),
-        ],
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
+              sliver: SliverToBoxAdapter(
+                child: _selecting
+                    ? Row(
+                        children: [
+                          _SelectCircle(
+                            key: const Key('detail-select-all-circle'),
+                            selected: allSelected,
+                            onTap: () => setState(() {
+                              if (allSelected) {
+                                _selected.clear();
+                              } else {
+                                _selected.addAll(tracks.map((item) => item.track.id));
+                              }
+                            }),
+                            semanticLabel: allSelected ? l10n.clearSelection : l10n.selectAll,
+                          ),
+                          const SizedBox(width: 12),
+                          GestureDetector(
+                            behavior: HitTestBehavior.opaque,
+                            onTap: () => setState(() {
+                              if (allSelected) {
+                                _selected.clear();
+                              } else {
+                                _selected.addAll(tracks.map((item) => item.track.id));
+                              }
+                            }),
+                            child: Text(
+                              allSelected ? l10n.clearSelection : l10n.selectAll,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 15.5,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                          if (_selected.isNotEmpty) ...[
+                            const SizedBox(width: 10),
+                            Text(
+                              l10n.multiSelectTitle(_selected.length),
+                              key: const Key('detail-selected-count'),
+                              style: TextStyle(
+                                color: Colors.white.withValues(alpha: 0.62),
+                                fontSize: 12,
+                              ),
+                            ),
+                          ],
+                          const Spacer(),
+                          _BareIconButton(
+                            key: const Key('detail-confirm-selection'),
+                            icon: MinusicIcons.check,
+                            color: immersiveCurrentTitle,
+                            tooltip: l10n.exitMultiSelect,
+                            onPressed: _exitSelection,
+                          ),
+                        ],
+                      )
+                    : Row(
+                        children: [
+                          Expanded(
+                            child: SizedBox(
+                              height: 38,
+                              child: FilledButton.icon(
+                                key: widget.playAllKey,
+                                onPressed: tracks.isEmpty || _busy ? null : _playAll,
+                                style: FilledButton.styleFrom(
+                                  backgroundColor: immersiveAccent,
+                                  foregroundColor: immersiveAccentInk,
+                                  disabledBackgroundColor: immersiveAccent.withValues(alpha: 0.45),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(999),
+                                  ),
+                                  elevation: 0,
+                                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                                  textStyle: const TextStyle(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                                icon: const MinusicIcon(
+                                  MinusicIcons.play,
+                                  size: 18,
+                                  color: immersiveAccentInk,
+                                ),
+                                label: Text(l10n.playlistPlayAll),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          _BareIconButton(
+                            key: widget.multiSelectKey,
+                            icon: MinusicIcons.listCheck,
+                            tooltip: l10n.selectTrack,
+                            onPressed: _toggleSelecting,
+                          ),
+                        ],
+                      ),
+              ),
+            ),
+            if (tracks.isEmpty)
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.all(32),
+                  child: Text(
+                    widget.emptyMessage,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: Colors.white.withValues(alpha: 0.8), fontSize: 14),
+                  ),
+                ),
+              )
+            else
+              SliverList.builder(
+                itemCount: tracks.length,
+                itemBuilder: (context, index) {
+                  final item = tracks[index];
+                  return Padding(
+                    padding: const EdgeInsets.fromLTRB(18, 0, 18, 0),
+                    child: _TrackRow(
+                      item: item,
+                      numbered: widget.numberedRows,
+                      number: index + 1,
+                      selecting: _selecting,
+                      selected: _selected.contains(item.track.id),
+                      current:
+                          ref.watch(playbackSnapshotProvider).value?.currentTrackId ==
+                          item.track.id,
+                      onTap: () {
+                        if (_selecting) {
+                          setState(() {
+                            if (!_selected.remove(item.track.id)) {
+                              _selected.add(item.track.id);
+                            }
+                          });
+                          return;
+                        }
+                        _playFrom(tracks, item);
+                      },
+                      onMenu: _selecting ? null : () => _openMenu(item),
+                      trailing: widget.rowTrailing?.call(item),
+                    ),
+                  );
+                },
+              ),
+            if (widget.limitNotice != null) SliverToBoxAdapter(child: widget.limitNotice),
+            SliverToBoxAdapter(
+              child: SizedBox(height: bottomContentInset(context, discVisible: true)),
+            ),
+          ],
+        ),
       ),
     );
   }

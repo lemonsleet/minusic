@@ -13,7 +13,9 @@ import 'package:minusic/features/settings/ui/settings_widgets.dart';
 import 'package:minusic/l10n/app_localizations.dart';
 import 'package:minusic/shared/feedback/undo_controller.dart';
 import 'package:minusic/shared/widgets/inline_feedback.dart';
+import 'package:minusic/ui/buttons.dart';
 import 'package:minusic/ui/icons.dart';
+import 'package:minusic/ui/large_title.dart';
 
 final _settingsVersionProvider = FutureProvider<String>((ref) async {
   final label = await ref.watch(appVersionRepositoryProvider).readVersionLabel();
@@ -85,89 +87,118 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     final shownResult = isCurrent ? _bannerResult : null;
     final appSettings = ref.watch(appSettingsProvider).value ?? const AppSettings();
     final inset = MediaQuery.sizeOf(context).width < 375 ? 16.0 : 18.0;
+    final colors = appColorsOf(context);
     return SafeArea(
       bottom: false,
-      child: ListView(
-        padding: EdgeInsets.fromLTRB(
-          inset,
-          8,
-          inset,
-          32 + MediaQuery.viewPaddingOf(context).bottom,
-        ),
-        children: [
-          SettingsPageHeader(title: l10n.settingsTitle),
-          if (shownResult != null)
-            Padding(
-              padding: const EdgeInsets.only(top: 12),
-              child: InlineFeedbackBanner(
-                text: [
-                  l10n.restoreSuccess,
-                  if (shownResult.safetyBackupUri != null)
-                    l10n.restoreSafetyNote(shownResult.safetyBackupUri!),
-                  if (shownResult.pendingSourceNames.isNotEmpty)
-                    '${l10n.restorePendingSources}: ${shownResult.pendingSourceNames.join('、')}',
-                ].join('\n'),
-                tone: shownResult.pendingSourceNames.isEmpty ? UndoTone.success : UndoTone.warning,
-                onDismiss: () {
-                  ref.read(lastRestoreResultProvider.notifier).clear();
-                  setState(() {
-                    _bannerResult = null;
-                    _shownWhileCurrent = false;
-                  });
-                },
+      child: LargeTitleScrollHost(
+        child: Stack(
+          children: [
+            ListView(
+              padding: EdgeInsets.fromLTRB(
+                inset,
+                8,
+                inset,
+                32 + MediaQuery.viewPaddingOf(context).bottom,
+              ),
+              children: [
+                SettingsPageHeader(title: l10n.settingsTitle),
+                if (shownResult != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 12),
+                    child: InlineFeedbackBanner(
+                      text: [
+                        l10n.restoreSuccess,
+                        if (shownResult.safetyBackupUri != null)
+                          l10n.restoreSafetyNote(shownResult.safetyBackupUri!),
+                        if (shownResult.pendingSourceNames.isNotEmpty)
+                          '${l10n.restorePendingSources}: ${shownResult.pendingSourceNames.join('、')}',
+                      ].join('\n'),
+                      tone: shownResult.pendingSourceNames.isEmpty
+                          ? UndoTone.success
+                          : UndoTone.warning,
+                      onDismiss: () {
+                        ref.read(lastRestoreResultProvider.notifier).clear();
+                        setState(() {
+                          _bannerResult = null;
+                          _shownWhileCurrent = false;
+                        });
+                      },
+                    ),
+                  ),
+                SettingsGroupLabel(text: l10n.settingsPersonalizationGroup),
+                SettingsGroup(
+                  children: [
+                    SettingsEntry(
+                      icon: MinusicIcons.sliders,
+                      title: l10n.appearanceTitle,
+                      note: appearanceNote(l10n, appSettings),
+                      trailingDotColor: Color(appSettings.accentColorValue),
+                      onTap: () => _push(context, '/settings/appearance'),
+                    ),
+                    const _LanguageSelector(),
+                  ],
+                ),
+                SettingsGroupLabel(text: l10n.settingsPlaybackGroup),
+                SettingsGroup(
+                  children: [
+                    SettingsEntry(
+                      icon: MinusicIcons.waveform,
+                      title: l10n.playbackTitle,
+                      note: appSettings.autoLyrics
+                          ? l10n.settingsPlaybackNoteLyrics(
+                              transitionName(l10n, appSettings.transition),
+                            )
+                          : l10n.settingsPlaybackNote(transitionName(l10n, appSettings.transition)),
+                      onTap: () => _push(context, '/settings/playback'),
+                    ),
+                  ],
+                ),
+                SettingsGroupLabel(text: l10n.settingsDataGroup),
+                SettingsGroup(
+                  children: [
+                    SettingsEntry(
+                      icon: MinusicIcons.download,
+                      title: l10n.backupRestoreTitle,
+                      note: l10n.backupRestoreNote,
+                      onTap: () => _push(context, '/settings/backup'),
+                    ),
+                  ],
+                ),
+                SettingsGroupLabel(text: l10n.settingsAboutGroup),
+                SettingsGroup(
+                  children: [
+                    SettingsEntry(
+                      icon: MinusicIcons.info,
+                      title: l10n.aboutLicensesTitle,
+                      note: l10n.aboutNote,
+                      expanded: _aboutExpanded,
+                      onTap: () => setState(() => _aboutExpanded = !_aboutExpanded),
+                    ),
+                    if (_aboutExpanded) const _AboutDetails(),
+                  ],
+                ),
+              ],
+            ),
+            Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              child: LargeTitleNavBar(
+                title: l10n.settingsTitle,
+                background: colors.background,
+                padding: EdgeInsets.symmetric(horizontal: inset - 2),
+                leading: UiIconButton(
+                  icon: MinusicIcons.back,
+                  plain: true,
+                  iconSize: 20,
+                  semanticLabel: MaterialLocalizations.of(context).backButtonTooltip,
+                  onPressed: () => Navigator.maybePop(context),
+                ),
+                style: TextStyle(color: colors.text, fontSize: 18, fontWeight: FontWeight.w700),
               ),
             ),
-          SettingsGroupLabel(text: l10n.settingsPersonalizationGroup),
-          SettingsGroup(
-            children: [
-              SettingsEntry(
-                icon: MinusicIcons.sliders,
-                title: l10n.appearanceTitle,
-                note: appearanceNote(l10n, appSettings),
-                trailingDotColor: Color(appSettings.accentColorValue),
-                onTap: () => _push(context, '/settings/appearance'),
-              ),
-              const _LanguageSelector(),
-            ],
-          ),
-          SettingsGroupLabel(text: l10n.settingsPlaybackGroup),
-          SettingsGroup(
-            children: [
-              SettingsEntry(
-                icon: MinusicIcons.waveform,
-                title: l10n.playbackTitle,
-                note: appSettings.autoLyrics
-                    ? l10n.settingsPlaybackNoteLyrics(transitionName(l10n, appSettings.transition))
-                    : l10n.settingsPlaybackNote(transitionName(l10n, appSettings.transition)),
-                onTap: () => _push(context, '/settings/playback'),
-              ),
-            ],
-          ),
-          SettingsGroupLabel(text: l10n.settingsDataGroup),
-          SettingsGroup(
-            children: [
-              SettingsEntry(
-                icon: MinusicIcons.download,
-                title: l10n.backupRestoreTitle,
-                note: l10n.backupRestoreNote,
-                onTap: () => _push(context, '/settings/backup'),
-              ),
-            ],
-          ),
-          SettingsGroupLabel(text: l10n.settingsAboutGroup),
-          SettingsGroup(
-            children: [
-              SettingsEntry(
-                icon: MinusicIcons.info,
-                title: l10n.aboutLicensesTitle,
-                note: l10n.aboutNote,
-                expanded: _aboutExpanded,
-                onTap: () => setState(() => _aboutExpanded = !_aboutExpanded),
-              ),
-              if (_aboutExpanded) const _AboutDetails(),
-            ],
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

@@ -12,6 +12,7 @@ import 'package:minusic/features/player/domain/playback_models.dart';
 import 'package:minusic/features/player/ui/player_disc_flight.dart';
 import 'package:minusic/shared/playback/queue_launcher.dart';
 import 'package:minusic/shared/widgets/floating_nav_bar.dart';
+import 'package:minusic/ui/haptics.dart';
 
 const _playerEntryCurve = Cubic(0.23, 1, 0.32, 1);
 
@@ -114,14 +115,17 @@ class _AppShellState extends ConsumerState<AppShell> with SingleTickerProviderSt
     _openPlayerFromNav();
     if (isLoading) return;
     if (!hasTrack) {
+      AppHaptics.mediumImpact();
       unawaited(_runPlaybackSafely(_startAllMusic()));
     } else if (isUnavailable ||
         status == PlaybackStatus.error ||
         status == PlaybackStatus.deviceLost) {
       final engine = ref.read(playbackEngineProvider).value;
+      AppHaptics.mediumImpact();
       unawaited(_runPlaybackSafely(engine?.retryCurrent(_request('mini-retry'))));
     } else if (!isPlaying) {
       final engine = ref.read(playbackEngineProvider).value;
+      AppHaptics.mediumImpact();
       unawaited(_runPlaybackSafely(engine?.playExplicit(_request('mini-resume'))));
     }
   }
@@ -266,8 +270,18 @@ class _AppShellState extends ConsumerState<AppShell> with SingleTickerProviderSt
                           isPlaying: isPlaying,
                           isLoading: isLoading,
                           isUnavailable: isUnavailable,
-                          onLibrary: () => widget.shell.goBranch(0, initialLocation: true),
-                          onMine: () => widget.shell.goBranch(1, initialLocation: true),
+                          onLibrary: () {
+                            if (widget.shell.currentIndex != 0) {
+                              AppHaptics.selectionClick();
+                            }
+                            widget.shell.goBranch(0, initialLocation: true);
+                          },
+                          onMine: () {
+                            if (widget.shell.currentIndex != 1) {
+                              AppHaptics.selectionClick();
+                            }
+                            widget.shell.goBranch(1, initialLocation: true);
+                          },
                           onCenter: () {
                             _onMiniDiscTap(
                               hasTrack: hasTrack,

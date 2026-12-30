@@ -7,6 +7,7 @@ import 'package:minusic/features/library/data/library_models.dart';
 import 'package:minusic/features/player/data/playback_providers.dart';
 import 'package:minusic/features/player/domain/playback_engine.dart';
 import 'package:minusic/features/player/domain/playback_models.dart';
+import 'package:minusic/ui/haptics.dart';
 
 enum PlayerActionFeedback { favorited, unfavorited, undone, playlistAdded }
 
@@ -145,9 +146,21 @@ class PlayerUiController extends Notifier<PlayerUiState> {
   PlaybackEngine get _engine => ref.read(playbackEngineProvider).requireValue;
   String _request(String prefix) => 'ui-$prefix-${++_requestSerial}';
 
-  Future<void> togglePlay() => _engine.togglePlayPause(_request('toggle'));
-  Future<void> next() => _engine.next(_request('next'));
-  Future<void> previous() => _engine.previous(_request('previous'));
+  Future<void> togglePlay() {
+    AppHaptics.mediumImpact();
+    return _engine.togglePlayPause(_request('toggle'));
+  }
+
+  Future<void> next() {
+    AppHaptics.mediumImpact();
+    return _engine.next(_request('next'));
+  }
+
+  Future<void> previous() {
+    AppHaptics.mediumImpact();
+    return _engine.previous(_request('previous'));
+  }
+
   Future<void> seek(int positionMs) => _engine.seek(_request('seek'), positionMs);
   Future<void> retry() => _engine.retryCurrent(_request('retry'));
 
@@ -170,6 +183,7 @@ class PlayerUiController extends Notifier<PlayerUiState> {
       _engine.removeQueueEntry(_request('queue-remove'), entry.entryId);
 
   Future<void> cycleMode() async {
+    AppHaptics.lightImpact();
     final previousMode = _pendingMode ?? state.snapshot.mode;
     final nextMode = switch (previousMode) {
       PlaybackMode.sequence => PlaybackMode.shuffle,
@@ -198,6 +212,7 @@ class PlayerUiController extends Notifier<PlayerUiState> {
       final repository = ref.read(favoriteRepositoryProvider);
       final previousAddedAt = previous ? await repository.favoriteAddedAt(track.id) : null;
       final next = await repository.setFavorite(track.id, !previous);
+      AppHaptics.lightImpact();
       _undoTrackId = track.id;
       _undoValue = previous;
       _undoAddedAt = previousAddedAt;
@@ -221,6 +236,7 @@ class PlayerUiController extends Notifier<PlayerUiState> {
     final track = state.track;
     if (track == null) return;
     await ref.read(playlistRepositoryProvider).addTrack(playlistId, track.id);
+    AppHaptics.lightImpact();
     _undoTrackId = null;
     _undoValue = null;
     _undoAddedAt = null;
