@@ -13,6 +13,7 @@ import 'package:minusic/shared/widgets/inline_feedback.dart';
 import 'package:minusic/ui/buttons.dart';
 import 'package:minusic/ui/icons.dart';
 import 'package:minusic/ui/haptics.dart';
+import 'package:minusic/ui/controls.dart';
 
 /// 播放体验子页（PAGE-PLAYBACK）：通用三项（自动歌词开关 + 本机服务地址/
 /// 令牌）→ 歌曲过渡五项 B 图标横排（全部可选中并持久化，非「关闭」展示
@@ -218,6 +219,17 @@ class _PlaybackSettingsPageState extends ConsumerState<PlaybackSettingsPage> {
                 ),
               ),
             ],
+          ),
+          SettingsGroupLabel(text: l10n.hapticLevelTitle),
+          UiSegmentedCapsule<HapticLevel>(
+            semanticLabel: l10n.hapticLevelTitle,
+            value: settings.hapticLevel,
+            segments: [
+              UiSegment(value: HapticLevel.soft, label: l10n.hapticSoft),
+              UiSegment(value: HapticLevel.standard, label: l10n.hapticStandard),
+              UiSegment(value: HapticLevel.crisp, label: l10n.hapticCrisp),
+            ],
+            onChanged: (v) => _persist(() => repository.savePlayback(hapticLevel: v)),
           ),
         ],
       ),

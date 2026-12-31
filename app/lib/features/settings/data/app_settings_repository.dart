@@ -4,6 +4,7 @@ import 'package:minusic/core/di/providers.dart';
 // ignore: deprecated_member_use — 待设计重做迁移 material_ui
 import 'package:flutter/material.dart' show Color;
 import 'package:minusic/core/theme/app_theme.dart';
+import 'package:minusic/ui/haptics.dart';
 
 /// Language choice (PAGE-SETTINGS 语言三选): follow system / 中文 / English.
 /// No Traditional option (2026-12-29 定版); a legacy zh-Hant preference
@@ -228,6 +229,7 @@ class AppSettings {
     this.wallpaperAccentValue,
     this.autoPlayOnLaunch = false,
     this.skipErrors = true,
+    this.hapticLevel = HapticLevel.standard,
     this.autoLyrics = false,
     this.lyricsServiceUrl = 'lyrics.lemonsleet.com',
     this.lyricsToken = '',
@@ -250,6 +252,7 @@ class AppSettings {
   final int? wallpaperAccentValue;
   final bool autoPlayOnLaunch;
   final bool skipErrors;
+  final HapticLevel hapticLevel;
   final bool autoLyrics;
   final String lyricsServiceUrl;
   final String lyricsToken;
@@ -286,6 +289,7 @@ class AppSettings {
       other.wallpaperAccentValue == wallpaperAccentValue &&
       other.autoPlayOnLaunch == autoPlayOnLaunch &&
       other.skipErrors == skipErrors &&
+      other.hapticLevel == hapticLevel &&
       other.autoLyrics == autoLyrics &&
       other.lyricsServiceUrl == lyricsServiceUrl &&
       other.lyricsToken == lyricsToken &&
@@ -307,6 +311,7 @@ class AppSettings {
     wallpaperAccentValue,
     autoPlayOnLaunch,
     skipErrors,
+    hapticLevel,
     autoLyrics,
     lyricsServiceUrl,
     lyricsToken,
@@ -328,6 +333,7 @@ abstract interface class AppSettingsRepository {
   Future<void> savePlayback({
     bool? autoPlayOnLaunch,
     bool? skipErrors,
+    HapticLevel? hapticLevel,
     bool? autoLyrics,
     String? lyricsServiceUrl,
     String? lyricsToken,
@@ -359,6 +365,7 @@ class DriftAppSettingsRepository implements AppSettingsRepository {
   static const wallpaperAccentKey = 'wallpaper_accent';
   static const autoPlayKey = 'playback_auto_play';
   static const skipErrorsKey = 'playback_skip_errors';
+  static const hapticLevelKey = 'haptic_level';
   static const autoLyricsKey = 'playback_auto_lyrics';
   static const lyricsServiceUrlKey = 'lyrics_service_url';
   static const lyricsTokenKey = 'lyrics_token';
@@ -379,6 +386,7 @@ class DriftAppSettingsRepository implements AppSettingsRepository {
     wallpaperAccentKey,
     autoPlayKey,
     skipErrorsKey,
+    hapticLevelKey,
     autoLyricsKey,
     lyricsServiceUrlKey,
     lyricsTokenKey,
@@ -410,6 +418,9 @@ class DriftAppSettingsRepository implements AppSettingsRepository {
         wallpaperAccentValue: int.tryParse(v[wallpaperAccentKey] ?? ''),
         autoPlayOnLaunch: v[autoPlayKey] == 'true',
         skipErrors: v[skipErrorsKey] != 'false',
+        hapticLevel:
+            HapticLevel.values.where((e) => e.name == v[hapticLevelKey]).firstOrNull ??
+            HapticLevel.standard,
         autoLyrics: v[autoLyricsKey] == 'true',
         lyricsServiceUrl: v[lyricsServiceUrlKey] ?? 'lyrics.lemonsleet.com',
         lyricsToken: v[lyricsTokenKey] ?? '',
@@ -467,6 +478,7 @@ class DriftAppSettingsRepository implements AppSettingsRepository {
   Future<void> savePlayback({
     bool? autoPlayOnLaunch,
     bool? skipErrors,
+    HapticLevel? hapticLevel,
     bool? autoLyrics,
     String? lyricsServiceUrl,
     String? lyricsToken,
@@ -482,6 +494,7 @@ class DriftAppSettingsRepository implements AppSettingsRepository {
       if (skipErrors != null) {
         await _database.saveSetting(skipErrorsKey, skipErrors.toString());
       }
+      if (hapticLevel != null) await _database.saveSetting(hapticLevelKey, hapticLevel.name);
       if (autoLyrics != null) {
         await _database.saveSetting(autoLyricsKey, autoLyrics.toString());
       }

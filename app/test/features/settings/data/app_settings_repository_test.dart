@@ -1,3 +1,4 @@
+import 'package:minusic/ui/haptics.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:minusic/core/database/app_database.dart';
@@ -12,6 +13,12 @@ void main() {
     repository = DriftAppSettingsRepository(database);
   });
   tearDown(() async => database.close());
+
+  test('standard haptics by default, user preference persists', () async {
+    expect((await repository.watch().first).hapticLevel, HapticLevel.standard);
+    await repository.savePlayback(hapticLevel: HapticLevel.soft);
+    expect((await repository.watch().first).hapticLevel, HapticLevel.soft);
+  });
 
   test('defaults: system language/theme, 青玉案, gapless transition, skip on', () async {
     final s = await repository.watch().first;

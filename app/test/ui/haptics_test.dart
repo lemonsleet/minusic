@@ -34,6 +34,18 @@ void main() {
   });
 
   group('AppHaptics', () {
+    for (final entry in {
+      HapticLevel.soft: 'lightImpact',
+      HapticLevel.standard: 'mediumImpact',
+      HapticLevel.crisp: 'heavyImpact',
+    }.entries) {
+      test('maps main action for ${entry.key}', () async {
+        AppHaptics.level = entry.key;
+        AppHaptics.mediumImpact();
+        await _flushHaptics();
+        expect(haptics.single, 'HapticFeedbackType.${entry.value}');
+      });
+    }
     test('synchronous burst keeps only the latest trigger', () async {
       AppHaptics.selectionClick();
       AppHaptics.lightImpact();

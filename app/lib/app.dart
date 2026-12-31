@@ -8,6 +8,7 @@ import 'package:minusic/features/settings/data/app_settings_repository.dart';
 import 'package:minusic/l10n/app_localizations.dart';
 import 'package:minusic/shared/widgets/app_message_overlay.dart';
 import 'package:minusic/ui/scroll_behavior.dart';
+import 'package:minusic/ui/haptics.dart';
 import 'package:minusic/shared/widgets/track_tile.dart';
 import 'package:minusic/features/player/data/playback_providers.dart';
 
@@ -61,6 +62,7 @@ class _MinusicAppState extends ConsumerState<MinusicApp> with WidgetsBindingObse
     final router = ref.watch(appRouterProvider);
     final settings = ref.watch(appSettingsProvider).value ?? const AppSettings();
     final language = settings.language;
+    AppHaptics.level = settings.hapticLevel;
     final accent = Color(settings.accentColorValue);
     final material = switch (settings.material) {
       ThemeMaterialChoice.standard => AppMaterial.standard,
