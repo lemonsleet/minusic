@@ -18,17 +18,17 @@ tags: [design, open-source, flutter-plugin, shader, beat-detection, offline, no-
 >   - ✅ 允许：在本文指定的独立目录创建开源包、写代码/测试/文档、本地运行 `flutter create` / `pub get` / `analyze` / `test` / `gradlew testDebugUnitTest`、按本文第二阶段接入 minusic 并在隔离包 `com.lemonsleet.minusic.ringdemo` 上安装测试。
 >   - ⛔ **未经维护者当次明确指令，严禁**：
 >     - 创建任何 GitHub 远端仓库（公开或私有）、执行 `git push`、执行 `dart pub publish`（正式发 pub.dev）；
->     - 合并 `main`、打 git tag、改写 git 历史（`reset --hard` / `rebase` / `filter-branch`）、在 minusic worktree 执行 `git clean` / `git checkout -- .` / `git stash`（会毁掉原会话未提交的 D7 玻璃环代码！）；
+>     - 合并 `main`、打 git tag、改写 git 历史（`reset --hard` / `rebase` / `filter-branch`）、在 minusic worktree 执行 `git clean` / `git checkout -- .` / `git stash`（禁止破坏原会话基线分支与工作区状态！）；
 >     - 覆盖安装或卸载维护者的正式包 **`com.lemonsleet.minusic`**（只准安装隔离包 `com.lemonsleet.minusic.ringdemo`）；
 >     - 申请或使用 `android.permission.RECORD_AUDIO`（麦克风权限），或使用系统 `Visualizer`、`AudioRecord`、FFmpeg 二进制、GPL 许可证代码。
->   - **本地 `git commit`**：开源包在独立新目录内可在本地 `git init` 并做本地 commit 以保存阶段成果；**不 push**。minusic 仓库侧在第二阶段若需本地 commit，仅限维护者明确同意后，且绝不 push（原任务 D6 约束）。
+>   - **本地 `git commit`**：开源包在独立新目录内可在本地 `git init` 并做本地 commit 以保存阶段成果；**不 push**。minusic 仓库侧的 D7 玻璃环代码基线已由原会话按维护者指令在本地提交为 **`ac7d3bb`**（`ac7d3bb9639e17f1b6063c5884978f3094a92447`，分支 `feat/player-hyperos-charging-ring`，**未 push**）；阶段二接入推荐从该提交（或分支最新本地提交）**另建独立 worktree/分支**施工，除本地 commit 外任何 push 仍需维护者当次明确同意。
 
 ---
 
 ## 0. 跨会话隔离与硬件占用协议（防止两个 agent 会话互相踩踏）
 
 当前同时存在两个工作流：
-- **会话 A（原 `lead` 会话，负责玻璃环本体）**：工作区在 `E:\deepseek-harness\work-workspace\local-music-player-hyperos-ring`，分支 `feat/player-hyperos-charging-ring`。**里面有已验证 D7 温控与去文字的玻璃环代码，尚未 `git commit` / `git push`**。核心文件与当前精确指纹（SHA-256）：
+- **会话 A（原 `lead` 会话，负责玻璃环本体）**：工作区在 `E:\deepseek-harness\work-workspace\local-music-player-hyperos-ring`，分支 `feat/player-hyperos-charging-ring`。已验证 D7 温控与去文字的玻璃环代码**已本地 commit（代码提交 `ac7d3bb`，未 push；工作区干净）**。下方 SHA-256 与该 commit 中的文件逐字节一致：
 
 | 文件（位于上述 minusic worktree 内） | 字节数 / 行数 | 当前 SHA-256（大写） |
 |---|---|---|
