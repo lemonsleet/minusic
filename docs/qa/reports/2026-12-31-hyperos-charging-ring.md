@@ -42,13 +42,34 @@ tags: [qa, player, hyperos, holographic-ring, shader, impeller, device-verified]
 结论：在**保留用户已认可的全息玻璃视觉效果与光学折射/色散/虹彩/星点**的前提下，最终版连续运行 2 分钟 GPU 与电池温度几乎不偏离冷机基线（GPU 45.5°C 对比旧版 67.0°C，低 **21.5°C**），发烫问题在实机数据上已解决。
 
 ### 0.3 尚未执行的耐久项
-- 本次最长连续实测窗口为 **120 秒**（足以越过旧版 20°C 的升温段并证明新版处于热平衡平台）；更长时（如 30 分钟整晚挂机播放）的电量百分比下降速率尚未做 30 分钟长测，标为**未做长时耗电 soak**。由于默认 `targetFrameRate=30` 且播放暂停/后台即停 Timer，功耗负载已降到极低水平。
+### 0.4 30 分钟「真实无损音乐播放 + 玻璃环常亮动画」长时 soak 实测（2026-12-31 13:50–14:20 补做完成）
+
+> 本节补齐了此前唯一标注「未做长时耗电 soak」的耐久项。测试在代码基线提交 **`ac7d3bb`**（构建时 HEAD 为干净工作区提交 `e4ba2fc`，其 `app/` 代码与 `ac7d3bb` 零差异）上用 `--profile` 完整播放器（`-t lib/main.dart`）以 `--android-project-arg=ringDemoApplicationIdSuffix=ringdemo` 构建并安装到隔离包 `com.lemonsleet.minusic.ringdemo`，走 §0 的设备锁协议独占真机，结束后自动还原息屏超时与屏幕设置并释放设备锁。正式包 `com.lemonsleet.minusic` 全程未更新（测试后仍 `versionCode=9`、`lastUpdateTime=2026-12-30 16:54:27`）且媒体会话保持 `PAUSED`。
+
+- **测试现场条件**：小米 2201122C，屏幕固定亮度 14、息屏超时临时调为 40 分钟（测试后还原为 60000ms），USB 连接供电（31 个采样全部 `USB powered: true`），播放真实无损曲目 `S-FMT-ALAC`（FLAC/ALAC 无损解码路径）同时保持舞台玻璃环在屏 30 FPS 连续动画。采样间隔 60 秒，共 31 个采样点（t=0..1800s）。
+- **原始 CSV**：`docs/qa/evidence/2026-12-31-hyperos-charging-ring/thermal_30min_playback_soak.csv`（SHA-256 `CB80C8F1FC1E7A6AD75696DE07458673617942CA3CCB3EFFE30791D942D6255B`）。
+
+| 指标 | 30 分钟 soak 实测结果 | 结论解读 |
+|---|---|---|
+| 音乐连续播放 | **31/31 采样点全部为 `PLAYING`，恢复播放干预次数 0** | 30 分钟全程真实播放未中断（测试结束后才手动发一次暂停让手机安静） |
+| 玻璃环持续运动与纯净度 | 每 5 分钟抓双帧（t=0/300/600/900/1200/1500/1800s）共 7 次：环带两帧像素差 **13.79–19.96**，内孔差全部 **0.0000** | 连续 30 分钟环动画未冻结、未卡死，环心全程清澈无文字 |
+| GPU0 温度 | t=0（刚装包+冷启动瞬态）为 `57.1°C`；**从 t=60s 起至 t=1800s 共 30 个采样稳在 `44.1–48.2°C`**（绝大多数在 45.1–45.8°C），**末值 44.1°C** | 越过首分钟装包/启动尖峰后进入长时热平衡平台，29 分钟无热量累积爬升，末值比 120s 测试（45.5°C）还低 1.4°C |
+| CPU 最高核温 | t=0 装包瞬态 `80.0°C`；60s 起落在 **`49.9–58.5°C`** | 核温稳态健康，无随时间上升迹象 |
+| 电池温度 | `36.1°C`（起点较凉）→ `40.0°C`（末值），峰值 `40.4°C`（t=1620s 后回落）；分段升幅：前 10 分钟 **+2.6°C**、第 2 个 10 分钟 **+0.8°C**、最后 10 分钟 **+0.5°C** | 升温速率明显收敛并趋于平台（非线性失控升温）；注意本曲线包含 USB 充电输入发热与外放音乐功耗叠加，未单独分离玻璃环贡献 |
+| 温控冷却档 `mValue` | 除 t=0 为 10 外，**其余 30 个采样点全部恒为 `11`**（旧版 90s 时从 13 升到 14） | 30 分钟全程无热节流压力，处于低干预档 |
+| 电池电量百分比 | **`97% → 94%`**（30 分钟净降 3 个百分点，表观折合约 6 个百分点/小时） | **重要口径限制**：全程插着 USB（`USB powered: true`）电量仍净降，说明本次测试所用 USB 端口的输入电流不足以覆盖「屏幕常亮 + 音乐外放 + 玻璃环 30 FPS」合计负载（或 USB 电流协商受限），故 `-3%` 是「受限 USB 供电下的净缺口」，**不能直接当作拔线纯电池听歌时玻璃环单项的独占耗电**。精确分离玻璃环独占功耗需拔线做「同曲同音量开/关玻璃环」的纯电池 A/B 对照（本次未做，列为后续可选精度项） |
+
+- **原始 CSV 已知字段瑕疵声明（如实披露、不篡改原始文件）**：
+  - CSV 的 `battery_voltage_mv` 列在采集脚本中正则匹配 `voltage:` 时误匹配了系统 dumpsys 的 `max charging voltage: 5000000`（单位 µV），导致该列恒为 `5000000`，**无效且已从上述分析中完全排除**；
+  - `battery_current_now_raw` 列因该机 `/sys/class/power_supply/battery/current_now` 节点读取为空而全部为空值；
+  - 上述报告结论仅使用校验无误的列：`battery_level_pct`、`battery_temp_c`（来自 dumpsys `temperature / 10`）、`gpu0_c`、`cpu_max_c`、`cooling_mvalue_max`、`media_state` 与无损像素差字段。
+- **30 分钟耐久结论**：在「真实无损音乐播放 + 30 FPS 玻璃环常亮」组合负载下连续运行 30 分钟，功能稳定（零断播、零冻结、内孔零扰动），GPU 与 CPU 稳态温度平台平坦，未出现发烫导致的温控节流升级；仅电池温度在 USB 充电叠加外放下从 36.1°C 温和升至约 40°C 平台。
 
 
 - 关联设计/技术方案（阶段一逆向分析 + 阶段二方案）：`docs/superpowers/specs/2026-12-31-hyperos-charging-ring-flutter-design.md`（`SPEC-2026-12-31-HYPEROS-CHARGING-RING-FLUTTER`，`status: approved`，含维护者「方案通过，按推荐来」确认的 D1–D6 决策记录）。
 - 证据目录：`docs/qa/evidence/2026-12-31-hyperos-charging-ring/`（各文件 SHA-256、命令与语义断言见该目录 `README.md`）。
 - 分支 / worktree：`feat/player-hyperos-charging-ring`，位于独立 worktree `E:\deepseek-harness\work-workspace\local-music-player-hyperos-ring`；切出基点 `origin/main` = `83679d8c76732ce8c6cdfbddd8296ce174a7f7ad`。
-- 按维护者 D6 决策：**未执行 `git commit` / `git push`，未合并 `main`，未打 tag**，所有改动保留在工作区供审阅。
+- 代码与文档提交状态更新（2026-12-31）：维护者先批准本地 commit（代码基线提交 **`ac7d3bb`**），随后明确批准 push；分支 `feat/player-hyperos-charging-ring` 已推送到 `origin/feat/player-hyperos-charging-ring`（首次推送 HEAD 为 `e4ba2fc`，后续长测文档提交递增）。**未合并 `main`、未打 tag、未建 PR**。
 
 ## 1. 交付范围与修改文件边界
 

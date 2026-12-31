@@ -5,8 +5,8 @@
 - 关联文档：
   - 方案（含 D1–D7 审批与修订记录）：`docs/superpowers/specs/2026-12-31-hyperos-charging-ring-flutter-design.md`
   - 实施与验证报告（含 §0 温控专项 A/B 实测表）：`docs/qa/reports/2026-12-31-hyperos-charging-ring.md`
-- 分支 / worktree：`feat/player-hyperos-charging-ring`（基点 `origin/main` = `83679d8`），`E:\deepseek-harness\work-workspace\local-music-player-hyperos-ring`。按 D6 未执行 `git commit` / `git push`。
-- 证据采集时间：2026-12-31 10:12–11:32（UTC+8）。
+- 分支 / worktree：`feat/player-hyperos-charging-ring`（基点 `origin/main` = `83679d8`），`E:\deepseek-harness\work-workspace\local-music-player-hyperos-ring`。代码基线本地提交 `ac7d3bb` 及文档提交已经维护者批准 push 到 `origin/feat/player-hyperos-charging-ring`（未合并 `main`）。
+- 证据采集时间：2026-12-31 10:12–11:32（温控与截图证据）及 13:50–14:20（30 分钟播放 soak 证据）（UTC+8）。
 
 ## 测试环境与隔离保护
 
@@ -28,3 +28,4 @@
 | `player_stage_ring_playing.png` | 483,292 B / `A6EE8CEE960B67B4ADBA30AD1BFE0E8ACC2DD32529AE913FAF3F9D8537255212` | 正式 `PlayerPage` 替换后**最终优化无文字版**在真机播放中的舞台截图（隔离包 `com.lemonsleet.minusic.ringdemo` 内运行完整 `-t lib/main.dart` profile，歌曲 `'01.夜曲'`） | 与间隔 1.5s 的另一帧对比：环带（`r/boxW = 0.2..0.4`）像素平均差 **16.55**（环随音乐播放持续演化），中心内孔 `r<0.12` 差值 **0.000**（完全无扰、无文字） |
 | `player_stage_ring_paused.png` | 478,855 B / `7460857B421CE0DE03DDCDCDD9C0507F3CA6DAB7AF436D782B3851A670E47E10` | 同一正式 `PlayerPage` 玻璃环暂停态截图 | 同刻 `player_stage_paused_semantics.xml` 验证 `'播放自'`、`'播放01.夜曲'` 存在、无唱臂节点；另用 `dumpsys media_session` 实测**点按玻璃环第 1 次将隔离包媒体会话从 `PAUSED(2)` 切为 `PLAYING(3)`、第 2 次切回 `PAUSED(2)`**（不依赖 UI idle） |
 | `player_stage_paused_semantics.xml` | 10,446 B / `0A2550B3E5EF9356F1F97B6804C1ED5FB34CE73411836708427FB23C934E5585` | `player_stage_ring_paused.png` 同刻语义树 | 断言舞台环、歌名/歌手、进度、底部五键存在，唱臂标签为 0 |
+| `thermal_30min_playback_soak.csv` | 2,434 B / `CB80C8F1FC1E7A6AD75696DE07458673617942CA3CCB3EFFE30791D942D6255B` | 代码基线 `ac7d3bb`（构建 HEAD `e4ba2fc`）完整播放器 profile 在隔离包 `.ringdemo` 内播放真实无损曲目 `S-FMT-ALAC` + 玻璃环 30 FPS 常亮连续 **1800 秒（31 个采样点，间隔 60s）**，含每 5 分钟无损双帧像素差检测 | 31/31 `PLAYING` 零中断；7 次环带差 13.79–19.96、内孔差恒 0.0000；t≥60s 起 GPU0 稳在 44.1–48.2°C（末值 44.1°C）；`mValue` 30 点恒为 11；电池 36.1→40.0°C、电量 97%→94%（USB 供电下受限输入净缺口，非拔线独占功耗）。**字段说明**：`battery_voltage_mv` 列因脚本正则误匹配 `max charging voltage` 无效已排除，`battery_current_now_raw` 为空未采用，原始文件未篡改 |

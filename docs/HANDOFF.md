@@ -1,5 +1,7 @@
 # 项目跨会话交接
 
+> **2026-12-31 最新（在下方基线 commit 基础上）**：`feat/player-hyperos-charging-ring` 已按维护者指令 push 到远端（首个 push HEAD `e4ba2fc`，分支已建立 upstream）。随后本会话已完成 **30 分钟真机播放玻璃环长时 soak**（31 点全 `PLAYING`、GPU 自 60s 起稳定 44.1–48.2°C、`mValue` 恒 11、无节流，CSV 归档于 `thermal_30min_playback_soak.csv`，详见 QA 报告 §0.4）。30 分钟 soak 补测文档与证据已本地 commit 并 push 到同一远端分支（具体最新 SHA 以 `git log` 为准）。设备锁已释放、屏幕设置已还原，另一个会话现在可正常使用手机做真机测试。
+
 > **2026-12-31 跨会话分工边界（重要，防两会话互相覆盖）**：
 > 1. **开源节奏玻璃环插件任务已移交维护者指定的另一独立会话**：唯一有效施工方案为 `docs/superpowers/specs/2026-12-31-holographic-ring-open-source-package-design.md`（`approved(交指定会话实施)`）。插件包在独立新目录 `E:\deepseek-harness\work-workspace\holographic_ring` 开发（阶段一完全不动本 worktree）；只有包验收全绿后才做 minusic 外部引入阶段二。旧的私有内嵌方案 `2026-12-31-holographic-ring-rhythm-sync-design.md` 已标记 **`superseded`**，任何会话不得按旧私有方案改 `MainActivity.kt` 或新增私有通道。
 > 2. **本会话（原 lead 会话）玻璃环本体基线状态**：D7 玻璃环代码已于 2026-12-31 经维护者明确指令完成**本地 commit（未 push）**，代码提交为 **`ac7d3bb`**（`feat(player): replace stage disc with low-power text-free glass charging ring`，完整哈希 `ac7d3bb9639e17f1b6063c5884978f3094a92447`），对应源码 SHA-256 与交接方案 §0 表完全一致。按维护者指定本次只本地 commit 不 push（覆盖全局默认提交即 push 规则）。其他会话做开源律动包 minusic 接入（阶段二）时，**推荐直接从提交 `ac7d3bb`（或本分支最新本地提交）新建自己的独立 worktree/分支施工**，不要在本 worktree 内反复改同一批文件；任何会话均严禁在本 worktree 执行 `git reset --hard` / `git clean` / `git stash` / `git checkout -- .`。
