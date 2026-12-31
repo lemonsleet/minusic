@@ -36,6 +36,7 @@ class AlbumDetailPage extends ConsumerWidget {
     final tracks = [for (final track in loaded) ImmersiveTrackItem(track: track)];
 
     return ImmersiveDetailPage(
+      title: title,
       paletteFuture: coverPaletteFor(album?.artworkRef)
           .then((stops) => [...stops, immersiveBottomBlack]),
       tracks: tracks,

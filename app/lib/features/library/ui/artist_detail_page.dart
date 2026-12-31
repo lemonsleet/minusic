@@ -32,6 +32,7 @@ class ArtistDetailPage extends ConsumerWidget {
     final artworkRef = artist?.artworkRef;
 
     return ImmersiveDetailPage(
+      title: title,
       paletteFuture: coverPaletteFor(artworkRef).then((stops) => [...stops, immersiveBottomBlack]),
       tracks: tracks,
       searchHint: l10n.albumSearchHint,

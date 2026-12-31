@@ -224,6 +224,19 @@ void main() {
     expect(find.text('已选择 1 首'), findsOneWidget);
   });
 
+  testWidgets('short album pins title and keeps position after search', (tester) async {
+    final db = await seed();
+    await _pumpAlbum(tester, db);
+    await tester.drag(find.byType(CustomScrollView).first, const Offset(0, -380));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('detail-pinned-title')), findsOneWidget);
+    final pos = tester.getTopLeft(find.byKey(albumPlayAllKey));
+    await tester.tap(find.byTooltip('搜索'));
+    await tester.pump();
+    await tester.tap(find.byTooltip('取消'));
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(find.byKey(albumPlayAllKey)), pos);
+  });
   testWidgets('in-page search hides hero and play all when query is empty and restores on cancel', (
     tester,
   ) async {
@@ -240,7 +253,11 @@ void main() {
     expect(find.descendant(of: find.byType(ListView), matching: find.text('远星')), findsOneWidget);
     expect(find.text('夜航'), findsNothing);
 
-    await tester.tap(find.text('取消'));
+    await tester.tap(find.byTooltip('取消'));
+    await tester.pump();
+    expect(find.text('远星'), findsNothing);
+    expect(find.byKey(albumHeroKey), findsNothing);
+    await tester.tap(find.byTooltip('取消'));
     await tester.pump();
     expect(find.byKey(albumHeroKey), findsOneWidget);
     expect(find.text('夜航'), findsOneWidget);

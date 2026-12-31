@@ -106,6 +106,7 @@ class ImmersiveDetailPage extends ConsumerStatefulWidget {
     this.loadMore,
     this.canLoadMore,
     this.heroKey,
+    this.title = "",
     this.playAllKey,
     this.multiSelectKey,
     this.playReason = 'detail',
@@ -146,6 +147,7 @@ class ImmersiveDetailPage extends ConsumerStatefulWidget {
   final VoidCallback? loadMore;
   final bool Function()? canLoadMore;
 
+  final String title;
   final Key? heroKey;
   final Key? playAllKey;
   final Key? multiSelectKey;
@@ -156,6 +158,8 @@ class ImmersiveDetailPage extends ConsumerStatefulWidget {
 }
 
 class ImmersiveDetailPageState extends ConsumerState<ImmersiveDetailPage> {
+  final _scroll = ScrollController();
+  double _heroHeight = 0;
   final Set<String> _selected = <String>{};
   final TextEditingController _searchController = TextEditingController();
   final FocusNode _searchFocus = FocusNode();
@@ -178,6 +182,7 @@ class ImmersiveDetailPageState extends ConsumerState<ImmersiveDetailPage> {
       _navHidden = false;
       WidgetsBinding.instance.addPostFrameCallback((_) => _navVisibility.release());
     }
+    _scroll.dispose();
     _searchController.dispose();
     _searchFocus.dispose();
     _searchButtonFocus.dispose();
@@ -435,7 +440,37 @@ class ImmersiveDetailPageState extends ConsumerState<ImmersiveDetailPage> {
                       child: _buildSearchResults(l10n),
                     ),
                 ] else ...[
-                  _buildDetailScroll(l10n),
+                  Positioned.fill(top: topInset + 60, child: _buildDetailScroll(l10n)),
+                  Positioned(
+                    top: topInset + 8,
+                    left: 68,
+                    right: 68,
+                    height: 48,
+                    child: Center(
+                      child: AnimatedBuilder(
+                        animation: _scroll,
+                        builder: (context, _) {
+                          final fraction =
+                              ((_scroll.hasClients ? _scroll.offset : 0) - _heroHeight + 48) / 48;
+                          if (_heroHeight == 0 || fraction <= 0) return const SizedBox.shrink();
+                          return Opacity(
+                            opacity: fraction.clamp(0, 1),
+                            child: Text(
+                              widget.title,
+                              key: const Key('detail-pinned-title'),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontWeight: FontWeight.w800,
+                                fontSize: 18,
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                  ),
                   Positioned(
                     top: topInset + 8,
                     left: 16,
@@ -452,7 +487,10 @@ class ImmersiveDetailPageState extends ConsumerState<ImmersiveDetailPage> {
                       focusNode: _searchButtonFocus,
                       icon: MinusicIcons.search,
                       tooltip: l10n.searchTitle,
-                      onPressed: () => setState(() => _searching = true),
+                      onPressed: () {
+                        if (_selecting) _exitSelection();
+                        setState(() => _searching = true);
+                      },
                     ),
                   ),
                 ],
@@ -511,13 +549,20 @@ class ImmersiveDetailPageState extends ConsumerState<ImmersiveDetailPage> {
             ),
           ),
         ),
-        TextButton(
-          style: TextButton.styleFrom(
-            foregroundColor: Colors.white,
-            minimumSize: const Size(52, 48),
-          ),
-          onPressed: _closeSearch,
-          child: Text(l10n.cancel),
+        _BareIconButton(
+          icon: MinusicIcons.close,
+          tooltip: l10n.cancel,
+          onPressed: () {
+            if (_query.isEmpty) {
+              _closeSearch();
+            } else {
+              setState(() {
+                _searchController.clear();
+                _query = '';
+              });
+              _searchFocus.requestFocus();
+            }
+          },
         ),
       ],
     );
@@ -597,113 +642,138 @@ class ImmersiveDetailPageState extends ConsumerState<ImmersiveDetailPage> {
       child: ScrollConfiguration(
         behavior: const AppClampingScrollBehavior(),
         child: CustomScrollView(
+          key: PageStorageKey('tracks-${widget.playReason}'),
+          controller: _scroll,
           physics: const ClampingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
           slivers: [
             SliverToBoxAdapter(
               child: Padding(
-                padding: EdgeInsets.fromLTRB(18, MediaQuery.viewPaddingOf(context).top + 64, 18, 0),
+                padding: const EdgeInsets.fromLTRB(18, 4, 18, 14),
                 child: KeyedSubtree(key: widget.heroKey, child: widget.header),
               ),
             ),
-            SliverPadding(
-              padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
-              sliver: SliverToBoxAdapter(
-                child: _selecting
-                    ? Row(
-                        children: [
-                          _SelectCircle(
-                            key: const Key('detail-select-all-circle'),
-                            selected: allSelected,
-                            onTap: () => setState(() {
-                              if (allSelected) {
-                                _selected.clear();
-                              } else {
-                                _selected.addAll(tracks.map((item) => item.track.id));
-                              }
-                            }),
-                            semanticLabel: allSelected ? l10n.clearSelection : l10n.selectAll,
-                          ),
-                          const SizedBox(width: 12),
-                          GestureDetector(
-                            behavior: HitTestBehavior.opaque,
-                            onTap: () => setState(() {
-                              if (allSelected) {
-                                _selected.clear();
-                              } else {
-                                _selected.addAll(tracks.map((item) => item.track.id));
-                              }
-                            }),
-                            child: Text(
-                              allSelected ? l10n.clearSelection : l10n.selectAll,
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 15.5,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ),
-                          if (_selected.isNotEmpty) ...[
-                            const SizedBox(width: 10),
-                            Text(
-                              l10n.multiSelectTitle(_selected.length),
-                              key: const Key('detail-selected-count'),
-                              style: TextStyle(
-                                color: Colors.white.withValues(alpha: 0.62),
-                                fontSize: 12,
-                              ),
-                            ),
-                          ],
-                          const Spacer(),
-                          _BareIconButton(
-                            key: const Key('detail-confirm-selection'),
-                            icon: MinusicIcons.check,
-                            color: immersiveCurrentTitle,
-                            tooltip: l10n.exitMultiSelect,
-                            onPressed: _exitSelection,
-                          ),
-                        ],
-                      )
-                    : Row(
-                        children: [
-                          Expanded(
-                            child: SizedBox(
-                              height: 38,
-                              child: FilledButton.icon(
-                                key: widget.playAllKey,
-                                onPressed: tracks.isEmpty || _busy ? null : _playAll,
-                                style: FilledButton.styleFrom(
-                                  backgroundColor: immersiveAccent,
-                                  foregroundColor: immersiveAccentInk,
-                                  disabledBackgroundColor: immersiveAccent.withValues(alpha: 0.45),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(999),
-                                  ),
-                                  elevation: 0,
-                                  padding: const EdgeInsets.symmetric(horizontal: 20),
-                                  textStyle: const TextStyle(
-                                    fontSize: 15,
-                                    fontWeight: FontWeight.w700,
+            SliverLayoutBuilder(
+              builder: (context, layout) {
+                _heroHeight = layout.precedingScrollExtent;
+                return PinnedHeaderSliver(
+                  child: ColoredBox(
+                    color: layout.scrollOffset > 0 ? immersiveBottomBlack : Colors.transparent,
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 4, 18, 4),
+                      child: _selecting
+                          ? Row(
+                              children: [
+                                _SelectCircle(
+                                  key: const Key('detail-select-all-circle'),
+                                  selected: allSelected,
+                                  onTap: () => setState(() {
+                                    if (allSelected) {
+                                      _selected.clear();
+                                    } else {
+                                      _selected.addAll(tracks.map((item) => item.track.id));
+                                    }
+                                  }),
+                                  semanticLabel: allSelected ? l10n.clearSelection : l10n.selectAll,
+                                ),
+                                const SizedBox(width: 12),
+                                GestureDetector(
+                                  behavior: HitTestBehavior.opaque,
+                                  onTap: () => setState(() {
+                                    if (allSelected) {
+                                      _selected.clear();
+                                    } else {
+                                      _selected.addAll(tracks.map((item) => item.track.id));
+                                    }
+                                  }),
+                                  child: Text(
+                                    allSelected ? l10n.clearSelection : l10n.selectAll,
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 15.5,
+                                      fontWeight: FontWeight.w600,
+                                    ),
                                   ),
                                 ),
-                                icon: const MinusicIcon(
-                                  MinusicIcons.play,
-                                  size: 18,
-                                  color: immersiveAccentInk,
+                                if (_selected.isNotEmpty) ...[
+                                  const SizedBox(width: 10),
+                                  Text(
+                                    l10n.multiSelectTitle(_selected.length),
+                                    key: const Key('detail-selected-count'),
+                                    style: TextStyle(
+                                      color: Colors.white.withValues(alpha: 0.62),
+                                      fontSize: 12,
+                                    ),
+                                  ),
+                                ],
+                                const Spacer(),
+                                _BareIconButton(
+                                  key: const Key('detail-confirm-selection'),
+                                  icon: MinusicIcons.check,
+                                  color: immersiveCurrentTitle,
+                                  tooltip: l10n.exitMultiSelect,
+                                  onPressed: _exitSelection,
                                 ),
-                                label: Text(l10n.playlistPlayAll),
-                              ),
+                              ],
+                            )
+                          : Row(
+                              children: [
+                                SizedBox(
+                                  width: 132,
+                                  height: 48,
+                                  child: GestureDetector(
+                                    key: const Key('detail-play-target'),
+                                    behavior: HitTestBehavior.opaque,
+                                    excludeFromSemantics: true,
+                                    onTap: tracks.isEmpty || _busy ? null : _playAll,
+                                    child: Center(
+                                      child: SizedBox(
+                                        width: 132,
+                                        height: 40,
+                                        child: FilledButton.icon(
+                                          key: widget.playAllKey,
+                                          onPressed: tracks.isEmpty || _busy ? null : _playAll,
+                                          style: FilledButton.styleFrom(
+                                            backgroundColor: immersiveAccent,
+                                            foregroundColor: immersiveAccentInk,
+                                            disabledBackgroundColor: immersiveAccent.withValues(
+                                              alpha: 0.45,
+                                            ),
+                                            shape: RoundedRectangleBorder(
+                                              borderRadius: BorderRadius.circular(999),
+                                            ),
+                                            elevation: 0,
+                                            padding: EdgeInsets.zero,
+                                            minimumSize: Size.zero,
+                                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                            textStyle: const TextStyle(
+                                              fontSize: 15,
+                                              fontWeight: FontWeight.w700,
+                                            ),
+                                          ),
+                                          icon: const MinusicIcon(
+                                            MinusicIcons.play,
+                                            size: 18,
+                                            color: immersiveAccentInk,
+                                          ),
+                                          label: Text(l10n.playlistPlayAll),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                const Spacer(),
+                                _BareIconButton(
+                                  key: widget.multiSelectKey,
+                                  icon: MinusicIcons.listCheck,
+                                  tooltip: l10n.selectTrack,
+                                  onPressed: _toggleSelecting,
+                                ),
+                              ],
                             ),
-                          ),
-                          const SizedBox(width: 10),
-                          _BareIconButton(
-                            key: widget.multiSelectKey,
-                            icon: MinusicIcons.listCheck,
-                            tooltip: l10n.selectTrack,
-                            onPressed: _toggleSelecting,
-                          ),
-                        ],
-                      ),
-              ),
+                    ),
+                  ),
+                );
+              },
             ),
             if (tracks.isEmpty)
               SliverToBoxAdapter(
@@ -744,14 +814,27 @@ class ImmersiveDetailPageState extends ConsumerState<ImmersiveDetailPage> {
                         _playFrom(tracks, item);
                       },
                       onMenu: _selecting ? null : () => _openMenu(item),
+                      onHold: _selecting
+                          ? null
+                          : () {
+                              _toggleSelecting();
+                              _selected.add(item.track.id);
+                            },
                       trailing: widget.rowTrailing?.call(item),
                     ),
                   );
                 },
               ),
             if (widget.limitNotice != null) SliverToBoxAdapter(child: widget.limitNotice),
-            SliverToBoxAdapter(
-              child: SizedBox(height: bottomContentInset(context, discVisible: true)),
+            SliverLayoutBuilder(
+              builder: (context, layout) => SliverToBoxAdapter(
+                child: SizedBox(
+                  height: math.max(
+                    bottomContentInset(context, discVisible: true),
+                    layout.viewportMainAxisExtent + _heroHeight - layout.precedingScrollExtent,
+                  ),
+                ),
+              ),
             ),
           ],
         ),
@@ -868,11 +951,13 @@ class _SelectCircle extends StatelessWidget {
           height: 48,
           child: Center(
             child: AnimatedContainer(
-              duration: const Duration(milliseconds: 120),
-              width: 24,
-              height: 24,
+              duration: MediaQuery.disableAnimationsOf(context)
+                  ? Duration.zero
+                  : const Duration(milliseconds: 120),
+              width: 18,
+              height: 18,
               decoration: BoxDecoration(
-                shape: BoxShape.circle,
+                borderRadius: BorderRadius.circular(4),
                 color: selected ? immersiveAccent : Colors.transparent,
                 border: Border.all(
                   color: selected ? immersiveAccent : Colors.white.withValues(alpha: 0.65),
@@ -901,6 +986,7 @@ class _TrackRow extends StatelessWidget {
     required this.onTap,
     this.onMenu,
     this.trailing,
+    this.onHold,
   });
 
   final ImmersiveTrackItem item;
@@ -911,6 +997,7 @@ class _TrackRow extends StatelessWidget {
   final bool current;
   final VoidCallback onTap;
   final VoidCallback? onMenu;
+  final VoidCallback? onHold;
   final Widget? trailing;
 
   @override
@@ -921,6 +1008,7 @@ class _TrackRow extends StatelessWidget {
       selected: selecting ? selected : null,
       label: '${track.title}，${track.artistName}',
       child: InkWell(
+        onLongPress: onHold,
         onTap: onTap,
         borderRadius: BorderRadius.circular(12),
         child: Container(
