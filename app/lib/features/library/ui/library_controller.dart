@@ -26,6 +26,10 @@ final hasTracksProvider = FutureProvider<bool>(
   (ref) => ref.watch(libraryRepositoryProvider).hasTracks(),
 );
 
+final mediaIndexProvider = FutureProvider<bool>(
+  (ref) => ref.watch(libraryRepositoryProvider).hasMediaIndex(),
+);
+
 final libraryChangesProvider = StreamProvider<String>(
   (ref) => ref.watch(libraryRepositoryProvider).watchChanges(),
 );
@@ -251,6 +255,12 @@ class LibraryController extends Notifier<LibraryState> {
       _subscription = start(requestId).listen(
         (progress) {
           if (_activeRequestId != requestId || _disposed) return;
+          if (_activeOperation == 'mediaStore' &&
+              progress.isComplete &&
+              progress.isSuccessful &&
+              !progress.isCancelled) {
+            ref.invalidate(mediaIndexProvider);
+          }
           state = LibraryState(progress: progress);
         },
         onError: (Object error) {

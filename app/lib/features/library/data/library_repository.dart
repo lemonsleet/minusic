@@ -33,6 +33,7 @@ abstract class LibraryRepository {
   Future<void> cancelScan(String requestId);
   Future<void> setSourceAvailability(String sourceId, String status);
   Future<bool> hasTracks();
+  Future<bool> hasMediaIndex() => hasTracks();
   Stream<String> watchChanges();
 
   Stream<ScanProgress> retryFailures(String requestId, List<String> uris) =>
@@ -42,6 +43,25 @@ abstract class LibraryRepository {
 class DriftLibraryRepository implements LibraryRepository {
   DriftLibraryRepository({required this._database, required this._gateway});
 
+  static const _indexed = 'library.mediaStore.indexed';
+
+  @override
+  Future<bool> hasMediaIndex() async {
+    final source = await (_database.select(
+      _database.sources,
+    )..where((s) => s.id.equals('media-store'))).getSingleOrNull();
+    if (source?.status == 'revoked') return false;
+    final marker = await _database.readSetting(_indexed);
+    if (marker != null) return marker == 'true';
+    // Previous versions already indexed MediaStore but had no explicit flag.
+    return source != null &&
+        (await (_database.select(_database.scanJobs)
+                  ..where((s) => s.status.equals('completed'))
+                  ..limit(1))
+                .getSingleOrNull()) !=
+            null;
+  }
+
   final AppDatabase _database;
   final LibraryPlatformGateway _gateway;
   final _cancelled = <String>{};
@@ -50,6 +70,7 @@ class DriftLibraryRepository implements LibraryRepository {
 
   @override
   Stream<ScanProgress> scanAll(String requestId) async* {
+    if (!await hasMediaIndex()) await _database.saveSetting(_indexed, 'false');
     yield* _runScan(
       requestId,
       _gateway.scanAll(requestId),
@@ -174,6 +195,11 @@ class DriftLibraryRepository implements LibraryRepository {
               for (final sourceId in seenSourceIds) {
                 await _database.libraryDao.refreshSourceStatusAfterFullScan(sourceId);
               }
+            }
+            if (offlineMissingSourceId == 'media-store' &&
+                result.isSuccessful &&
+                !_cancelled.contains(requestId)) {
+              await _database.saveSetting(_indexed, 'true');
             }
             yield result;
         }

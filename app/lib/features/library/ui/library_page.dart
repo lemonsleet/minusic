@@ -309,7 +309,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
     )!;
 
     final headerExtras = <Widget>[
-      if (state.isScanning && progress != null)
+      if (state.isScanning && progress != null && ref.watch(mediaIndexProvider).value == false)
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 22),
           child: Semantics(

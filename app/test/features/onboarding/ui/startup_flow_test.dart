@@ -207,6 +207,17 @@ void main() {
     expect(library.scanCalls, 2);
   });
 
+  testWidgets('cold start reuses an existing index with permission', (tester) async {
+    final library = FakeLibraryRepository()..existingTracks = true;
+    addTearDown(library.scanController.close);
+    addTearDown(library.tracksController.close);
+    addTearDown(library.changesController.close);
+    await pumpGate(tester, FakePermissionRepository(AudioPermissionStatus.granted), library);
+    await tester.pump();
+    expect(library.scanCalls, 0);
+    expect(find.text('Minusic'), findsOneWidget);
+  });
+
   testWidgets('resuming does not trigger a full MediaStore rescan', (tester) async {
     final permission = FakePermissionRepository(AudioPermissionStatus.granted);
     final library = FakeLibraryRepository();

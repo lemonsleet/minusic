@@ -52,12 +52,21 @@ class StartupController extends Notifier<StartupState> {
     await ref.read(permissionControllerProvider.notifier).refreshFromSystem();
   }
 
+  Future<void> _initializeIndex(bool regranted) async {
+    final indexed = await ref.read(mediaIndexProvider.future);
+    if (!ref.mounted || !state.permission.canScan || (indexed && !regranted)) return;
+    await ref.read(libraryControllerProvider.notifier).scanAll();
+  }
+
   void onPermissionChanged(PermissionSnapshot? previous, PermissionSnapshot next) {
     if (next.canScan && previous?.canScan != true) {
-      unawaited(ref.read(libraryControllerProvider.notifier).scanAll());
+      unawaited(
+        _initializeIndex(previous != null && previous.status != AudioPermissionStatus.undetermined),
+      );
     } else if (!next.canScan &&
         previous != null &&
         (previous.canScan || previous.status == AudioPermissionStatus.undetermined)) {
+      _reconcileTimer?.cancel();
       if (previous.canScan) {
         unawaited(ref.read(libraryControllerProvider.notifier).cancel());
       }
