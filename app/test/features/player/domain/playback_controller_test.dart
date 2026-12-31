@@ -1,5 +1,9 @@
 import 'dart:async';
 
+import 'package:minusic/features/player/data/just_audio_playback_gateway.dart';
+
+import '../data/just_audio_playback_gateway_test.dart' as decks;
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:minusic/features/library/data/library_models.dart';
 import 'package:minusic/features/player/domain/playback_audio_gateway.dart';
@@ -233,6 +237,32 @@ void main() {
 
   tearDown(() async {
     await controller.dispose();
+  });
+
+  test('native advance follows queue-next then returns to the source', () async {
+    final factory = decks.DeckFactory();
+    final engine = PlaybackController(
+      trackResolver: resolver,
+      audioGateway: JustAudioPlaybackGateway(factory: factory, session: decks.FakeSession()),
+      snapshotRepository: store,
+      notificationPermission: notifications,
+    );
+    addTearDown(engine.dispose);
+    await engine.play('r1', 'a', const TrackQuery());
+    await Future<void>.delayed(Duration.zero);
+    final deck = factory.players.single;
+    expect(deck.staged.last, 'b');
+    await engine.queueNext('y');
+    await Future<void>.delayed(Duration.zero);
+    expect(deck.staged.last, 'y');
+    deck.advance();
+    await Future<void>.delayed(Duration.zero);
+    expect(engine.snapshot.currentTrackId, 'y');
+    expect(deck.staged.last, 'b');
+    deck.advance();
+    await Future<void>.delayed(Duration.zero);
+    expect(engine.snapshot.currentTrackId, 'b');
+    expect(deck.setTrackCalls, hasLength(1));
   });
 
   test('play loads the selected source and reports one playing snapshot', () async {

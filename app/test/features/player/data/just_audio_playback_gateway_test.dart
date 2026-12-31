@@ -160,6 +160,32 @@ class FakeSession implements AudioSessionDriver {
   }
 }
 
+class FakePlaylistDeck extends FakePlayer implements PlaylistDeck {
+  final staged = <String?>[];
+  @override
+  Future<void> stage(Track? next) async {
+    staged.add(next?.id);
+  }
+
+  void advance() => _events.add(
+    const PlaybackPlayerEvent(
+      type: PlaybackAudioEventType.completed,
+      advanced: true,
+      durationMs: 10000,
+    ),
+  );
+}
+
+class DeckFactory implements PlaybackPlayerFactory {
+  final players = <FakePlaylistDeck>[];
+  @override
+  FakePlaylistDeck create() {
+    final p = FakePlaylistDeck();
+    players.add(p);
+    return p;
+  }
+}
+
 void main() {
   late FakePlayerFactory factory;
   late FakeSession session;
@@ -181,6 +207,107 @@ void main() {
     }
     expect(condition(), isTrue);
   }
+
+  group('song transitions', () {
+    late DeckFactory decks;
+    late FakePlaylistDeck first;
+    setUp(() async {
+      await gateway.dispose();
+      session = FakeSession();
+      decks = DeckFactory();
+      gateway = JustAudioPlaybackGateway(factory: decks, session: session);
+      await gateway.load(track: track('a'), requestId: 'r1', queueVersion: 1);
+      await gateway.play('r1', 1);
+      first = decks.players.single;
+    });
+    Future<void> next(String id) async {
+      await gateway.load(track: track(id), requestId: 'r2', queueVersion: 2);
+      await gateway.play('r2', 2);
+    }
+
+    Future<FakePlaylistDeck> warm() async {
+      gateway.updateTransition(mode: SongTransition.crossfade, seconds: 1.5);
+      gateway.previewNext(track('b'));
+      first.emitPosition(5000);
+      await Future<void>.delayed(Duration.zero);
+      return decks.players[1];
+    }
+
+    test('off loads only on demand', () async {
+      gateway.updateTransition(mode: SongTransition.off, seconds: 3);
+      gateway.previewNext(track('b'));
+      first.emitPosition(9000);
+      await Future<void>.delayed(Duration.zero);
+      expect(first.staged, isEmpty);
+      expect(decks.players, hasLength(1));
+      expect(gateway.handoffPending, isFalse);
+      await next('b');
+      expect(first.setTrackCalls.last.trackId, 'b');
+    });
+    test('gapless replaces a queued item and adopts the native advance once', () async {
+      final events = <PlaybackAudioEvent>[];
+      final sub = gateway.events.listen(events.add);
+      gateway.previewNext(track('b'));
+      await Future<void>.delayed(Duration.zero);
+      gateway.previewNext(track('c'));
+      await Future<void>.delayed(Duration.zero);
+      expect(first.staged, ['b', 'c']);
+      first.advance();
+      first.advance();
+      expect(gateway.handoffPending, isTrue);
+      await next('c');
+      first.emitPosition(100);
+      await Future<void>.delayed(Duration.zero);
+      expect(events.where((e) => e.type == PlaybackAudioEventType.completed).single.trackId, 'a');
+      expect(events.last.trackId, 'c');
+      expect(events.last.requestId, 'r2');
+      expect(first.setTrackCalls, const [LoadCall('a', 0)]);
+      expect(first.seekCalls, isEmpty);
+      expect(first.staged.last, isNull);
+      await sub.cancel();
+    });
+    test('mix begins at the configured boundary and seek retires the tail', () async {
+      final second = await warm();
+      expect(second.playing, isFalse);
+      expect(second.volumeCalls.last, 0);
+      first.emitPosition(8400);
+      expect(gateway.handoffPending, isFalse);
+      first.emitPosition(8500);
+      expect(gateway.handoffPending, isTrue);
+      await next('b');
+      await waitUntil(() => second.volumeCalls.last > 0);
+      expect(first.playing && second.playing, isTrue);
+      expect(first.volumeCalls.last + second.volumeCalls.last, closeTo(1, .01));
+      await gateway.seek('r2', 2, 2000);
+      await waitUntil(() => first.disposed);
+      expect(second.volumeCalls.last, 1);
+      expect(second.seekCalls, [2000]);
+    });
+    test('device loss stops both sides of an overlap', () async {
+      final second = await warm();
+      first.emitPosition(9000);
+      await next('b');
+      session.emit(PlaybackAudioEventType.deviceLost);
+      await waitUntil(() => first.disposed && !second.playing);
+      expect(first.playing, isFalse);
+    });
+    test('short remaining window ends with a single full volume deck', () async {
+      final second = await warm();
+      first.emitPosition(9800);
+      await next('b');
+      await waitUntil(() => first.disposed);
+      expect(second.volumeCalls.last, 1);
+      expect(second.playing, isTrue);
+    });
+    test('changing modes cancels speculative loading', () async {
+      final second = await warm();
+      gateway.updateTransition(mode: SongTransition.off, seconds: 3);
+      await waitUntil(() => second.disposed);
+      first.emitPosition(9100);
+      expect(gateway.handoffPending, isFalse);
+      expect(first.playing, isTrue);
+    });
+  });
 
   test('a failed load restores the previous source at its position, paused', () async {
     await gateway.load(track: track('a'), requestId: 'r1', queueVersion: 1);

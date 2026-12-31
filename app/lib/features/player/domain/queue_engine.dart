@@ -324,6 +324,13 @@ class QueueEngine {
     return (removed: true, removedCurrent: removedCurrent, successor: _current);
   }
 
+  QueueEntry? get naturalSuccessor {
+    if (_current == null || _mode == PlaybackMode.one) return _current;
+    if (_manual.isNotEmpty) return _manual.first;
+    if (_sourceCursor + 1 < _source.length) return _source[_sourceCursor + 1];
+    return _mode == PlaybackMode.list ? _source.firstOrNull : null;
+  }
+
   QueueNavigation? next({bool naturalEnd = false}) {
     if (_current == null) return null;
     if (naturalEnd && _mode == PlaybackMode.one) return QueueNavigation(_current!, restart: true);

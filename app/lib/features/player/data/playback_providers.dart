@@ -25,6 +25,14 @@ final playbackAudioGatewayProvider = FutureProvider<PlaybackAudioGateway>((ref) 
   ref.onDispose(gateway.dispose);
   void applySettings(AppSettings? settings) {
     if (settings == null) return;
+    gateway.updateTransition(
+      mode: switch (settings.transition) {
+        TransitionChoice.off => SongTransition.off,
+        TransitionChoice.crossfade => SongTransition.crossfade,
+        _ => SongTransition.gapless,
+      },
+      seconds: settings.transitionSeconds,
+    );
     gateway.updateCrossfade(enabled: settings.crossfadeEnabled, seconds: settings.crossfadeSeconds);
   }
 

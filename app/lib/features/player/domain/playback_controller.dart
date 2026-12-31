@@ -574,6 +574,17 @@ class PlaybackController implements PlaybackEngine {
       if (candidate.current == null) return _snapshot;
       return _pauseCurrent(intent);
     }
+    if (naturalEnd &&
+        !derivedFromPending &&
+        navigation.entry.entryId == _queue.current?.entryId &&
+        _naturalAttempted.length == 1 &&
+        _queue.naturalSuccessor?.entryId == navigation.entry.entryId &&
+        !pauseAfterLoad) {
+      if (_audioGateway case SongTransitionGateway(handoffPending: true)) {
+        return _loadCandidate(intent, candidate, navigation.entry, 0, naturalEnd: true);
+      }
+      if (navigation.restart) return _restart(intent);
+    }
     if (navigation.restart) {
       // A restart derived from the pending candidate must load that
       // candidate entry, never restart the live current entry (which
@@ -1245,6 +1256,7 @@ class PlaybackController implements PlaybackEngine {
     _rebaseCandidate(candidate, baseVersion);
     _queue = candidate;
     _activeRequestId = intent.requestId;
+    _naturalAttempted.clear();
     // Only a successful start clears the need to (re)load the source.
     _needsAudioLoad = false;
     _completedWhileLoading = false;
@@ -1787,6 +1799,11 @@ class PlaybackController implements PlaybackEngine {
 
   void _emit(PlaybackSnapshot value, {bool persist = true}) {
     _snapshot = value;
+    if (value.status == PlaybackStatus.playing) {
+      if (_audioGateway case final SongTransitionGateway gateway) {
+        gateway.previewNext(_queue.naturalSuccessor?.track);
+      }
+    }
     if (persist) _lastPersistedPositionMs = value.positionMs;
     if (!_snapshots.isClosed) _snapshots.add(value);
     mediaControlBridge?.publish(value, _queue.snapshot);

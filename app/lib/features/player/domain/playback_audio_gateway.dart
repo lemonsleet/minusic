@@ -86,3 +86,9 @@ abstract interface class PlaybackAudioGateway {
   Future<PlaybackDiscardResult> discard(String requestId);
   Future<void> dispose();
 }
+
+/// Optional capability. Previewing the queue must never advance its cursor.
+abstract interface class SongTransitionGateway {
+  void previewNext(Track? next);
+  bool get handoffPending;
+}
