@@ -19,7 +19,7 @@ tags: [handoff, session, holographic-ring, open-source-plugin]
 - 当前基线：
   - 开源包仓：`E:\deepseek-harness\work-workspace\holographic_ring`，分支 `feat/initial-plugin`，HEAD **`52d66ca`**（`52d66ca3cf6dd56af7361f3ece66621d7dd47bee`），**无 remote**，本地模板初始分支 `master` 未动。
   - minusic worktree：`E:\deepseek-harness\work-workspace\local-music-player-hyperos-ring`，分支 **`feat/player-holographic-ring-pkg`**（从 `21f04eb` 切出，含 D7 代码提交 `ac7d3bb`），本地提交 1 个（具体短哈希以 `git log -1` 为准；自引用无法在提交前写入文件自身）。
-  - 原玻璃环分支未受影响：`feat/player-hyperos-charging-ring` 与 `origin/feat/player-hyperos-charging-ring` 均仍在 **`21f04eb`**，`main` / `origin/main` 均为 `e8ae23d`。
+  - 原玻璃环分支未受影响：`feat/player-hyperos-charging-ring` 与 `origin/feat/player-hyperos-charging-ring` 均仍在 **`21f04eb`**。注意：另一会话在主工作区 `E:\deepseek-harness\work-workspace\local-music-player` 于 2026-12-31 20:35–20:48 向 `main` 合并并 push 了其他分支（reflog：`merge feat/home-v5-parity-2026-12-31`、`Merge branch 'fix/page-transition-overlap-2026-12-31'`，非本会话操作），因此当前 `main` / `origin/main` 已推进到 **`9006171`**；本分支 `feat/player-holographic-ring-pkg` 基于 `21f04eb`，与当前 `main` 的 merge-base 仍为 `83679d8`，尚未包含这些新 main 提交。
 - 总体结论：**已完成**（本地实施、PC 门禁、审查修复与真机验证已完成并仅本地 commit）；**但审查修复后的包 `52d66ca` 未重新装机跑真机，且正式包在设备锁释放后被外部 ADB 会话覆盖安装 debug 包并清除数据，需维护者裁决后续动作**。
 
 ## 2. 权威依据
@@ -84,6 +84,7 @@ tags: [handoff, session, holographic-ring, open-source-plugin]
 - **已知非阻塞细节**：真歌《发如雪》`tempoConfidence=0.06` 属弱置信度，flowRate 走慢波回退；`pigeon` 输入目录为单数 `pigeon/`（SPEC 部分段落写 `pigeons/`）；README 的 `doc/demo.gif` 在建 GitHub 仓前用相对路径，建仓后可换 raw URL。
 - **文档冲突或失效链接**：无（`python scripts/validate_design.py` 校验链接 PASSED）。
 - **其他接续风险**：minusic `pubspec.yaml` 当前用相对路径 `../../holographic_ring`，换机器或 CI 构建若两仓不保持平级目录会 `pub get` 失败；在推远端前需先决定改用 git/path 约定或保持目录布局。
+- **`main` 已领先本分支基点**：`main`/`origin/main` 已被外部会话推进至 `9006171`，本分支基于 `21f04eb`（与 `main` merge-base 为 `83679d8`）。若维护者决定把本接入合入当前 `main`，需由维护者明确授权后进行 merge/rebase（可能涉及播放页/设计文档冲突）并重新跑全部门禁；本会话未做合并或变基。
 
 ## 7. 等待维护者决定
 
