@@ -9,6 +9,8 @@ supersedes: null
 tags: [pages, states, navigation, p0]
 ---
 
+> **2026-12-31 · V5 已确认**　涉及本轮调整的页面、控件和动效以 [V5 设计基线](v5/README.md) 为准。其余约定继续有效。
+
 # Android P0 页面与状态契约
 
 > 本文是页面、路由和状态的唯一权威来源。视觉与组件见 [DESIGN](DESIGN.md)，跨页步骤见 [FLOWS](FLOWS.md)。状态为完整设计包待审批，不授权 Flutter 编码。

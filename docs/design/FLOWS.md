@@ -9,6 +9,8 @@ supersedes: null
 tags: [flows, acceptance, android, p0]
 ---
 
+> **2026-12-31 · V5 已确认**　涉及本轮调整的页面、控件和动效以 [V5 设计基线](v5/README.md) 为准。其余约定继续有效。
+
 # Android P0 主流程与异常分支
 
 > 步骤引用 [PAGES](PAGES.md) 的稳定页面 ID。原型按本文提供演示步骤；HTML 交互只验证设计，不证明真实 Android 功能。

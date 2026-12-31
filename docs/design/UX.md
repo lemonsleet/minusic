@@ -9,6 +9,8 @@ supersedes: null
 tags: [ux, interaction, android, p0]
 ---
 
+> **2026-12-31 · V5 已确认**　涉及本轮调整的页面、控件和动效以 [V5 设计基线](v5/README.md) 为准。其余约定继续有效。
+
 # Android P0 跨页交互契约
 
 > 本文只维护产品交互原则和跨页状态。页面/路由见 [PAGES](PAGES.md)，视觉组件见 [DESIGN](DESIGN.md)。依据 [M0 决策](../product/M0-DECISIONS.md) 与 [技术架构](../arch/ARCHITECTURE.md)；旧四 Tab、迷你播放栏和桌面基线不再是当前实现依据。

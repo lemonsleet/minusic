@@ -11,7 +11,7 @@ tags: [design, flutter, handoff, acceptance]
 
 # Android P0 设计到 Flutter 开发交接
 
-> 状态：设计包已补齐，**视觉定稿仍待维护者审批**。审批前不开始 Flutter 产品编码。本文件是唯一设计开发交接入口。
+> **2026-12-31 · 视觉稿已确认**　先读 [V5 设计基线](v5/README.md)，再对照 [图册](v5/index.html) 和 [交互原型](v5/Minusic.html)。V5 涉及的页面和动效以该稿为准。应用实现与验收另行跟进。
 
 ## 1. 阅读顺序与权威边界
 
@@ -21,7 +21,7 @@ tags: [design, flutter, handoff, acceptance]
 4. [FLOWS.md](FLOWS.md)：五条主流程及异常分支。
 5. [MOTION.md](MOTION.md) 与 [A11Y.md](A11Y.md)：专项行为和验收。
 6. [UX.md](UX.md)：跨页状态和产品交互原则。
-7. [prototype.html](prototype.html)：页面、状态与流程演示。
+7. [V5 交互原型](v5/Minusic.html) 用于页面与动效评审。[v1.14 原型](prototype.html) 保留用于历史流程回归。
 
 Tokens 以 [tokens.json](tokens.json) 为准，[tokens.css](tokens.css) 为原型镜像。旧 `exploration/`、`UX-desktop-baseline.md` 和旧歌词预览只作历史参考。
 
@@ -69,7 +69,7 @@ Tokens 以 [tokens.json](tokens.json) 为准，[tokens.css](tokens.css) 为原�
 
 ## 4. 原型使用
 
-- 直接用支持 JavaScript 的现代浏览器打开 `prototype.html`，或在项目根目录运行 `python -m http.server 8765 --bind 127.0.0.1` 后访问 `http://127.0.0.1:8765/docs/design/prototype.html`。
+- 直接用支持 JavaScript 的现代浏览器打开 `v5/index.html`，或在项目根目录运行 `python -m http.server 8765 --bind 127.0.0.1` 后访问 `http://127.0.0.1:8765/docs/design/v5/index.html`。
 - 左侧选择 18 个页面；顶部选择五条流程；状态下拉切换空/加载/错误/离线；另有 360dp、2.0× 字体和减少动态开关。
 - 歌曲更多、多选、加入歌单、确认对话框和恢复步骤均可点击。
 - 原型是视觉交互演示，**不执行真实音频、文件或备份操作**，不能作为 Android 真机证据。

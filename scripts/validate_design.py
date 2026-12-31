@@ -4,6 +4,7 @@ import json
 import re
 import sys
 from pathlib import Path
+from urllib.parse import unquote
 
 ROOT = Path(__file__).resolve().parents[1]
 DESIGN = ROOT / "docs" / "design"
@@ -177,6 +178,18 @@ core_docs += [ROOT / rel for rel in [
     "docs/INDEX.md", "docs/HANDOFF.md",
 ]]
 link_re = re.compile(r"\[[^]]*\]\(<?([^)>]+?)>?\)")
+v5 = DESIGN / "v5"
+core_docs.append(v5 / "README.md")
+gallery = text(v5 / "index.html")
+targets = re.findall(r'(?:src|href)="([^"]+)"', gallery)
+routes = {url for url in targets if url.startswith("Minusic.html#")}
+require(len(routes) == 68, f"expected 68 unique V5 routes, found {len(routes)}")
+assets = {unquote(url.split("#", 1)[0]) for url in targets if not url.startswith("#")}
+require(len({a for a in assets if a.startswith("verified/")}) == 72, "expected 72 V5 screenshots")
+for asset in assets | {"Minusic.html", "Minusic-motion.mp4", "core.png", "cover-sources.txt"}:
+    path = v5 / asset
+    require(path.is_file() and path.stat().st_size > 0, f"missing or empty V5 file: {asset}")
+
 for doc in core_docs:
     body = text(doc)
     for target in link_re.findall(body):
