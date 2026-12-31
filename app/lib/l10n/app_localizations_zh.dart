@@ -1333,6 +1333,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get hapticCrisp => '清晰';
 
   @override
+  String get pauseWhenMutedNote => '媒体音量降为零时暂停，调高音量后手动继续。';
+
+  @override
+  String get lockScreenPlayerNote => '在应用前台锁屏后显示当前歌曲和播放控制。';
+
+  @override
   String get pauseWhenMuted => '静音时暂停';
 
   @override

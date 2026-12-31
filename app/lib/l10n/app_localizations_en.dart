@@ -1352,6 +1352,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get hapticCrisp => 'Crisp';
 
   @override
+  String get pauseWhenMutedNote => 'Pause at zero media volume. Resume manually.';
+
+  @override
+  String get lockScreenPlayerNote =>
+      'Show the current track and controls when locking with Minusic open.';
+
+  @override
   String get pauseWhenMuted => 'Pause when muted';
 
   @override

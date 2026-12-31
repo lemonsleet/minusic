@@ -2517,6 +2517,18 @@ abstract class AppLocalizations {
   /// **'Crisp'**
   String get hapticCrisp;
 
+  /// No description provided for @pauseWhenMutedNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause at zero media volume. Resume manually.'**
+  String get pauseWhenMutedNote;
+
+  /// No description provided for @lockScreenPlayerNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Show the current track and controls when locking with Minusic open.'**
+  String get lockScreenPlayerNote;
+
   /// No description provided for @pauseWhenMuted.
   ///
   /// In en, this message translates to:

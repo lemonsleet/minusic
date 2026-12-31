@@ -1,3 +1,7 @@
+import 'package:flutter/services.dart';
+import 'package:minusic/features/settings/data/app_settings_repository.dart';
+import 'package:minusic/features/player/data/media_mute.dart';
+
 import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' show Tristate;
@@ -428,6 +432,7 @@ Future<ProviderContainer> pumpShell(
   FakeFavoriteRepository? favorites,
   FakePlaylistRepository? playlists,
   List<Track>? tracks,
+  AppSettings? settings,
   bool reducedMotion = false,
 }) async {
   final database = AppDatabase.forTest(NativeDatabase.memory());
@@ -443,6 +448,7 @@ Future<ProviderContainer> pumpShell(
   }
   final container = ProviderContainer(
     overrides: [
+      if (settings != null) appSettingsProvider.overrideWith((ref) => Stream.value(settings)),
       appDatabaseProvider.overrideWithValue(database),
       audioPermissionRepositoryProvider.overrideWithValue(FakePermissionRepository()),
       libraryRepositoryProvider.overrideWithValue(FakeLibraryRepository(tracks ?? [testTrack()])),
@@ -478,7 +484,33 @@ Future<void> goTo(WidgetTester tester, String path) async {
   await settle(tester);
 }
 
+Future<void> platformEvent(
+  WidgetTester tester,
+  MethodChannel channel,
+  String method, [
+  Object? value,
+]) async {
+  await tester.binding.defaultBinaryMessenger.handlePlatformMessage(
+    channel.name,
+    channel.codec.encodeMethodCall(MethodCall(method, value)),
+    (_) {},
+  );
+  await settle(tester);
+}
+
 void main() {
+  testWidgets('media mute pauses exactly once when enabled', (tester) async {
+    final engine = FakePlaybackEngine(
+      const PlaybackSnapshot(currentTrackId: 'track-1', status: PlaybackStatus.playing),
+      currentTrack: testTrack(),
+    );
+    await pumpShell(tester, engine: engine, settings: const AppSettings(pauseWhenMuted: true));
+    await platformEvent(tester, mediaMuteChannel, 'muted');
+    await platformEvent(tester, mediaMuteChannel, 'muted');
+    expect(engine.commands.where((c) => c == 'pauseExplicit'), hasLength(1));
+    expect(engine.snapshot.status, PlaybackStatus.paused);
+  });
+
   testWidgets(
     'library home matches design: All Music title, full-width pinned search, no sort/icons',
     (tester) async {

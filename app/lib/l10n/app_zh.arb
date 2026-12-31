@@ -405,6 +405,8 @@
   "hapticSoft": "轻柔",
   "hapticStandard": "标准",
   "hapticCrisp": "清晰",
+  "pauseWhenMutedNote": "媒体音量降为零时暂停，调高音量后手动继续。",
+  "lockScreenPlayerNote": "在应用前台锁屏后显示当前歌曲和播放控制。",
   "pauseWhenMuted": "静音时暂停",
   "lockScreenPlayer": "锁屏显示播放页"
 }

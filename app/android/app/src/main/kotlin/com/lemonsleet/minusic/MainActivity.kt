@@ -16,6 +16,7 @@ import io.flutter.plugin.common.MethodChannel
 import java.util.concurrent.Executors
 
 class MainActivity : AudioServiceActivity() {
+    private var muteObserver: MediaMuteObserver? = null
     private lateinit var libraryBridge: LibraryBridge
     private val pickerSession = PickerSession()
     private val backupIoExecutor = Executors.newSingleThreadExecutor()
@@ -25,6 +26,7 @@ class MainActivity : AudioServiceActivity() {
 
     override fun configureFlutterEngine(engine: FlutterEngine) {
         super.configureFlutterEngine(engine)
+        muteObserver = MediaMuteObserver(applicationContext, engine.dartExecutor.binaryMessenger)
         MethodChannel(engine.dartExecutor.binaryMessenger, "system_permissions")
             .setMethodCallHandler { call, result ->
                 when (call.method) {
@@ -287,6 +289,7 @@ class MainActivity : AudioServiceActivity() {
         }
         backupIoExecutor.shutdown()
         if (::libraryBridge.isInitialized) libraryBridge.dispose()
+        muteObserver?.dispose()
         super.onDestroy()
     }
 }

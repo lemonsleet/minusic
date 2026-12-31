@@ -165,7 +165,8 @@ void main() {
     final switches = tester
         .widgetList<UiSwitch>(find.byType(UiSwitch, skipOffstage: false))
         .toList();
-    expect(switches, hasLength(5));
+    expect(switches, hasLength(6));
+    expect(tester.widget<UiSwitch>(_switchIn('静音时暂停')).value, isFalse);
     for (var i = 0; i < switches.length; i++) {
       expect(switches[i].onChanged, isNotNull, reason: 'switch $i enabled');
     }

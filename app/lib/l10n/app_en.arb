@@ -894,6 +894,8 @@
   "hapticSoft": "Soft",
   "hapticStandard": "Standard",
   "hapticCrisp": "Crisp",
+  "pauseWhenMutedNote": "Pause at zero media volume. Resume manually.",
+  "lockScreenPlayerNote": "Show the current track and controls when locking with Minusic open.",
   "pauseWhenMuted": "Pause when muted",
   "lockScreenPlayer": "Show player on lock screen"
 }

@@ -220,6 +220,17 @@ class _PlaybackSettingsPageState extends ConsumerState<PlaybackSettingsPage> {
               ),
             ],
           ),
+          SettingsGroup(
+            children: [
+              SettingsSwitchRow(
+                icon: MinusicIcons.volumeOff,
+                title: l10n.pauseWhenMuted,
+                note: l10n.pauseWhenMutedNote,
+                value: settings.pauseWhenMuted,
+                onChanged: (v) => _persist(() => repository.savePlayback(pauseWhenMuted: v)),
+              ),
+            ],
+          ),
           SettingsGroupLabel(text: l10n.hapticLevelTitle),
           UiSegmentedCapsule<HapticLevel>(
             semanticLabel: l10n.hapticLevelTitle,

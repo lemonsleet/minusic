@@ -20,6 +20,12 @@ void main() {
     expect((await repository.watch().first).hapticLevel, HapticLevel.soft);
   });
 
+  test('pauseWhenMuted opt in persists', () async {
+    expect((await repository.watch().first).pauseWhenMuted, isFalse);
+    await repository.savePlayback(pauseWhenMuted: true);
+    expect((await repository.watch().first).pauseWhenMuted, isTrue);
+  });
+
   test('defaults: system language/theme, 青玉案, gapless transition, skip on', () async {
     final s = await repository.watch().first;
     expect(s.language, LanguageChoice.system);

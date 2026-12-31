@@ -11,6 +11,7 @@ import 'package:minusic/ui/scroll_behavior.dart';
 import 'package:minusic/ui/haptics.dart';
 import 'package:minusic/shared/widgets/track_tile.dart';
 import 'package:minusic/features/player/data/playback_providers.dart';
+import 'package:minusic/features/player/data/media_mute.dart';
 
 /// Resolves supported app locales: any zh (incl. zh-TW/HK/MO) maps to
 /// Simplified Chinese (no Traditional option, 2026-12-29 定版), en maps to
@@ -58,6 +59,7 @@ class _MinusicAppState extends ConsumerState<MinusicApp> with WidgetsBindingObse
 
   @override
   Widget build(BuildContext context) {
+    ref.watch(mediaMuteProvider);
     final failedTracks = ref.watch(failedTracksProvider);
     final router = ref.watch(appRouterProvider);
     final settings = ref.watch(appSettingsProvider).value ?? const AppSettings();
