@@ -1,5 +1,7 @@
 # 状态板
 
+> **V5 首页 TabBar**　曲库和我的共用底部渐变，随底栏显隐，不拦截列表触摸。真机未测。
+
 > **2026-12-31 · 搜索与添加歌曲**　[Figma 五态](https://www.figma.com/design/wNN7ANpDH9uaW6JwlcKqVP?node-id=59-257)。V5 与 Flutter 已同步吸顶文字标签栏、跨标签勾选、首页原位搜索与歌曲全选。歌手多选及后续批量操作待讨论。静态分析无问题，Flutter 全量 714 项通过，V5 原型 69 个页面检查通过。Android 真机未测。
 
 

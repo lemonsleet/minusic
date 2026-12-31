@@ -518,6 +518,16 @@ void main() {
     expect(find.text('我的'), findsNothing);
     final libraryCenter = tester.getRect(find.byKey(navCenterKey));
     final libraryShell = tester.getRect(find.byKey(navShellKey));
+    final fade = find.byKey(navGradientKey);
+    final gradient =
+        (tester.widget<DecoratedBox>(fade).decoration as BoxDecoration).gradient! as LinearGradient;
+    expect(gradient.stops, [0.0, 0.72]);
+    expect(gradient.colors.first.a, 0);
+    expect(gradient.colors.last, Theme.of(tester.element(fade)).extension<AppColors>()!.background);
+    expect(
+      tester.getSize(fade).width,
+      tester.view.physicalSize.width / tester.view.devicePixelRatio,
+    );
     expect(libraryShell.width, 204);
     expect(libraryShell.height, 58);
     expect(libraryCenter.width, 56);
