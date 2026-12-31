@@ -51,6 +51,15 @@ android {
         targetSdk = 35
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+
+        // Optional isolated package id for the standalone HolographicChargingRing Demo.
+        // Only active when passed via `-PringDemoApplicationIdSuffix=ringdemo`
+        // (e.g. `--android-project-arg=ringDemoApplicationIdSuffix=ringdemo`).
+        // Default builds keep the exact production applicationId.
+        val ringDemoSuffix = providers.gradleProperty("ringDemoApplicationIdSuffix").orNull
+        if (!ringDemoSuffix.isNullOrBlank()) {
+            applicationIdSuffix = if (ringDemoSuffix.startsWith(".")) ringDemoSuffix else ".$ringDemoSuffix"
+        }
     }
 
     signingConfigs {

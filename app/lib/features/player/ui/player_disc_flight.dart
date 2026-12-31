@@ -4,7 +4,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:minusic/core/theme/app_theme.dart';
-import 'package:minusic/features/player/ui/vinyl_disc.dart';
+import 'package:minusic/features/player/ui/holographic_charging_ring.dart';
 
 const navDiscFlightKey = Key('nav-disc-flight');
 const playerDiscFlightDuration = Duration(milliseconds: 420);
@@ -46,7 +46,8 @@ final playerDiscFlightProvider =
     );
 
 /// Visual used only during the flight: starts as the 56dp mini vinyl with its
-/// inset circular cover and morphs into the real VinylDisc as it moves/grows.
+/// inset circular cover and morphs into the player page's holographic glass ring
+/// as it moves/grows so the flight lands seamlessly on the real stage visual.
 class PlayerDiscFlightVisual extends StatelessWidget {
   const PlayerDiscFlightVisual({
     super.key,
@@ -75,10 +76,16 @@ class PlayerDiscFlightVisual extends StatelessWidget {
           // never washes out to a translucent disc mid-flight.
           Opacity(
             opacity: progress <= 0 ? 0 : 1,
-            child: VinylDisc(
+            child: HolographicChargingRing(
               size: size,
-              playing: playing,
-              artworkPath: artworkPath,
+              isAnimating: playing,
+              backgroundMode: HolographicBackgroundMode.pageGradientBlend,
+              pageGradientColors: [
+                Color.lerp(colors.background, colors.accentSoft, 0.58)!,
+                Color.lerp(colors.background, colors.accentSoft, 0.18)!,
+                colors.background,
+              ],
+              pageGradientRect: Offset.zero & MediaQuery.sizeOf(context),
               semanticsLabel: '',
             ),
           ),

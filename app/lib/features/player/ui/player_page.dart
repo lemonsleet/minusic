@@ -1,5 +1,7 @@
 import 'dart:async';
+import 'dart:io';
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 // ignore: deprecated_member_use — project material import convention
 import 'package:flutter/material.dart';
@@ -11,9 +13,9 @@ import 'package:minusic/core/theme/app_theme.dart';
 import 'package:minusic/features/collections/data/playlist_repository.dart';
 import 'package:minusic/features/library/ui/library_controller.dart';
 import 'package:minusic/features/player/domain/playback_models.dart';
+import 'package:minusic/features/player/ui/holographic_charging_ring.dart';
 import 'package:minusic/features/player/ui/player_disc_flight.dart';
 import 'package:minusic/features/player/ui/player_providers.dart';
-import 'package:minusic/features/player/ui/vinyl_disc.dart';
 import 'package:minusic/l10n/app_localizations.dart';
 import 'package:minusic/shared/playback/queue_launcher.dart';
 import 'package:minusic/shared/widgets/app_bottom_sheet.dart';
@@ -49,9 +51,12 @@ class PlayerPage extends ConsumerStatefulWidget {
 class _PlayerPageState extends ConsumerState<PlayerPage> with SingleTickerProviderStateMixin {
   final _discKey = GlobalKey();
   final _progressKey = GlobalKey();
+  final _bgGradientKey = GlobalKey();
   double? _dragPosition;
-  String? _dragEntryId;
-  Future<void> _armChain = Future.value();
+
+  String? _loadedArtworkPath;
+  ui.Image? _coverImage;
+  int _coverRequestId = 0;
 
   double _pullOffset = 0;
   late final AnimationController _pullController = AnimationController(vsync: this);
@@ -96,8 +101,44 @@ class _PlayerPageState extends ConsumerState<PlayerPage> with SingleTickerProvid
 
   @override
   void dispose() {
+    _coverRequestId++;
     _pullController.dispose();
+    _coverImage?.dispose();
+    _coverImage = null;
     super.dispose();
+  }
+
+  /// Loads the current track cover once per artwork path for use as the ring's
+  /// Shader refraction texture. Missing/unreadable covers fall back to page gradient.
+  void _syncCoverImage(String? path) {
+    if (path == _loadedArtworkPath) return;
+    _loadedArtworkPath = path;
+    final req = ++_coverRequestId;
+    if (path == null || path.isEmpty || !File(path).existsSync()) {
+      final old = _coverImage;
+      _coverImage = null;
+      if (old != null) {
+        WidgetsBinding.instance.addPostFrameCallback((_) => old.dispose());
+      }
+      return;
+    }
+    decodeRingImageFromFile(path, targetWidth: 1280)
+        .then((img) {
+          if (!mounted || req != _coverRequestId) {
+            img.dispose();
+            return;
+          }
+          setState(() {
+            final old = _coverImage;
+            _coverImage = img;
+            if (old != null) {
+              WidgetsBinding.instance.addPostFrameCallback((_) => old.dispose());
+            }
+          });
+        })
+        .catchError((Object _) {
+          // Keep graceful null-texture fallback without crashing player UI.
+        });
   }
 
   void _animatePullTo(double target, {required bool thenPop, double velocityY = 0}) {
@@ -159,27 +200,11 @@ class _PlayerPageState extends ConsumerState<PlayerPage> with SingleTickerProvid
   }
 
   bool _canPullStartAt(Offset globalPos) {
-    // Exclude progress slider touch band and the tonearm region so dragging
-    // those never pulls the whole page down.
+    // Exclude progress slider touch band so dragging it never pulls the page down.
     final sliderBox = _progressKey.currentContext?.findRenderObject() as RenderBox?;
     if (sliderBox != null && sliderBox.hasSize) {
       final r = sliderBox.localToGlobal(Offset.zero) & sliderBox.size;
       if (r.inflate(4).contains(globalPos)) return false;
-    }
-    final discBox = _discKey.currentContext?.findRenderObject() as RenderBox?;
-    if (discBox != null && discBox.hasSize) {
-      // VinylDisc root box is widened by 48dp overhang per side for tonearm
-      // hit-testing; its HEIGHT equals the visual disc diameter.
-      final size = discBox.size.height;
-      final origin = discBox.localToGlobal(Offset.zero);
-      final discLeft = origin.dx + (discBox.size.width - size) / 2;
-      final armZone = Rect.fromLTWH(
-        discLeft + size * 0.62,
-        origin.dy - 16,
-        size * 0.38 + 80,
-        size + 32,
-      );
-      if (armZone.contains(globalPos)) return false;
     }
     return true;
   }
@@ -214,6 +239,7 @@ class _PlayerPageState extends ConsumerState<PlayerPage> with SingleTickerProvid
     final baseTrack = state.track;
     final liveTrack = baseTrack == null ? null : ref.watch(liveTrackProvider(baseTrack.id)).value;
     final track = liveTrack ?? baseTrack;
+    _syncCoverImage(track?.artworkRef);
     final durationMs = state.snapshot.durationMs;
     final positionMs = (_dragPosition ?? state.snapshot.positionMs.toDouble()).clamp(
       0.0,
@@ -265,6 +291,7 @@ class _PlayerPageState extends ConsumerState<PlayerPage> with SingleTickerProvid
       child: Transform.translate(
         offset: Offset(0, _pullOffset),
         child: DecoratedBox(
+          key: _bgGradientKey,
           decoration: BoxDecoration(
             gradient: LinearGradient(
               begin: Alignment.topCenter,
@@ -321,10 +348,34 @@ class _PlayerPageState extends ConsumerState<PlayerPage> with SingleTickerProvid
                                         excluding: hideDiscForFlight,
                                         child: Opacity(
                                           opacity: hideDiscForFlight ? 0 : 1,
-                                          child: VinylDisc(
+                                          child: HolographicChargingRing(
                                             size: discSize,
-                                            playing: isPlaying,
-                                            artworkPath: track?.artworkRef,
+                                            backgroundImage: _coverImage,
+                                            backgroundMode:
+                                                HolographicBackgroundMode.pageGradientBlend,
+                                            pageGradientColors: [
+                                              Color.lerp(
+                                                colors.background,
+                                                colors.accentSoft,
+                                                0.58,
+                                              )!,
+                                              Color.lerp(
+                                                colors.background,
+                                                colors.accentSoft,
+                                                0.18,
+                                              )!,
+                                              colors.background,
+                                            ],
+                                            pageGradientRect: _pageGradientGlobalRect(context),
+                                            backgroundCoverRect:
+                                                Offset.zero & MediaQuery.sizeOf(context),
+                                            ringScaleFactor: 1.06,
+                                            isAnimating: isPlaying,
+                                            progress: durationMs == 0
+                                                ? 0
+                                                : (positionMs / durationMs)
+                                                      .clamp(0.0, 1.0)
+                                                      .toDouble(),
                                             semanticsLabel: track == null
                                                 ? l10n.openPlayerEmpty
                                                 : (isPlaying
@@ -335,20 +386,6 @@ class _PlayerPageState extends ConsumerState<PlayerPage> with SingleTickerProvid
                                                 : () => ref
                                                       .read(playerUiControllerProvider.notifier)
                                                       .togglePlay(),
-                                            progress: durationMs == 0
-                                                ? 0
-                                                : (positionMs / durationMs)
-                                                      .clamp(0.0, 1.0)
-                                                      .toDouble(),
-                                            onArmDragStart: () {
-                                              _dragEntryId = state.snapshot.currentEntryId;
-                                            },
-                                            onArmCancel: () {
-                                              _dragEntryId = null;
-                                            },
-                                            onArmRelease: track == null
-                                                ? null
-                                                : (ratio) => _onArmRelease(ratio),
                                           ),
                                         ),
                                       ),
@@ -637,24 +674,17 @@ class _PlayerPageState extends ConsumerState<PlayerPage> with SingleTickerProvid
     return math.min(byWidth, math.max(168.0, constraints.maxHeight - 560));
   }
 
-  /// Arm dropped on the disc -> cut directly to NEXT track (never seek).
-  /// Arm dragged back out to rest -> pause (D7). Releases are serialized and
-  /// verify the track entry did not change mid-drag.
-  void _onArmRelease(double? ratio) {
-    final dragEntryId = _dragEntryId;
-    _dragEntryId = null;
-    _armChain = _armChain.then((_) async {
-      final controller = ref.read(playerUiControllerProvider.notifier);
-      final live = ref.read(playerUiControllerProvider).snapshot;
-      if (dragEntryId == null || live.currentEntryId != dragEntryId) return;
-      if (ratio == null) {
-        await controller.pauseExplicit();
-      } else {
-        await controller.next();
-      }
-    });
-    unawaited(_armChain);
+  Rect _pageGradientGlobalRect(BuildContext context) {
+    final box = _bgGradientKey.currentContext?.findRenderObject() as RenderBox?;
+    if (box != null && box.hasSize) {
+      return box.localToGlobal(Offset.zero) & box.size;
+    }
+    final sz = MediaQuery.sizeOf(context);
+    return Rect.fromLTWH(0, 0, sz.width, sz.height);
   }
+
+  /// Arm removed with vinyl turntable: stage ring tap toggles playback, bottom
+  /// transport buttons continue to provide previous/next/pause controls.
 
   Future<void> _showQueue(BuildContext context) =>
       showAppBottomSheet<void>(context: context, builder: (_) => const _QueueSheet());

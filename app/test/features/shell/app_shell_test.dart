@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:math' as math;
 import 'dart:ui' show Tristate;
 
 import 'package:drift/native.dart';
@@ -25,7 +24,7 @@ import 'package:minusic/features/player/domain/playback_engine.dart';
 import 'package:minusic/features/player/domain/playback_models.dart';
 import 'package:minusic/features/player/ui/player_disc_flight.dart';
 import 'package:minusic/features/player/ui/player_page.dart';
-import 'package:minusic/features/player/ui/vinyl_disc.dart';
+import 'package:minusic/features/player/ui/holographic_charging_ring.dart';
 import 'package:minusic/features/library/ui/track_edit_page.dart';
 import 'package:minusic/shared/widgets/floating_nav_bar.dart';
 import 'package:minusic/shared/widgets/track_tile.dart';
@@ -631,7 +630,7 @@ void main() {
     await tester.pump();
     expect(find.byKey(navDiscFlightKey), findsNothing);
     expect(find.byType(PlayerPage), findsOneWidget);
-    final bigDisc = tester.getRect(find.byKey(vinylDiscKey));
+    final bigDisc = tester.getRect(find.byKey(holographicChargingRingKey));
     expect(mid.width, lessThan(bigDisc.width));
     expect(find.byKey(navPlayerButtonKey), findsOneWidget);
     expect(find.byKey(navDiscSurfaceKey), findsNothing);
@@ -655,7 +654,7 @@ void main() {
 
     expect(find.byKey(navDiscFlightKey), findsNothing);
     expect(find.byType(PlayerPage), findsOneWidget);
-    expect(find.byKey(vinylDiscKey), findsOneWidget);
+    expect(find.byKey(holographicChargingRingKey), findsOneWidget);
     expect(find.byKey(navPlayerButtonKey), findsOneWidget);
   });
 
@@ -826,22 +825,29 @@ void main() {
     expect(engine.commands.any((command) => command.startsWith('toggle:')), isTrue);
   });
 
-  testWidgets('reduced motion keeps the vinyl still but preserves controls', (tester) async {
-    await pumpShell(
-      tester,
-      engine: FakePlaybackEngine(
-        PlaybackSnapshot(currentTrackId: 'track-1', status: PlaybackStatus.playing),
-        currentTrack: testTrack(),
-      ),
-      reducedMotion: true,
+  testWidgets('reduced motion keeps the player ring still but preserves controls', (tester) async {
+    final engine = FakePlaybackEngine(
+      PlaybackSnapshot(currentTrackId: 'track-1', status: PlaybackStatus.playing),
+      currentTrack: testTrack(),
     );
+    await pumpShell(tester, engine: engine, reducedMotion: true);
     await goTo(tester, '/library/player');
 
-    final first = tester.widget<Transform>(find.byKey(vinylDiscRotorKey)).transform;
+    HolographicRingPainter ringPainter() {
+      final cp = tester.widget<CustomPaint>(find.byKey(holographicChargingRingPaintKey));
+      return cp.painter! as HolographicRingPainter;
+    }
+
+    final firstTime = ringPainter().time;
     await tester.pump(const Duration(seconds: 1));
-    expect(tester.widget<Transform>(find.byKey(vinylDiscRotorKey)).transform, first);
+    expect(ringPainter().time, closeTo(firstTime, 1e-6));
     expect(find.byKey(navCenterKey), findsOneWidget);
     expect(find.byKey(navPlayerButtonKey), findsOneWidget);
+
+    await tester.tap(find.byKey(playerPlayKey));
+    await settle(tester);
+    expect(engine.commands.any((c) => c.startsWith('toggle:')), isTrue);
+    expect(engine.snapshot.status, PlaybackStatus.paused);
   });
 
   testWidgets('branch state survives navigating to the player and back', (tester) async {
@@ -1259,7 +1265,7 @@ void main() {
       );
       await goTo(tester, '/library/player');
 
-      final discRect = tester.getRect(find.byKey(vinylDiscKey));
+      final discRect = tester.getRect(find.byKey(holographicChargingRingKey));
       final titleRect = tester.getRect(find.byKey(playerTitleKey));
       final artistRect = tester.getRect(find.byKey(playerArtistKey));
       final timeRect = tester.getRect(find.byKey(playerTimeRowKey));
@@ -1421,7 +1427,7 @@ void main() {
     semantics.dispose();
   });
 
-  testWidgets('tonearm whole-outside drag does not pause a track changed mid-drag', (tester) async {
+  testWidgets('ring stage drag with track change mid-drag commits no cut or pause', (tester) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -1436,22 +1442,22 @@ void main() {
     );
     await pumpShell(tester, engine: engine);
     await goTo(tester, '/library/player');
-    final rect = tester.getRect(find.byKey(vinylDiscKey));
-    final k = rect.width / 312;
-    final gesture = await tester.startGesture(Offset(rect.left + 308 * k, rect.top + 135 * k));
-    await gesture.moveBy(const Offset(30, -30));
+    final rect = tester.getRect(find.byKey(holographicChargingRingKey));
+    final gesture = await tester.startGesture(Offset(rect.left + 40, rect.center.dy));
+    await gesture.moveBy(const Offset(35, 0));
     await tester.pump(const Duration(milliseconds: 50));
     engine.currentTrack = testTrack(id: 'track-2', title: '第二首');
     engine.emit(engine.snapshot.copyWith(currentTrackId: 'track-2', currentEntryId: 'e2'));
     await tester.pump();
-    await gesture.moveBy(const Offset(20, -20));
+    await gesture.moveBy(const Offset(40, -6));
     await gesture.up();
     await settle(tester);
     expect(engine.commands, isEmpty);
     expect(engine.snapshot.status, PlaybackStatus.playing);
+    expect(find.byType(PlayerPage), findsOneWidget);
   });
 
-  testWidgets('tonearm drop cuts to next track without seeking (including loading state)', (
+  testWidgets('tapping glass ring toggles play without cutting or seeking in loading state', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(390, 844);
@@ -1468,28 +1474,16 @@ void main() {
     );
     await pumpShell(tester, engine: engine);
     await goTo(tester, '/library/player');
-    final rect = tester.getRect(find.byKey(vinylDiscKey));
-    final k = rect.width / 312;
-    // Pivot in disc-local (157k,58k) from center; base vector (-50k,-128k); angle 0 = outer groove.
-    final pivot = Offset(rect.center.dx + 157 * k, rect.center.dy + 58 * k);
-    const base = Offset(-50, -128);
-    Offset atAngle(double deg) {
-      final rad = deg * math.pi / 180;
-      final dx = base.dx * k;
-      final dy = base.dy * k;
-      return pivot +
-          Offset(dx * math.cos(rad) - dy * math.sin(rad), dx * math.sin(rad) + dy * math.cos(rad));
-    }
-
-    final gesture = await tester.startGesture(atAngle(tonearmRestDegrees));
-    await gesture.moveBy(const Offset(-4, 20));
-    await gesture.moveTo(atAngle(-7));
-    await tester.pump(const Duration(milliseconds: 50));
-    await gesture.up();
+    await tester.tap(find.byKey(holographicChargingRingKey));
     await settle(tester);
-    expect(engine.commands.where((c) => c.startsWith('next:')), isNotEmpty);
+    expect(engine.commands.where((c) => c.startsWith('next:')), isEmpty);
     expect(engine.commands.where((c) => c.startsWith('seek:')), isEmpty);
-    expect(engine.commands, isNot(contains('playExplicit')));
+    expect(
+      engine.commands.every(
+        (c) => c.startsWith('toggle:') || c == 'playExplicit' || c == 'pauseExplicit',
+      ),
+      isTrue,
+    );
   });
 
   testWidgets(
