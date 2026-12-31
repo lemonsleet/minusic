@@ -7,7 +7,6 @@ import 'package:minusic/ui/buttons.dart';
 import 'package:minusic/ui/controls.dart';
 import 'package:minusic/ui/haptics.dart';
 import 'package:minusic/ui/icons.dart';
-import 'package:minusic/ui/large_title.dart';
 import 'package:minusic/ui/springs.dart';
 import 'package:minusic/ui/tokens.dart';
 
@@ -535,15 +534,12 @@ class SettingsPageHeader extends StatelessWidget {
           onPressed: () => Navigator.maybePop(context),
         ),
         Expanded(
-          child: LargeTitleTransform(
-            alignment: Alignment.bottomCenter,
-            child: Text(
-              title,
-              textAlign: TextAlign.center,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(color: colors.text, fontSize: 24, fontWeight: FontWeight.w800),
-            ),
+          child: Text(
+            title,
+            textAlign: TextAlign.center,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(color: colors.text, fontSize: 24, fontWeight: FontWeight.w800),
           ),
         ),
         const SizedBox(width: 48),

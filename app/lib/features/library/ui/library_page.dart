@@ -26,7 +26,6 @@ import 'package:minusic/shared/widgets/track_tile.dart';
 import 'package:minusic/ui/buttons.dart';
 import 'package:minusic/ui/haptics.dart';
 import 'package:minusic/ui/icons.dart';
-import 'package:minusic/ui/large_title.dart';
 
 const librarySearchKey = Key('library-search');
 const libraryArtistsKey = Key('library-artists');
@@ -226,16 +225,14 @@ class SearchWrapHeaderDelegate extends SliverPersistentHeaderDelegate {
   }
 }
 
-/// Combined pinned library header: the brand title row cross-fades from the
-/// large title into a compact navigation title while scrolling, with the
-/// full-width search box pinned directly below it.
+/// Combined pinned library header: the brand title row stays static while
+/// scrolling, with the full-width search box pinned directly below it.
 class LibraryHeaderDelegate extends SliverPersistentHeaderDelegate {
   LibraryHeaderDelegate({
     required this.titleExtent,
     required this.searchExtent,
     required this.boxHeight,
     required this.titleBuilder,
-    required this.navTitleBuilder,
     required this.searchBuilder,
   });
 
@@ -243,7 +240,6 @@ class LibraryHeaderDelegate extends SliverPersistentHeaderDelegate {
   final double searchExtent;
   final double boxHeight;
   final WidgetBuilder titleBuilder;
-  final WidgetBuilder navTitleBuilder;
   final Widget Function(BuildContext context, bool stuck) searchBuilder;
 
   @override
@@ -264,15 +260,7 @@ class LibraryHeaderDelegate extends SliverPersistentHeaderDelegate {
       color: colors.background,
       child: Column(
         children: [
-          SizedBox(
-            height: titleExtent,
-            child: Stack(
-              children: [
-                Positioned.fill(child: titleBuilder(context)),
-                Positioned.fill(child: navTitleBuilder(context)),
-              ],
-            ),
-          ),
+          SizedBox(height: titleExtent, child: titleBuilder(context)),
           SizedBox(
             height: searchExtent,
             child: Stack(
@@ -490,96 +478,82 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
           children: [
             NotificationListener<ScrollNotification>(
               onNotification: _onScroll,
-              child: LargeTitleScrollHost(
-                child: CustomScrollView(
-                  controller: _scrollController,
-                  slivers: [
-                    SliverPersistentHeader(
-                      pinned: true,
-                      delegate: LibraryHeaderDelegate(
-                        titleExtent: ((MediaQuery.textScalerOf(context).scale(26) * 1.3) + 8)
-                            .clamp(56.0, 140.0)
-                            .toDouble(),
-                        searchExtent: boxHeight + 22,
-                        boxHeight: boxHeight,
-                        titleBuilder: (context) => Padding(
-                          padding: const EdgeInsets.fromLTRB(18, 8, 8, 0),
-                          child: Row(
-                            children: [
-                              Expanded(
-                                child: LargeTitleTransform(
-                                  child: Text(
-                                    'Minusic',
-                                    key: libraryAppNameKey,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                      color: colors.text,
-                                      fontSize: 26,
-                                      fontWeight: FontWeight.w800,
-                                      letterSpacing: -0.3,
-                                      height: 1.3,
-                                    ),
-                                  ),
+              child: CustomScrollView(
+                controller: _scrollController,
+                slivers: [
+                  SliverPersistentHeader(
+                    pinned: true,
+                    delegate: LibraryHeaderDelegate(
+                      titleExtent: ((MediaQuery.textScalerOf(context).scale(26) * 1.3) + 8)
+                          .clamp(56.0, 140.0)
+                          .toDouble(),
+                      searchExtent: boxHeight + 22,
+                      boxHeight: boxHeight,
+                      titleBuilder: (context) => Padding(
+                        padding: const EdgeInsets.fromLTRB(18, 8, 8, 0),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                'Minusic',
+                                key: libraryAppNameKey,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  color: colors.text,
+                                  fontSize: 26,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: -0.3,
+                                  height: 1.3,
                                 ),
                               ),
-                              UiIconButton(
-                                key: librarySettingsKey,
-                                icon: MinusicIcons.settings,
-                                iconSize: 22,
-                                plain: true,
-                                semanticLabel: l10n.settingsTitle,
-                                tooltip: l10n.settingsTitle,
-                                onPressed: () => context.push('$prefix/settings'),
-                              ),
-                            ],
-                          ),
+                            ),
+                            UiIconButton(
+                              key: librarySettingsKey,
+                              icon: MinusicIcons.settings,
+                              iconSize: 22,
+                              plain: true,
+                              semanticLabel: l10n.settingsTitle,
+                              tooltip: l10n.settingsTitle,
+                              onPressed: () => context.push('$prefix/settings'),
+                            ),
+                          ],
                         ),
-                        navTitleBuilder: (context) => LargeTitleNavTitle(
-                          title: 'Minusic',
-                          alignment: Alignment.centerLeft,
-                          padding: const EdgeInsets.fromLTRB(18, 0, 56, 0),
-                          style: TextStyle(
-                            color: colors.text,
-                            fontSize: 18,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        searchBuilder: (context, stuck) => SearchBarShell(
-                          key: librarySearchKey,
-                          inSearchMode: false,
-                          onTap: () => context.push(
-                            '$prefix/search',
-                            extra: _scrollController.hasClients ? _scrollController.offset : 0.0,
-                          ),
+                      ),
+                      searchBuilder: (context, stuck) => SearchBarShell(
+                        key: librarySearchKey,
+                        inSearchMode: false,
+                        onTap: () => context.push(
+                          '$prefix/search',
+                          extra: _scrollController.hasClients ? _scrollController.offset : 0.0,
                         ),
                       ),
                     ),
-                    SliverToBoxAdapter(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          // Wrap pinned search target key on an offstage-friendly
-                          // transparent proxy is unnecessary: SearchBarShell is
-                          // keyed by librarySearchKey below for legacy taps.
-                          if (headerExtras.isNotEmpty) ...headerExtras,
-                        ],
-                      ),
+                  ),
+                  SliverToBoxAdapter(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        // Wrap pinned search target key on an offstage-friendly
+                        // transparent proxy is unnecessary: SearchBarShell is
+                        // keyed by librarySearchKey below for legacy taps.
+                        if (headerExtras.isNotEmpty) ...headerExtras,
+                      ],
                     ),
-                    SliverList.builder(
-                      itemCount: contentCount,
-                      itemBuilder: (context, itemIndex) {
-                        if (items != null) {
-                          if (items.isEmpty) return _emptyLibrary(l10n);
-                          return _trackTile(items[itemIndex], filter, items);
-                        }
-                        if (tracksAsync.hasError) return _readError(l10n);
-                        return const BrowseSkeletonTile();
-                      },
-                    ),
-                    SliverToBoxAdapter(child: SizedBox(height: bottomInset)),
-                  ],
-                ),
+                  ),
+                  SliverList.builder(
+                    itemCount: contentCount,
+                    itemBuilder: (context, itemIndex) {
+                      if (items != null) {
+                        if (items.isEmpty) return _emptyLibrary(l10n);
+                        return _trackTile(items[itemIndex], filter, items);
+                      }
+                      if (tracksAsync.hasError) return _readError(l10n);
+                      return const BrowseSkeletonTile();
+                    },
+                  ),
+                  SliverToBoxAdapter(child: SizedBox(height: bottomInset)),
+                ],
               ),
             ),
             if (_selecting)
