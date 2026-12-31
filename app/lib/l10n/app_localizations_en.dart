@@ -42,6 +42,21 @@ class AppLocalizationsEn extends AppLocalizations {
   String get manualPickDirectory => 'Pick a folder';
 
   @override
+  String get allMusic => 'All music';
+
+  @override
+  String get addAction => 'Add';
+
+  @override
+  String get searchTracksHint => 'Search songs';
+
+  @override
+  String get selectAction => 'Select';
+
+  @override
+  String get transitionDurationLabel => 'Transition duration';
+
+  @override
   String get allSongs => 'All songs';
 
   @override
@@ -285,7 +300,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get searchTitle => 'Search';
 
   @override
-  String get searchHint => 'Search songs, artists or playlists';
+  String get searchHint => 'Songs, artists, playlists or albums';
 
   @override
   String get searchInitial => 'Type to start searching';
@@ -1202,7 +1217,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get emptyLibraryPlayToast => 'No songs in library yet. Scan or import music first.';
 
   @override
-  String get searchLibraryEntry => 'Search songs, artists, playlists';
+  String get searchLibraryEntry => 'Songs, artists, playlists or albums';
 
   @override
   String get batchDelete => 'Delete';

@@ -147,6 +147,36 @@ abstract class AppLocalizations {
   /// **'Pick a folder'**
   String get manualPickDirectory;
 
+  /// No description provided for @allMusic.
+  ///
+  /// In en, this message translates to:
+  /// **'All music'**
+  String get allMusic;
+
+  /// No description provided for @addAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get addAction;
+
+  /// No description provided for @searchTracksHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search songs'**
+  String get searchTracksHint;
+
+  /// No description provided for @selectAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Select'**
+  String get selectAction;
+
+  /// No description provided for @transitionDurationLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Transition duration'**
+  String get transitionDurationLabel;
+
   /// No description provided for @allSongs.
   ///
   /// In en, this message translates to:
@@ -558,7 +588,7 @@ abstract class AppLocalizations {
   /// No description provided for @searchHint.
   ///
   /// In en, this message translates to:
-  /// **'Search songs, artists or playlists'**
+  /// **'Songs, artists, playlists or albums'**
   String get searchHint;
 
   /// No description provided for @searchInitial.
@@ -2226,7 +2256,7 @@ abstract class AppLocalizations {
   /// P0 UX batch label: searchLibraryEntry
   ///
   /// In en, this message translates to:
-  /// **'Search songs, artists, playlists'**
+  /// **'Songs, artists, playlists or albums'**
   String get searchLibraryEntry;
 
   /// P0 UX batch label: batchDelete

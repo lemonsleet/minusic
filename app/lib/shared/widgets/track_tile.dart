@@ -87,6 +87,7 @@ class TrackTile extends StatelessWidget {
     this.onMenu,
     this.isFavorite = false,
     this.selecting = false,
+    this.showSelectionCover = false,
     this.selected = false,
     this.onSelect,
     this.isCurrent = false,
@@ -98,6 +99,7 @@ class TrackTile extends StatelessWidget {
   final VoidCallback? onMenu;
   final bool isFavorite;
   final bool selecting;
+  final bool showSelectionCover;
   final bool selected;
   final VoidCallback? onSelect;
 
@@ -141,10 +143,19 @@ class TrackTile extends StatelessWidget {
         ),
     ];
     return AppListRow(
-      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      contentPadding: selecting && showSelectionCover
+          ? const EdgeInsets.symmetric(vertical: 8)
+          : const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
       selected: selected && selecting,
       leading: selecting
-          ? AppCheckbox(value: selected, onChanged: (_) => onSelect?.call())
+          ? Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                AppCheckbox(value: selected, onChanged: (_) => onSelect?.call()),
+                if (showSelectionCover)
+                  _Artwork(data.artworkRef, isCurrent: isCurrent, isPlaying: isPlaying),
+              ],
+            )
           : _Artwork(data.artworkRef, isCurrent: isCurrent, isPlaying: isPlaying),
       title: Text(
         data.title,

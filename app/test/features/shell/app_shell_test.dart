@@ -138,6 +138,13 @@ class FakeFavoriteRepository implements FavoriteRepository {
 }
 
 class FakePlaylistRepository implements PlaylistRepository {
+  @override
+  Future<void> addTracks(String playlistId, List<String> trackIds) async {
+    for (final id in trackIds) {
+      await addTrack(playlistId, id);
+    }
+  }
+
   final playlists = <PlaylistSummary>[];
   final added = <(String, String)>[];
   final _items = <String, List<PlaylistItemView>>{};
@@ -479,7 +486,7 @@ void main() {
 
       expect(find.text('Minusic'), findsOneWidget);
       expect(find.text('所有音乐'), findsNothing);
-      expect(find.byKey(librarySettingsKey), findsOneWidget);
+      expect(find.byKey(librarySettingsKey), findsNothing);
       // No track-count row or duration seconds in library list rows.
       expect(find.textContaining('共 '), findsNothing);
       expect(find.byKey(libraryArtistsKey), findsNothing);

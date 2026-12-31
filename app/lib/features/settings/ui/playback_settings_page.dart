@@ -10,8 +10,9 @@ import 'package:minusic/features/settings/ui/settings_widgets.dart';
 import 'package:minusic/l10n/app_localizations.dart';
 import 'package:minusic/shared/feedback/undo_controller.dart';
 import 'package:minusic/shared/widgets/inline_feedback.dart';
+import 'package:minusic/ui/buttons.dart';
 import 'package:minusic/ui/icons.dart';
-import 'package:minusic/ui/scroll_behavior.dart';
+import 'package:minusic/ui/haptics.dart';
 
 /// 播放体验子页（PAGE-PLAYBACK）：通用三项（自动歌词开关 + 本机服务地址/
 /// 令牌）→ 歌曲过渡五项 B 图标横排（全部可选中并持久化，非「关闭」展示
@@ -161,14 +162,14 @@ class _PlaybackSettingsPageState extends ConsumerState<PlaybackSettingsPage> {
                 child: _TransitionPicker(
                   settings: settings,
                   onSelect: (choice) => _persist(() => repository.savePlayback(transition: choice)),
-                  slider: settings.transition == TransitionChoice.off
+                  slider: settings.transition != TransitionChoice.crossfade
                       ? null
                       : SettingsSliderRow(
-                          label: l10n.transitionMaxSecondsLabel,
+                          label: l10n.transitionDurationLabel,
                           value: settings.transitionSeconds,
-                          min: 0.5,
+                          min: 1,
                           max: 10,
-                          divisions: 19,
+                          divisions: 18,
                           valueLabel: seconds,
                           onSave: (v) =>
                               _persist(() => repository.savePlayback(transitionSeconds: v)),
@@ -242,7 +243,6 @@ class _TransitionPicker extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final colors = appColorsOf(context);
-    final largeText = MediaQuery.textScalerOf(context).scale(12) >= 15.5;
     final note = switch (settings.transition) {
       TransitionChoice.rhythmFusion => l10n.transitionRhythmNote,
       TransitionChoice.natural => l10n.transitionNaturalNote,
@@ -250,115 +250,54 @@ class _TransitionPicker extends StatelessWidget {
       TransitionChoice.gapless => l10n.transitionGaplessNote,
       TransitionChoice.off => l10n.transitionOffNote,
     };
-    Widget card(TransitionChoice choice, {required bool largeText}) {
-      final selected = settings.transition == choice;
-      final iconColor = selected ? colors.accentFg : colors.muted;
-      final icon = _icons[choice] ?? MinusicIcons.activity;
-      return Semantics(
-        button: true,
-        selected: selected,
-        label: transitionName(l10n, choice),
-        child: Material(
-          color: selected ? colors.accentSoft : Colors.transparent,
-          borderRadius: BorderRadius.circular(14),
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: () => onSelect(choice),
-            child: Container(
-              constraints: BoxConstraints(minHeight: largeText ? 48 : 68),
-              padding: EdgeInsets.symmetric(horizontal: largeText ? 12 : 4, vertical: 10),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(
-                  color: selected ? colors.accentFg : colors.line,
-                  width: selected ? 1.6 : 1,
-                ),
-              ),
-              child: largeText
-                  ? Row(
-                      children: [
-                        MinusicIcon(icon, color: iconColor, size: 20),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Text(
-                            transitionName(l10n, choice),
-                            maxLines: 2,
-                            overflow: TextOverflow.visible,
-                            style: TextStyle(
-                              color: selected ? colors.accentFg : colors.text,
-                              fontSize: 14,
-                              fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                            ),
-                          ),
-                        ),
-                      ],
-                    )
-                  : Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        MinusicIcon(icon, color: iconColor, size: 20),
-                        const SizedBox(height: 6),
-                        SizedBox(
-                          width: double.infinity,
-                          child: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: UnconstrainedBox(
-                              child: Text(
-                                transitionName(l10n, choice),
-                                textAlign: TextAlign.center,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  color: selected ? colors.accentFg : colors.muted,
-                                  fontSize: 12,
-                                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-            ),
-          ),
-        ),
-      );
-    }
-
     return Column(
       children: [
-        LayoutBuilder(
-          builder: (context, constraints) {
-            if (largeText || constraints.maxWidth < 240) {
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  for (final (index, choice) in TransitionChoice.values.indexed) ...[
-                    if (index > 0) const SizedBox(height: 8),
-                    card(choice, largeText: true),
-                  ],
-                ],
-              );
-            }
-            return ScrollConfiguration(
-              behavior: const AppClampingScrollBehavior(),
-              child: SingleChildScrollView(
-                key: const Key('transition-picker-scroll'),
-                physics: const ClampingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
-                scrollDirection: Axis.horizontal,
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    for (final (index, choice) in TransitionChoice.values.indexed) ...[
-                      if (index > 0) const SizedBox(width: 8),
-                      SizedBox(width: 96, child: card(choice, largeText: false)),
-                    ],
-                  ],
+        Row(
+          key: const Key('transition-trio'),
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            for (final choice in TransitionChoice.available)
+              Expanded(
+                child: Semantics(
+                  selected: settings.transition == choice,
+                  button: true,
+                  child: UiPressable(
+                    onTap: () {
+                      if (settings.transition != choice) {
+                        AppHaptics.selectionClick();
+                        onSelect(choice);
+                      }
+                    },
+                    builder: (context, pressed) {
+                      final active = settings.transition == choice;
+                      final color = active ? colors.accentFg : colors.muted;
+                      return Container(
+                        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 2),
+                        decoration: BoxDecoration(
+                          color: active || pressed ? colors.accentSoft : null,
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        child: Column(
+                          children: [
+                            MinusicIcon(_icons[choice]!, color: color, size: 20),
+                            const SizedBox(height: 6),
+                            Text(
+                              transitionName(l10n, choice),
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                color: color,
+                                fontSize: 13,
+                                fontWeight: active ? FontWeight.w700 : FontWeight.w500,
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
                 ),
               ),
-            );
-          },
+          ],
         ),
         const SizedBox(height: 10),
         Text(

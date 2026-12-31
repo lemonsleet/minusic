@@ -7,6 +7,7 @@ import 'package:minusic/core/router/page_transitions.dart';
 import 'package:minusic/core/router/player_open_route.dart';
 import 'package:minusic/core/router/tab_slide_container.dart';
 import 'package:minusic/core/startup/startup_controller.dart';
+import 'package:minusic/features/collections/ui/add_songs_page.dart';
 import 'package:minusic/features/collections/ui/favorites_page.dart';
 import 'package:minusic/features/collections/ui/mine_page.dart';
 import 'package:minusic/features/collections/ui/playlist_detail_page.dart';
@@ -124,9 +125,11 @@ GoRouter createAppRouter({required Ref ref, required Listenable refreshListenabl
       ),
       GoRoute(
         path: 'search',
-        pageBuilder: (context, state) => buildLayeredPage(
-          state,
-          SearchPage(initialScrollOffset: state.extra is double ? state.extra! as double : 0),
+        pageBuilder: (context, state) => NoTransitionPage<void>(
+          key: state.pageKey,
+          child: SearchPage(
+            initialScrollOffset: state.extra is double ? state.extra! as double : 0,
+          ),
         ),
       ),
       GoRoute(
@@ -173,6 +176,18 @@ GoRouter createAppRouter({required Ref ref, required Listenable refreshListenabl
           state,
           PlaylistDetailPage(playlistId: state.pathParameters['playlistId']!),
         ),
+        routes: [
+          GoRoute(
+            path: 'add-songs',
+            pageBuilder: (context, state) => buildLayeredPage(
+              state,
+              AddSongsPage(
+                playlistId: state.pathParameters['playlistId']!,
+                playlistName: state.extra as String?,
+              ),
+            ),
+          ),
+        ],
       ),
     ],
   );

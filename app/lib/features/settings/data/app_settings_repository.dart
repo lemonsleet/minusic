@@ -205,9 +205,10 @@ enum TransitionChoice {
   const TransitionChoice(this.storageValue);
   final String storageValue;
 
-  static TransitionChoice fromStorage(String? value) => values.firstWhere(
+  static const available = [off, gapless, crossfade];
+  static TransitionChoice fromStorage(String? value) => available.firstWhere(
     (choice) => choice.storageValue == value,
-    orElse: () => TransitionChoice.natural,
+    orElse: () => TransitionChoice.gapless,
   );
 }
 
@@ -230,7 +231,7 @@ class AppSettings {
     this.autoLyrics = false,
     this.lyricsServiceUrl = 'lyrics.lemonsleet.com',
     this.lyricsToken = '',
-    this.transition = TransitionChoice.natural,
+    this.transition = TransitionChoice.gapless,
     this.transitionSeconds = 3,
     this.vinylNoiseEnabled = false,
     this.vinylNoisePercent = 30,
@@ -413,7 +414,7 @@ class DriftAppSettingsRepository implements AppSettingsRepository {
         lyricsServiceUrl: v[lyricsServiceUrlKey] ?? 'lyrics.lemonsleet.com',
         lyricsToken: v[lyricsTokenKey] ?? '',
         transition: TransitionChoice.fromStorage(v[transitionKey]),
-        transitionSeconds: _stepped(v[transitionSecondsKey], 3, 0.5, 10),
+        transitionSeconds: _stepped(v[transitionSecondsKey], 3, 1, 10),
         vinylNoiseEnabled: v[vinylNoiseEnabledKey] == 'true',
         vinylNoisePercent: ((noise.clamp(0, 100)) / 5).round() * 5,
       );
@@ -494,7 +495,7 @@ class DriftAppSettingsRepository implements AppSettingsRepository {
         await _database.saveSetting(transitionKey, transition.storageValue);
       }
       if (transitionSeconds != null) {
-        final clamped = (transitionSeconds.clamp(0.5, 10.0) * 2).round() / 2;
+        final clamped = (transitionSeconds.clamp(1.0, 10.0) * 2).round() / 2;
         await _database.saveSetting(transitionSecondsKey, clamped.toString());
       }
       if (vinylNoiseEnabled != null) {

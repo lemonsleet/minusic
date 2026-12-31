@@ -40,6 +40,21 @@ class AppLocalizationsZh extends AppLocalizations {
   String get manualPickDirectory => '选择目录';
 
   @override
+  String get allMusic => '所有音乐';
+
+  @override
+  String get addAction => '添加';
+
+  @override
+  String get searchTracksHint => '搜索歌曲';
+
+  @override
+  String get selectAction => '选择';
+
+  @override
+  String get transitionDurationLabel => '过渡时长';
+
+  @override
   String get allSongs => '全部歌曲';
 
   @override
@@ -280,7 +295,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get searchTitle => '搜索';
 
   @override
-  String get searchHint => '搜索歌曲、歌手或歌单';
+  String get searchHint => '歌曲、歌手、歌单或专辑';
 
   @override
   String get searchInitial => '输入关键词开始搜索';
@@ -961,7 +976,7 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get searchNoResultsHint => '试试歌名、歌手或歌单的其他写法。';
+  String get searchNoResultsHint => '试试歌名、歌手、歌单或专辑的其他写法。';
 
   @override
   String get clearSearch => '清除搜索';
@@ -1184,7 +1199,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get emptyLibraryPlayToast => '曲库还没有歌曲，先扫描或导入音乐';
 
   @override
-  String get searchLibraryEntry => '搜索歌名、歌手、歌单';
+  String get searchLibraryEntry => '歌曲、歌手、歌单或专辑';
 
   @override
   String get batchDelete => '删除';

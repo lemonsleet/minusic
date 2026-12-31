@@ -16,6 +16,11 @@
   "permissionDeferred": "System permission skipped for now. You can still add audio manually.",
   "manualPickFiles": "Pick files manually",
   "manualPickDirectory": "Pick a folder",
+  "allMusic": "All music",
+  "addAction": "Add",
+  "searchTracksHint": "Search songs",
+  "selectAction": "Select",
+  "transitionDurationLabel": "Transition duration",
   "allSongs": "All songs",
   "scanProgress": "{processed} songs processed",
   "@scanProgress": {
@@ -219,7 +224,7 @@
   "availability": "Availability",
   "artistsTitle": "Artists",
   "searchTitle": "Search",
-  "searchHint": "Search songs, artists or playlists",
+  "searchHint": "Songs, artists, playlists or albums",
   "searchInitial": "Type to start searching",
   "searchNoResults": "No matches found. Try a shorter keyword.",
   "searchGroupTracks": "Songs",
@@ -753,7 +758,7 @@
   "@emptyLibraryPlayToast": {
     "description": "P0 UX batch label: emptyLibraryPlayToast"
   },
-  "searchLibraryEntry": "Search songs, artists, playlists",
+  "searchLibraryEntry": "Songs, artists, playlists or albums",
   "@searchLibraryEntry": {
     "description": "P0 UX batch label: searchLibraryEntry"
   },

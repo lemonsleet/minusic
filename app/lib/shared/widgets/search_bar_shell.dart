@@ -13,7 +13,7 @@ const Key sharedSearchBackKey = Key('shared-search-back');
 const Key sharedSearchClearKey = Key('shared-search-clear');
 
 /// Shared search box geometry for library entry and search page (DESIGN.md §6):
-/// height 52dp (76dp at 2x text), radius 16, left 48dp slot (search <-> back
+/// height 52dp (76dp at 2x text), radius 24, left 48dp slot (search <-> back
 /// crossfade), 48dp clear slot when text is non-empty. Typing only rebuilds the
 /// trailing clear button via ValueListenableBuilder, never the TextField.
 class SearchBarShell extends StatefulWidget {
@@ -105,7 +105,7 @@ class _SearchBarShellState extends State<SearchBarShell> {
         height: boxHeight,
         decoration: BoxDecoration(
           color: colors.surface.withValues(alpha: 0.47),
-          borderRadius: BorderRadius.circular(28),
+          borderRadius: BorderRadius.circular(24),
         ),
         clipBehavior: Clip.antiAlias,
         child: Material(
@@ -151,14 +151,14 @@ class _SearchBarShellState extends State<SearchBarShell> {
         button: true,
         label: l10n.searchLibraryEntry,
         child: ClipRRect(
-          borderRadius: BorderRadius.circular(28),
+          borderRadius: BorderRadius.circular(24),
           child: BackdropFilter(
             filter: ImageFilter.blur(sigmaX: 11, sigmaY: 11),
             child: Material(
               type: MaterialType.transparency,
               child: InkWell(
                 onTap: widget.onTap,
-                borderRadius: BorderRadius.circular(28),
+                borderRadius: BorderRadius.circular(24),
                 child: ExcludeSemantics(child: inner),
               ),
             ),
@@ -242,7 +242,7 @@ class _SearchBarShellState extends State<SearchBarShell> {
       height: boxHeight,
       decoration: BoxDecoration(
         color: colors.surface,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(24),
         border: Border.all(color: borderColor),
       ),
       clipBehavior: Clip.antiAlias,
@@ -281,7 +281,7 @@ class _SearchBarShellState extends State<SearchBarShell> {
           type: MaterialType.transparency,
           child: InkWell(
             onTap: widget.onTap,
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(24),
             child: ExcludeSemantics(child: inner),
           ),
         ),

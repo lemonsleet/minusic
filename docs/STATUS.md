@@ -1,8 +1,14 @@
 # 状态板
 
+> **2026-12-31 · 搜索与添加歌曲**　[Figma 五态](https://www.figma.com/design/wNN7ANpDH9uaW6JwlcKqVP?node-id=59-257)。V5 与 Flutter 已同步吸顶文字标签栏、跨标签勾选、首页原位搜索与歌曲全选。歌手多选及后续批量操作待讨论。静态分析无问题，Flutter 全量 714 项通过，V5 原型 69 个页面检查通过。Android 真机未测。
+
+
 > **2026-12-31 V5 首页（/library）像素还原（分支 `feat/home-v5-parity-2026-12-31`，未合并 main、未提交）**：按 `docs/design/v5/verified/library.png` / `darklibrary.png` / `多选歌曲.png` 与 V5 原型落地首页——透明状态栏 + 状态栏磨砂遮罩；`Minusic` 28/40 w600 ls −0.75 标题行（高 79、设置 48、曲库非空显示多选 48）；搜索胶囊 22dp 边距、高 52、圆角 28、47% surface + blur 11、初态 y=topInset+79 随页滚动后吸顶 y=topInset+10；歌曲行 78dp（非选择 22/11 边距、封面 54、标题 17/24 w600 ls −0.2、歌手 14、更多 48）；当前曲 `accentFg` 标题 + `#05142180` 遮罩 + 白色 4 条均衡器（3dp 宽/3dp 间隔、12/24/18/10 高、1.08s 周期、暂停/reduced 静态 4dp）；长按 450ms 进入多选；选择态吸顶 pick header（高 68、全选/取消全选、已选择 N 首、完成）与行内 36dp 选择位（18×18 圆角 5）、列表 17/11 边距；深色浮条 `#262626` 高 60 圆角 999、3 个可用操作（加入播放列表/加入歌单/收藏）300ms 入場；空/加载（3 骨架）/错误态使用 V5 文案与新 l10n 键；未实现 V5「删除 / 同时删除本地歌曲文件」（库内无删除歌曲 API）。门禁：`dart format` exit 0、`flutter analyze` No issues、全量 `flutter test` 713/713 通过（新增首页 V5 几何与多选流程测试）。**Android 真机视觉/手感未测，待真机验收**。
 
 > **2026-12-31 · 输入框圆角统一 24**　维护者要求：设计中的所有输入框圆角改为 24。已同步 V5 原型 `docs/design/v5/Minusic.html`（搜索框 16/17/28→24、弹窗输入 14→24、编辑歌曲输入 14/12→24、歌词文本域 14→24、播放设置输入 12→24、详情搜索 999→24）、`tokens.json`/`tokens.css`（radius.input / radius.search = 24px）、`DESIGN.md`、`IMPLEMENTATION-HANDOFF.md`；Figma 页面 16:2 的 14 个输入框节点已通过 figma_local 设为 24（搜索框 9、编辑歌曲 3、新建歌单 1、歌词文本域 1）。`scripts/validate_design.py` PASSED；Playwright 未安装，`check_v5_prototype.py` 未跑。Flutter 代码未改，真机未测。
+
+> **2026-12-31 · 歌曲过渡**　[Figma 三态](https://www.figma.com/design/wNN7ANpDH9uaW6JwlcKqVP?node-id=53-2) 与 [V5 原型](design/v5/README.md#歌曲过渡) 已同步三项横排。Flutter 设置与偏好已同步，旧版两项高级模式回退到无缝播放。音频引擎未改，真机未测。
+
 
 > **2026-12-31 · V5 设计确认**　[交互稿与交接说明](design/v5/README.md) 已纳入设计基线，覆盖 20 个主页面和 48 个补充状态。本次只同步设计，Flutter 代码未改，Android 真机未测。
 

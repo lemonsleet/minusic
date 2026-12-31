@@ -13,7 +13,7 @@ void main() {
   });
   tearDown(() async => database.close());
 
-  test('defaults: system language/theme, 青玉案, natural transition, skip on', () async {
+  test('defaults: system language/theme, 青玉案, gapless transition, skip on', () async {
     final s = await repository.watch().first;
     expect(s.language, LanguageChoice.system);
     expect(s.themeMode, ThemeModeChoice.system);
@@ -26,7 +26,10 @@ void main() {
     expect(s.skipErrors, isTrue);
     expect(s.autoLyrics, isFalse);
     expect(s.lyricsServiceUrl, 'lyrics.lemonsleet.com');
-    expect(s.transition, TransitionChoice.natural);
+    expect(s.transition, TransitionChoice.gapless);
+    for (final old in ['natural', 'rhythm_fusion', 'invalid']) {
+      expect(TransitionChoice.fromStorage(old), TransitionChoice.gapless);
+    }
     expect(s.transitionSeconds, 3);
     expect(s.vinylNoiseEnabled, isFalse);
     expect(s.vinylNoisePercent, 30);

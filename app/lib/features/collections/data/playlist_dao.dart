@@ -224,7 +224,12 @@ class PlaylistDao {
   /// Duplicate additions are intentional: every item gets its own itemId
   /// (docs/arch/DATA.md), so nothing is silently deduplicated.
   Future<String> addTrack(String playlistId, String trackId, {DateTime? now}) async {
-    final itemId = _newId('$playlistId-item');
+    return (await addTracks(playlistId, [trackId], now: now)).single;
+  }
+
+  Future<List<String>> addTracks(String playlistId, List<String> trackIds, {DateTime? now}) async {
+    if (trackIds.isEmpty) return const [];
+    final ids = <String>[];
     await _database.transaction(() async {
       await _requirePlaylist(playlistId);
       final maxPosition = await _database
@@ -233,19 +238,25 @@ class PlaylistDao {
             variables: [Variable.withString(playlistId)],
           )
           .getSingle();
-      await _database
-          .into(_database.playlistItems)
-          .insert(
+      var position = maxPosition.read<int>('max_position') + 1;
+      await _database.batch((batch) {
+        for (final trackId in trackIds) {
+          final itemId = _newId('$playlistId-item');
+          ids.add(itemId);
+          batch.insert(
+            _database.playlistItems,
             PlaylistItemsCompanion.insert(
               itemId: itemId,
               playlistId: playlistId,
               trackId: trackId,
-              position: maxPosition.read<int>('max_position') + 1,
+              position: position++,
             ),
           );
+        }
+      });
       await _touch(playlistId, now);
     });
-    return itemId;
+    return ids;
   }
 
   Future<RemovedPlaylistItem> removeItem(String itemId, {DateTime? now}) {

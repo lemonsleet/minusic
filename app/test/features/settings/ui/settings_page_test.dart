@@ -112,7 +112,7 @@ void main() {
     expect(find.text('繁體中文'), findsNothing);
     expect(find.text('中文'), findsOneWidget);
     expect(find.text('播放体验'), findsOneWidget);
-    expect(find.text('过渡 · 自然衔接'), findsOneWidget);
+    expect(find.text('过渡 · 无缝播放'), findsOneWidget);
     expect(find.text('歌曲淡入淡出'), findsNothing);
     expect(find.byType(Switch), findsNothing);
     expect(find.byType(Slider), findsNothing);
@@ -129,14 +129,14 @@ void main() {
     await _pump(tester, autoLyrics: true);
     await tester.pump(const Duration(milliseconds: 100));
     final l10n = lookupAppLocalizations(const Locale('zh'));
-    expect(find.text(l10n.settingsPlaybackNoteLyrics(l10n.transitionNatural)), findsOneWidget);
+    expect(find.text(l10n.settingsPlaybackNoteLyrics(l10n.transitionGapless)), findsOneWidget);
   });
 
   testWidgets('playback note includes auto lyrics on without pending label (en)', (tester) async {
     await _pump(tester, autoLyrics: true, locale: const Locale('en'));
     await tester.pump(const Duration(milliseconds: 100));
     final l10n = lookupAppLocalizations(const Locale('en'));
-    expect(find.text(l10n.settingsPlaybackNoteLyrics(l10n.transitionNatural)), findsOneWidget);
+    expect(find.text(l10n.settingsPlaybackNoteLyrics(l10n.transitionGapless)), findsOneWidget);
   });
 
   testWidgets('settings has no source, filter, background or reduced-motion toggles', (

@@ -1,6 +1,12 @@
 # 项目跨会话交接
 
+> **2026-12-31 · 搜索与添加歌曲**　[Figma 五态](https://www.figma.com/design/wNN7ANpDH9uaW6JwlcKqVP?node-id=59-257)。V5 与 Flutter 已同步吸顶文字标签栏、跨标签勾选、首页原位搜索与歌曲全选。歌手多选及后续批量操作待讨论。静态分析无问题，Flutter 全量 714 项通过，V5 原型 69 个页面检查通过。Android 真机未测。
+
+
 > **2026-12-31 V5 首页（/library）实现交接**：工作分支 `feat/home-v5-parity-2026-12-31`（从 main `e8ae23d` 切出，工作区改动未提交、未推送）。改动：`app/lib/features/library/ui/library_page.dart`（V5 首页布局、`_LibrarySongRow` 长按 450ms、`_SongEqualizer`、吸顶 pick header、`_SelectionFabBar` 与空/加载/错误态，保留公开 helpers 与既有测试 key/行为）、`app/lib/shared/widgets/search_bar_shell.dart`（仅新增 `homeV5` 半透明模糊胶囊变体，其他页面原样式不变）、`app/lib/l10n/app_{zh,en}.arb` 与生成文件（新增 `libraryEmptyTitle/libraryEmptyBody/libraryScanCta/libraryLoadingHint/libraryErrorTitle/libraryErrorBody/libraryRetryCta/selectAllClear/doneAction/multiSelectTracks`）、`app/test/features/library/ui/browse_pages_test.dart`（新增 V5 几何 22/346/79/52、行高 78、标题 x=90、多选全选/取消全选流程断言）。多选浮条仅实现加入播放列表（appendQueue）/加入歌单/收藏，V5 的「删除」与「同时删除本地歌曲文件」未实现（库内没有删除歌曲 API，后续接到删除能力再补）。门禁：`dart format` exit 0、`flutter analyze` No issues、全量 `flutter test` 713/713 通过。**Android 真机（含深色主题与不同 top safe area）未测，待真机验收**；合并 main/tag/发布需维护者当次批准。
+
+> **2026-12-31 · 歌曲过渡**　[Figma 三态](https://www.figma.com/design/wNN7ANpDH9uaW6JwlcKqVP?node-id=53-2) 与 [V5 原型](design/v5/README.md#歌曲过渡) 已同步三项横排。Flutter 设置与偏好已同步，旧版两项高级模式回退到无缝播放。音频引擎未改，真机未测。
+
 
 > **2026-12-31 · V5 设计交接**　后续实现从 [V5 基线](design/v5/README.md) 和 [图册](design/v5/index.html) 开始。Figma 对应页面 16:2、分区 32:24。v1.14 原型保留用于历史回归。应用实现、原生触感、媒体权限与真机验收另行跟进。
 

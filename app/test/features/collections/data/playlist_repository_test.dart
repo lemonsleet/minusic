@@ -19,6 +19,21 @@ void main() {
 
   tearDown(() async => database.close());
 
+  test('batch append keeps selection order and independent item identities', () async {
+    await database.libraryDao.upsertAudio(
+      scannedAudio(externalId: '2', identityKey: 'track-2', title: '晚风'),
+    );
+    final id = await repository.createPlaylist('夜晚');
+    final first = stableTrackIdForFile('media-store:1');
+    final second = stableTrackIdForFile('media-store:2');
+    await repository.addTrack(id, first);
+    await repository.addTracks(id, [second, first]);
+    final items = await repository.watchItems(id).first;
+    expect(items.map((item) => item.trackId), [first, second, first]);
+    expect(items.map((item) => item.itemId).toSet(), hasLength(3));
+    expect(items.map((item) => item.position), [0, 1, 2]);
+  });
+
   test('playlists can be created and receive duplicate tracks with stable item ids', () async {
     final id = await repository.createPlaylist('通勤');
     await repository.addTrack(id, 'track-fab096379bd8eb3636966d5649a975de');

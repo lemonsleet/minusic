@@ -200,7 +200,9 @@ class SearchWrapHeaderDelegate extends SliverPersistentHeaderDelegate {
 
   @override
   bool shouldRebuild(covariant SearchWrapHeaderDelegate oldDelegate) =>
-      oldDelegate.extent != extent || oldDelegate.boxHeight != boxHeight;
+      oldDelegate.extent != extent ||
+      oldDelegate.boxHeight != boxHeight ||
+      oldDelegate.childBuilder != childBuilder;
 
   @override
   Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) {
@@ -428,16 +430,6 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
                 letterSpacing: -0.75,
               ),
             ),
-          ),
-          UiIconButton(
-            key: librarySettingsKey,
-            icon: MinusicIcons.settings,
-            iconSize: 24,
-            size: 48,
-            plain: true,
-            semanticLabel: l10n.settingsTitle,
-            tooltip: l10n.settingsTitle,
-            onPressed: () => context.push('$prefix/settings'),
           ),
           if (showMulti)
             Padding(

@@ -191,19 +191,21 @@ class MinePlaylistSection extends ConsumerWidget {
       children: [
         Row(
           children: [
-            Expanded(
+            Flexible(
               child: Text(
                 l10n.minePlaylists,
                 style: TextStyle(color: colors.text, fontSize: 18, fontWeight: FontWeight.w800),
               ),
             ),
             if (items.isNotEmpty) ...[
+              const SizedBox(width: 9),
               Text(
                 l10n.minePlaylistSummary(items.length, trackTotal),
                 style: TextStyle(color: colors.muted, fontSize: 12),
               ),
               const SizedBox(width: 8),
             ],
+            const Spacer(),
             TextButton.icon(
               key: const Key('mine-playlist-new'),
               onPressed: () => createPlaylistFlow(context, ref),
