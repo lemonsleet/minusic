@@ -872,5 +872,15 @@
         "type": "int"
       }
     }
-  }
+  },
+  "libraryEmptyTitle": "Nothing here yet",
+  "libraryEmptyBody": "Scan locally or pick a song to get started.",
+  "libraryScanCta": "Scan local music",
+  "libraryLoadingHint": "Loading; content will replace this without changing row height.",
+  "libraryErrorTitle": "Some content is unavailable",
+  "libraryErrorBody": "Loaded content is kept. View the cause and retry.",
+  "libraryRetryCta": "View and retry",
+  "selectAllClear": "Deselect all",
+  "doneAction": "Done",
+  "multiSelectTracks": "Select songs"
 }

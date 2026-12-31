@@ -1268,4 +1268,34 @@ class AppLocalizationsZh extends AppLocalizations {
   String databaseDowngradeBody(int dbVersion, int appVersion) {
     return '本机曲库由更新版本的 minusic 创建（数据版本 $dbVersion，当前应用支持 $appVersion），当前版本无法安全打开它。\n\n请重新安装更新版本的应用即可继续使用，收藏、歌单与编辑内容都还在。请勿卸载应用，卸载会删除本机曲库数据。';
   }
+
+  @override
+  String get libraryEmptyTitle => '这里还没有内容';
+
+  @override
+  String get libraryEmptyBody => '可从本地扫描或选择一首歌曲开始。';
+
+  @override
+  String get libraryScanCta => '扫描本地音乐';
+
+  @override
+  String get libraryLoadingHint => '正在加载，内容到齐后替换，不改变行高。';
+
+  @override
+  String get libraryErrorTitle => '部分内容暂时不可用';
+
+  @override
+  String get libraryErrorBody => '成功内容已保留，可查看原因并重试。';
+
+  @override
+  String get libraryRetryCta => '查看并重试';
+
+  @override
+  String get selectAllClear => '取消全选';
+
+  @override
+  String get doneAction => '完成';
+
+  @override
+  String get multiSelectTracks => '多选歌曲';
 }

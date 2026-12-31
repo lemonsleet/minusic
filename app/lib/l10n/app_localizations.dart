@@ -2390,6 +2390,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This library was created by a newer minusic (data version {dbVersion}, supported by this app {appVersion}). This version cannot open it safely.\n\nPlease reinstall the newer app to keep using it with your favorites, playlists and edits intact. Do not uninstall the app, as that deletes local library data.'**
   String databaseDowngradeBody(int dbVersion, int appVersion);
+
+  /// No description provided for @libraryEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing here yet'**
+  String get libraryEmptyTitle;
+
+  /// No description provided for @libraryEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan locally or pick a song to get started.'**
+  String get libraryEmptyBody;
+
+  /// No description provided for @libraryScanCta.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan local music'**
+  String get libraryScanCta;
+
+  /// No description provided for @libraryLoadingHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading; content will replace this without changing row height.'**
+  String get libraryLoadingHint;
+
+  /// No description provided for @libraryErrorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Some content is unavailable'**
+  String get libraryErrorTitle;
+
+  /// No description provided for @libraryErrorBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Loaded content is kept. View the cause and retry.'**
+  String get libraryErrorBody;
+
+  /// No description provided for @libraryRetryCta.
+  ///
+  /// In en, this message translates to:
+  /// **'View and retry'**
+  String get libraryRetryCta;
+
+  /// No description provided for @selectAllClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Deselect all'**
+  String get selectAllClear;
+
+  /// No description provided for @doneAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get doneAction;
+
+  /// No description provided for @multiSelectTracks.
+  ///
+  /// In en, this message translates to:
+  /// **'Select songs'**
+  String get multiSelectTracks;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

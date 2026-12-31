@@ -137,6 +137,47 @@ void main() {
     expect(find.text('夜航'), findsOneWidget);
   });
 
+  testWidgets('library home matches V5 geometry and multi-select flow', (tester) async {
+    final db = task5TestDatabase();
+    addTearDown(db.close);
+    await db.libraryDao.upsertAudio(scannedAudio());
+    await db.libraryDao.upsertAudio(scannedAudio(externalId: '2', identityKey: 'r2', title: '晚风'));
+    await pumpTask5Page(tester, database: db, path: '/library', page: const LibraryPage());
+
+    final searchRect = tester.getRect(find.byKey(librarySearchKey));
+    expect(searchRect.left, 22);
+    expect(searchRect.width, 346);
+    expect(searchRect.top, 79);
+    expect(searchRect.height, 52);
+
+    final firstRow = tester.getRect(
+      find.byKey(const ValueKey('library-track-track-fab096379bd8eb3636966d5649a975de')),
+    );
+    expect(firstRow.top, 143);
+    expect(firstRow.left, 22);
+    expect(firstRow.height, 78);
+    expect(tester.getTopLeft(find.text('夜航')).dx, closeTo(90, 0.5));
+
+    await tester.tap(find.byTooltip('多选歌曲'));
+    await tester.pumpAndSettle();
+    expect(find.text('已选择 0 首'), findsOneWidget);
+    expect(find.byKey(libraryMultiSelectBarKey), findsOneWidget);
+    expect(find.text('删除'), findsNothing);
+
+    await tester.tap(find.text('全选'));
+    await tester.pumpAndSettle();
+    expect(find.text('已选择 2 首'), findsOneWidget);
+    await tester.tap(find.text('取消全选'));
+    await tester.pumpAndSettle();
+    expect(find.text('已选择 0 首'), findsOneWidget);
+
+    await tester.tap(find.text('完成'));
+    await tester.pumpAndSettle();
+    expect(find.text('已选择 0 首'), findsNothing);
+    expect(find.text('Minusic'), findsOneWidget);
+    expect(find.byKey(librarySearchKey), findsOneWidget);
+  });
+
   testWidgets('filtered list Android Back closes multi-select before navigation', (tester) async {
     final db = task5TestDatabase();
     addTearDown(db.close);

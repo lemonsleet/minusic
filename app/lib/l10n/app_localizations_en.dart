@@ -1286,4 +1286,35 @@ class AppLocalizationsEn extends AppLocalizations {
   String databaseDowngradeBody(int dbVersion, int appVersion) {
     return 'This library was created by a newer minusic (data version $dbVersion, supported by this app $appVersion). This version cannot open it safely.\n\nPlease reinstall the newer app to keep using it with your favorites, playlists and edits intact. Do not uninstall the app, as that deletes local library data.';
   }
+
+  @override
+  String get libraryEmptyTitle => 'Nothing here yet';
+
+  @override
+  String get libraryEmptyBody => 'Scan locally or pick a song to get started.';
+
+  @override
+  String get libraryScanCta => 'Scan local music';
+
+  @override
+  String get libraryLoadingHint =>
+      'Loading; content will replace this without changing row height.';
+
+  @override
+  String get libraryErrorTitle => 'Some content is unavailable';
+
+  @override
+  String get libraryErrorBody => 'Loaded content is kept. View the cause and retry.';
+
+  @override
+  String get libraryRetryCta => 'View and retry';
+
+  @override
+  String get selectAllClear => 'Deselect all';
+
+  @override
+  String get doneAction => 'Done';
+
+  @override
+  String get multiSelectTracks => 'Select songs';
 }

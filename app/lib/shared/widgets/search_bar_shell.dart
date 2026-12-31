@@ -1,3 +1,5 @@
+import 'dart:ui' show ImageFilter;
+
 // ignore: deprecated_member_use — 待设计重做迁移 material_ui
 import 'package:flutter/material.dart';
 import 'package:minusic/core/theme/app_theme.dart';
@@ -25,6 +27,7 @@ class SearchBarShell extends StatefulWidget {
     this.onBack,
     this.autofocus = false,
     this.focusedOverride,
+    this.homeV5 = false,
   });
 
   final bool inSearchMode;
@@ -35,6 +38,10 @@ class SearchBarShell extends StatefulWidget {
   final VoidCallback? onBack;
   final bool autofocus;
   final bool? focusedOverride;
+
+  /// Library home V5 entry capsule: 28 radius, translucent surface over blur,
+  /// 17dp horizontal padding, 21dp text-color search icon and 15dp muted text.
+  final bool homeV5;
 
   @override
   State<SearchBarShell> createState() => _SearchBarShellState();
@@ -92,6 +99,73 @@ class _SearchBarShellState extends State<SearchBarShell> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final largeText = MediaQuery.textScalerOf(context).scale(15) >= 26;
     final boxHeight = largeText ? 76.0 : 52.0;
+    if (widget.homeV5 && !widget.inSearchMode) {
+      final inner = Container(
+        key: searchShellKey,
+        height: boxHeight,
+        decoration: BoxDecoration(
+          color: colors.surface.withValues(alpha: 0.47),
+          borderRadius: BorderRadius.circular(28),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Material(
+          type: MaterialType.transparency,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 17),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Row(
+                    children: [
+                      ExcludeSemantics(
+                        child: SizedBox(
+                          width: 22,
+                          height: 24,
+                          child: Center(
+                            child: MinusicIcon(MinusicIcons.search, size: 21, color: colors.text),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 11),
+                      Expanded(
+                        child: Text(
+                          l10n.searchLibraryEntry,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 15,
+                            color: colors.muted,
+                            fontWeight: FontWeight.w400,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      return Semantics(
+        button: true,
+        label: l10n.searchLibraryEntry,
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(28),
+          child: BackdropFilter(
+            filter: ImageFilter.blur(sigmaX: 11, sigmaY: 11),
+            child: Material(
+              type: MaterialType.transparency,
+              child: InkWell(
+                onTap: widget.onTap,
+                borderRadius: BorderRadius.circular(28),
+                child: ExcludeSemantics(child: inner),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
     final hintColor = isDark ? colors.muted : const Color(0xFF52616A);
     final borderColor =
         widget.focusedOverride == true || (widget.focusedOverride == null && _focused)
