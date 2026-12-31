@@ -39,13 +39,17 @@ GoRouter createAppRouter({required Ref ref, required Listenable refreshListenabl
       transitionDuration: Duration(milliseconds: reduced ? 0 : 180),
       reverseTransitionDuration: Duration(milliseconds: reduced ? 0 : 180),
       child: child,
-      transitionsBuilder: (context, animation, secondary, child) =>
-          MediaQuery.disableAnimationsOf(context)
-          ? child
-          : FadeTransition(
-              opacity: CurvedAnimation(parent: animation, curve: Curves.easeOut),
-              child: child,
-            ),
+      transitionsBuilder: (context, animation, secondary, child) {
+        // PageBackdrop keeps branch roots opaque while a child route slides
+        // over them; the underlay half reacts to a push above the root.
+        final page = PageBackdrop(child: child);
+        if (MediaQuery.disableAnimationsOf(context)) return page;
+        final faded = FadeTransition(
+          opacity: CurvedAnimation(parent: animation, curve: Curves.easeOut),
+          child: page,
+        );
+        return buildLayeredUnderlay(context, secondary, faded);
+      },
     );
   }
 

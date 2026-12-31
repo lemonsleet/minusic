@@ -1,6 +1,7 @@
 // ignore: deprecated_member_use — 待设计重做迁移 material_ui
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:minusic/core/theme/app_theme.dart';
 
 /// Layered page transition timing (MOTION.md 页面层级转场).
 const Duration layeredEnterDuration = Duration(milliseconds: 280);
@@ -24,18 +25,44 @@ double _underlayProgress(Animation<double> secondaryAnimation) {
   return layeredCurve.transform(elapsed);
 }
 
-/// Incoming page slides from the right; the page underneath moves left,
-/// scales to 0.98 and receives a 12% black scrim. Reduced motion returns the
-/// child untouched.
-Widget buildLayeredTransition(
+/// Paints the app page background behind a routed page so the incoming page
+/// stays opaque while sliding over the previous route. Without it, page roots
+/// that rely on the shell/app background are transparent and let the outgoing
+/// page's content bleed through (visually overlapping both pages).
+class PageBackdrop extends StatelessWidget {
+  const PageBackdrop({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final gradient = theme.extension<AppMaterialStyle>()?.pageGradient;
+    final Widget background = gradient == null
+        ? DecoratedBox(decoration: BoxDecoration(color: theme.scaffoldBackgroundColor))
+        : DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: gradient,
+              ),
+            ),
+          );
+    return Stack(fit: StackFit.expand, children: [background, child]);
+  }
+}
+
+/// The underlay half of the layered transition: moves the page underneath
+/// left by 24dp, scales it to 0.98 and fades in a 12% black scrim over 220ms.
+/// Shared by layered child routes and fade-in branch roots.
+Widget buildLayeredUnderlay(
   BuildContext context,
-  Animation<double> animation,
   Animation<double> secondaryAnimation,
   Widget child,
 ) {
   if (MediaQuery.disableAnimationsOf(context)) return child;
-
-  final underlay = AnimatedBuilder(
+  return AnimatedBuilder(
     animation: secondaryAnimation,
     child: child,
     builder: (context, page) {
@@ -60,6 +87,21 @@ Widget buildLayeredTransition(
       );
     },
   );
+}
+
+/// Incoming page slides from the right; the page underneath moves left,
+/// scales to 0.98 and receives a 12% black scrim. Reduced motion returns the
+/// child untouched.
+Widget buildLayeredTransition(
+  BuildContext context,
+  Animation<double> animation,
+  Animation<double> secondaryAnimation,
+  Widget child,
+) {
+  final opaquePage = PageBackdrop(child: child);
+  if (MediaQuery.disableAnimationsOf(context)) return opaquePage;
+
+  final underlay = buildLayeredUnderlay(context, secondaryAnimation, opaquePage);
 
   return AnimatedBuilder(
     animation: animation,

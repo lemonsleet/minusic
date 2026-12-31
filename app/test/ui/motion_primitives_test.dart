@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:minusic/core/router/page_transitions.dart';
+import 'package:minusic/core/theme/app_theme.dart';
 import 'package:minusic/ui/buttons.dart';
 import 'package:minusic/ui/large_title.dart';
 import 'package:minusic/ui/scroll_behavior.dart';
@@ -232,6 +233,45 @@ void main() {
       expect(find.text('Page'), findsOneWidget);
       expect(find.byType(Transform), findsNothing);
       expect(find.byType(ColoredBox), findsNothing);
+    });
+
+    testWidgets('incoming route stays opaque over the previous page while sliding', (tester) async {
+      final navKey = GlobalKey<NavigatorState>();
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light,
+          navigatorKey: navKey,
+          home: const Scaffold(body: Center(child: Text('Old'))),
+        ),
+      );
+      navKey.currentState!.push(
+        MaterialPageRoute<void>(builder: (_) => const Center(child: Text('New'))),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 120));
+
+      final backdrop = find.ancestor(of: find.text('New'), matching: find.byType(PageBackdrop));
+      expect(backdrop, findsOneWidget);
+      final box = tester.widget<DecoratedBox>(
+        find.descendant(of: backdrop, matching: find.byType(DecoratedBox)).first,
+      );
+      final decoration = box.decoration as BoxDecoration;
+      expect(decoration.color, isNotNull);
+      expect(decoration.color!.a, 1.0);
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('PageBackdrop paints the glass gradient', (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.build(brightness: Brightness.light, material: AppMaterial.glass),
+          home: const PageBackdrop(child: Text('Page')),
+        ),
+      );
+      final box = tester.widget<DecoratedBox>(
+        find.descendant(of: find.byType(PageBackdrop), matching: find.byType(DecoratedBox)).first,
+      );
+      expect((box.decoration as BoxDecoration).gradient, isNotNull);
     });
   });
 
