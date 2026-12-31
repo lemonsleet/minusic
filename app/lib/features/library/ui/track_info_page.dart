@@ -10,6 +10,7 @@ import 'package:minusic/features/library/data/track_editor_repository.dart';
 import 'package:minusic/features/library/ui/browse_providers.dart';
 import 'package:minusic/features/library/ui/library_page.dart';
 import 'package:minusic/l10n/app_localizations.dart';
+import 'package:minusic/shared/widgets/track_tile.dart';
 import 'package:minusic/shared/widgets/app_surface_card.dart';
 import 'package:minusic/shared/widgets/bottom_clearance.dart';
 import 'package:minusic/ui/buttons.dart';
@@ -37,6 +38,7 @@ class _TrackInfoPageState extends ConsumerState<TrackInfoPage> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final colors = Theme.of(context).extension<AppColors>()!;
+    final failed = FailedTrackScope.contains(context, trackId);
     final detail = ref.watch(trackDetailProvider(trackId));
     final prefix = browseBranchPrefix(context);
 
@@ -72,7 +74,7 @@ class _TrackInfoPageState extends ConsumerState<TrackInfoPage> {
                     children: [
                       _TopBar(onBack: () => Navigator.of(context).maybePop(), onEdit: _openEditor),
                       const SizedBox(height: 18),
-                      _HeroCard(value: value),
+                      _HeroCard(value: value, failed: failed),
                       const SizedBox(height: 14),
                       Row(
                         children: [
@@ -155,8 +157,10 @@ class _TrackInfoPageState extends ConsumerState<TrackInfoPage> {
                             const SizedBox(height: 14),
                             _AvailabilityRow(
                               label: l10n.availability,
-                              text: browseAvailabilityLabel(l10n, value.availability),
-                              available: value.availability == 'available',
+                              text: failed
+                                  ? l10n.trackUnplayable
+                                  : browseAvailabilityLabel(l10n, value.availability),
+                              available: !failed && value.availability == 'available',
                             ),
                             const SizedBox(height: 14),
                             _LabelValueRow(
@@ -302,7 +306,8 @@ class _TopBar extends StatelessWidget {
 }
 
 class _HeroCard extends StatelessWidget {
-  const _HeroCard({required this.value});
+  const _HeroCard({required this.value, required this.failed});
+  final bool failed;
   final TrackDetail value;
   @override
   Widget build(BuildContext context) {
@@ -385,8 +390,10 @@ class _HeroCard extends StatelessWidget {
                       runSpacing: 8,
                       children: [
                         _StatusPill(
-                          text: browseAvailabilityLabel(l10n, value.availability),
-                          active: value.availability == 'available',
+                          text: failed
+                              ? l10n.trackUnplayable
+                              : browseAvailabilityLabel(l10n, value.availability),
+                          active: !failed && value.availability == 'available',
                         ),
                       ],
                     ),

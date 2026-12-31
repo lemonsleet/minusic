@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:minusic/core/di/providers.dart';
 import 'package:minusic/features/library/ui/library_controller.dart';
@@ -55,11 +57,33 @@ final playbackSnapshotRepositoryProvider = Provider<PlaybackSnapshotRepository>(
   (ref) => DriftPlaybackSnapshotRepository(ref.watch(appDatabaseProvider)),
 );
 
+final failedTracksProvider = Provider<ValueNotifier<Set<String>>>((ref) {
+  final notifier = ValueNotifier<Set<String>>(const {});
+  ref.onDispose(notifier.dispose);
+  return notifier;
+});
+
 final playbackEngineProvider = FutureProvider<PlaybackEngine>((ref) async {
+  final snapshots = ref.watch(playbackSnapshotRepositoryProvider);
+  final failed = ref.watch(failedTracksProvider);
+  final store = snapshots is DriftPlaybackSnapshotRepository ? snapshots : null;
+  final ids = await store?.readFailed() ?? <String>{};
+  if (!ref.mounted) throw StateError('disposed');
+  failed.value = ids;
   final controller = PlaybackController(
+    failedTracks: ids,
+    onFailedTracksChanged: (ids) {
+      if (!ref.mounted) return;
+      failed.value = ids;
+      unawaited(
+        store?.saveFailed(ids).catchError((Object error) {
+          debugPrint('Could not persist failed tracks: $error');
+        }),
+      );
+    },
     trackResolver: ref.watch(playbackTrackResolverProvider),
     audioGateway: await ref.watch(playbackAudioGatewayProvider.future),
-    snapshotRepository: ref.watch(playbackSnapshotRepositoryProvider),
+    snapshotRepository: snapshots,
     notificationPermission: await ref.watch(notificationPermissionRepositoryProvider.future),
     mediaControlBridge: playbackMediaControlBridge,
     history: PlayHistoryTracker(
@@ -94,7 +118,11 @@ final playbackEngineProvider = FutureProvider<PlaybackEngine>((ref) async {
     sub.close();
   }
   if (settings?.autoPlayOnLaunch == true && controller.currentTrack != null) {
-    await controller.togglePlayPause('autoplay-on-launch');
+    if (controller.isFailed(controller.currentTrack!.id)) {
+      await controller.next('autoplay-skip', naturalEnd: true);
+    } else {
+      await controller.togglePlayPause('autoplay-on-launch');
+    }
   }
   return controller;
 });

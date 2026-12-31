@@ -8,6 +8,8 @@ import 'package:minusic/features/settings/data/app_settings_repository.dart';
 import 'package:minusic/l10n/app_localizations.dart';
 import 'package:minusic/shared/widgets/app_message_overlay.dart';
 import 'package:minusic/ui/scroll_behavior.dart';
+import 'package:minusic/shared/widgets/track_tile.dart';
+import 'package:minusic/features/player/data/playback_providers.dart';
 
 /// Resolves supported app locales: any zh (incl. zh-TW/HK/MO) maps to
 /// Simplified Chinese (no Traditional option, 2026-12-29 定版), en maps to
@@ -55,6 +57,7 @@ class _MinusicAppState extends ConsumerState<MinusicApp> with WidgetsBindingObse
 
   @override
   Widget build(BuildContext context) {
+    final failedTracks = ref.watch(failedTracksProvider);
     final router = ref.watch(appRouterProvider);
     final settings = ref.watch(appSettingsProvider).value ?? const AppSettings();
     final language = settings.language;
@@ -101,8 +104,9 @@ class _MinusicAppState extends ConsumerState<MinusicApp> with WidgetsBindingObse
       builder: (context, child) {
         final style = Theme.of(context).extension<AppMaterialStyle>();
         final gradient = style?.pageGradient;
-        final content = Stack(
-          children: [child ?? const SizedBox.shrink(), const AppMessageOverlay()],
+        final content = FailedTrackScope(
+          notifier: failedTracks,
+          child: Stack(children: [child ?? const SizedBox.shrink(), const AppMessageOverlay()]),
         );
         if (gradient != null) {
           return DecoratedBox(

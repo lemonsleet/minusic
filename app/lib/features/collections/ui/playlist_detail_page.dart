@@ -134,6 +134,7 @@ class _PlaylistDetailPageState extends ConsumerState<PlaylistDetailPage> {
                               context,
                               tracks: tracks,
                               trackId: tracks.first.id,
+                              playAll: true,
                               entryIds: items.map((item) => item.itemId).toList(),
                               selectedEntryId: items.first.itemId,
                               reason: 'playlist',

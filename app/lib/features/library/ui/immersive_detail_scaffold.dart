@@ -237,7 +237,13 @@ class ImmersiveDetailPageState extends ConsumerState<ImmersiveDetailPage> {
       final engine = await ref.read(playbackEngineProvider.future);
       final shuffle = engine.snapshot.mode == PlaybackMode.shuffle;
       final list = tracks.map((item) => item.track).toList();
-      final startTrackId = shuffle ? list[math.Random().nextInt(list.length)].id : list.first.id;
+      final playable = list
+          .where((track) => !ref.read(failedTracksProvider).value.contains(track.id))
+          .toList();
+      if (playable.isEmpty) throw StateError('unplayable');
+      final startTrackId = shuffle
+          ? playable[math.Random().nextInt(playable.length)].id
+          : playable.first.id;
       final snapshot = await engine.playTracks(
         'detail-play-${DateTime.now().microsecondsSinceEpoch}',
         list,
@@ -983,7 +989,9 @@ class _TrackRow extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      track.artistName,
+                      FailedTrackScope.contains(context, track.id)
+                          ? AppLocalizations.of(context)!.trackUnplayable
+                          : track.artistName,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(color: Colors.white.withValues(alpha: 0.66), fontSize: 13),

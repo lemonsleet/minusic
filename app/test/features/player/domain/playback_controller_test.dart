@@ -239,6 +239,22 @@ void main() {
     await controller.dispose();
   });
 
+  test('failed track is skipped both ways until explicit successful retry', () async {
+    resolver.queueTracks = [track('a'), track('x'), track('b')];
+    await controller.play('r1', 'a', const TrackQuery());
+    audio.failingTracks.add('x');
+    await controller.play('r2', 'x', const TrackQuery());
+    expect(controller.isFailed('x'), isTrue);
+    audio.failingTracks.clear();
+    await controller.next('r3');
+    expect(controller.snapshot.currentTrackId, 'b');
+    await controller.skipBack('r4');
+    expect(controller.snapshot.currentTrackId, 'a');
+    expect(audio.loadCalls.map((call) => call.track.id), ['a', 'x', 'b', 'a']);
+    await controller.play('r5', 'x', const TrackQuery());
+    expect(controller.isFailed('x'), isFalse);
+  });
+
   test('native advance follows queue-next then returns to the source', () async {
     final factory = decks.DeckFactory();
     final engine = PlaybackController(

@@ -271,7 +271,10 @@ class QueueEngine {
   /// current entry was removed (next in display order, else the new
   /// last), the unchanged current entry for a non-current removal, or
   /// null when nothing was removed / the queue became empty.
-  ({bool removed, bool removedCurrent, QueueEntry? successor}) removeEntry(String entryId) {
+  ({bool removed, bool removedCurrent, QueueEntry? successor}) removeEntry(
+    String entryId, {
+    Set<String> failed = const {},
+  }) {
     if (!containsEntry(entryId)) {
       return (removed: false, removedCurrent: false, successor: _current);
     }
@@ -281,7 +284,11 @@ class QueueEngine {
       final display = displayEntries;
       final index = display.indexWhere((e) => e.entryId == entryId);
       if (display.length > 1) {
-        successor = index + 1 < display.length ? display[index + 1] : display[index - 1];
+        successor = display
+            .skip(index + 1)
+            .followedBy(display.take(index).toList().reversed)
+            .where((entry) => !failed.contains(entry.track.id))
+            .firstOrNull;
       }
     }
     final manualIndex = _manual.indexWhere((e) => e.entryId == entryId);
@@ -322,6 +329,33 @@ class QueueEngine {
     }
     _version += 1;
     return (removed: true, removedCurrent: removedCurrent, successor: _current);
+  }
+
+  QueueEntry? previewPlayable(Set<String> failed) {
+    final immediate = naturalSuccessor;
+    if (immediate == null || !failed.contains(immediate.track.id)) return immediate;
+    bool playable(QueueEntry entry) => !failed.contains(entry.track.id);
+    return _manual.where(playable).firstOrNull ??
+        _source.skip(_sourceCursor + 1).where(playable).firstOrNull ??
+        (_mode == PlaybackMode.list
+            ? _source.take(_sourceCursor + 1).where(playable).firstOrNull
+            : null);
+  }
+
+  QueueNavigation? advancePlayable(
+    Set<String> failed, {
+    bool naturalEnd = false,
+    int? backwardsFrom,
+  }) {
+    final count = _source.length + _manual.length + 1;
+    for (var i = 0; i < count; i++) {
+      final nav = backwardsFrom == null
+          ? next(naturalEnd: naturalEnd && (i == 0 && !failed.contains(_current?.track.id)))
+          : previous(i == 0 ? backwardsFrom : 0);
+      if (nav == null || !failed.contains(nav.entry.track.id)) return nav;
+      if (nav.restart) return null;
+    }
+    return null;
   }
 
   QueueEntry? get naturalSuccessor {

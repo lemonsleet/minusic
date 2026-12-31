@@ -14,6 +14,15 @@ import 'package:minusic/ui/buttons.dart';
 import 'package:minusic/ui/icons.dart';
 import 'package:minusic/ui/tokens.dart';
 
+class FailedTrackScope extends InheritedNotifier<ValueNotifier<Set<String>>> {
+  const FailedTrackScope({super.key, required super.notifier, required super.child});
+  static bool contains(BuildContext context, String id) =>
+      context.dependOnInheritedWidgetOfExactType<FailedTrackScope>()?.notifier?.value.contains(
+        id,
+      ) ??
+      false;
+}
+
 /// The shape every track list feeds into [TrackTile], so favorites, recent,
 /// playlists, artists and search all render the same row.
 class TrackTileData {
@@ -112,7 +121,9 @@ class TrackTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final colors = Theme.of(context).extension<AppColors>()!;
-    final subtitle = data.artistName;
+    final subtitle = FailedTrackScope.contains(context, data.trackId)
+        ? l10n.trackUnplayable
+        : data.artistName;
     final trailing = <Widget>[
       if (data.trailingText != null)
         ConstrainedBox(

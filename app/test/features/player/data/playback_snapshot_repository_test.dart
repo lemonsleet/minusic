@@ -52,6 +52,14 @@ void main() {
     await database.close();
   });
 
+  test('failed tracks survive repository recreation and can be cleared', () async {
+    await repository.saveFailed({'x', 'y'});
+    final reopened = DriftPlaybackSnapshotRepository(database);
+    expect(await reopened.readFailed(), {'x', 'y'});
+    await reopened.saveFailed({});
+    expect(await repository.readFailed(), isEmpty);
+  });
+
   test('schema v10 persists a paused snapshot and restores its queue', () async {
     final queue = QueueEngine()
       ..replaceSource([track('a'), track('b')], stableTrackIdForFile('media-store:b'));
