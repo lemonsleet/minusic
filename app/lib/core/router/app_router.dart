@@ -134,6 +134,10 @@ GoRouter createAppRouter({required Ref ref, required Listenable refreshListenabl
             pageBuilder: (context, state) => buildLayeredPage(state, const AboutPage()),
           ),
           GoRoute(
+            path: 'history',
+            pageBuilder: (context, state) => buildLayeredPage(state, const HistoryManagementPage()),
+          ),
+          GoRoute(
             path: 'backup',
             pageBuilder: (context, state) => buildLayeredPage(state, const BackupPage()),
           ),

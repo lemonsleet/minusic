@@ -110,6 +110,16 @@ void main() {
     await pumpTask5Page(tester, database: db, path: '/mine/recent', page: const RecentPage());
     expect(find.text('夜航'), findsOneWidget);
 
+    expect(find.text('清空最近播放'), findsNothing);
+    await tester.tap(find.byKey(const Key('recent-select')));
+    await tester.pump();
+    expect(find.text('播放全部'), findsOneWidget);
+    await pumpTask5Page(
+      tester,
+      database: db,
+      path: '/settings/history',
+      page: const HistoryManagementPage(),
+    );
     await tester.tap(find.text('清空最近播放'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
@@ -492,7 +502,7 @@ void main() {
 
     final router = GoRouter(
       initialLocation: '/mine/recent',
-      routes: [GoRoute(path: '/mine/recent', builder: (_, _) => const RecentPage())],
+      routes: [GoRoute(path: '/mine/recent', builder: (_, _) => const HistoryManagementPage())],
     );
     final container = ProviderContainer(overrides: [appDatabaseProvider.overrideWithValue(db)]);
     addTearDown(() async {
