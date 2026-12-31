@@ -1,0 +1,72 @@
+{
+  "modes": {
+    "off": {
+      "label": "律动：关闭",
+      "selected_map": {
+        "律动：关闭": true,
+        "变速呼吸": false,
+        "鼓点波纹": false
+      },
+      "selected_ok": true,
+      "note": "When rhythm is off (rhythm: null), base glass ring keeps its normal 30fps flow unchanged (identical to D7 baseline)"
+    },
+    "smooth": {
+      "label": "变速呼吸",
+      "ring_diff_350ms": 17.352,
+      "selected_map": {
+        "律动：关闭": false,
+        "变速呼吸": true,
+        "鼓点波纹": false
+      },
+      "selected_ok": true
+    },
+    "beatWave": {
+      "label": "鼓点波纹",
+      "ring_diff_350ms": 16.625,
+      "selected_map": {
+        "律动：关闭": false,
+        "变速呼吸": false,
+        "鼓点波纹": true
+      },
+      "selected_ok": true
+    }
+  },
+  "bpm": {
+    "90 BPM": {
+      "ring_diff_350ms": 18.657,
+      "selected_map": {
+        "90 BPM": true,
+        "120 BPM": false,
+        "160 BPM": false
+      },
+      "selected_ok": true
+    },
+    "120 BPM": {
+      "ring_diff_350ms": 16.013,
+      "selected_map": {
+        "90 BPM": false,
+        "120 BPM": true,
+        "160 BPM": false
+      },
+      "selected_ok": true
+    },
+    "160 BPM": {
+      "ring_diff_350ms": 14.085,
+      "selected_map": {
+        "90 BPM": false,
+        "120 BPM": false,
+        "160 BPM": true
+      },
+      "selected_ok": true
+    }
+  },
+  "formal_before": [
+    "9",
+    "2026-12-30 16:54:27"
+  ],
+  "formal_after": [
+    "9",
+    "2026-12-30 16:54:27"
+  ],
+  "all_selected_verified": true
+}

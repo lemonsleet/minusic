@@ -1,0 +1,1 @@
+DESIGN VALIDATION PASSED: tokens, pages, flows, prototype and links are consistent

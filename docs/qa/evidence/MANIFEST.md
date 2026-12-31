@@ -3,8 +3,8 @@ id: DOC-QA-EVIDENCE-MANIFEST
 title: QA 证据登记清单（Task 7）
 status: current
 owner: 项目维护者
-version: 1.0.0
-updated: 2026-12-25
+version: 1.1.0
+updated: 2026-12-31
 tags: [evidence, manifest, task-7]
 ---
 
@@ -94,3 +94,12 @@ tags: [evidence, manifest, task-7]
 | `2026-12-30-p0-ux-batch/results.json` | 6265 B / `F322BD2292E497ED6E0D9211C775527A430890FF6E35632CDE97FC10581A4A47` | 最终提交 `606c80c` 装机包实测 | PASS |
 | `2026-12-30-p0-ux-batch/README.md` | 3584 B / `2CF03514164A388279355971E0674B41A0CF603883A9139E82A560B030FB3E5F` | 最终提交 `606c80c` 装机包实测 | PASS |
 
+## 2026-12-31 `holographic_ring` 开源包与 minusic 外部接入精选证据
+
+- 对应规格：`SPEC-2026-12-31-HOLO-RING-OPENSOURCE-PKG`；实施报告：`docs/qa/reports/2026-12-31-holographic-ring-pkg.md`。
+- 本批次共 74 份证据文件 + 1 份 `README.md`（逐文件字节数与 SHA-256 完整表见 README）；此处登记 README 校验值与目录入口。
+- 关键口径提醒：真机证据采集于代码审查修复前构建；审查修复提交包 `52d66ca` 已完成全部 PC 门禁与签名权限核验，但未重新装机回归。正式包在 19:31:29 释放设备锁后被外部 ADB 会话于 20:31/20:59 覆盖安装 debug 包并清数据（非本会话操作，只读证据已入库）。
+
+| 文件 | 字节 / SHA-256 | 来源 | 结果摘要 |
+|---|---|---|---|
+| `2026-12-31-holographic-ring-pkg/README.md` | 23588 B / `AC389576374EE02E2510331ECED038CF144E04D120F0B396E8193F8FE4BAEC2A` | 包 `52d66ca` + minusic `feat/player-holographic-ring-pkg`（仅本地 commit 未 push）测试与真机验证证据汇总 | PASS（未测项与审查后未装机边界见报告 §9） |

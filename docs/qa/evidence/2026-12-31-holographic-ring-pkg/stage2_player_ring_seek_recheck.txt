@@ -1,0 +1,16 @@
+LOCK: True lock refreshed (previous token='hr_pkg_session_lead', age=2.8 min)
+Formal before: ('9', '2026-12-30 16:54:27')
+Window frame: Frames: parent=[0,0][1080,2400] display=[0,0][1080,2400] frame=[0,0][1080,2400] last=[0,0][1080,2400] insetsChanged=false
+Window frame: mLastReportedFrames=ClientWindowFrames{frame=[0,0][1080,2400] display=[0,0][1080,2400] parentFrame=[0,0][0,0]}
+Tap mini player at (540, 2203) (90ms swipe-tap)
+Tap mini player at (540, 2203) (90ms swipe-tap)
+On fullscreen player page at step 2: ring=(540, 679) more=(959, 191) slider=(58,1995)..(1022,1995)
+Ring toggle swipe-tap: ('PAUSED', 2, 8458) -> ('PLAYING', 3, 9746) -> ('PAUSED', 2, 9992) OK=True
+Seek swipe 202->588 at y=1995 issued
+Seek sample 1.0s: state=PLAYING pos=125468ms meta=metadata: size=7, description=01.夜曲, 周杰伦, 十一月的肖邦
+Seek sample 1.8s: state=PLAYING pos=126468ms meta=metadata: size=7, description=01.夜曲, 周杰伦, 十一月的肖邦
+Seek sample 2.6s: state=PLAYING pos=127338ms meta=metadata: size=7, description=01.夜曲, 周杰伦, 十一月的肖邦
+Seek sample 3.4s: state=PLAYING pos=128040ms meta=metadata: size=7, description=01.夜曲, 周杰伦, 十一月的肖邦
+SEEK_NO_BURST_OK=True (span across 2.4s window = 2572ms, monotonic=True, all playing=True)
+PLAYING RING DIFF 350MS = 7.617
+Formal after: ('9', '2026-12-30 16:54:27')

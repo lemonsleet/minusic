@@ -4,7 +4,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:minusic/core/theme/app_theme.dart';
-import 'package:minusic/features/player/ui/holographic_charging_ring.dart';
+import 'package:holographic_ring/holographic_ring.dart';
 
 const navDiscFlightKey = Key('nav-disc-flight');
 const playerDiscFlightDuration = Duration(milliseconds: 420);
@@ -76,7 +76,7 @@ class PlayerDiscFlightVisual extends StatelessWidget {
           // never washes out to a translucent disc mid-flight.
           Opacity(
             opacity: progress <= 0 ? 0 : 1,
-            child: HolographicChargingRing(
+            child: HolographicRing(
               size: size,
               isAnimating: playing,
               backgroundMode: HolographicBackgroundMode.pageGradientBlend,

@@ -1,0 +1,27 @@
+{
+  "timestamp": "2026-12-31 19:31:29",
+  "screen_settings_restored": {
+    "brightness": "21",
+    "mode": "0",
+    "timeout": "60000"
+  },
+  "media_store": {
+    "deleted_audio_ids": [],
+    "deleted_file_ids": [],
+    "errors": []
+  },
+  "residual_media_store_audio_test_rows": [],
+  "rd_cache_entries_after": [
+    "artwork",
+    "libCachedImageData"
+  ],
+  "rd_holographic_cache_remaining": "",
+  "residual_sdcard_hr": [],
+  "residual_download_hrsaf": [],
+  "formal_pkg_info": [
+    "9",
+    "2026-12-30 16:54:27"
+  ],
+  "lock_released": true,
+  "lock_file_exists_after": false
+}

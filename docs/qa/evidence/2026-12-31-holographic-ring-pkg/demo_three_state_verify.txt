@@ -1,0 +1,16 @@
+LOCK: True lock refreshed (previous token='hr_pkg_session_lead', age=1.0 min)
+Formal start: ('9', '2026-12-30 16:54:27')
+tap 律动：关闭 (183,1702) rc=0
+Mode 律动：关闭: annulus_diff_350ms=18.173 selected={'律动：关闭': False, '变速呼吸': True, '鼓点波纹': False} mode_selected_ok=False
+tap 变速呼吸 (414,1702) rc=0
+Mode 变速呼吸: annulus_diff_350ms=17.352 selected={'律动：关闭': False, '变速呼吸': True, '鼓点波纹': False} mode_selected_ok=True
+tap 鼓点波纹 (626,1702) rc=0
+Mode 鼓点波纹: annulus_diff_350ms=16.625 selected={'律动：关闭': False, '变速呼吸': False, '鼓点波纹': True} mode_selected_ok=True
+tap reset smoothTempo (414,1702) rc=0
+tap 90 BPM (183,1825) rc=0
+BPM 90 BPM: ring_diff_350ms=18.657 selected={'90 BPM': True, '120 BPM': False, '160 BPM': False} bpm_selected_ok=True
+tap 120 BPM (407,1825) rc=0
+BPM 120 BPM: ring_diff_350ms=16.013 selected={'90 BPM': False, '120 BPM': True, '160 BPM': False} bpm_selected_ok=True
+tap 160 BPM (636,1825) rc=0
+BPM 160 BPM: ring_diff_350ms=14.085 selected={'90 BPM': False, '120 BPM': False, '160 BPM': True} bpm_selected_ok=True
+DEMO RESULT all_selected_verified=False formal=('9', '2026-12-30 16:54:27')

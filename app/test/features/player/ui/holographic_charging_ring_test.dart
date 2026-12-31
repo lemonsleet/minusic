@@ -5,8 +5,8 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:holographic_ring/holographic_ring.dart';
 import 'package:minusic/core/theme/app_theme.dart';
-import 'package:minusic/features/player/ui/holographic_charging_ring.dart';
 
 Widget _wrap(Widget child, {bool disableAnimations = false}) {
   return MaterialApp(
@@ -24,13 +24,15 @@ Widget _wrap(Widget child, {bool disableAnimations = false}) {
 }
 
 HolographicRingPainter _ringPainter(WidgetTester tester) {
-  final cp = tester.widget<CustomPaint>(find.byKey(holographicChargingRingPaintKey));
+  final cp = tester.widget<CustomPaint>(find.byKey(holographicRingPaintKey));
   return cp.painter! as HolographicRingPainter;
 }
 
 void main() {
-  test('fragment shader holographic_charging_ring.frag compiles', () async {
-    final program = await ui.FragmentProgram.fromAsset('shaders/holographic_charging_ring.frag');
+  test('fragment shader holographic_ring.frag compiles from package', () async {
+    final program = await ui.FragmentProgram.fromAsset(
+      'packages/holographic_ring/shaders/holographic_ring.frag',
+    );
     final shader = program.fragmentShader();
     expect(shader, isNotNull);
     shader.dispose();
@@ -42,7 +44,7 @@ void main() {
       var tapped = 0;
       await tester.pumpWidget(
         _wrap(
-          HolographicChargingRing(
+          HolographicRing(
             size: 300,
             progress: 0.78,
             initialTime: 2.5,
@@ -69,21 +71,18 @@ void main() {
 
       // Only one CustomPaint (the GLSL ring itself): no text overlay layers at all.
       final innerPaints = find.descendant(
-        of: find.byKey(holographicChargingRingKey),
+        of: find.byKey(holographicRingKey),
         matching: find.byType(CustomPaint),
       );
       expect(innerPaints, findsOneWidget);
       // RepaintBoundary isolates the ring raster layer from page layers.
       final boundaryCount = find
-          .ancestor(
-            of: find.byKey(holographicChargingRingPaintKey),
-            matching: find.byType(RepaintBoundary),
-          )
+          .ancestor(of: find.byKey(holographicRingPaintKey), matching: find.byType(RepaintBoundary))
           .evaluate()
           .length;
       expect(boundaryCount, greaterThanOrEqualTo(1));
 
-      await tester.tap(find.byKey(holographicChargingRingKey));
+      await tester.tap(find.byKey(holographicRingKey));
       expect(tapped, 1);
 
       await tester.pumpWidget(const SizedBox.shrink());
@@ -97,7 +96,7 @@ void main() {
     Future<int> countPaintsForRate(double fps) async {
       await tester.pumpWidget(
         _wrap(
-          HolographicChargingRing(
+          HolographicRing(
             key: ValueKey('fps-$fps'),
             size: 260,
             isAnimating: true,
@@ -130,7 +129,7 @@ void main() {
 
   testWidgets('advances time while animating and freezes (not resets) when paused', (tester) async {
     Widget buildRing(bool animating) => _wrap(
-      HolographicChargingRing(
+      HolographicRing(
         size: 280,
         initialTime: 1.0,
         isAnimating: animating,
@@ -161,14 +160,14 @@ void main() {
     tester,
   ) async {
     await tester.pumpWidget(
-      _wrap(const HolographicChargingRing(size: 280, isAnimating: true), disableAnimations: true),
+      _wrap(const HolographicRing(size: 280, isAnimating: true), disableAnimations: true),
     );
     await tester.pump(const Duration(milliseconds: 100));
     final t0 = _ringPainter(tester).time;
     await tester.pump(const Duration(milliseconds: 300));
     expect(_ringPainter(tester).time, closeTo(t0, 1e-6));
 
-    await tester.pumpWidget(_wrap(const HolographicChargingRing(size: 280, isAnimating: true)));
+    await tester.pumpWidget(_wrap(const HolographicRing(size: 280, isAnimating: true)));
     await tester.pump(const Duration(milliseconds: 100));
     await tester.pump(const Duration(milliseconds: 100));
     try {
@@ -188,12 +187,7 @@ void main() {
     await tester.runAsync(() async {
       await tester.pumpWidget(
         _wrap(
-          HolographicChargingRing(
-            size: 300,
-            initialTime: 1.4,
-            isAnimating: false,
-            semanticsLabel: '测试',
-          ),
+          HolographicRing(size: 300, initialTime: 1.4, isAnimating: false, semanticsLabel: '测试'),
         ),
       );
       for (var i = 0; i < 80; i++) {

@@ -1,0 +1,49 @@
+00:00 +0: loading E:/deepseek-harness/work-workspace/holographic_ring/test/plugin_manifest_test.dart
+00:00 +0: E:/deepseek-harness/work-workspace/holographic_ring/test/plugin_manifest_test.dart: plugin AndroidManifest declares zero permissions (no RECORD_AUDIO)
+00:00 +1: E:/deepseek-harness/work-workspace/holographic_ring/test/plugin_manifest_test.dart: pubspec dependencies contain no GPL/FFmpeg/mic/player packages
+00:00 +2: loading E:/deepseek-harness/work-workspace/holographic_ring/test/rhythm/rhythm_analyzer_test.dart
+00:01 +2: E:/deepseek-harness/work-workspace/holographic_ring/test/rhythm/rhythm_analyzer_test.dart: detects 90 BPM within 1.5 and aligns first beats
+00:01 +3: E:/deepseek-harness/work-workspace/holographic_ring/test/rhythm/rhythm_analyzer_test.dart: detects 120 BPM within 1.5 and aligns first beats
+00:01 +4: E:/deepseek-harness/work-workspace/holographic_ring/test/rhythm/rhythm_analyzer_test.dart: detects 160 BPM within 1.5 and aligns first beats
+00:01 +5: E:/deepseek-harness/work-workspace/holographic_ring/test/rhythm/rhythm_analyzer_test.dart: white noise yields weak tempo confidence (<0.35)
+00:01 +6: E:/deepseek-harness/work-workspace/holographic_ring/test/rhythm/rhythm_analyzer_test.dart: slow sine ambience yields weak tempo confidence (<0.35)
+00:01 +7: E:/deepseek-harness/work-workspace/holographic_ring/test/rhythm/rhythm_analyzer_test.dart: 180 BPM fast track keeps adjacent beats (median interval ~333ms)
+00:01 +8: loading E:/deepseek-harness/work-workspace/holographic_ring/test/rhythm/rhythm_cache_test.dart
+00:03 +8: E:/deepseek-harness/work-workspace/holographic_ring/test/rhythm/rhythm_cache_test.dart: roundtrip write/read returns equal curve
+00:04 +9: E:/deepseek-harness/work-workspace/holographic_ring/test/rhythm/rhythm_cache_test.dart: fingerprint change (sizeBytes) invalidates cache
+00:04 +10: E:/deepseek-harness/work-workspace/holographic_ring/test/rhythm/rhythm_cache_test.dart: corrupt header treated as miss (no throw)
+00:04 +11: E:/deepseek-harness/work-workspace/holographic_ring/test/rhythm/rhythm_cache_test.dart: LRU keeps at most 300 entries
+00:09 +12: E:/deepseek-harness/work-workspace/holographic_ring/test/rhythm/rhythm_cache_test.dart: cache hit when caller omits size/mtime (zero) on read
+00:09 +13: E:/deepseek-harness/work-workspace/holographic_ring/test/rhythm/rhythm_cache_test.dart: duration tolerance within 2s hits, beyond 2s misses
+00:09 +14: E:/deepseek-harness/work-workspace/holographic_ring/test/rhythm/rhythm_cache_test.dart: fileNameFor produces safe path-free hex names
+00:09 +15: E:/deepseek-harness/work-workspace/holographic_ring/test/rhythm/rhythm_cache_test.dart: fileNameFor is always 32 lowercase hex chars + .v1.bin (no minus)
+00:09 +16: E:/deepseek-harness/work-workspace/holographic_ring/test/rhythm/rhythm_cache_test.dart: huge claimed beatCount in corrupt cache is rejected safely
+00:10 +17: loading E:/deepseek-harness/work-workspace/holographic_ring/test/rhythm/rhythm_controller_test.dart
+00:10 +17: E:/deepseek-harness/work-workspace/holographic_ring/test/rhythm/rhythm_controller_test.dart: clock interpolation advances query position while playing
+00:11 +18: E:/deepseek-harness/work-workspace/holographic_ring/test/rhythm/rhythm_controller_test.dart: paused source emits no beats and does not burst on resume
+00:11 +19: E:/deepseek-harness/work-workspace/holographic_ring/test/rhythm/rhythm_controller_test.dart: seek >120ms bumps waveEpoch and emits no catch-up beats
+00:11 +20: E:/deepseek-harness/work-workspace/holographic_ring/test/rhythm/rhythm_controller_test.dart: track change cancels previous request and drops stale results
+00:11 +21: E:/deepseek-harness/work-workspace/holographic_ring/test/rhythm/rhythm_controller_test.dart: channel errors complete normally without throwing
+00:11 +22: E:/deepseek-harness/work-workspace/holographic_ring/test/rhythm/rhythm_controller_test.dart: repeated loadOfflineTrack for same track+uri while analyzing is idempotent
+00:11 +23: E:/deepseek-harness/work-workspace/holographic_ring/test/rhythm/rhythm_controller_test.dart: synthetic source emits beats via internal clock without updatePosition
+00:12 +24: E:/deepseek-harness/work-workspace/holographic_ring/test/rhythm/rhythm_controller_test.dart: synthetic 160 BPM produces ~8 beats in 3 seconds
+00:12 +25: E:/deepseek-harness/work-workspace/holographic_ring/test/rhythm/rhythm_controller_test.dart: offline cache read uses real size/mtime stat to reject stale curve
+00:12 +26: E:/deepseek-harness/work-workspace/holographic_ring/test/rhythm/rhythm_controller_test.dart: offline cache hits when real size/mtime/duration all match
+00:12 +27: E:/deepseek-harness/work-workspace/holographic_ring/test/rhythm/rhythm_controller_test.dart: requestIds are unique across concurrent controller instances
+00:12 +28: loading E:/deepseek-harness/work-workspace/holographic_ring/test/rhythm/rhythm_sources_test.dart
+00:13 +28: E:/deepseek-harness/work-workspace/holographic_ring/test/rhythm/rhythm_sources_test.dart: SyntheticRhythmSource emits beats and changes tempo
+00:14 +29: E:/deepseek-harness/work-workspace/holographic_ring/test/rhythm/rhythm_sources_test.dart: TimelineRhythmSource uses beatTimesMs with external position
+00:14 +30: E:/deepseek-harness/work-workspace/holographic_ring/test/rhythm/rhythm_sources_test.dart: OfflineRhythmSource falls back cleanly on unsupported platform
+00:14 +31: loading E:/deepseek-harness/work-workspace/holographic_ring/test/ui/holographic_ring_render_test.dart
+00:16 +31: E:/deepseek-harness/work-workspace/holographic_ring/test/ui/holographic_ring_render_test.dart: renders clean text-free ring at t0/t1 with seamless boundaries and clear center
+00:21 +32: E:/deepseek-harness/work-workspace/holographic_ring/test/ui/holographic_ring_render_test.dart: grid texture refraction and RGB dispersion remain visible after perf optimization
+00:23 +33: loading E:/deepseek-harness/work-workspace/holographic_ring/test/ui/holographic_ring_test.dart
+00:24 +33: E:/deepseek-harness/work-workspace/holographic_ring/test/ui/holographic_ring_test.dart: fragment shader holographic_ring.frag compiles
+00:24 +34: E:/deepseek-harness/work-workspace/holographic_ring/test/ui/holographic_ring_test.dart: forwards optical parameters, isolates RepaintBoundary and renders no charging text
+00:25 +35: E:/deepseek-harness/work-workspace/holographic_ring/test/ui/holographic_ring_test.dart: targetFrameRate throttles repaints while virtual time advances smoothly
+00:25 +36: E:/deepseek-harness/work-workspace/holographic_ring/test/ui/holographic_ring_test.dart: advances time while animating and freezes (not resets) when paused
+00:25 +37: E:/deepseek-harness/work-workspace/holographic_ring/test/ui/holographic_ring_test.dart: reduced motion keeps optical ring static and lifecycle pause stops clock
+00:25 +38: E:/deepseek-harness/work-workspace/holographic_ring/test/ui/holographic_ring_test.dart: shader initializes and renders non-empty pixels on canvas
+00:26 +39: E:/deepseek-harness/work-workspace/holographic_ring/test/ui/holographic_ring_test.dart: rhythm smoothTempo modulates painter bass field without touching waveAmp
+00:26 +40: E:/deepseek-harness/work-workspace/holographic_ring/test/ui/holographic_ring_test.dart: removing rhythm resets painter modulation even when timer stops
+00:26 +41: All tests passed!

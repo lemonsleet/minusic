@@ -1,0 +1,132 @@
+{
+  "generatedAt": "2026-12-31 19:28:08",
+  "device": "Xiaomi 2201122C (zeus), Android 15 (API 35), override 1080x2400, 420dpi",
+  "apk": "ringdemo-demo-profile.apk (target lib/main_ring_demo.dart, profile, package com.lemonsleet.minusic.ringdemo, SHA-256 107F025BC7359A83FAC996C35CCC81F0042E85BDF4F3F206A48E9C8A097B13EA)",
+  "conditions": "clean view (纯净视图, no stats timer), 30 FPS cap, 120 BPM synthetic drum machine, fixed brightness 21 (manual mode 0), screen off 180s cooldown before each run, screen timeout temporarily 600000 during run and restored to 60000 after",
+  "restored_screen_settings": {
+    "brightness": "21",
+    "mode": "0",
+    "timeout": "60000"
+  },
+  "modes": [
+    {
+      "mode": "smoothTempo",
+      "label": "变速呼吸",
+      "mode_selected_verified": true,
+      "clean_view_start_ring_diff_350ms": 28.625,
+      "clean_view_end_ring_diff_350ms": 30.258,
+      "csv_file": "thermal_smoothTempo_120s.csv",
+      "cooldown_seconds": 180,
+      "cooldown_curve": [
+        {
+          "t_cool_s": 0,
+          "battery_c": 36.6,
+          "gpu0_c": 41.4,
+          "gpu1_c": 42.0,
+          "cpu_max_c": 49.6
+        },
+        {
+          "t_cool_s": 60,
+          "battery_c": 36.5,
+          "gpu0_c": 38.3,
+          "gpu1_c": 38.6,
+          "cpu_max_c": 47.9
+        },
+        {
+          "t_cool_s": 120,
+          "battery_c": 36.2,
+          "gpu0_c": 37.2,
+          "gpu1_c": 37.9,
+          "cpu_max_c": 46.5
+        },
+        {
+          "t_cool_s": 180,
+          "battery_c": 35.9,
+          "gpu0_c": 37.6,
+          "gpu1_c": 37.6,
+          "cpu_max_c": 46.8
+        }
+      ],
+      "cool_baseline_battery_c": 35.9,
+      "cool_baseline_gpu_max_c": 37.6,
+      "t0_battery_c": 36.0,
+      "end_battery_c": 36.0,
+      "end_battery_delta_vs_cool_c": 0.1,
+      "max_battery_delta_vs_cool_c": 0.1,
+      "t0_gpu_max_c": 42.7,
+      "steady_gpu_mean_c": 41.39,
+      "steady_gpu_max_c": 41.7,
+      "all_run_gpu_max_c": 42.7,
+      "end_cpu_max_c": 48.5,
+      "battery_target_le_0_8_pass": true,
+      "gpu_target_le_48_pass": true,
+      "usb_or_ac_powered_all": true,
+      "formal_pkg_after": [
+        "9",
+        "2026-12-30 16:54:27"
+      ]
+    },
+    {
+      "mode": "beatWave",
+      "label": "鼓点波纹",
+      "mode_selected_verified": true,
+      "clean_view_start_ring_diff_350ms": 30.068,
+      "clean_view_end_ring_diff_350ms": 27.381,
+      "csv_file": "thermal_beatWave_120s.csv",
+      "cooldown_seconds": 180,
+      "cooldown_curve": [
+        {
+          "t_cool_s": 0,
+          "battery_c": 36.0,
+          "gpu0_c": 39.0,
+          "gpu1_c": 39.3,
+          "cpu_max_c": 47.9
+        },
+        {
+          "t_cool_s": 60,
+          "battery_c": 35.9,
+          "gpu0_c": 37.9,
+          "gpu1_c": 38.3,
+          "cpu_max_c": 47.2
+        },
+        {
+          "t_cool_s": 120,
+          "battery_c": 35.9,
+          "gpu0_c": 45.8,
+          "gpu1_c": 46.5,
+          "cpu_max_c": 55.7
+        },
+        {
+          "t_cool_s": 180,
+          "battery_c": 35.7,
+          "gpu0_c": 40.0,
+          "gpu1_c": 40.7,
+          "cpu_max_c": 47.9
+        }
+      ],
+      "cool_baseline_battery_c": 35.7,
+      "cool_baseline_gpu_max_c": 40.7,
+      "t0_battery_c": 35.7,
+      "end_battery_c": 35.9,
+      "end_battery_delta_vs_cool_c": 0.2,
+      "max_battery_delta_vs_cool_c": 0.2,
+      "t0_gpu_max_c": 42.4,
+      "steady_gpu_mean_c": 40.97,
+      "steady_gpu_max_c": 41.0,
+      "all_run_gpu_max_c": 42.4,
+      "end_cpu_max_c": 49.6,
+      "battery_target_le_0_8_pass": true,
+      "gpu_target_le_48_pass": true,
+      "usb_or_ac_powered_all": true,
+      "formal_pkg_after": [
+        "9",
+        "2026-12-30 16:54:27"
+      ]
+    }
+  ],
+  "all_targets_pass": true,
+  "formal_pkg_final": [
+    "9",
+    "2026-12-30 16:54:27"
+  ]
+}

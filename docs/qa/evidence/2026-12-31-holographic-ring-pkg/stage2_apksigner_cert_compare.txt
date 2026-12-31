@@ -1,0 +1,7 @@
+d7_cert_sha256=8b819e974ba561d55423bba13ab5d3e599371303427d101c62ec2f90186939ce
+new_cert_sha256=8b819e974ba561d55423bba13ab5d3e599371303427d101c62ec2f90186939ce
+match=True
+matches_formal_cert=True
+record_audio=False
+added=0
+removed=0

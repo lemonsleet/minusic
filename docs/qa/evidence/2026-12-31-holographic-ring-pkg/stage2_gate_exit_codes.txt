@@ -1,0 +1,10 @@
+pub_get=0
+format_write=0
+format_check=0
+analyze=0
+flutter_test=0
+kotlin_test=0
+validate_design=0
+release_build=0
+profile_player=0
+profile_demo=0

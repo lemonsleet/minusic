@@ -1,0 +1,37 @@
+{
+  "generatedAt": "2026-12-31T21:05:00+08:00",
+  "packageCommit": "52d66ca3cf6dd56af7361f3ece66621d7dd47bee",
+  "minusicBaseCommit": "21f04eb283e2c0c7fdf98b6628bba353d1b7457f",
+  "minusicBranch": "feat/player-holographic-ring-pkg",
+  "note": "Built from package 52d66ca (post code-review fixes) and minusic working tree on feat/player-holographic-ring-pkg. NONE of these post-fix APKs was installed to any device. Device tests earlier ran on pre-review-fix builds (package a3134af/cfb4b49 era).",
+  "apkFiles": [
+    {
+      "label": "holographic_ring example profile (52d66ca)",
+      "pathAtBuildTime": "E:\\deepseek-harness\\work-workspace\\holographic_ring\\example\\build\\app\\outputs\\flutter-apk\\app-profile.apk",
+      "bytes": 85856040,
+      "sha256": "4F1FEFBDF2396D9C4C8552E49C64A2F97C402A2304CBE7F6A9F32BF2C1BF3290",
+      "installStatus": "com.lemonsleet.holographic_ring_example on phone is from pre-review build; this APK NOT installed"
+    },
+    {
+      "label": "minusic release post-fix (formal package id, NOT installed)",
+      "pathAtBuildTime": "E:\\deepseek-harness\\work-workspace\\.tools\\hr-music-final-gates\\minusic-release-postfix-not-installed.apk",
+      "bytes": 68296499,
+      "sha256": "1AF8576E511F2503193CD8DC2AB4A4B916EB2BE8AE9500287DED2ADE386C1816",
+      "installStatus": "NOT installed (formal com.lemonsleet.minusic untouched at versionCode=9)"
+    },
+    {
+      "label": ".ringdemo player profile post-fix",
+      "pathAtBuildTime": "E:\\deepseek-harness\\work-workspace\\.tools\\hr-music-final-gates\\ringdemo-player-profile-postfix.apk",
+      "bytes": 109092279,
+      "sha256": "05996A8E29A1AF377089B741B566EC2C30B6FCAD5366FD5DB04847C2DEBCC557",
+      "installStatus": "NOT installed"
+    },
+    {
+      "label": ".ringdemo demo profile post-fix",
+      "pathAtBuildTime": "E:\\deepseek-harness\\work-workspace\\.tools\\hr-music-final-gates\\ringdemo-demo-profile-postfix.apk",
+      "bytes": 80567735,
+      "sha256": "7A808C1D772DD1E1B590F6FEC7F78C307B3EFDC750725310EDBD7AFCD62DEBA8",
+      "installStatus": "NOT installed (phone .ringdemo still holds 19:06:09 demo profile 107F025B...)"
+    }
+  ]
+}

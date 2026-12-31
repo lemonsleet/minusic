@@ -1,0 +1,90 @@
+00:00 +0: loading E:/deepseek-harness/work-workspace/holographic_ring/test/rhythm/rhythm_cache_test.dart
+00:00 +0: E:/deepseek-harness/work-workspace/holographic_ring/test/rhythm/rhythm_cache_test.dart: roundtrip write/read returns equal curve
+00:00 +1: E:/deepseek-harness/work-workspace/holographic_ring/test/rhythm/rhythm_cache_test.dart: fingerprint change (sizeBytes) invalidates cache
+00:00 +2: E:/deepseek-harness/work-workspace/holographic_ring/test/rhythm/rhythm_cache_test.dart: corrupt header treated as miss (no throw)
+00:00 +3: E:/deepseek-harness/work-workspace/holographic_ring/test/rhythm/rhythm_cache_test.dart: LRU keeps at most 300 entries
+00:09 +4: E:/deepseek-harness/work-workspace/holographic_ring/test/rhythm/rhythm_cache_test.dart: cache hit when caller omits size/mtime (zero) on read
+00:09 +5: E:/deepseek-harness/work-workspace/holographic_ring/test/rhythm/rhythm_cache_test.dart: duration tolerance within 2s hits, beyond 2s misses
+00:09 +6: E:/deepseek-harness/work-workspace/holographic_ring/test/rhythm/rhythm_cache_test.dart: fileNameFor produces safe path-free hex names
+00:09 +7: E:/deepseek-harness/work-workspace/holographic_ring/test/rhythm/rhythm_cache_test.dart: fileNameFor is always 32 lowercase hex chars + .v1.bin (no minus)
+00:09 +7 -1: E:/deepseek-harness/work-workspace/holographic_ring/test/rhythm/rhythm_cache_test.dart: fileNameFor is always 32 lowercase hex chars + .v1.bin (no minus) [E]
+  Expected: true
+    Actual: <false>
+  unsafe filename: 6bdb4056c7c7af79-76539ccd7f6995d7.v1.bin
+  
+  package:matcher                                     expect
+  package:flutter_test/src/widget_tester.dart 473:18  expect
+  test\rhythm\rhythm_cache_test.dart 175:7            main.<fn>
+  
+00:09 +7 -1: E:/deepseek-harness/work-workspace/holographic_ring/test/rhythm/rhythm_cache_test.dart: huge claimed beatCount in corrupt cache is rejected safely
+Shell: Exhausted heap space, trying to allocate 34359737360 bytes.
+00:09 +8 -1: loading E:/deepseek-harness/work-workspace/holographic_ring/test/rhythm/rhythm_controller_test.dart
+00:10 +8 -1: E:/deepseek-harness/work-workspace/holographic_ring/test/rhythm/rhythm_controller_test.dart: clock interpolation advances query position while playing
+00:11 +9 -1: E:/deepseek-harness/work-workspace/holographic_ring/test/rhythm/rhythm_controller_test.dart: paused source emits no beats and does not burst on resume
+00:11 +10 -1: E:/deepseek-harness/work-workspace/holographic_ring/test/rhythm/rhythm_controller_test.dart: seek >120ms bumps waveEpoch and emits no catch-up beats
+00:11 +11 -1: E:/deepseek-harness/work-workspace/holographic_ring/test/rhythm/rhythm_controller_test.dart: track change cancels previous request and drops stale results
+00:11 +12 -1: E:/deepseek-harness/work-workspace/holographic_ring/test/rhythm/rhythm_controller_test.dart: channel errors complete normally without throwing
+00:11 +13 -1: E:/deepseek-harness/work-workspace/holographic_ring/test/rhythm/rhythm_controller_test.dart: repeated loadOfflineTrack for same track+uri while analyzing is idempotent
+00:11 +14 -1: E:/deepseek-harness/work-workspace/holographic_ring/test/rhythm/rhythm_controller_test.dart: synthetic source emits beats via internal clock without updatePosition
+00:12 +15 -1: E:/deepseek-harness/work-workspace/holographic_ring/test/rhythm/rhythm_controller_test.dart: synthetic 160 BPM produces ~8 beats in 3 seconds
+00:12 +16 -1: E:/deepseek-harness/work-workspace/holographic_ring/test/rhythm/rhythm_controller_test.dart: offline cache read uses real size/mtime stat to reject stale curve
+00:13 +16 -2: E:/deepseek-harness/work-workspace/holographic_ring/test/rhythm/rhythm_controller_test.dart: offline cache read uses real size/mtime stat to reject stale curve [E]
+  Expected: a value greater than or equal to <1>
+    Actual: <0>
+     Which: is not a value greater than or equal to <1>
+  
+  package:matcher                                     expect
+  package:flutter_test/src/widget_tester.dart 473:18  expect
+  test\rhythm\rhythm_controller_test.dart 334:5       main.<fn>
+  
+00:13 +16 -2: E:/deepseek-harness/work-workspace/holographic_ring/test/rhythm/rhythm_controller_test.dart: offline cache hits when real size/mtime/duration all match
+00:14 +17 -2: E:/deepseek-harness/work-workspace/holographic_ring/test/rhythm/rhythm_controller_test.dart: requestIds are unique across concurrent controller instances
+00:14 +17 -3: E:/deepseek-harness/work-workspace/holographic_ring/test/rhythm/rhythm_controller_test.dart: requestIds are unique across concurrent controller instances [E]
+  Expected: not 'hr-1'
+    Actual: 'hr-1'
+  two controllers sharing one plugin must not reuse requestId
+  
+  package:matcher                                     expect
+  package:flutter_test/src/widget_tester.dart 473:18  expect
+  test\rhythm\rhythm_controller_test.dart 396:5       main.<fn>
+  
+00:14 +17 -3: loading E:/deepseek-harness/work-workspace/holographic_ring/test/ui/holographic_ring_test.dart
+00:17 +17 -3: E:/deepseek-harness/work-workspace/holographic_ring/test/ui/holographic_ring_test.dart: fragment shader holographic_ring.frag compiles
+00:17 +18 -3: E:/deepseek-harness/work-workspace/holographic_ring/test/ui/holographic_ring_test.dart: forwards optical parameters, isolates RepaintBoundary and renders no charging text
+00:18 +19 -3: E:/deepseek-harness/work-workspace/holographic_ring/test/ui/holographic_ring_test.dart: targetFrameRate throttles repaints while virtual time advances smoothly
+00:18 +20 -3: E:/deepseek-harness/work-workspace/holographic_ring/test/ui/holographic_ring_test.dart: advances time while animating and freezes (not resets) when paused
+00:18 +21 -3: E:/deepseek-harness/work-workspace/holographic_ring/test/ui/holographic_ring_test.dart: reduced motion keeps optical ring static and lifecycle pause stops clock
+00:18 +22 -3: E:/deepseek-harness/work-workspace/holographic_ring/test/ui/holographic_ring_test.dart: shader initializes and renders non-empty pixels on canvas
+00:18 +23 -3: E:/deepseek-harness/work-workspace/holographic_ring/test/ui/holographic_ring_test.dart: rhythm smoothTempo modulates painter bass field without touching waveAmp
+00:18 +24 -3: E:/deepseek-harness/work-workspace/holographic_ring/test/ui/holographic_ring_test.dart: removing rhythm resets painter modulation even when timer stops
+══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+The following TestFailure was thrown running a test:
+Expected: <0.0>
+  Actual: <1.0>
+
+When the exception was thrown, this was the stack:
+#4      main.<anonymous closure> (file:///E:/deepseek-harness/work-workspace/holographic_ring/test/ui/holographic_ring_test.dart:326:5)
+<asynchronous suspension>
+#5      testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:192:15)
+<asynchronous suspension>
+#6      TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1968:5)
+<asynchronous suspension>
+<asynchronous suspension>
+(elided one frame from package:stack_trace)
+
+This was caught by the test expectation on the following line:
+  file:///E:/deepseek-harness/work-workspace/holographic_ring/test/ui/holographic_ring_test.dart line 326
+The test description was:
+  removing rhythm resets painter modulation even when timer stops
+════════════════════════════════════════════════════════════════════════════════════════════════════
+00:19 +24 -4: E:/deepseek-harness/work-workspace/holographic_ring/test/ui/holographic_ring_test.dart: removing rhythm resets painter modulation even when timer stops [E]
+  Test failed. See exception logs above.
+  The test description was: removing rhythm resets painter modulation even when timer stops
+  
+00:19 +24 -4: Some tests failed.
+
+Failing tests:
+  E:/deepseek-harness/work-workspace/holographic_ring/test/rhythm/rhythm_cache_test.dart: fileNameFor is always 32 lowercase hex chars + .v1.bin (no minus)
+  E:/deepseek-harness/work-workspace/holographic_ring/test/rhythm/rhythm_controller_test.dart: offline cache read uses real size/mtime stat to reject stale curve
+  E:/deepseek-harness/work-workspace/holographic_ring/test/rhythm/rhythm_controller_test.dart: requestIds are unique across concurrent controller instances
+  E:/deepseek-harness/work-workspace/holographic_ring/test/ui/holographic_ring_test.dart: removing rhythm resets painter modulation even when timer stops

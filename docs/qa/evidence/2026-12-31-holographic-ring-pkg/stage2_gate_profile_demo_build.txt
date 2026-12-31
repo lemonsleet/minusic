@@ -1,0 +1,17 @@
+Running Gradle task 'assembleProfile'...                        
+flutter : WARNING: Your Android app project: app located at: E:\deepseek-harness\work-workspace\local-music-player-hype
+ros-ring\app\android\app\build.gradle.kts
+所在位置 行:49 字符: 1
++ flutter build apk --profile -t lib/main_ring_demo.dart "--android-pro ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (WARNING: Your A...uild.gradle.kts:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+applies the Kotlin Gradle Plugin, which will cause build failures in future versions of Flutter.
+Please migrate your app to Built-in Kotlin using this guide: https://docs.flutter.dev/release/breaking-changes/migrate-
+to-built-in-kotlin/for-app-developers
+
+Font asset "CupertinoIcons.ttf" was tree-shaken, reducing it from 257628 to 844 bytes (99.7% reduction). Tree-shaking can be disabled by providing the --no-tree-shake-icons flag when building your app.
+Font asset "MaterialIcons-Regular.otf" was tree-shaken, reducing it from 1645184 to 1096 bytes (99.9% reduction). Tree-shaking can be disabled by providing the --no-tree-shake-icons flag when building your app.
+Running Gradle task 'assembleProfile'...                           67.5s
+√ Built build\app\outputs\flutter-apk\app-profile.apk (76.8MB)

@@ -1,0 +1,7 @@
+﻿t=2.1s 12-31 15:26:40.955 32252 32252 I flutter : HR_STATUS bpm=120.0 conf=1.00 status=分析中 beats=30 posMs=823 playing=true panel=true mode=beatWave src=2 anim=true
+t=4.2s 12-31 15:26:42.955 32252 32252 I flutter : HR_STATUS bpm=120.0 conf=1.00 status=分析中 beats=30 posMs=2823 playing=true panel=true mode=beatWave src=2 anim=true
+t=6.3s 12-31 15:26:44.955 32252 32252 I flutter : HR_STATUS bpm=120.0 conf=1.00 status=分析中 beats=30 posMs=4823 playing=true panel=true mode=beatWave src=2 anim=true
+t=8.4s 12-31 15:26:47.955 32252 32252 I flutter : HR_STATUS bpm=120.0 conf=1.00 status=分析中 beats=30 posMs=7823 playing=true panel=true mode=beatWave src=2 anim=true
+t=10.5s 12-31 15:26:49.955 32252 32252 I flutter : HR_STATUS bpm=120.0 conf=1.00 status=分析中 beats=30 posMs=9823 playing=true panel=true mode=beatWave src=2 anim=true
+t=12.6s 12-31 15:26:51.955 32252 32252 I flutter : HR_STATUS bpm=120.0 conf=1.00 status=分析中 beats=30 posMs=11823 playing=true panel=true mode=beatWave src=2 anim=true
+t=14.7s 12-31 15:26:53.955 32252 32252 I flutter : HR_STATUS bpm=115.6 conf=0.06 status=就绪 beats=34 posMs=13823 playing=true panel=true mode=beatWave src=2 anim=true

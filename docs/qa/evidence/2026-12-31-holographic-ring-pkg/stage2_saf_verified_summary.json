@@ -1,0 +1,45 @@
+{
+  "generatedAt": "2026-12-31 19:06:05",
+  "device": "Xiaomi 2201122C (zeus), Android 15 (API 35), 1080x2400 override, 420dpi",
+  "packageUnderTest": "com.lemonsleet.minusic.ringdemo (profile, built from feat/player-holographic-ring-pkg with holographic_ring 0.1.0 + Isolate.run)",
+  "isolatedTestApkSha256": "93680322E8F535A4783499CA8082E9ECB0B517D68E1B108599F87BF29FFB9BA4",
+  "safTrackIdInRdDb": "track-e3887746560711148a24502d68daf9a8",
+  "safUri": "content://com.android.providers.downloads.documents/document/msf%3A1000002146",
+  "safUriSchemeAndAuthority": "content://com.android.providers.downloads.documents/document/...",
+  "uriPermissionPersistedBy": "MainActivity.deliverAudioUris -> contentResolver.takePersistableUriPermission",
+  "syntheticTestAudio": "hr_saf_beat120.mp3 (120 BPM kick every 500ms for 60s, MP3 192kbps, 1441375 bytes)",
+  "expectedSafUriFnv1a64Hex": "d8302bd0e1e73e8f",
+  "safCacheFound": true,
+  "safCache": {
+    "file": "-603c1e59e3c336db-6119211114d8b50b.v1.bin",
+    "uriHashHex": "d8302bd0e1e73e8f",
+    "uriHashMatchesSafUri": true,
+    "sizeBytes": 1441375,
+    "durMs": 60029,
+    "fps": 100,
+    "bpm": 119.9998,
+    "conf": 0.8406,
+    "bassFrames": 6000,
+    "beats": 119,
+    "medianIntervalMs": 500,
+    "first10BeatsMs": [
+      500,
+      1000,
+      1500,
+      2000,
+      2500,
+      3000,
+      3500,
+      4000,
+      4500,
+      5000
+    ],
+    "bytes": 6422
+  },
+  "verifiedPass": true,
+  "filenameQuirkNote": "Dart VM int is signed 64-bit; toUnsigned(64) returns negative int when bit63=1, so toRadixString(16) prefixes '-'. Confirmed by dart probe output: ['-1', '-2']. fileNameFor() is deterministic for read and write so cache hit/miss is unaffected; filename charset remains [0-9a-f-] only (no path traversal).",
+  "formalPackageCheck": [
+    "9",
+    "2026-12-30 16:54:27"
+  ]
+}

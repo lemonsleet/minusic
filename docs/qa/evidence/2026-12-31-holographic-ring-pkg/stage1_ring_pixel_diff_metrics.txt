@@ -1,0 +1,4 @@
+synth_smooth: mean_diff=40.80 max_diff=435
+synth_beatWave: mean_diff=39.73 max_diff=434
+real_smooth: mean_diff=30.76 max_diff=473
+real_beatWave: mean_diff=41.90 max_diff=480

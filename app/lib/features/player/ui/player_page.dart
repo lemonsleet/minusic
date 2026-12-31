@@ -13,7 +13,9 @@ import 'package:minusic/core/theme/app_theme.dart';
 import 'package:minusic/features/collections/data/playlist_repository.dart';
 import 'package:minusic/features/library/ui/library_controller.dart';
 import 'package:minusic/features/player/domain/playback_models.dart';
-import 'package:minusic/features/player/ui/holographic_charging_ring.dart';
+import 'package:holographic_ring/holographic_ring.dart';
+import 'package:holographic_ring/io_image.dart';
+import 'package:minusic/features/player/rhythm/playback_rhythm_provider.dart';
 import 'package:minusic/features/player/ui/player_disc_flight.dart';
 import 'package:minusic/features/player/ui/player_providers.dart';
 import 'package:minusic/l10n/app_localizations.dart';
@@ -348,7 +350,10 @@ class _PlayerPageState extends ConsumerState<PlayerPage> with SingleTickerProvid
                                         excluding: hideDiscForFlight,
                                         child: Opacity(
                                           opacity: hideDiscForFlight ? 0 : 1,
-                                          child: HolographicChargingRing(
+                                          child: HolographicRing(
+                                            rhythm: ref.watch(rhythmControllerProvider),
+                                            rhythmMode: HolographicRhythmMode.smoothTempo,
+                                            rhythmAmount: 1.0,
                                             size: discSize,
                                             backgroundImage: _coverImage,
                                             backgroundMode:

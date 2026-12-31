@@ -24,7 +24,7 @@ import 'package:minusic/features/player/domain/playback_engine.dart';
 import 'package:minusic/features/player/domain/playback_models.dart';
 import 'package:minusic/features/player/ui/player_disc_flight.dart';
 import 'package:minusic/features/player/ui/player_page.dart';
-import 'package:minusic/features/player/ui/holographic_charging_ring.dart';
+import 'package:holographic_ring/holographic_ring.dart';
 import 'package:minusic/features/library/ui/track_edit_page.dart';
 import 'package:minusic/shared/widgets/floating_nav_bar.dart';
 import 'package:minusic/shared/widgets/track_tile.dart';
@@ -630,7 +630,7 @@ void main() {
     await tester.pump();
     expect(find.byKey(navDiscFlightKey), findsNothing);
     expect(find.byType(PlayerPage), findsOneWidget);
-    final bigDisc = tester.getRect(find.byKey(holographicChargingRingKey));
+    final bigDisc = tester.getRect(find.byKey(holographicRingKey));
     expect(mid.width, lessThan(bigDisc.width));
     expect(find.byKey(navPlayerButtonKey), findsOneWidget);
     expect(find.byKey(navDiscSurfaceKey), findsNothing);
@@ -654,7 +654,7 @@ void main() {
 
     expect(find.byKey(navDiscFlightKey), findsNothing);
     expect(find.byType(PlayerPage), findsOneWidget);
-    expect(find.byKey(holographicChargingRingKey), findsOneWidget);
+    expect(find.byKey(holographicRingKey), findsOneWidget);
     expect(find.byKey(navPlayerButtonKey), findsOneWidget);
   });
 
@@ -834,7 +834,7 @@ void main() {
     await goTo(tester, '/library/player');
 
     HolographicRingPainter ringPainter() {
-      final cp = tester.widget<CustomPaint>(find.byKey(holographicChargingRingPaintKey));
+      final cp = tester.widget<CustomPaint>(find.byKey(holographicRingPaintKey));
       return cp.painter! as HolographicRingPainter;
     }
 
@@ -1265,7 +1265,7 @@ void main() {
       );
       await goTo(tester, '/library/player');
 
-      final discRect = tester.getRect(find.byKey(holographicChargingRingKey));
+      final discRect = tester.getRect(find.byKey(holographicRingKey));
       final titleRect = tester.getRect(find.byKey(playerTitleKey));
       final artistRect = tester.getRect(find.byKey(playerArtistKey));
       final timeRect = tester.getRect(find.byKey(playerTimeRowKey));
@@ -1442,7 +1442,7 @@ void main() {
     );
     await pumpShell(tester, engine: engine);
     await goTo(tester, '/library/player');
-    final rect = tester.getRect(find.byKey(holographicChargingRingKey));
+    final rect = tester.getRect(find.byKey(holographicRingKey));
     final gesture = await tester.startGesture(Offset(rect.left + 40, rect.center.dy));
     await gesture.moveBy(const Offset(35, 0));
     await tester.pump(const Duration(milliseconds: 50));
@@ -1474,7 +1474,7 @@ void main() {
     );
     await pumpShell(tester, engine: engine);
     await goTo(tester, '/library/player');
-    await tester.tap(find.byKey(holographicChargingRingKey));
+    await tester.tap(find.byKey(holographicRingKey));
     await settle(tester);
     expect(engine.commands.where((c) => c.startsWith('next:')), isEmpty);
     expect(engine.commands.where((c) => c.startsWith('seek:')), isEmpty);

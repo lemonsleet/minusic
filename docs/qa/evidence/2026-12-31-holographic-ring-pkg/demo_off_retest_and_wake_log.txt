@@ -1,0 +1,12 @@
+Source: verbatim stdout of hr_work/retest_off_and_wake.py executed at 2026-12-31 ~19:09 (session tool output).
+Reason for retest: in verify_demo_3state.py the first 0ms-style tap on "律动：关闭" was dropped by MIUI touch dispatch (selected stayed 变速呼吸); retry attempt 1 succeeded and selected became true. All 4 attempts asserted foreground package == com.lemonsleet.minusic.ringdemo and formal package unchanged.
+
+LOCK: (True, "lock refreshed (previous token='hr_pkg_session_lead', age=2.4 min)")
+formal: ('9', '2026-12-30 16:54:27')
+off_c: (183, 1702) pure_c: (918, 1389)
+attempt 0 selected map: {'律动：关闭': False, '变速呼吸': True, '鼓点波纹': False}
+attempt 1 selected map: {'律动：关闭': True, '变速呼吸': False, '鼓点波纹': False}
+Updated all_selected_verified = True
+screen off state (mScreenOn): ['mScreenOn = false']
+after wake fg: com.lemonsleet.minusic.ringdemo mScreenOn: ['mScreenOn = true']
+formal end: ('9', '2026-12-30 16:54:27')

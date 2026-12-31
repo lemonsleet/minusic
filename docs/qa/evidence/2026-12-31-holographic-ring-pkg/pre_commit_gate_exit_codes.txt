@@ -1,0 +1,5 @@
+head_before=21f04eb283e2c0c7fdf98b6628bba353d1b7457f
+branch=feat/player-holographic-ring-pkg
+format_check=0
+analyze=0
+flutter_test=0

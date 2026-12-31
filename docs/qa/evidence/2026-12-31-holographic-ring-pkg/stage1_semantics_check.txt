@@ -1,0 +1,1 @@
+﻿len=8537 hasSmooth=True hasBeatWave=True hasLocal=True hasRingLabel=True

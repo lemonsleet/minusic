@@ -1,0 +1,40 @@
+00:00 +0: loading C:/Users/cried/AppData/Local/Temp/hr_web_check/test/web_smoke_test.dart
+[BROWSER CONSOLE] [log]: Dart test runner browser host running
+[BROWSER CONSOLE] [log]: Starting suite http://localhost:3274/web_smoke_test.html
+[BROWSER CONSOLE] [log]: Appended iframe with src http://localhost:3274/web_smoke_test.html#%7B%22metadata%22:%7B%22testOn%22:null,%22timeout%22:%7B%22duration%22:null,%22scaleFactor%22:1%7D,%22skip%22:null,%22skipReason%22:null,%22verboseTrace%22:null,%22chainStackTraces%22:true,%22retry%22:null,%22tags%22:%5B%5D,%22onPlatform%22:%5B%5D,%22forTag%22:%7B%7D,%22languageVersionComment%22:null%7D,%22browser%22:%22chrome%22%7D
+[BROWSER CONSOLE] [debug]: Injecting <script> tag. Using callback.
+[BROWSER EXCEPTION]: Uncaught (in promise), http://localhost:3274/web_smoke_test.html#%7B%22metadata%22:%7B%22testOn%22:null,%22timeout%22:%7B%22duration%22:null,%22scaleFactor%22:1%7D,%22skip%22:null,%22skipReason%22:null,%22verboseTrace%22:null,%22chainStackTraces%22:true,%22retry%22:null,%22tags%22:%5B%5D,%22onPlatform%22:%5B%5D,%22forTag%22:%7B%7D,%22languageVersionComment%22:null%7D,%22browser%22:%22chrome%22%7D, 1, 0, object null
+[BROWSER EXCEPTION]: Uncaught (in promise), http://localhost:3274/flutter.js, 4, 1, object null
+[BROWSER CONSOLE] [info]: DDC is about to load 1/2 scripts with pool size = 1000
+[BROWSER CONSOLE] [info]: DDC is about to load 1019/1019 scripts with pool size = 100
+[BROWSER CONSOLE] [log]: Starting application from main method in: org-dartlang-app:///main.dart.
+[BROWSER CONSOLE] [warning]: registerExtension() from dart:developer is only supported in build/run/test environments where the developer event method hooks have been set by package:dwds v11.1.0 or higher.
+[BROWSER EXCEPTION]: Uncaught (in promise), http://localhost:3274/dart_sdk.js, 9, 73240, object null
+[flutter_tools] --- Chrome Web Test Timeout Diagnostic ---
+  WebSocket Traffic: Active (Last message received 0s ago)
+  Chrome Host CDP Responsiveness: Responsive
+  Diagnosis: [Iframe JS Execution Stalled]
+    Chrome host process is healthy and no network requests are pending, but the test iframe JS execution stalled.
+[flutter_tools] ---------------------------------------------
+flutter : [flutter_tools] Hard timeout of 3 minutes reached for test suite test\web_smoke_test.dart.
+所在位置 行:91 字符: 3
++   flutter test --platform chrome test/web_smoke_test.dart 2>&1 | Out- ...
++   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ([flutter_tools]...moke_test.dart.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+[flutter_tools] --- Chrome Web Test Timeout Diagnostic ---
+  WebSocket Traffic: Active (Last message received 0s ago)
+  Chrome Host CDP Responsiveness: Responsive
+  Diagnosis: [Iframe JS Execution Stalled]
+    Chrome host process is healthy and no network requests are pending, but the test iframe JS execution stalled.
+[flutter_tools] ---------------------------------------------
+00:00 +0 -1: loading C:/Users/cried/AppData/Local/Temp/hr_web_check/test/web_smoke_test.dart [E]
+  Failed to load "C:/Users/cried/AppData/Local/Temp/hr_web_check/test/web_smoke_test.dart": Test suite test\web_smoke_test.dart timed out after 3 minutes (stalled CanvasKit WASM fetch or unresponsive browser). Exiting to prevent LUCI bot hanging.
+  package:flutter_tools/src/base/common.dart 60:71                 CompleterToolExit.completeWithToolExit
+  package:flutter_tools/src/test/flutter_web_platform.dart 669:30  FlutterWebPlatform.load.<fn>
+  
+00:00 +0 -1: Some tests failed.
+
+Failing tests:
+  C:/Users/cried/AppData/Local/Temp/hr_web_check/test/web_smoke_test.dart: loading C:/Users/cried/AppData/Local/Temp/hr_web_check/test/web_smoke_test.dart

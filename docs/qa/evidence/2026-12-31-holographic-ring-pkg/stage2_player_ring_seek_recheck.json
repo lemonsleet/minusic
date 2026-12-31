@@ -1,0 +1,45 @@
+{
+  "on_player": true,
+  "ring_c": [
+    540,
+    679
+  ],
+  "more_c": [
+    959,
+    191
+  ],
+  "ring_toggle_ok": true,
+  "seek_samples": [
+    [
+      "1.0s",
+      "PLAYING",
+      125468,
+      "metadata: size=7, description=01.夜曲, 周杰伦, 十一月的肖邦"
+    ],
+    [
+      "1.8s",
+      "PLAYING",
+      126468,
+      "metadata: size=7, description=01.夜曲, 周杰伦, 十一月的肖邦"
+    ],
+    [
+      "2.6s",
+      "PLAYING",
+      127338,
+      "metadata: size=7, description=01.夜曲, 周杰伦, 十一月的肖邦"
+    ],
+    [
+      "3.4s",
+      "PLAYING",
+      128040,
+      "metadata: size=7, description=01.夜曲, 周杰伦, 十一月的肖邦"
+    ]
+  ],
+  "seek_no_burst_ok": true,
+  "seek_span_ms": 2572,
+  "playing_diff_350ms": 7.617,
+  "formal_after": [
+    "9",
+    "2026-12-30 16:54:27"
+  ]
+}

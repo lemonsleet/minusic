@@ -3,12 +3,12 @@ import 'dart:ui' as ui;
 
 // ignore: deprecated_member_use — project material import convention
 import 'package:flutter/material.dart';
+import 'package:holographic_ring/holographic_ring.dart';
 import 'package:minusic/core/theme/app_theme.dart';
 import 'package:minusic/features/player/ui/debug/holographic_demo_backgrounds.dart';
-import 'package:minusic/features/player/ui/holographic_charging_ring.dart';
 import 'package:minusic/ui/ui.dart';
 
-/// Standalone parameter-controlled Demo for [HolographicChargingRing].
+/// Standalone parameter-controlled Demo for [HolographicRing].
 /// Used only by `lib/main_ring_demo.dart`, never mounted by the production app.
 class HolographicRingDemoPage extends StatefulWidget {
   const HolographicRingDemoPage({super.key});
@@ -44,6 +44,10 @@ class _HolographicRingDemoPageState extends State<HolographicRingDemoPage> {
   bool _panelVisible = !HolographicRingDemoPage.cleanStart;
   bool _cleanMode = HolographicRingDemoPage.cleanStart || HolographicRingDemoPage.hideChrome;
   bool _reducedMotionOverride = false;
+  late final RhythmController _rhythm = RhythmController()..useSynthetic(bpm: 120);
+  bool _rhythmOff = false;
+  HolographicRhythmMode _rhythmMode = HolographicRhythmMode.smoothTempo;
+  double _rhythmBpm = 120;
 
   Timer? _statsTimer;
   final List<double> _recentRasterMs = <double>[];
@@ -118,6 +122,7 @@ class _HolographicRingDemoPageState extends State<HolographicRingDemoPage> {
   void dispose() {
     WidgetsBinding.instance.removeTimingsCallback(_onTimings);
     _statsTimer?.cancel();
+    _rhythm.dispose();
     final list = _backgrounds;
     if (list != null) {
       for (final im in list) {
@@ -159,8 +164,11 @@ class _HolographicRingDemoPageState extends State<HolographicRingDemoPage> {
     final bgReady = _bgIndex >= 4 || images != null;
 
     final ringSize = screenSize.width * _sizeFactor;
-    final ring = HolographicChargingRing(
+    final ring = HolographicRing(
       backgroundImage: uiImage,
+      rhythm: _rhythmOff ? null : _rhythm,
+      rhythmMode: _rhythmMode,
+      rhythmAmount: 1.0,
       size: ringSize,
       progress: 0.56,
       initialTime: HolographicRingDemoPage.initialTime,
@@ -304,6 +312,62 @@ class _HolographicRingDemoPageState extends State<HolographicRingDemoPage> {
                 ],
                 onChanged: (v) => setState(() => _targetFps = v),
                 semanticLabel: '动画帧率上限',
+              ),
+              const SizedBox(height: 8),
+              const Text(
+                '节拍律动（RhythmController · 模拟鼓机）',
+                style: TextStyle(color: Colors.white, fontSize: 12),
+              ),
+              const SizedBox(height: 4),
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: [
+                  UiButton(
+                    label: '律动：关闭',
+                    variant: UiButtonVariant.secondary,
+                    selected: _rhythmOff,
+                    minHeight: 32,
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    onPressed: () => setState(() => _rhythmOff = true),
+                  ),
+                  UiButton(
+                    label: '变速呼吸',
+                    variant: UiButtonVariant.secondary,
+                    selected: !_rhythmOff && _rhythmMode == HolographicRhythmMode.smoothTempo,
+                    minHeight: 32,
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    onPressed: () => setState(() {
+                      _rhythmOff = false;
+                      _rhythmMode = HolographicRhythmMode.smoothTempo;
+                    }),
+                  ),
+                  UiButton(
+                    label: '鼓点波纹',
+                    variant: UiButtonVariant.secondary,
+                    selected: !_rhythmOff && _rhythmMode == HolographicRhythmMode.beatWave,
+                    minHeight: 32,
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    onPressed: () => setState(() {
+                      _rhythmOff = false;
+                      _rhythmMode = HolographicRhythmMode.beatWave;
+                    }),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              UiSegmentedCapsule<double>(
+                value: _rhythmBpm,
+                segments: const [
+                  UiSegment(value: 90.0, label: '90 BPM'),
+                  UiSegment(value: 120.0, label: '120 BPM'),
+                  UiSegment(value: 160.0, label: '160 BPM'),
+                ],
+                onChanged: (v) => setState(() {
+                  _rhythmBpm = v;
+                  _rhythm.useSynthetic(bpm: v);
+                }),
+                semanticLabel: '模拟鼓机 BPM',
               ),
               const SizedBox(height: 8),
               Wrap(

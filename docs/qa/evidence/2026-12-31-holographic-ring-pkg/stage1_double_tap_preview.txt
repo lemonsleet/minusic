@@ -1,0 +1,2 @@
+﻿dt1=12-31 15:42:21.138  3340  3340 I flutter : HR_STATUS bpm=120.0 conf=1.00 status=就绪 beats=9 posMs=723 playing=false panel=true mode=beatWave src=0 anim=true
+dt2=12-31 15:42:24.139  3340  3340 I flutter : HR_STATUS bpm=120.0 conf=1.00 status=就绪 beats=15 posMs=723 playing=false panel=false mode=beatWave src=0 anim=true

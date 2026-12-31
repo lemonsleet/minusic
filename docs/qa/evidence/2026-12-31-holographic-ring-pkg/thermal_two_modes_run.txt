@@ -1,0 +1,45 @@
+[19:16:55] Initial lock: True lock refreshed (previous token='hr_pkg_session_lead', age=0.5 min)
+[19:16:55] Formal package before thermal: ('9', '2026-12-30 16:54:27')
+[19:16:55] === START MODE smoothTempo (变速呼吸) ===
+[19:16:59] cool 0s: battery=36.6 gpu0=41.4 gpu1=42.0 cpu_max=49.6
+[19:18:00] cool 60s: battery=36.5 gpu0=38.3 gpu1=38.6 cpu_max=47.9
+[19:18:59] cool 120s: battery=36.2 gpu0=37.2 gpu1=37.9 cpu_max=46.5
+[19:19:59] cool 180s: battery=35.9 gpu0=37.6 gpu1=37.6 cpu_max=46.8
+[19:20:24] smoothTempo clean view start ring diff 350ms = 28.625 (mode_selected=True)
+[19:20:24] smoothTempo t=  0s: battery=36.0 gpu0=42.7 gpu1=42.7 cpu_max=50.6
+[19:20:34] smoothTempo t= 10s: battery=35.9 gpu0=40.7 gpu1=41.4 cpu_max=48.5
+[19:20:44] smoothTempo t= 20s: battery=35.9 gpu0=41.0 gpu1=41.4 cpu_max=46.5
+[19:20:54] smoothTempo t= 30s: battery=35.9 gpu0=41.0 gpu1=41.0 cpu_max=50.9
+[19:21:04] smoothTempo t= 40s: battery=35.9 gpu0=41.0 gpu1=41.4 cpu_max=49.2
+[19:21:14] smoothTempo t= 50s: battery=35.9 gpu0=41.4 gpu1=41.4 cpu_max=46.8
+[19:21:24] smoothTempo t= 60s: battery=35.9 gpu0=41.0 gpu1=41.4 cpu_max=47.5
+[19:21:34] smoothTempo t= 70s: battery=35.9 gpu0=41.0 gpu1=41.0 cpu_max=49.9
+[19:21:44] smoothTempo t= 80s: battery=36.0 gpu0=41.4 gpu1=41.4 cpu_max=52.0
+[19:21:54] smoothTempo t= 90s: battery=36.0 gpu0=41.4 gpu1=41.7 cpu_max=52.6
+[19:22:04] smoothTempo t=100s: battery=36.0 gpu0=41.4 gpu1=41.4 cpu_max=48.9
+[19:22:14] smoothTempo t=110s: battery=36.0 gpu0=41.4 gpu1=41.4 cpu_max=46.5
+[19:22:24] smoothTempo t=120s: battery=36.0 gpu0=40.7 gpu1=41.4 cpu_max=48.5
+[19:22:30] === MODE smoothTempo SUMMARY: {"mode": "smoothTempo", "label": "变速呼吸", "mode_selected_verified": true, "clean_view_start_ring_diff_350ms": 28.625, "clean_view_end_ring_diff_350ms": 30.258, "csv_file": "thermal_smoothTempo_120s.csv", "cooldown_seconds": 180, "cooldown_curve": [{"t_cool_s": 0, "battery_c": 36.6, "gpu0_c": 41.4, "gpu1_c": 42.0, "cpu_max_c": 49.6}, {"t_cool_s": 60, "battery_c": 36.5, "gpu0_c": 38.3, "gpu1_c": 38.6, "cpu_max_c": 47.9}, {"t_cool_s": 120, "battery_c": 36.2, "gpu0_c": 37.2, "gpu1_c": 37.9, "cpu_max_c": 46.5}, {"t_cool_s": 180, "battery_c": 35.9, "gpu0_c": 37.6, "gpu1_c": 37.6, "cpu_max_c": 46.8}], "cool_baseline_battery_c": 35.9, "cool_baseline_gpu_max_c": 37.6, "t0_battery_c": 36.0, "end_battery_c": 36.0, "end_battery_delta_vs_cool_c": 0.1, "max_battery_delta_vs_cool_c": 0.1, "t0_gpu_max_c": 42.7, "steady_gpu_mean_c": 41.39, "steady_gpu_max_c": 41.7, "all_run_gpu_max_c": 42.7, "end_cpu_max_c": 48.5, "battery_target_le_0_8_pass": true, "gpu_target_le_48_pass": true, "usb_or_ac_powered_all": true, "formal_pkg_after": ["9", "2026-12-30 16:54:27"]} ===
+[19:22:36] === START MODE beatWave (鼓点波纹) ===
+[19:22:40] cool 0s: battery=36.0 gpu0=39.0 gpu1=39.3 cpu_max=47.9
+[19:23:40] cool 60s: battery=35.9 gpu0=37.9 gpu1=38.3 cpu_max=47.2
+[19:24:40] cool 120s: battery=35.9 gpu0=45.8 gpu1=46.5 cpu_max=55.7
+[19:25:40] cool 180s: battery=35.7 gpu0=40.0 gpu1=40.7 cpu_max=47.9
+[19:26:04] beatWave clean view start ring diff 350ms = 30.068 (mode_selected=True)
+[19:26:04] beatWave t=  0s: battery=35.7 gpu0=42.0 gpu1=42.4 cpu_max=53.0
+[19:26:14] beatWave t= 10s: battery=35.7 gpu0=40.7 gpu1=41.0 cpu_max=49.6
+[19:26:24] beatWave t= 20s: battery=35.7 gpu0=40.7 gpu1=41.0 cpu_max=50.9
+[19:26:34] beatWave t= 30s: battery=35.7 gpu0=40.7 gpu1=40.7 cpu_max=49.9
+[19:26:44] beatWave t= 40s: battery=35.7 gpu0=40.3 gpu1=41.0 cpu_max=46.5
+[19:26:54] beatWave t= 50s: battery=35.7 gpu0=40.7 gpu1=41.0 cpu_max=49.9
+[19:27:04] beatWave t= 60s: battery=35.8 gpu0=40.7 gpu1=41.0 cpu_max=44.1
+[19:27:14] beatWave t= 70s: battery=35.8 gpu0=40.7 gpu1=40.7 cpu_max=50.3
+[19:27:24] beatWave t= 80s: battery=35.8 gpu0=40.7 gpu1=41.0 cpu_max=49.9
+[19:27:34] beatWave t= 90s: battery=35.8 gpu0=40.3 gpu1=41.0 cpu_max=47.9
+[19:27:44] beatWave t=100s: battery=35.8 gpu0=40.7 gpu1=41.0 cpu_max=49.9
+[19:27:54] beatWave t=110s: battery=35.8 gpu0=40.3 gpu1=41.0 cpu_max=50.3
+[19:28:04] beatWave t=120s: battery=35.9 gpu0=40.7 gpu1=41.0 cpu_max=49.6
+[19:28:08] === MODE beatWave SUMMARY: {"mode": "beatWave", "label": "鼓点波纹", "mode_selected_verified": true, "clean_view_start_ring_diff_350ms": 30.068, "clean_view_end_ring_diff_350ms": 27.381, "csv_file": "thermal_beatWave_120s.csv", "cooldown_seconds": 180, "cooldown_curve": [{"t_cool_s": 0, "battery_c": 36.0, "gpu0_c": 39.0, "gpu1_c": 39.3, "cpu_max_c": 47.9}, {"t_cool_s": 60, "battery_c": 35.9, "gpu0_c": 37.9, "gpu1_c": 38.3, "cpu_max_c": 47.2}, {"t_cool_s": 120, "battery_c": 35.9, "gpu0_c": 45.8, "gpu1_c": 46.5, "cpu_max_c": 55.7}, {"t_cool_s": 180, "battery_c": 35.7, "gpu0_c": 40.0, "gpu1_c": 40.7, "cpu_max_c": 47.9}], "cool_baseline_battery_c": 35.7, "cool_baseline_gpu_max_c": 40.7, "t0_battery_c": 35.7, "end_battery_c": 35.9, "end_battery_delta_vs_cool_c": 0.2, "max_battery_delta_vs_cool_c": 0.2, "t0_gpu_max_c": 42.4, "steady_gpu_mean_c": 40.97, "steady_gpu_max_c": 41.0, "all_run_gpu_max_c": 42.4, "end_cpu_max_c": 49.6, "battery_target_le_0_8_pass": true, "gpu_target_le_48_pass": true, "usb_or_ac_powered_all": true, "formal_pkg_after": ["9", "2026-12-30 16:54:27"]} ===
+[19:28:08] Restored screen settings (brightness, mode, timeout): ('21', '0', '60000')
+[19:28:08] Formal package final: ('9', '2026-12-30 16:54:27')
+[19:28:08] ALL THERMAL DONE all_targets_pass=True

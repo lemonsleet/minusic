@@ -1,0 +1,2 @@
+﻿beats delta across 2s seek window: 4
+seek status: 12-31 15:27:03.955 32252 32252 I flutter : HR_STATUS bpm=115.6 conf=0.06 status=就绪 beats=53 posMs=61270 playing=true panel=true mode=beatWave src=2 anim=true

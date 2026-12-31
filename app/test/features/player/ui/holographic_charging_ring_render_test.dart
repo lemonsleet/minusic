@@ -6,9 +6,9 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:holographic_ring/holographic_ring.dart';
 import 'package:minusic/core/theme/app_theme.dart';
 import 'package:minusic/features/player/ui/debug/holographic_demo_backgrounds.dart';
-import 'package:minusic/features/player/ui/holographic_charging_ring.dart';
 
 String? _exportDir() {
   const defineDir = String.fromEnvironment('RING_EXPORT_DIR');
@@ -64,7 +64,7 @@ double _regionDiff(Uint8List a, Uint8List b, int x0, int y0, int x1, int y1) {
 }
 
 HolographicRingPainter _p(WidgetTester tester) {
-  final cp = tester.widget<CustomPaint>(find.byKey(holographicChargingRingPaintKey));
+  final cp = tester.widget<CustomPaint>(find.byKey(holographicRingPaintKey));
   return cp.painter! as HolographicRingPainter;
 }
 
@@ -100,7 +100,7 @@ Future<void> _pumpScene(
                   ),
                   if (showRing)
                     Center(
-                      child: HolographicChargingRing(
+                      child: HolographicRing(
                         key: ValueKey('$tag-$time'),
                         backgroundImage: bgImage,
                         size: 1200,
