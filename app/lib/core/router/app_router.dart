@@ -57,27 +57,12 @@ GoRouter createAppRouter({required Ref ref, required Listenable refreshListenabl
   Page<void> buildPlayerPage(GoRouterState state) {
     final reduceMotion =
         WidgetsBinding.instance.platformDispatcher.accessibilityFeatures.disableAnimations;
-    final discFlight = ref.read(playerDiscFlightProvider).active;
     return CustomTransitionPage<void>(
       key: state.pageKey,
-      transitionDuration: Duration(milliseconds: reduceMotion ? 100 : 260),
-      reverseTransitionDuration: Duration(milliseconds: reduceMotion ? 100 : 220),
+      transitionDuration: reduceMotion ? Duration.zero : playerEnterDuration,
+      reverseTransitionDuration: reduceMotion ? Duration.zero : playerExitDuration,
       child: const PlayerPage(),
-      transitionsBuilder: (context, animation, secondary, child) {
-        final reduced = MediaQuery.disableAnimationsOf(context);
-        final curved = CurvedAnimation(parent: animation, curve: const Cubic(0.23, 1, 0.32, 1));
-        return AnimatedBuilder(
-          animation: curved,
-          builder: (context, inner) => Opacity(
-            opacity: curved.value.clamp(0, 1),
-            child: Transform.translate(
-              offset: Offset(0, (reduced || discFlight) ? 0 : 28 * (1 - curved.value)),
-              child: inner,
-            ),
-          ),
-          child: child,
-        );
-      },
+      transitionsBuilder: (_, _, _, child) => child,
     );
   }
 
