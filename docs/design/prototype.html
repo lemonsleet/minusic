@@ -598,6 +598,30 @@ button,input,select,textarea{font-family:inherit}textarea{font:inherit;resize:ve
 .library-brand{font-size:26px;font-weight:800;color:var(--text);letter-spacing:-.3px}
 .library-top .icon-btn{width:48px;height:48px;background:transparent;border:0}
 .library-shell .duration{display:none}
+
+/* ===== 2026-12-31 v1.14 播放页：液态玻璃水波纹圆环（路线 B，取代黑胶唱机与唱臂） ===== */
+.liquid-canvas{position:absolute;inset:0;width:100%;height:100%;display:none;z-index:0;pointer-events:none}
+.phone.player-liquid .liquid-canvas{display:block}
+.phone.player-liquid .page.player-page{background:transparent!important;color:#F2F8FC;overflow:hidden}
+.phone.player-liquid .page.player-page .player-top .icon-btn,
+.phone.player-liquid .page.player-page .player-fav{color:#F2F8FC}
+.phone.player-liquid .page.player-page .player-src{color:rgba(242,248,252,.82)}
+.phone.player-liquid .page.player-page .player-src b{color:#F2F8FC}
+.phone.player-liquid .page.player-page .player-meta .secondary-text{color:rgba(242,248,252,.86)}
+.phone.player-liquid .page.player-page .player-controls .icon-btn,
+.phone.player-liquid .page.player-page .player-controls .icon-btn.side{color:#F2F8FC}
+.phone.player-liquid .page.player-page .player-controls .icon-btn.side.selected{color:#BFE9FF}
+.phone.player-liquid .page.player-page .times{color:rgba(242,248,252,.85)}
+.phone.player-liquid .page.player-page .progress input.seek-input::-webkit-slider-runnable-track{background:linear-gradient(to right,#D4F0FF var(--pct,0%),rgba(255,255,255,.30) var(--pct,0%))}
+.phone.player-liquid .page.player-page .progress input.seek-input::-webkit-slider-thumb{background:#D4F0FF;border-color:rgba(14,27,36,.85)}
+.phone.player-liquid .page.player-page .progress input.seek-input::-moz-range-track{background:rgba(255,255,255,.30)}
+.phone.player-liquid .page.player-page .progress input.seek-input::-moz-range-progress{background:#D4F0FF}
+.phone.player-liquid .page.player-page .progress input.seek-input::-moz-range-thumb{background:#D4F0FF;border-color:rgba(14,27,36,.85)}
+.phone.player-liquid .page.player-page .player-play{background:rgba(230,246,255,.94);color:#0E1B24;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+.player-scrim{position:absolute;inset:0;z-index:0;pointer-events:none;background:linear-gradient(180deg,rgba(6,10,14,.46) 0%,rgba(6,10,14,.14) 22%,rgba(6,10,14,0) 46%,rgba(6,10,14,.48) 76%,rgba(6,10,14,.74) 100%)}
+.page.player-page > *:not(.player-scrim){position:relative;z-index:1}
+.glass-stage{height:314px;display:block;width:100%;cursor:pointer;background:transparent;border:0;padding:0;margin:0}
+.glass-stage:focus-visible{outline:2px solid #BFE9FF;outline-offset:-4px;border-radius:16px}
 </style>
 </head>
 <body>
@@ -615,6 +639,404 @@ button,input,select,textarea{font-family:inherit}textarea{font:inherit;resize:ve
 <aside class="panel flow-panel"><div class="flow-copy" id="flowCopy"><h2>设计评审</h2><p class="secondary-text">从左侧查看页面，从上方进入五条主流程。歌曲菜单、多选、底部面板和恢复确认均可点击。</p><p class="secondary-text">2026-12-29 定版同步：204dp 短胶囊 tabbar 轻挤压切换、播放页经典直臂可拖动落针、外观七套中国色 + 自定义色段、设置语言分段与播放体验子页。分类与流派已移除，歌单内嵌在「我的」页。</p></div></aside>
 <section class="panel overlay-review" aria-label="弹窗系统评审"><h2>弹窗系统评审（v1.12.0 · 重要 Toast 顶部 / 消息 Toast 底部 · Dialog 明暗双态）</h2><div class="ov-btns"><button type="button" data-overlay-demo="top">顶部重要 Toast</button><button type="button" data-overlay-demo="msg">底部消息 Toast</button><button type="button" data-overlay-demo="msg-act">底部消息 + 查看</button><button type="button" data-overlay-demo="both">双通道同时显示</button><button type="button" data-overlay-demo="dlg-confirm-delete">删除确认 Dialog</button><button type="button" data-overlay-demo="dlg-new-playlist">新建歌单 Dialog</button><button type="button" data-overlay-demo="dlg-restore-summary">恢复摘要 Dialog</button><button type="button" data-overlay-demo="dlg-error-blocking">错误 Dialog</button><button type="button" data-overlay-demo="toggle-kbd" aria-pressed="false">模拟键盘弹出</button><button type="button" data-overlay-demo="toggle-dark" aria-pressed="false">切换亮 / 暗主题</button></div></section>
 </main>
+<script>
+/* 2026-12-31 v1.14 播放页液态玻璃水波纹圆环着色器（与候选定稿 route-b-glass-demo.html / orb-shader.js 同一套数学） */
+/* Liquid-glass RING renderer v2 — modeled on HyperOS lockscreen charging ring.
+   What makes it read as real thick glass (not a flat neon outline):
+   1) The whole screen is rendered by the shader: the wallpaper texture fills the phone screen, the ring center stays
+      100% clear (no distortion), and ONLY the ring band re-samples the wallpaper with a radial displacement
+      (lens refraction) — RGB sampled at different radii -> radial chromatic dispersion fringes.
+   2) Thick glass body: bright icy-white specular sweeps, inner/outer rim lines, concentric internal reflection arcs.
+   3) Rainbow prism grating bursts that sweep around the ring (dense radial spectrum stripes like the reference).
+   4) Dense tiny star dust + sparse 4-point sparkles around the band.
+   5) Beat-reactive: bass energy / beat triggers intensify dispersion, specular sweep and ring breathing. */
+(function () {
+  const VS = `
+attribute vec2 aPos;
+varying vec2 vUv;
+void main() { vUv = aPos * 0.5 + 0.5; gl_Position = vec4(aPos, 0.0, 1.0); }`;
+
+  const FS = `
+precision highp float;
+varying vec2 vUv;
+uniform sampler2D uCover;
+uniform float uTime;
+uniform float uBass;
+uniform float uMid;
+uniform float uHigh;
+uniform float uIntensity;
+uniform float uDarkBg;
+uniform float uWallpaper;
+uniform float uFluidAmt;
+uniform float uWaveT[12];
+uniform float uWaveAmp[12];
+uniform vec4 uZoom;   // xy = center in screen uv, zw = span in screen uv (z <= 0 => full screen)
+uniform float uAspect; // screen width / height
+uniform float uRingCY; // uv.y of ring center
+uniform float uReduced;
+
+float hash11(float n) { return fract(sin(n * 127.1 + 311.7) * 43758.5453123); }
+float hash21(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123); }
+
+vec3 hsl2rgb(vec3 c) {
+  vec4 K = vec4(1.0, 2.0 / 3.0, 1.0 / 3.0, 3.0);
+  vec3 p = abs(fract(c.xxx + K.xyz) * 6.0 - K.www);
+  return c.z * mix(K.xxx, clamp(p - K.xxx, 0.0, 1.0), c.y);
+}
+vec3 spectrum(float x) {
+  return hsl2rgb(vec3(fract(x), 0.88, 0.62));
+}
+
+// Full-screen wallpaper (aspect-fill crop of the square cover art)
+vec3 wallpaperAt(vec2 suv) {
+  vec2 tuv = vec2(0.5 + (suv.x - 0.5) * uAspect, suv.y);
+  vec3 c = texture2D(uCover, clamp(tuv, 0.002, 0.998)).rgb;
+  float vig = 1.0 - 0.22 * smoothstep(0.30, 1.0, length((suv - vec2(0.5, 0.52)) * vec2(1.0, 1.25)));
+  return c * vig;
+}
+vec3 gradBg(vec2 suv) {
+  if (uDarkBg > 0.5) {
+    return mix(vec3(0.045, 0.075, 0.10), vec3(0.09, 0.15, 0.19), smoothstep(0.0, 1.0, suv.y));
+  }
+  return mix(vec3(0.84, 0.90, 0.88), vec3(0.94, 0.965, 0.95), smoothstep(0.0, 1.0, suv.y));
+}
+vec3 bgAtQ(vec2 qq) {
+  vec2 suv = vec2(0.5 + qq.x * 0.5, uRingCY + qq.y * 0.5 * uAspect);
+  return (uWallpaper > 0.5) ? wallpaperAt(suv) : gradBg(suv);
+}
+
+// Dense tiny star dust around the ring band + sparse 4-point sparkles
+vec3 starDust(vec2 q, float ang, float t) {
+  vec3 acc = vec3(0.0);
+  for (int L = 0; L < 4; L++) {
+    float fl = float(L);
+    float baseR = 0.565 + fl * 0.042;
+    float N = 118.0 + fl * 18.0;
+    float a01 = ang / 6.2831853 + 0.5;
+    float pos = a01 * N;
+    float id = floor(pos);
+    float h1 = hash11(id * 1.31 + fl * 17.3);
+    float h2 = hash11(id * 2.17 + fl * 9.7 + 4.0);
+    float h3 = hash11(id * 3.71 + fl * 5.1 + 9.0);
+    float aa = (id + 0.2 + 0.6 * h1) / N;
+    float a = (aa - 0.5) * 6.2831853;
+    float rad = baseR + (h2 - 0.5) * 0.036;
+    vec2 sp = rad * vec2(cos(a), sin(a));
+    float d = length(q - sp);
+    float tw = 0.35 + 0.65 * pow(0.5 + 0.5 * sin(t * (1.2 + h3 * 4.5) + h1 * 41.0), 2.0);
+    float size = 0.0042 + 0.0046 * h3 * h3;
+    float dotv = smoothstep(size, size * 0.2, d);
+    float glow = exp(-d * d / (size * size * 12.0 + 1e-6)) * 0.32;
+    acc += vec3(0.90, 0.97, 1.0) * (dotv + glow) * tw;
+  }
+  for (int i = 0; i < 10; i++) {
+    float fi = float(i);
+    float a = hash11(fi * 7.31 + 1.0) * 6.2831853 - 3.14159265;
+    float rad = 0.555 + hash11(fi * 3.17 + 2.0) * 0.16;
+    vec2 sp = rad * vec2(cos(a), sin(a));
+    float tw = pow(0.5 + 0.5 * sin(t * (1.6 + hash11(fi * 5.3) * 2.2) + fi * 3.1), 6.0);
+    vec2 d = q - sp;
+    float dd = length(d);
+    float core = exp(-dd * dd * 52000.0) * 1.6;
+    float cross1 = exp(-abs(d.x) * 230.0) * exp(-abs(d.y) * 22.0) * 0.55;
+    float cross2 = exp(-abs(d.y) * 230.0) * exp(-abs(d.x) * 22.0) * 0.55;
+    acc += vec3(0.92, 0.98, 1.0) * (core + cross1 + cross2) * (0.25 + 0.75 * tw);
+  }
+  return acc;
+}
+
+// One continuous water-ripple ring: thin glassy band with radial refraction, RGB dispersion, icy arcs & prism streaks
+vec3 rippleGlass(vec2 q, float r, float ang, float rad, float hw, float seed, float t, float beat, out float mask) {
+  float u = (r - rad) / hw;
+  mask = 0.0;
+  if (abs(u) > 1.15) return vec3(0.0);
+  float uc = clamp(u, -1.0, 1.0);
+  float dome = sqrt(max(0.0, 1.0 - uc * uc));
+  vec2 dir = q / max(r, 1e-5);
+  vec2 tang = vec2(-dir.y, dir.x);
+  float lightDim = (uWallpaper < 0.5 && uDarkBg < 0.5) ? 0.45 : 1.0;
+
+  float shift = uc * 0.050 * (0.85 + 0.15 * dome);
+  float sw = 0.006 * sin(ang * 4.0 + t * 1.1 + seed * 2.0);
+  float ca = 0.005 + 0.004 * sin(ang * 3.0 + seed * 2.3 - t * 1.2) + 0.004 * beat;
+  vec3 refr = vec3(
+    bgAtQ(dir * (r + shift * 0.80 + ca) + tang * sw).r,
+    bgAtQ(dir * (r + shift) + tang * sw * 1.2).g,
+    bgAtQ(dir * (r + shift * 1.22 - ca) + tang * sw * 1.4).b
+  );
+  vec3 glass = refr * vec3(0.88, 0.97, 1.08) * 1.06 + vec3(0.006, 0.014, 0.024);
+  if (uWallpaper < 0.5 && uDarkBg < 0.5) glass = glass * vec3(0.60, 0.75, 0.86) + vec3(0.02, 0.06, 0.10);
+
+  float phi1 = 2.78 + 0.38 * sin(t * 0.33 + seed * 0.7);
+  float phi2 = 0.42 + 0.32 * sin(t * 0.27 + 1.1 + seed * 0.9);
+  float arc1 = pow(max(0.0, cos(ang - phi1)), 6.0);
+  float arc2 = pow(max(0.0, cos(ang - phi2)), 8.0);
+  float prof = exp(-pow((uc + 0.05) / 0.55, 2.0));
+  float core = exp(-pow((uc - 0.1) / 0.22, 2.0));
+  float specI = (arc1 + 0.75 * arc2) * (0.7 + 0.4 * uBass * uIntensity + 0.3 * beat);
+  glass += vec3(0.62, 0.86, 1.0) * specI * prof * 0.95 * lightDim;
+  glass += vec3(1.0) * specI * core * 0.5 * lightDim;
+
+  float rimOut = exp(-pow((uc - 0.92) / 0.09, 2.0));
+  float rimIn  = exp(-pow((uc + 0.92) / 0.09, 2.0));
+  glass += vec3(0.86, 0.96, 1.0) * (rimOut * 0.85 + rimIn * 0.72) * (0.55 + 0.5 * arc1 + 0.4 * arc2) * lightDim;
+
+  // prism stripes in a moving lobe on each ripple
+  float lobe = pow(max(0.0, cos(ang - (1.15 + 0.5 * sin(t * 0.23 + seed * 1.3)))), 6.0);
+  float storm = clamp(lobe * 1.15 + 0.32 * beat, 0.0, 1.4);
+  float a01 = ang / 6.2831853 + 0.5;
+  float cf = fract(a01 * 110.0 + 0.6 * sin(ang * 9.0 + t * 1.6));
+  float stripe = smoothstep(0.06, 0.20, cf) * (1.0 - smoothstep(0.80, 0.94, cf));
+  vec3 gratCol = hsl2rgb(vec3(fract(a01 * 9.0 + uc * 0.22 + t * 0.12 + seed), 0.92, 0.62));
+  glass = mix(glass, gratCol * 0.9 + glass * 0.6, clamp(stripe * storm * 0.72, 0.0, 0.72));
+
+  mask = 1.0 - smoothstep(0.9, 1.1, abs(u));
+  return glass;
+}
+
+void main() {
+  vec2 suv = vUv;
+  if (uZoom.z > 0.0) suv = uZoom.xy + (vUv - 0.5) * uZoom.zw;
+  vec2 q = vec2((suv.x - 0.5) * 2.0, (suv.y - uRingCY) * 2.0 / uAspect);
+  float r = length(q);
+  float ang = atan(q.y, q.x);
+  vec2 dir = q / max(r, 1e-5);
+  vec2 tang = vec2(-dir.y, dir.x);
+  float t = uTime;
+
+  vec3 bg = (uWallpaper > 0.5) ? wallpaperAt(suv) : gradBg(suv);
+  vec3 col = bg;
+
+  // ---- organic wobble + beat pulse (beat drives ring breathing) ----
+  float wob = (0.008 * sin(ang * 3.0 + t * 0.9) + 0.005 * sin(ang * 5.0 - t * 1.4) + 0.003 * sin(ang * 8.0 + t * 2.0)) * uFluidAmt;
+  float beatEnv = 0.0;
+  for (int i = 0; i < 12; i++) {
+    float age = t - uWaveT[i];
+    float amp = uWaveAmp[i];
+    if (age >= 0.0 && age < 1.1 && amp > 0.001) {
+      beatEnv += amp * exp(-age * 4.2) * (1.0 - smoothstep(0.0, 1.1, age));
+    }
+  }
+  float beat = clamp(beatEnv, 0.0, 1.5) * uIntensity;
+  float Ro = 0.70 + wob + beat * 0.006;
+  float Ri = 0.58 + wob * 0.85 + beat * 0.004;
+  float Rm = (Ro + Ri) * 0.5;
+  float hw = (Ro - Ri) * 0.5;
+  float u = (r - Rm) / hw; // -1 inner wall .. +1 outer wall
+
+  // soft outer halo
+  float halo = exp(-pow(max(0.0, abs(u) - 1.0) / 0.30, 2.0)) * (1.0 - smoothstep(1.0, 1.25, abs(u)));
+  col += vec3(0.55, 0.80, 1.0) * halo * (0.12 + 0.10 * uBass);
+
+  if (abs(u) < 1.12) {
+    float uc = clamp(u, -1.0, 1.0);
+    float dome = sqrt(max(0.0, 1.0 - uc * uc));
+    float lightDim = (uWallpaper < 0.5 && uDarkBg < 0.5) ? 0.45 : 1.0;
+
+    // ---------- 1) thick-glass refraction: radial displacement + RGB dispersion ----------
+    float K = 0.095;
+    float shift = uc * K * (0.88 + 0.12 * dome);
+    float swirl = 0.010 * sin(ang * 4.0 + t * 0.8 + uc * 2.0);
+    float ca = 0.010 + 0.006 * sin(ang * 3.0 - t * 1.0) + 0.008 * beat;
+    vec2 qG = dir * (r + shift) + tang * swirl;
+    vec2 qR = dir * (r + shift * 0.82 + ca) + tang * swirl * 0.8;
+    vec2 qB = dir * (r + shift * 1.20 - ca) + tang * swirl * 1.2;
+    vec3 refr = vec3(bgAtQ(qR).r, bgAtQ(qG).g, bgAtQ(qB).b);
+
+    // secondary internal reflection ghost (thick glass wall)
+    vec2 qG2 = dir * (r - shift * 0.75) - tang * swirl * 0.6;
+    vec2 qR2 = dir * (r - shift * 0.75 * 0.82 - ca * 1.4) - tang * swirl * 0.5;
+    vec2 qB2 = dir * (r - shift * 0.75 * 1.2 + ca * 1.4) - tang * swirl * 0.7;
+    vec3 refr2 = vec3(bgAtQ(qR2).r, bgAtQ(qG2).g, bgAtQ(qB2).b);
+    float ghostMix = 0.16 + 0.14 * pow(max(0.0, cos(ang - (1.2 + 0.4 * sin(t * 0.25)))), 2.0);
+    refr = mix(refr, refr2 * 0.95, ghostMix);
+
+    vec3 glass = refr * vec3(0.90, 0.98, 1.07);
+    glass = glass * 1.03 + vec3(0.004, 0.010, 0.018);
+    if (uWallpaper < 0.5 && uDarkBg < 0.5) {
+      // light flat background: deepen the glass body into cool blue-grey so highlights stay readable
+      glass = glass * vec3(0.60, 0.75, 0.86) + vec3(0.02, 0.06, 0.10);
+    }
+
+    // ---------- 2) icy-white specular sweeps (wide soft arcs, the signature glow) ----------
+    float phi1 = 2.78 + 0.38 * sin(t * 0.33);
+    float phi2 = 0.42 + 0.32 * sin(t * 0.27 + 1.1);
+    float phi3 = phi1 + 2.5 + 0.5 * sin(t * 0.21);
+    float arc1 = pow(max(0.0, cos(ang - phi1)), 6.0);
+    float arc2 = pow(max(0.0, cos(ang - phi2)), 8.0);
+    float arc3 = pow(max(0.0, cos(ang - phi3)), 12.0);
+    float prof = exp(-pow((uc + 0.08) / 0.46, 2.0));
+    float core = exp(-pow((uc - 0.12) / 0.18, 2.0));
+    float specI = (arc1 * 1.05 + arc2 * 0.8 + arc3 * 0.5) * (0.62 + 0.42 * uBass * uIntensity + 0.25 * beat);
+    glass += vec3(0.62, 0.86, 1.0) * specI * prof * 1.0 * lightDim;
+    glass += vec3(1.0) * specI * core * 0.55 * lightDim;
+
+    // ---------- 3) rims & concentric internal-reflection arcs ----------
+    float rimOut = exp(-pow((uc - 0.93) / 0.085, 2.0));
+    float rimIn  = exp(-pow((uc + 0.93) / 0.085, 2.0));
+    float rimI = 0.55 + 0.55 * arc1 + 0.45 * arc2 + 0.22 * arc3 + 0.14 * sin(ang * 2.0 + t * 0.5);
+    glass += vec3(0.86, 0.96, 1.0) * (rimOut * 0.92 + rimIn * 0.80) * rimI * lightDim;
+
+    float ia1 = exp(-pow((uc + 0.42) / 0.055, 2.0));
+    float ia2 = exp(-pow((uc - 0.02) / 0.045, 2.0));
+    float ia3 = exp(-pow((uc + 0.72) / 0.045, 2.0));
+    float iaM1 = pow(max(0.0, cos(ang - (phi1 + 0.55))), 3.0);
+    float iaM2 = pow(max(0.0, cos(ang - (phi2 - 0.45))), 3.0);
+    float iaM3 = pow(max(0.0, cos(ang - (phi3 + 0.3))), 4.0);
+    glass += vec3(0.84, 0.95, 1.0) * (ia1 * iaM1 * 0.62 + ia2 * iaM2 * 0.50 + ia3 * iaM3 * 0.58) * (0.65 + 0.5 * beat) * lightDim;
+
+    // ---------- 4) rainbow prism grating (dense radial spectrum stripes, sweeping) ----------
+    float phiD1 = 1.15 + 0.50 * sin(t * 0.23);
+    float phiD2 = 4.35 + 0.50 * sin(t * 0.19 + 2.1);
+    float lobe1 = pow(max(0.0, cos(ang - phiD1)), 7.0);
+    float lobe2 = pow(max(0.0, cos(ang - phiD2)), 9.0);
+    float storm = clamp(lobe1 * 1.5 + lobe2 * 1.25 + 0.32 * beat, 0.0, 1.6);
+
+    float a01 = ang / 6.2831853 + 0.5;
+    float cells = 110.0;
+    float cpos = a01 * cells + 0.6 * sin(ang * 9.0 + t * 1.6);
+    float cid = floor(cpos);
+    float cf = fract(cpos);
+    float stripe = smoothstep(0.06, 0.20, cf) * (1.0 - smoothstep(0.80, 0.94, cf));
+    vec3 gratCol = hsl2rgb(vec3(fract(a01 * 9.0 + uc * 0.22 + t * 0.12 + 0.08 * sin(ang * 5.0 + t)), 0.92, 0.62));
+    float gratAmt = clamp(stripe * storm * (0.65 + 0.35 * dome), 0.0, 0.80);
+    glass = mix(glass, gratCol * 0.95 + glass * 0.58, gratAmt);
+
+    // edge dispersion bands (red/cyan fringes near both walls)
+    float edgeDisp = exp(-pow((abs(uc) - 0.78) / 0.12, 2.0)) * (lobe1 + lobe2 + 0.6 * beat);
+    glass += spectrum(a01 * 3.0 + t * 0.15) * edgeDisp * 0.20;
+
+    // ---------- 5) star dust & sparkles ----------
+    vec3 stars = starDust(q, ang, t);
+    float starZone = exp(-pow((abs(u) - 0.9) / 0.85, 2.0));
+    glass += stars * starZone * (0.75 + 0.35 * uHigh) * lightDim;
+
+    float bandMask = 1.0 - smoothstep(1.0, 1.06, abs(u));
+    col = mix(col, glass, bandMask);
+    col += stars * (1.0 - bandMask) * 0.35 * starZone * lightDim;
+  }
+
+  // ---- continuous concentric water-ripple rings: spawn at the base ring, expand outward & inward, fade out ----
+  float ripSpeed = 0.22 + 0.10 * uBass * uIntensity + 0.08 * beat;
+  for (int i = 0; i < 6; i++) {
+    float fi = float(i);
+    float inward = step(2.5, fi);
+    float dirSign = 1.0 - 2.0 * inward;
+    float ph = fract(t * ripSpeed + fi * 0.3333 + inward * 0.1667);
+    float env = smoothstep(0.0, 0.10, ph) * (1.0 - smoothstep(0.55, 1.0, ph));
+    if (env > 0.01) {
+      float rad = Rm + dirSign * ph * 0.34;
+      // wavy water-like contour: radius undulates with angle & time
+      rad += (0.004 + 0.010 * ph) * uFluidAmt * (sin(ang * 3.0 + t * 1.3 + fi * 1.7) + 0.5 * sin(ang * 6.0 - t * 2.1 + fi * 0.9));
+      rad += beat * 0.008 * dirSign;
+      float rhw = 0.010 + 0.016 * ph;
+      float rmask;
+      vec3 rg = rippleGlass(q, r, ang, rad, rhw, fi * 1.37, t, beat, rmask);
+      float a = clamp(rmask * env * (0.88 - 0.35 * ph), 0.0, 1.0);
+      col = mix(col, rg, a);
+    }
+  }
+  gl_FragColor = vec4(col, 1.0);
+}`;
+
+  class OrbGlassRenderer {
+    constructor(canvas, coverDataUrl, opts = {}) {
+      this.canvas = canvas;
+      this.zoomRect = opts.zoomRect || null; // [cx, cy, spanX, spanY] in screen uv
+      const gl = canvas.getContext('webgl', { alpha: false, antialias: true, preserveDrawingBuffer: true });
+      if (!gl) throw new Error('WebGL unavailable');
+      this.gl = gl;
+      this.program = this._compile(VS, FS);
+      gl.useProgram(this.program);
+      const buf = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, -1, 1, 1, -1, 1, 1]), gl.STATIC_DRAW);
+      const aPos = gl.getAttribLocation(this.program, 'aPos');
+      gl.enableVertexAttribArray(aPos);
+      gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
+
+      this.tex = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, this.tex);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([120, 140, 110, 255]));
+      this.setCover(coverDataUrl);
+
+      this.u = {};
+      for (const n of ['uCover', 'uTime', 'uBass', 'uMid', 'uHigh', 'uIntensity', 'uDarkBg', 'uWallpaper', 'uFluidAmt', 'uWaveT', 'uWaveAmp', 'uZoom', 'uAspect', 'uRingCY', 'uReduced']) {
+        this.u[n] = gl.getUniformLocation(this.program, n.startsWith('uWave') ? n + '[0]' : n);
+      }
+      this.resize();
+    }
+
+    _compile(vsSrc, fsSrc) {
+      const gl = this.gl;
+      const mk = (type, src) => {
+        const s = gl.createShader(type);
+        gl.shaderSource(s, src); gl.compileShader(s);
+        if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+        return s;
+      };
+      const p = gl.createProgram();
+      gl.attachShader(p, mk(gl.VERTEX_SHADER, vsSrc)); gl.attachShader(p, mk(gl.FRAGMENT_SHADER, fsSrc));
+      gl.linkProgram(p);
+      if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+      return p;
+    }
+
+    setCover(dataUrl) {
+      const img = new Image();
+      img.onload = () => {
+        const gl = this.gl;
+        gl.bindTexture(gl.TEXTURE_2D, this.tex);
+        gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+      };
+      img.src = dataUrl;
+    }
+
+    resize() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = this.canvas.clientWidth || 360;
+      const h = this.canvas.clientHeight || 360;
+      this.canvas.width = Math.round(w * dpr);
+      this.canvas.height = Math.round(h * dpr);
+      this.gl.viewport(0, 0, this.canvas.width, this.canvas.height);
+    }
+
+    render(state) {
+      const gl = this.gl, u = this.u;
+      gl.clearColor(0, 0, 0, 1);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.useProgram(this.program);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, this.tex);
+      gl.uniform1i(u.uCover, 0);
+      gl.uniform1f(u.uTime, state.time);
+      gl.uniform1f(u.uBass, state.bass);
+      gl.uniform1f(u.uMid, state.mid);
+      gl.uniform1f(u.uHigh, state.high);
+      gl.uniform1f(u.uIntensity, state.intensity);
+      gl.uniform1f(u.uDarkBg, state.darkBg ? 1 : 0);
+      gl.uniform1f(u.uWallpaper, state.wallpaper ? 1 : 0);
+      gl.uniform1f(u.uFluidAmt, state.fluidAmt);
+      gl.uniform1fv(u.uWaveT, state.waveTimes);
+      gl.uniform1fv(u.uWaveAmp, state.waveAmps);
+      const zr = state.zoomRect || this.zoomRect || [0, 0, 0, 0];
+      gl.uniform4f(u.uZoom, zr[0], zr[1], zr[2], zr[3]);
+      gl.uniform1f(u.uAspect, state.aspect);
+      gl.uniform1f(u.uRingCY, state.ringCY);
+      gl.uniform1f(u.uReduced, state.reduced ? 1 : 0);
+      gl.drawArrays(gl.TRIANGLES, 0, 6);
+    }
+  }
+
+  window.OrbGlassRenderer = OrbGlassRenderer;
+})();
+
+</script>
 <script>
 const TRACKS=[
 {id:1,title:"七里香",artist:"周杰伦",duration:"4:57",cover:0,lyrics:"[00:00.00]窗外的麻雀在电线杆上多嘴\n[00:06.50]你说这一句很有夏天的感觉\n[00:13.20]手中的铅笔在纸上来来回回\n[00:20.00]我用几行字形容你是我的谁",lyricsSource:"lrc",lyricsFileName:"七里香.lrc"},
@@ -767,7 +1189,7 @@ function updateProgressUI(){
   const cur=currentTrack(),dur=durOf(cur),p=Math.min(1,Math.max(0,posSec/dur));
   if(discEl){const v=discEl.querySelector(".disc-progress-val");if(v){const C=2*Math.PI*26.5;v.style.strokeDasharray=C.toFixed(3);v.style.strokeDashoffset=(C*(1-p)).toFixed(3)}discEl.title=cur.title+" · "+fmtTime(posSec)+" / "+fmtTime(dur)}
   const sk=page.querySelector(".seek-input");if(sk){if(document.activeElement!==sk)sk.value=String(Math.round(posSec));sk.setAttribute("aria-valuetext",fmtTime(posSec)+" / "+fmtTime(dur));sk.style.setProperty("--pct",(p*100).toFixed(2)+"%")}
-  const c=page.querySelector("[data-cur-time]");if(c)c.textContent=fmtTime(posSec);if(playing&&!armDragging&&document.getElementById("tonearmArm")){armTarget=armProgressAngle();initTonearm()}const d=page.querySelector("[data-dur-time]");if(d)d.textContent=fmtTime(dur);
+  const c=page.querySelector("[data-cur-time]");if(c)c.textContent=fmtTime(posSec);const d=page.querySelector("[data-dur-time]");if(d)d.textContent=fmtTime(dur);
 }
 function browseTop(title,sub,back){
   return `<div class="browse-top"><button type="button" class="icon-btn back" data-back="${back}" aria-label="返回" style="margin-left:-10px">${icon("back")}</button><div class="browse-head"><div class="browse-title">${title}</div><div class="browse-sub">${sub}</div></div><button type="button" class="browse-search" data-go="search" aria-label="搜索">${icon("search")}</button></div>`;
@@ -1009,18 +1431,8 @@ const isPlaying=playing&&!["loading","error","offline","no-cover"].includes(view
 const labelHtml=noCover?'<span class="label-default"><strong>MINUSIC</strong><span>33⅓ RPM · SIDE A</span></span>':`<img class="label-cover" src="${trackCover(cur)}" alt="">`;
 const srcName={library:"我的音乐库",favorites:"收藏",recent:"最近播放",playlist:"歌单","playlist-detail":"歌单",search:"搜索结果",artists:"歌手",albums:"专辑","artist-detail":artistName,"album-detail":albumName}[lastListScreen]||"我的音乐库";
 return `<div class="player-top"><button class="icon-btn back" data-action="player-close" aria-label="收起播放页" id="playerBackBtn">${icon("chevronDown")}</button><div class="player-src">播放自<b>${srcName}</b></div><button class="icon-btn" data-action="player-more" aria-label="更多歌曲操作">${icon("more")}</button></div>`
-+`<div class="turntable-stage">
-<div class="deck ${isPlaying?"playing":""} ${noCover?"no-cover":""}" role="img" aria-label="黑胶唱机，${isPlaying?"正在播放":"已暂停"}">
-<div class="platter"></div>
-<div class="vinyl-btn" data-vinyl-toggle role="button" tabindex="0" aria-label="播放或暂停">
-<span class="vinyl-rotor ${isPlaying?"playing":""}"><span class="record-label">${labelHtml}</span></span>
-<span class="vinyl-sheen" aria-hidden="true"></span>
-</div>
-<svg class="tonearm" viewBox="0 0 390 302" aria-hidden="true"><g class="tonearm-arm" id="tonearmArm"><line x1="352" y1="214" x2="302" y2="86" stroke="transparent" stroke-width="40" stroke-linecap="round"/><line class="arm-tube" x1="352" y1="214" x2="302" y2="86"/><g transform="rotate(-111.34 302 86)"><rect class="arm-head" x="290" y="80" width="26" height="12" rx="3"/><rect x="290" y="80" width="26" height="4" rx="2" fill="rgba(255,255,255,.28)"/></g><circle class="arm-stylus" cx="302" cy="86" r="2.8"/><circle class="tonearm-pivot" cx="352" cy="214" r="8"/><circle class="tonearm-pivot-in" cx="352" cy="214" r="3.5"/></g></svg>
-<span class="deck-led" aria-hidden="true"></span><span class="deck-speed" aria-hidden="true">33⅓ RPM</span>
-</div>
-</div>`
-+`<div style="height:20px"></div>`
++`<div class="player-scrim" aria-hidden="true"></div>`
++`<button class="glass-stage" data-ring-toggle type="button" aria-label="液态玻璃水波纹圆环，${isPlaying?"正在播放":"已暂停"}；点按${isPlaying?"暂停":"播放"}"><span class="sr-only">液态玻璃水波纹圆环，${isPlaying?"正在播放":"已暂停"}</span></button>`
 +`<div class="player-meta"><div class="pm-txt"><h2>${cur.title||"未知歌曲"}</h2><div class="secondary-text">${noCover?"未知歌手":cur.artist}${cur.album?" · "+cur.album:""}</div></div><button class="icon-btn player-fav ${fav?"selected":""}" data-action="favorite" aria-label="${fav?"取消收藏":"收藏"}${cur.title}" aria-pressed="${fav}">${icon("heart")}</button></div>`
 +`<div class="progress"><input type="range" class="seek-input" min="0" max="${durOf(cur)}" value="${Math.round(posSec)}" aria-label="播放进度" aria-valuetext="${fmtTime(posSec)} / ${fmtTime(durOf(cur))}"><div class="times"><span data-cur-time>${fmtTime(posSec)}</span><span data-dur-time>${fmtTime(durOf(cur))}</span></div></div>`
 +`<div class="player-controls" aria-label="播放控制"><button class="icon-btn side ${playbackMode!=="sequence"?"selected":""}" data-action="playback-mode" aria-label="播放模式：${MODES.find(m=>m.id===playbackMode).label}，点击切换">${icon(MODES.find(m=>m.id===playbackMode).icon)}${playbackMode==="one"?'<span class="mode-badge" aria-hidden="true">1</span>':""}</button><button class="icon-btn" data-action="previous" aria-label="上一曲">${icon("skipBack")}</button><button class="player-play" data-action="play" aria-label="${isPlaying?"暂停":"播放"}${cur.title}">${icon(isPlaying?"pause":"play")}</button><button class="icon-btn" data-action="next" aria-label="下一曲">${icon("skipForward")}</button><button class="icon-btn side ${overlay?.kind==="queue"?"selected":""}" data-action="toggle-queue" aria-label="当前播放列表" aria-haspopup="dialog" aria-expanded="${overlay?.kind==="queue"}">${icon("listPlus")}</button></div>`
@@ -1060,8 +1472,37 @@ function sheet(kind,id){
   return wrap("确认操作",`<p class="sheet-note">此操作只修改 App 内数据，不删除原始音频。是否继续？</p><div class="actions"><button class="secondary" data-action="close">取消</button><button class="danger" data-action="confirm-delete">确认</button></div>`,"确认操作");
 }
 let navEl=null,discEl=null,navToken=0;
+// ===== 2026-12-31 v1.14 播放页液态玻璃水波纹圆环（路线 B，取代黑胶唱机与唱臂）=====
+const liquidCanvas=document.createElement("canvas");liquidCanvas.id="liquidCanvas";liquidCanvas.className="liquid-canvas";liquidCanvas.setAttribute("aria-hidden","true");phone.insertBefore(liquidCanvas,page);
+let liquidRenderer=null,liquidRaf=0,liquidCoverUrl="";
+function liquidEnsure(){
+  if(!liquidRenderer&&window.OrbGlassRenderer){try{liquidRenderer=new window.OrbGlassRenderer(liquidCanvas,trackCover(currentTrack()))}catch(e){liquidRenderer=null;console.warn("LiquidGlassRing init failed",e)}}
+  if(liquidRenderer){const w=phone.clientWidth||390,h=phone.clientHeight||820;const dpr=Math.min(window.devicePixelRatio||1,2);if(liquidCanvas.width!==Math.round(w*dpr)||liquidCanvas.height!==Math.round(h*dpr))liquidRenderer.resize()}
+}
+function liquidUpdateCover(url){
+  if(url===liquidCoverUrl)return;liquidCoverUrl=url;
+  const img=new Image();
+  img.onload=()=>{const c=document.createElement("canvas");c.width=512;c.height=512;const x=c.getContext("2d");x.drawImage(img,0,0,512,512);if(liquidRenderer)liquidRenderer.setCover(c.toDataURL("image/png"))};
+  img.src=url;
+}
+function liquidFrame(){
+  liquidRaf=0;if(current!=="player")return;
+  liquidEnsure();
+  if(liquidRenderer){
+    const cur=currentTrack(),cov=trackCover(cur);liquidUpdateCover(cov);
+    const sr=phone.getBoundingClientRect(),st=page.querySelector(".glass-stage"),stR=st?st.getBoundingClientRect():null;
+    const ringCY=stR?1-((stR.top+stR.height/2)-sr.top)/(sr.height||820):0.52;
+    const t=performance.now()/1000;
+    const isPlaying=playing&&!["loading","error","offline","no-cover"].includes(viewState);
+    const bass=isPlaying?(0.45+0.25*Math.sin(t*2.4)+0.15*Math.sin(t*4.1)):0;
+    liquidRenderer.render({time:reduceMotion?8.0:t,bass:reduceMotion?0:bass,mid:0,high:reduceMotion?0:0.25,intensity:1,darkBg:true,wallpaper:1,fluidAmt:1,waveTimes:new Float32Array(12).fill(-100),waveAmps:new Float32Array(12).fill(0),zoomRect:[0,0,0,0],aspect:(sr.width||390)/(sr.height||820),ringCY,reduced:reduceMotion});
+  }
+  liquidRaf=requestAnimationFrame(liquidFrame);
+}
+function liquidStart(){if(!liquidRaf)liquidRaf=requestAnimationFrame(liquidFrame)}
+
 function spinDelay(el){if(!el)return null;const m=getComputedStyle(el).transform;if(!m||!m.startsWith("matrix("))return null;const p=m.slice(7,-1).split(",").map(Number);let deg=Math.atan2(p[1],p[0])*180/Math.PI;if(deg<0)deg+=360;return -(deg/360*24)}
-function render(){const delay=current==="player"?spinDelay(page.querySelector(".vinyl-rotor")):null;page.classList.remove("to-player","leaving-player","returning");page.innerHTML=content();page.classList.toggle("player-page",current==="player");if(delay!==null){const r=page.querySelector(".vinyl-rotor");if(r)r.style.animationDelay=delay.toFixed(3)+"s"};if(!navEl)buildNav();updateNav();adjustPlayerSpacing();overlayHost.innerHTML=overlay?sheet(overlay.kind,overlay.id):"";document.querySelectorAll("[data-screen]").forEach(b=>b.classList.toggle("active",b.dataset.screen===current));document.getElementById("stateSelect").value=viewState;phone.classList.toggle("reduced",reduceMotion);phone.classList.toggle("immersive",["artist-detail","album-detail","favorites","track-edit"].includes(current));if(["artist-detail","album-detail","favorites","track-edit"].includes(current))applyDetailBackdrop();if(!document.getElementById("mockStatusbar")){const sb=document.createElement("div");sb.id="mockStatusbar";sb.className="statusbar";sb.setAttribute("aria-hidden","true");sb.innerHTML='<span>9:41</span><span style="display:inline-flex;align-items:center;gap:5px"><svg width="15" height="11" viewBox="0 0 16 12" fill="currentColor"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="4" y="6" width="3" height="6" rx="1"/><rect x="8" y="3" width="3" height="9" rx="1"/><rect x="12" y="0" width="3" height="12" rx="1"/></svg><svg width="14" height="11" viewBox="0 0 24 18" fill="currentColor"><path d="M12 3C7.5 3 3.4 4.8.4 8l2.2 2.2C5 7.5 8.3 6 12 6s7 1.5 9.4 4.2L23.6 8c-3-3.2-7.1-5-11.6-5Zm0 6c-2.5 0-4.8 1-6.4 2.7l2.2 2.2c1.1-1.1 2.6-1.8 4.2-1.8s3.1.7 4.2 1.8l2.2-2.2C16.8 10 14.5 9 12 9Zm0 5.2-2.4 2.4L12 19l2.4-2.4L12 14.2Z" transform="translate(0,-2)"/></svg><svg width="23" height="11" viewBox="0 0 25 12" fill="none"><rect x=".8" y=".8" width="21" height="10.4" rx="2.5" stroke="currentColor" stroke-width="1.5"/><rect x="3" y="3" width="15" height="6" rx="1.2" fill="currentColor"/><rect x="23" y="4" width="1.6" height="4" rx=".8" fill="currentColor"/></svg></span>';phone.insertBefore(sb,phone.firstChild)}document.getElementById("motionBtn").classList.toggle("active",reduceMotion);document.getElementById("motionBtn").setAttribute("aria-pressed",String(reduceMotion));applyAppearance();bind();updateFadeUI();updateLangUI();updateProgressUI();updateSticky();updateChipOverflow();handleAutoErrorAlert();bindDialogOverlays();bindSheetSwipe();renderToasts()}
+function render(){const delay=current==="player"?spinDelay(page.querySelector(".vinyl-rotor")):null;page.classList.remove("to-player","leaving-player","returning");page.innerHTML=content();page.classList.toggle("player-page",current==="player");if(delay!==null){const r=page.querySelector(".vinyl-rotor");if(r)r.style.animationDelay=delay.toFixed(3)+"s"};if(!navEl)buildNav();updateNav();adjustPlayerSpacing();overlayHost.innerHTML=overlay?sheet(overlay.kind,overlay.id):"";document.querySelectorAll("[data-screen]").forEach(b=>b.classList.toggle("active",b.dataset.screen===current));document.getElementById("stateSelect").value=viewState;phone.classList.toggle("reduced",reduceMotion);phone.classList.toggle("player-liquid",current==="player");if(current==="player")liquidStart();phone.classList.toggle("immersive",["artist-detail","album-detail","favorites","track-edit"].includes(current));if(["artist-detail","album-detail","favorites","track-edit"].includes(current))applyDetailBackdrop();if(!document.getElementById("mockStatusbar")){const sb=document.createElement("div");sb.id="mockStatusbar";sb.className="statusbar";sb.setAttribute("aria-hidden","true");sb.innerHTML='<span>9:41</span><span style="display:inline-flex;align-items:center;gap:5px"><svg width="15" height="11" viewBox="0 0 16 12" fill="currentColor"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="4" y="6" width="3" height="6" rx="1"/><rect x="8" y="3" width="3" height="9" rx="1"/><rect x="12" y="0" width="3" height="12" rx="1"/></svg><svg width="14" height="11" viewBox="0 0 24 18" fill="currentColor"><path d="M12 3C7.5 3 3.4 4.8.4 8l2.2 2.2C5 7.5 8.3 6 12 6s7 1.5 9.4 4.2L23.6 8c-3-3.2-7.1-5-11.6-5Zm0 6c-2.5 0-4.8 1-6.4 2.7l2.2 2.2c1.1-1.1 2.6-1.8 4.2-1.8s3.1.7 4.2 1.8l2.2-2.2C16.8 10 14.5 9 12 9Zm0 5.2-2.4 2.4L12 19l2.4-2.4L12 14.2Z" transform="translate(0,-2)"/></svg><svg width="23" height="11" viewBox="0 0 25 12" fill="none"><rect x=".8" y=".8" width="21" height="10.4" rx="2.5" stroke="currentColor" stroke-width="1.5"/><rect x="3" y="3" width="15" height="6" rx="1.2" fill="currentColor"/><rect x="23" y="4" width="1.6" height="4" rx=".8" fill="currentColor"/></svg></span>';phone.insertBefore(sb,phone.firstChild)}document.getElementById("motionBtn").classList.toggle("active",reduceMotion);document.getElementById("motionBtn").setAttribute("aria-pressed",String(reduceMotion));applyAppearance();bind();updateFadeUI();updateLangUI();updateProgressUI();updateSticky();updateChipOverflow();handleAutoErrorAlert();bindDialogOverlays();bindSheetSwipe();renderToasts()}
 function setScrollInstant(top){const prev=page.style.scrollBehavior;page.style.scrollBehavior="auto";page.scrollTop=top;page.style.scrollBehavior=prev}
 function adjustPlayerSpacing(){page.style.paddingBottom=current==="settings"?"32px":""}
 function go(screen,state,opts={}){
@@ -1098,34 +1539,6 @@ function searchResults(){
   return `${multiBar()}${tracks.length?`<div class="section-title">歌曲</div>${songs(tracks)}`:""}${artists.length?`<div class="section-title">歌手</div>${artists.map(artistRowHtml).join("")}`:""}${playlists.length?`<div class="section-title">歌单</div>${playlists.map(playlistRowHtml).join("")}`:""}`
 }
 
-// 经典直臂：支点在唱盘右下 (352,214)，外圈落针 0°、内圈 -14°、暂停转开 +24°
-let armAngle=36,armTarget=36,armDragging=false,armRaf=0;
-const ARM_REST=24,ARM_START=0,ARM_END=-14,ARM_PIVOT=[352,214],ARM_BASE=Math.atan2(86-214,302-352)*180/Math.PI;
-function armProgressAngle(){const dur=durOf(currentTrack())||1;return ARM_START+Math.min(1,Math.max(0,posSec/dur))*(ARM_END-ARM_START)}
-function initTonearm(){
-  const g=document.getElementById("tonearmArm");if(!g)return;
-  armTarget=playing?armProgressAngle():ARM_REST;
-  if(reduceMotion)armAngle=armTarget;
-  const step=()=>{const el=document.getElementById("tonearmArm");if(!el){armRaf=0;return}
-    const lerp=armDragging?0.4:(reduceMotion?1:0.095);
-    armAngle+=(armTarget-armAngle)*lerp;
-    el.style.transformBox="view-box";el.style.transformOrigin="352px 214px";el.style.transform="rotate("+armAngle.toFixed(2)+"deg)";
-    if(Math.abs(armTarget-armAngle)>0.01||armDragging)armRaf=requestAnimationFrame(step);else armRaf=0};
-  if(g){g.style.transformBox="view-box";g.style.transformOrigin="352px 214px";g.style.transform="rotate("+armAngle.toFixed(2)+"deg)"}
-  if(!armRaf)armRaf=requestAnimationFrame(step);
-  if(g.dataset.bound)return;g.dataset.bound="1";
-  let sx=0,sy=0,movedDist=0;
-  const angleFromPointer=e=>{const svg=g.ownerSVGElement,r=svg.getBoundingClientRect();const x=(e.clientX-r.left)*(390/r.width),y=(e.clientY-r.top)*(302/r.height);
-    let d=Math.atan2(y-ARM_PIVOT[1],x-ARM_PIVOT[0])*180/Math.PI-ARM_BASE;
-    if(d>180)d-=360;if(d<-180)d+=360;return Math.max(ARM_END-2,Math.min(ARM_REST+4,d))};
-  g.addEventListener("pointerdown",e=>{armDragging=true;movedDist=0;sx=e.clientX;sy=e.clientY;g.setPointerCapture(e.pointerId);armTarget=angleFromPointer(e);initTonearm();e.stopPropagation()});
-  g.addEventListener("pointermove",e=>{if(!armDragging)return;movedDist+=Math.hypot(e.clientX-sx,e.clientY-sy);sx=e.clientX;sy=e.clientY;armTarget=angleFromPointer(e)});
-  const up=()=>{if(!armDragging)return;armDragging=false;
-    if(movedDist<8){armTarget=playing?armProgressAngle():ARM_REST;initTonearm();return}
-    if(armTarget<=ARM_START+4){action("next");armTarget=ARM_START;initTonearm()}
-    else if(playing){playing=false;render()}else{armTarget=ARM_REST;initTonearm()}};
-  g.addEventListener("pointerup",up);g.addEventListener("pointercancel",()=>{if(!armDragging)return;armDragging=false;armTarget=playing?armProgressAngle():ARM_REST;initTonearm()});
-}
 function onMiniDiscTap(){
   if(viewState==="empty"){playing=false;go("player");pushMessageToast("曲库还没有歌曲，先扫描或导入音乐");return}
   if(!playing){playing=true}
@@ -1192,8 +1605,7 @@ function bind(){
   const pi=document.getElementById("playlistSearchInput");if(pi){pi.oninput=()=>{playlistQuery=pi.value;const box=document.getElementById("playlistSongResults");if(box){box.innerHTML=playlistListHtml();bind()}const c=pi.parentElement.querySelector(".clear");if(c)c.hidden=!pi.value}};
   const si=document.getElementById("searchInput");
   if(si){si.oninput=()=>{query=si.value;const c=si.parentElement.querySelector("[data-action=clear-search]");if(c)c.hidden=!si.value;renderResults()};if(focusSearch){focusSearch=false;si.focus({preventScroll:true});si.setSelectionRange(si.value.length,si.value.length)}}
-  const vt=page.querySelector("[data-vinyl-toggle]");if(vt){vt.onclick=()=>action("play");vt.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();action("play")}}}
-  initTonearm();
+  const rt=page.querySelector("[data-ring-toggle]");if(rt){rt.onclick=()=>action("play")}
   updateChipOverflow();
 }
 function openSearchFromLibrary(){const w=page.querySelector(".search-wrap");const beforeTop=w?w.getBoundingClientRect().top:null;go("search");if(beforeTop!==null){const nw=page.querySelector(".search-wrap");if(nw){page.scrollTop=Math.max(0,page.scrollTop+(nw.getBoundingClientRect().top-beforeTop));updateSticky()}}}

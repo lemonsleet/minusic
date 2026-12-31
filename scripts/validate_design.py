@@ -75,6 +75,9 @@ for required in ["360", "480", "2.0", "整包替换", "歌单列表区", "新建
 design = text(DESIGN / "DESIGN.md")
 for required in ["204dp", "58dp", "72dp", "60dp", "66×52dp", "620ms", "56dp", "3dp", "朱弦", "青玉案", "紫竹调", "节奏融合", "自然衔接"]:
     require(required in design, f"missing compact navigation dimension: {required}")
+require("液态玻璃水波纹圆环" in design, "v1.14 player liquid-glass ripple ring contract missing in DESIGN")
+require((DESIGN / "v1.14-player-liquid-glass-ring-spec.md").is_file(), "missing v1.14 liquid-glass ring spec doc")
+require("液态玻璃水波纹圆环" in pages, "v1.14 player liquid-glass ripple ring contract missing in PAGES")
 require("播放页只保留一颗 56dp 播放/暂停按钮" in pages, "player must keep one 56dp play/pause button")
 require("四个切歌与模式按钮与播放暂停按钮平行且无背景" in pages, "player transport four buttons parallel and borderless")
 require("无当前曲目时点击小唱片直接起播全部音乐" in pages, "cold mini disc plays all music directly")
@@ -90,6 +93,7 @@ for forbidden in ["| Snackbar |", "提供“前进 10 秒 / 后退 10 秒”按�
     require(forbidden not in pages, f"retired playback/feedback contract remains in PAGES: {forbidden}")
 
 motion = text(DESIGN / "MOTION.md")
+require("液态玻璃水波纹圆环" in motion, "v1.14 player liquid-glass ripple ring motion missing in MOTION")
 for required in ["140ms", "160ms", "260ms", "16dp", "100ms"]:
     require(required in motion, f"missing persistent player navigation motion value: {required}")
 require("当前封面共享元素扩展" not in motion, "legacy moving-cover transition remains in MOTION")
@@ -116,7 +120,8 @@ require("function top(" not in prototype, "global top function can prevent proto
 for retired in ['data-screen="genres"', 'data-screen="playlists"', "genreCount", "分类变更预览", "手动分类 / 当前"]:
     require(retired not in prototype, f"retired category/genre prototype surface remains: {retired}")
 for required in [
-    "width:204px", "height:58px", "border-radius:29px", "grid-template-columns:72px 60px 72px", "navActiveBg", "width:66px;height:52px", "scale(1.42,0.52)", "duration:620", "朱弦", "杏花天", "黄莺儿", "绿腰", "青玉案", "沧浪", "紫竹调", "节奏融合", "自然衔接", "唱片底噪", "tonearmArm",
+    "width:204px", "height:58px", "border-radius:29px", "grid-template-columns:72px 60px 72px", "navActiveBg", "width:66px;height:52px", "scale(1.42,0.52)", "duration:620", "朱弦", "杏花天", "黄莺儿", "绿腰", "青玉案", "沧浪", "紫竹调", "节奏融合", "自然衔接", "唱片底噪",
+    "liquidCanvas", "OrbGlassRenderer", "rippleGlass", "data-ring-toggle", "glass-stage", "player-liquid",
     "width:56px", "top:-17px", "bottom:12px", 'id="discBtn"',
     "if(!navEl)buildNav()", 'setAttribute("data-action","play")',
     "discEl.disabled=loading||unavailable", 'value="no-cover"', "if(entering||leaving)",
@@ -141,7 +146,7 @@ for ov_required in [
 ]:
     require(ov_required in prototype, f"missing v1.12.0 overlay prototype contract: {ov_required}")
 require((ROOT / "docs/superpowers/specs/2026-12-27-toast-dialog-system-design.md").is_file(), "missing v1.12.0 overlay spec doc")
-for p0_sync in ["function onMiniDiscTap(", "top:88px", "m6 9 6 6 6-6", 'action("next")', "grid-template-columns:repeat(4,minmax(0,1fr))", "flex:0 0 96px"]:
+for p0_sync in ["function onMiniDiscTap(", "top:88px", "m6 9 6 6 6-6", "grid-template-columns:repeat(4,minmax(0,1fr))", "flex:0 0 96px"]:
     require(p0_sync in prototype, f"missing 2026-12-30 P0 UX prototype contract: {p0_sync}")
 for p0_pages in ["左上角显示 `Minusic`", "右上角设置图标", "不显示时长秒数", "音乐来源页不显示小唱片", "未知系统语言回退英文"]:
     require(p0_pages in pages, f"missing 2026-12-30 P0 UX PAGES contract: {p0_pages}")

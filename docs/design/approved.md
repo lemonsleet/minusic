@@ -9,6 +9,8 @@ supersedes: null
 tags: [approval, design, p0]
 ---
 
+> **2026-12-31 取代说明（维护者拍板路线 B）**：播放页主视觉由「黑胶唱机 + 唱臂」整体改为「**液态玻璃水波纹圆环**」（全屏当前封面壁纸 + 居中厚壁玻璃环 + 持续扩散/汇聚的 6 圈水波纹玻璃环 + 径向折射/RGB 色散/冰蓝高光弧/棱镜条纹/星尘 + 节奏自适应），详见 [v1.14 规格](v1.14-player-liquid-glass-ring-spec.md)。本文 2026-12-26～12-29 关于黑胶唱机、唱臂、默认唱片标签、播放页 24s 唱片旋转、小唱片飞入放大成大唱片的审批记录为历史记录，现行契约以 v1.14 规格与 DESIGN.md / PAGES.md / MOTION.md / A11Y.md / IMPLEMENTATION-HANDOFF.md 为准。**Flutter 代码尚未改动，真机未测。**
+>
 > **2026-12-30 取代说明（lemon 第 2 步）**：所有 `/settings/*` 设置页（含子页）均隐藏 Tab 栏与小唱片，底部留白统一 32dp；撤回「仅精确设置主页隐藏」旧口径。自动歌词、五项过渡、唱片底噪撤回灰显禁用，改为按设计图完整可操作可持久化 UI（底层引擎/服务可延后接入）；系统媒体控制（耳机/通知栏/锁屏）切歌走当前队列与播放模式；项目内自建 UI 库，后续可见 UI 优先使用库中组件。
 >
 > **2026-12-29 取代说明（lemon 拍板 B）**：非播放页点小唱片纯进入播放页，不暂停、不续播、不起播、不改变播放状态；设置页隐藏 Tab 栏与小唱片的覆盖范围后由 2026-12-30 扩展到全部设置子页。本文 2026-12-26「小唱片除设置页以外始终显示 / 非首页小唱片点按即播放/暂停」、2026-12-27 小唱片起播/续播等条目为历史审批记录，现行契约以 PAGES.md / DESIGN.md / UX.md 为准。
@@ -86,3 +88,12 @@ tags: [approval, design, p0]
 
 - lemon 要求改编辑歌曲页，三版选 B 深色详情版；封面不要更换按钮、点按封面直接打开文件选择，相机角标缩小到 20dp 深色半透明、收进封面右下内侧 4dp 不外漏；歌词区三版与结构三版后选 D 入口行，并要求表单下保存按钮保留、压扁到 40dp 加对勾图标，歌词在 bottomsheet 打开。
 - 已同步原型与 PAGES/DESIGN/UX/IMPLEMENTATION-HANDOFF/CHANGES/STATUS/HANDOFF；同分支 `design/artists-albums-sync-2026-12-29` 已合并 main `4a05d1e`（track-edit 预览图暂未入库，待补）；Flutter 待实施，真机未测。
+
+## 2026-12-31 播放页路线 B：液态玻璃水波纹圆环（原型+文档同步，Flutter 待实施）
+
+- 过程原话（2026-12-30）：维护者发 4 张小米澎湃 OS 锁屏充电动效截图问「如果把唱片换成图中这种效果，而且需要根据节奏自适应波动频率，能实现吗」；随后「可以，按你的推荐给我个demo」→「不行，不是我要的效果，路线b的demo给我看一下」→「不行啊，跟小米的那种效果差太多了」→「不行啊，差距太大了，小米的那种是不断的有像水波纹一样的圆环一样一直波动，我要的是这个波动效果，而不是单纯的一圈液态玻璃」。
+- 拍板原话（2026-12-31）：「先这样吧，同步到设计中」——选定路线 B 并授权同步设计。
+- 定稿：仓库外候选目录 `player-page-candidates/route-b-glass-demo.html`（2026-12-30 21:08 版本）与 `direction-approved.md`；核心为全屏封面壁纸 + 居中厚壁液态玻璃环（径向折射、RGB 色散、冰蓝高光弧、同心亮弧、棱镜条纹、星尘）+ 持续向外/向内扩散的 6 圈同心水波纹玻璃环（不播放也持续波动，节奏越快越密）。
+- 已同步：`docs/design/v1.14-player-liquid-glass-ring-spec.md`（新增）、`DESIGN.md`、`PAGES.md`、`MOTION.md`、`A11Y.md`、`IMPLEMENTATION-HANDOFF.md`、`UX.md`、`docs/design/prototype.html`、`scripts/validate_design.py`、`scripts/prototype_behavior_check.js`、预览图 `previews/player-liquid-glass.png`、`docs/product/CHANGES.md`、`docs/STATUS.md`、`docs/INDEX.md`、`docs/HANDOFF.md`。
+- 被取代：黑胶唱机（金属唱盘/黑胶/固定高光/主轴/默认唱片标签）、唱臂（含拖拽落盘切歌/拖出暂停/点按不动）、播放页 24s 唱片旋转、小唱片飞行放大成大唱片。
+- 边界：**Flutter 代码未改动**（`app/lib` 仍为黑胶播放页），真机未测；后续按 v1.14 规格 §6 出 Flutter 技术实施计划并经维护者批准后再编码。

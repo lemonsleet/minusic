@@ -1,7 +1,7 @@
 // Run inside prototype.html page context (agent-browser eval / CDP Runtime.evaluate).
 // Not runnable with plain `node`: it uses page globals (phone, go, action, ...).
-// Updated 2026-12-29 for the finalized design sync (204dp tabbar, straight
-// draggable tonearm, seven Chinese-color palettes, settings + playback page).
+// Updated 2026-12-31 for the v1.14 player page (liquid-glass water-ripple ring replaces
+// the vinyl turntable and tonearm; 204dp tabbar, seven palettes, settings + playback page).
 (async()=>{
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 const out={};
@@ -19,25 +19,19 @@ const wasPlaying=playing;discEl.click();await wait(120);
 out.rootDiscOpensPlayer=current==='player'&&playing===wasPlaying;
 playing=false;go('mine');await wait(180);discEl.click();await wait(120);
 out.pausedDiscOpensPlayer=current==='player'&&playing===true;playing=true;
-reduceMotion=true;go('player');await wait(120);
-out.tonearmPlaying=!!document.getElementById('tonearmArm')&&playing===true&&armAngle<4;
+reduceMotion=true;go('player');await wait(160);
+const liquidCv=document.getElementById('liquidCanvas');
+out.liquidRingCanvas=!!liquidCv&&!!window.OrbGlassRenderer&&getComputedStyle(liquidCv).display==='block';
+out.liquidRingStage=!!document.querySelector('[data-ring-toggle]');
+out.liquidRingReplacesVinyl=!document.querySelector('.vinyl-btn')&&!document.getElementById('tonearmArm');
+out.liquidRingReducedStatic=phone.classList.contains('reduced')&&phone.classList.contains('player-liquid');
 action('play');await wait(120);
-out.tonearmPaused=playing===false&&armAngle>8;
-const stylusRadius=()=>{const s=document.querySelector('.arm-stylus'),v=document.querySelector('.vinyl-btn');if(!s||!v)return NaN;const vr=v.getBoundingClientRect(),sr=s.getBoundingClientRect();return Math.hypot(sr.left+sr.width/2-(vr.left+vr.width/2),sr.top+sr.height/2-(vr.top+vr.height/2))};
-const recordRadius=()=>document.querySelector('.vinyl-btn').getBoundingClientRect().width/2;
-const pausedR=stylusRadius(),recR=recordRadius();
-out.tonearmPausedOffRecord=pausedR>recR+8;
-document.querySelector('[data-vinyl-toggle]').click();await wait(120);
-out.discTogglePlays=playing===true;
-const playingR=stylusRadius();
-out.tonearmPlayingOnRecord=playingR<recR-4&&playingR>recR*0.6;
-reduceMotion=false;
-out.tonearmDropTravel=Math.abs(pausedR-playingR)>=20;
-const armG=document.getElementById('tonearmArm'),savedTransform=armG.style.transform;
-armG.style.transform='rotate(0deg)';const rStart=stylusRadius();
-armG.style.transform='rotate(-14deg)';const rEnd=stylusRadius();
-armG.style.transform=savedTransform;
-out.tonearmGrooveTravel=(rStart-rEnd>=20)&&rStart<=recR&&rEnd<=recR;
+out.liquidRingPaused=playing===false;
+document.querySelector('[data-ring-toggle]').click();await wait(120);
+out.liquidRingTogglePlays=playing===true;
+out.liquidRingAriaLabel=(document.querySelector('[data-ring-toggle]').getAttribute('aria-label')||'').includes('液态玻璃水波纹圆环');
+reduceMotion=false;render();await wait(160);
+out.liquidRingRunning=!!document.getElementById('liquidCanvas')&&getComputedStyle(document.getElementById('liquidCanvas')).display==='block'&&!phone.classList.contains('reduced');
 const modes=[];for(let i=0;i<5;i++){modes.push(playbackMode);action('playback-mode')}out.modeCycle=modes.join(',')==='sequence,shuffle,list,one,sequence';
 out.noToast=document.querySelectorAll('.snackbar').length===0;
 out.spin=getComputedStyle(discEl.querySelector('.disc-cover img')).animationDuration==='24s';

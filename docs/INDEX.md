@@ -54,8 +54,9 @@
 | docs/design/approved.md | 视觉方向与审批状态 | approved(v1.11.0 视觉基线 + v1.12.0 弹窗契约已确认；Flutter 部分落地中，见 STATUS.md) |
 | docs/design/tokens.json | 设计令牌权威源 | approved(v1.11.0 视觉基线 + v1.12.0 弹窗契约已确认；Flutter 部分落地中，见 STATUS.md) |
 | docs/design/tokens.css | 原型令牌镜像 | approved(v1.11.0 视觉基线 + v1.12.0 弹窗契约已确认；Flutter 部分落地中，见 STATUS.md) |
-| docs/design/prototype.html | 当前可交互设计原型 | review(v1.13：统一面板下拉/左图标右文字、歌曲编辑、详情重做、黑胶播放页、移除分类流派、歌单内嵌我的；见 v1.13 规格) |
+| docs/design/prototype.html | 当前可交互设计原型 | review(v1.14：播放页改为液态玻璃水波纹圆环〔路线 B，2026-12-31 批准，取代黑胶唱机与唱臂〕；其余沿用 v1.13：统一面板下拉/左图标右文字、歌曲编辑、详情重做、移除分类流派、歌单内嵌我的) |
 | docs/design/v1.13-prototype-change-spec.md | v1.13 原型改造规格与浏览器验证记录（仅 docs，未改代码） | review(待维护者确认) |
+| docs/design/v1.14-player-liquid-glass-ring-spec.md | 播放页液态玻璃水波纹圆环设计规格（路线 B，取代黑胶唱机与唱臂；含视觉/动效/无障碍/Flutter 实施契约） | approved（设计已同步原型与校验，Flutter 代码未改、真机未测） |
 | docs/eng/CONVENTIONS.md | 工程约定 | approved |
 | docs/eng/UI-LIBRARY.md | 项目内自建 UI 库：tokens 映射、组件 API、迁移规则（后续可见 UI 优先使用库中组件，禁止裸用 Material 默认视觉与 `Icons.*`） | approved |
 | docs/eng/RELEASE.md | 发布要求（含回滚约束修正） | approved |

@@ -37,3 +37,11 @@
 - **BottomSheet**：去掉全部右上角叉号，面板底色强制不透明（`opaqueSurface` alpha=1），保留手势/遮罩/返回关闭。
 - **外观与多语言**：背景随配色联动；语言与主题切换分段高 44dp 带滑动动画；英文过渡卡横滑与配色 4×2 网格防截断；多语言以 `app_en.arb` 为主模板翻译中文，默认仍跟随系统、未知系统语言回退英文。
 - **图标**：全量使用 Lucide（并入 `MinusicIcons` 自绘矢量）/自绘，移除全部 Material `Icons.*`（加入源码守卫）。
+
+## 2026-12-31 播放页主视觉改版：液态玻璃水波纹圆环（路线 B，设计已同步、Flutter 待实施）
+
+- **变更**：播放页主视觉由「黑胶唱机（金属唱盘/黑胶/固定高光/主轴/默认唱片标签）+ 唱臂」整体改为「**液态玻璃水波纹圆环**」——全屏当前封面壁纸 + 居中厚壁液态玻璃环（环心 100% 清晰不扭曲，可留空/圆形封面/圆角方形封面）+ 持续向外/向内扩散的 6 圈同心水波纹玻璃环（径向折射、RGB 色散、冰蓝高光弧、同心内反射亮弧、彩虹棱镜条纹、密集星尘）；不播放也持续波动，节奏越快/低音越重发射越密；移除黑胶、唱臂（含拖拽落盘切歌/拖出暂停）、播放页 24s 唱片旋转、小唱片飞行放大成大唱片（改为播放页淡入 + 圆环淡入缩放）。
+- **保留**：顶部返回（下拉关闭）/「播放自」来源信息/更多；歌名歌手居中 + 收藏右侧中线对齐；进度条方案 A；控制行五键（模式/上一曲/56dp 纯色主播放键/下一曲/当前播放列表）；队列 bottom sheet；系统媒体控制；非播放页小唱片与 Tabbar 全部现状。
+- **依据**：维护者 2026-12-30 发 4 张小米澎湃 OS 锁屏充电动效截图并提出「根据节奏自适应波动频率」「不断的有像水波纹一样的圆环一样一直波动」；2026-12-31 原话「先这样吧，同步到设计中」拍板路线 B。
+- **同步**：`docs/design/v1.14-player-liquid-glass-ring-spec.md`（新增）、DESIGN.md、PAGES.md、MOTION.md、A11Y.md、IMPLEMENTATION-HANDOFF.md、UX.md、approved.md、prototype.html、scripts/validate_design.py、scripts/prototype_behavior_check.js、previews/player-liquid-glass.png、STATUS.md、INDEX.md、HANDOFF.md。
+- **边界**：仅设计同步，**Flutter 代码未改动**（`app/lib` 仍为黑胶播放页），真机未测；后续按 v1.14 规格 §6 出 Flutter 技术实施计划（FragmentShader + ExoPlayer TeeAudioProcessor 截 PCM 分析，不新增录音权限）并经批准后编码。
