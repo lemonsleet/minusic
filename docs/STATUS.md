@@ -1,5 +1,7 @@
 # 状态板
 
+> **2026-12-31 · 输入框圆角统一 24**　维护者要求：设计中的所有输入框圆角改为 24。已同步 V5 原型 `docs/design/v5/Minusic.html`（搜索框 16/17/28→24、弹窗输入 14→24、编辑歌曲输入 14/12→24、歌词文本域 14→24、播放设置输入 12→24、详情搜索 999→24）、`tokens.json`/`tokens.css`（radius.input / radius.search = 24px）、`DESIGN.md`、`IMPLEMENTATION-HANDOFF.md`；Figma 页面 16:2 的 14 个输入框节点已通过 figma_local 设为 24（搜索框 9、编辑歌曲 3、新建歌单 1、歌词文本域 1）。`scripts/validate_design.py` PASSED；Playwright 未安装，`check_v5_prototype.py` 未跑。Flutter 代码未改，真机未测。
+
 > **2026-12-31 · V5 设计确认**　[交互稿与交接说明](design/v5/README.md) 已纳入设计基线，覆盖 20 个主页面和 48 个补充状态。本次只同步设计，Flutter 代码未改，Android 真机未测。
 
 > **2026-12-31 播放页主视觉路线 B 设计同步（仅设计，Flutter 代码未改，真机未测）**：维护者原话「先这样吧，同步到设计中」拍板路线 B——播放页主视觉由黑胶唱机 + 唱臂改为**液态玻璃水波纹圆环**（全屏当前封面壁纸 + 居中厚壁玻璃环 + 持续向外/向内扩散的 6 圈同心水波纹玻璃环 + 径向折射/RGB 色散/冰蓝高光弧/同心亮弧/彩虹棱镜条纹/星尘 + 节奏自适应；环心 100% 清晰，可留空/圆形封面/圆角方形封面；不播放也持续波动，节奏越快越密）。已同步：新增 `docs/design/v1.14-player-liquid-glass-ring-spec.md`；更新 `DESIGN.md`、`PAGES.md`、`MOTION.md`、`A11Y.md`、`IMPLEMENTATION-HANDOFF.md`、`UX.md`、`approved.md`、`docs/product/CHANGES.md`、`docs/INDEX.md`、`docs/HANDOFF.md`；`docs/design/prototype.html` 播放页改为 WebGL 液态玻璃画布（复用定稿着色器，封面栅格化后作壁纸纹理）；`scripts/validate_design.py` PASSED；`scripts/prototype_behavior_check.js` **88/88 通过**、运行期异常 0；新增预览 `docs/design/previews/player-liquid-glass.png`（模型 read_image 核对）。被取代：黑胶唱机（金属唱盘/黑胶/固定高光/主轴/默认唱片标签）、唱臂（含拖拽落盘切歌/拖出暂停/点按不动）、播放页 24s 唱片旋转、小唱片飞行放大成大唱片。**Flutter 代码（`app/lib`）仍为黑胶播放页未改**；下一步：按 v1.14 规格 §6 出 Flutter 技术实施计划（FragmentShader + ExoPlayer TeeAudioProcessor 截 PCM 分析、不新增录音权限、生命周期/降级/性能预算），经维护者批准后编码并真机验收。
