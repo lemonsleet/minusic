@@ -1,8 +1,11 @@
+import 'dart:io';
+
 // ignore: deprecated_member_use — 待设计重做迁移 material_ui
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+import 'package:minusic/ui/buttons.dart';
 import 'package:minusic/core/theme/app_theme.dart';
 import 'package:minusic/features/collections/data/collections_failure.dart';
 import 'package:minusic/features/collections/data/playlist_repository.dart';
@@ -240,7 +243,6 @@ class MinePlaylistSection extends ConsumerWidget {
               summary: summary,
               onTap: () => context.push('$prefix/playlists/${summary.id}'),
             ),
-            const SizedBox(height: 12),
           ],
       ],
     );
@@ -271,45 +273,63 @@ class _PlaylistRow extends StatelessWidget {
     return Semantics(
       button: true,
       label: '${summary.name}，$detail',
-      child: AppSurfaceCard(
+      child: UiPressable(
         onTap: onTap,
-        padding: const EdgeInsets.all(16),
-        child: Row(
-          children: [
-            Container(
-              width: 40,
-              height: 40,
-              decoration: BoxDecoration(
-                color: colors.accentSoft,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: MinusicIcon(MinusicIcons.listMusic, color: colors.accentFg, size: 22),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    summary.name,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(color: colors.text, fontSize: 16, fontWeight: FontWeight.w700),
+        builder: (context, pressed) => Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: Row(
+            children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(14),
+                child: SizedBox.square(
+                  dimension: 72,
+                  child: ColoredBox(
+                    color: colors.accentSoft,
+                    child: summary.cover == null
+                        ? MinusicIcon(MinusicIcons.listMusic, color: colors.accentFg, size: 26)
+                        : Image.file(
+                            File(summary.cover!),
+                            fit: BoxFit.cover,
+                            cacheWidth: 200,
+                            errorBuilder: (_, _, _) => MinusicIcon(
+                              MinusicIcons.listMusic,
+                              color: colors.accentFg,
+                              size: 26,
+                            ),
+                          ),
                   ),
-                  const SizedBox(height: 4),
-                  Text(
-                    detail,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(color: colors.muted, fontSize: 12),
-                  ),
-                ],
+                ),
               ),
-            ),
-            ExcludeSemantics(
-              child: MinusicIcon(MinusicIcons.forward, color: colors.muted, size: 18),
-            ),
-          ],
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      summary.name,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: colors.text,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      detail,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(color: colors.muted, fontSize: 12),
+                    ),
+                  ],
+                ),
+              ),
+              ExcludeSemantics(
+                child: MinusicIcon(MinusicIcons.forward, color: colors.muted, size: 18),
+              ),
+            ],
+          ),
         ),
       ),
     );

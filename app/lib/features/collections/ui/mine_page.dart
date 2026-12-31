@@ -2,6 +2,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:minusic/ui/haptics.dart';
+import 'package:minusic/shared/playback/queue_launcher.dart';
 import 'package:minusic/core/theme/app_theme.dart';
 import 'package:minusic/features/collections/data/favorite_repository.dart';
 import 'package:minusic/features/collections/data/history_repository.dart';
@@ -30,7 +32,7 @@ class MinePage extends ConsumerWidget {
     final albums = ref.watch(albumsProvider);
     final prefix = GoRouterState.of(context).uri.path.startsWith('/mine') ? '/mine' : '/library';
     final width = MediaQuery.sizeOf(context).width;
-    final inset = width < 375 ? 16.0 : 18.0;
+    final inset = width < 375 ? 16.0 : 22.0;
     final singleColumn = width - inset * 2 < 320 || MediaQuery.textScalerOf(context).scale(1) > 1.3;
 
     final loading =
@@ -54,6 +56,24 @@ class MinePage extends ConsumerWidget {
 
     final cards = <Widget>[
       _MineCard(
+        tone: const Color(0xffab7278),
+        onPlay: favorites.value?.isNotEmpty != true
+            ? null
+            : () async {
+                AppHaptics.mediumImpact();
+                final entries = await ref
+                    .read(favoriteRepositoryProvider)
+                    .watchFavoriteTracks(limit: 2147483647)
+                    .first;
+                if (!context.mounted || entries.isEmpty) return;
+                await launchPlaybackFromTracks(
+                  context,
+                  tracks: entries.map((e) => e.toTrack()).toList(),
+                  trackId: entries.first.trackId,
+                  reason: 'favorites',
+                  playAll: true,
+                );
+              },
         icon: MinusicIcons.heart,
         title: l10n.mineFavorites,
         countLabel: l10n.trackCount(favorites.value?.length ?? 0),
@@ -63,6 +83,7 @@ class MinePage extends ConsumerWidget {
         onTap: () => context.push('$prefix/favorites'),
       ),
       _MineCard(
+        tone: const Color(0xffad8b5f),
         icon: MinusicIcons.clock,
         title: l10n.mineRecent,
         countLabel: l10n.mineRecentToday(todayCount),
@@ -72,6 +93,7 @@ class MinePage extends ConsumerWidget {
         onTap: () => context.push('$prefix/recent'),
       ),
       _MineCard(
+        tone: const Color(0xff619695),
         icon: MinusicIcons.users,
         title: l10n.artistsTitle,
         countLabel: l10n.mineArtistCount(artists.value?.length ?? 0),
@@ -81,6 +103,7 @@ class MinePage extends ConsumerWidget {
         onTap: () => context.push('$prefix/artists'),
       ),
       _MineCard(
+        tone: const Color(0xff8785aa),
         icon: MinusicIcons.disc,
         title: l10n.albumsTitle,
         countLabel: l10n.mineAlbumCount(albums.value?.length ?? 0),
@@ -96,7 +119,7 @@ class MinePage extends ConsumerWidget {
       child: ListView(
         padding: EdgeInsets.fromLTRB(
           inset,
-          12,
+          21,
           inset,
           bottomContentInset(context, discVisible: true),
         ),
@@ -112,7 +135,7 @@ class MinePage extends ConsumerWidget {
                       l10n.navMine,
                       style: TextStyle(
                         color: colors.text,
-                        fontSize: 24,
+                        fontSize: 28,
                         fontWeight: FontWeight.w800,
                         height: 32 / 24,
                       ),
@@ -125,22 +148,17 @@ class MinePage extends ConsumerWidget {
                   ],
                 ),
               ),
-              Material(
-                color: colors.surface,
-                shape: CircleBorder(side: BorderSide(color: colors.line)),
-                clipBehavior: Clip.antiAlias,
-                child: UiIconButton(
-                  plain: true,
-                  tooltip: l10n.settingsTitle,
-                  semanticLabel: l10n.settingsTitle,
-                  icon: MinusicIcons.settings,
-                  iconSize: 22,
-                  onPressed: () => context.push('$prefix/settings'),
-                ),
+              UiIconButton(
+                plain: true,
+                tooltip: l10n.settingsTitle,
+                semanticLabel: l10n.settingsTitle,
+                icon: MinusicIcons.settings,
+                iconSize: 22,
+                onPressed: () => context.push('$prefix/settings'),
               ),
             ],
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 28),
           if (loading)
             _MineSkeleton(singleColumn: singleColumn)
           else ...[
@@ -250,6 +268,8 @@ class _MineCard extends StatelessWidget {
     required this.title,
     required this.countLabel,
     required this.detail,
+    required this.tone,
+    this.onPlay,
     required this.onTap,
   });
 
@@ -257,87 +277,119 @@ class _MineCard extends StatelessWidget {
   final String title;
   final String countLabel;
   final String detail;
+  final Color tone;
+  final VoidCallback? onPlay;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).extension<AppColors>()!;
-    final largeText = MediaQuery.textScalerOf(context).scale(14) > 20;
-    final titleText = Text(
-      title,
-      maxLines: largeText ? 2 : 1,
-      overflow: TextOverflow.ellipsis,
-      style: TextStyle(color: colors.text, fontSize: 16, fontWeight: FontWeight.w700),
-    );
-    final countText = Text(
-      countLabel,
-      style: TextStyle(color: colors.accentFg, fontSize: 12, fontWeight: FontWeight.w600),
-    );
-    return Semantics(
-      button: true,
-      label: '$title，$countLabel，$detail',
-      child: AppSurfaceCard(
-        onTap: onTap,
-        padding: const EdgeInsets.all(16),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 112),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Row(
+    return AppSurfaceCard(
+      radius: 18,
+      padding: EdgeInsets.zero,
+      child: Stack(
+        children: [
+          UiPressable(
+            onTap: onTap,
+            semanticLabel: '$title，$countLabel，$detail',
+            builder: (context, pressed) => Container(
+              constraints: const BoxConstraints(minHeight: 94),
+              padding: const EdgeInsets.fromLTRB(10, 8, 6, 8),
+              child: Row(
                 children: [
-                  _IconBadge(icon: icon),
-                  const Spacer(),
-                  ExcludeSemantics(
-                    child: MinusicIcon(MinusicIcons.forward, color: colors.muted, size: 18),
+                  Flexible(
+                    flex: 10,
+                    child: FittedBox(
+                      child: SizedBox(
+                        width: 75,
+                        height: 58,
+                        child: Stack(
+                          alignment: Alignment.centerLeft,
+                          children: [
+                            for (final (offset, size, angle, strength) in [
+                              (26.0, 46.0, .14, .30),
+                              (14.0, 50.0, .07, .14),
+                              (0.0, 56.0, 0.0, 0.0),
+                            ])
+                              Positioned(
+                                left: offset,
+                                child: Transform.rotate(
+                                  angle: angle,
+                                  child: Container(
+                                    width: size,
+                                    height: size,
+                                    decoration: BoxDecoration(
+                                      color: Color.lerp(tone, const Color(0xff172a30), strength),
+                                      borderRadius: BorderRadius.circular(offset == 0 ? 14 : 11),
+                                      boxShadow: offset == 0
+                                          ? const [
+                                              BoxShadow(
+                                                color: Color(0x20091d26),
+                                                blurRadius: 12,
+                                                offset: Offset(2, 5),
+                                              ),
+                                            ]
+                                          : null,
+                                    ),
+                                    child: offset == 0
+                                        ? MinusicIcon(icon, size: 24, color: Colors.white)
+                                        : null,
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    flex: 9,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          title,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 17,
+                            height: 1.3,
+                            fontWeight: FontWeight.w700,
+                            color: colors.text,
+                          ),
+                        ),
+                        const SizedBox(height: 7),
+                        Padding(
+                          padding: EdgeInsets.only(right: onPlay == null ? 0 : 25),
+                          child: Text(
+                            countLabel,
+                            style: TextStyle(fontSize: 14, color: colors.muted),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ],
               ),
-              const SizedBox(height: 14),
-              if (largeText)
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [titleText, const SizedBox(height: 4), countText],
-                )
-              else
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.baseline,
-                  textBaseline: TextBaseline.alphabetic,
-                  children: [
-                    Expanded(child: titleText),
-                    const SizedBox(width: 8),
-                    countText,
-                  ],
-                ),
-              const SizedBox(height: 4),
-              Text(
-                detail,
-                maxLines: largeText ? 2 : 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(color: colors.muted, fontSize: 12),
-              ),
-            ],
+            ),
           ),
-        ),
+          if (onPlay != null)
+            Positioned(
+              right: 0,
+              bottom: 6,
+              child: UiIconButton(
+                key: const Key('favorites-play-now'),
+                plain: true,
+                icon: MinusicIcons.playFilled,
+                iconSize: 19,
+                semanticLabel: AppLocalizations.of(context)!.playlistPlayAll,
+                onPressed: onPlay,
+              ),
+            ),
+        ],
       ),
-    );
-  }
-}
-
-class _IconBadge extends StatelessWidget {
-  const _IconBadge({required this.icon});
-
-  final MinusicIconData icon;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).extension<AppColors>()!;
-    return Container(
-      width: 40,
-      height: 40,
-      decoration: BoxDecoration(color: colors.accentSoft, borderRadius: BorderRadius.circular(12)),
-      child: MinusicIcon(icon, color: colors.accentFg, size: 22),
     );
   }
 }

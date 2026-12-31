@@ -47,6 +47,11 @@ void main() {
     expect(find.text('通勤'), findsOneWidget);
     expect(find.text('1 首'), findsOneWidget);
     expect(find.text('今日 1 首'), findsOneWidget);
+    expect(find.byKey(const Key('favorites-play-now')), findsOneWidget);
+    expect(
+      tester.getSize(find.byKey(const Key('favorites-play-now'))).height,
+      greaterThanOrEqualTo(44),
+    );
     expect(find.text('1 个 · 0 首'), findsOneWidget);
   });
 
