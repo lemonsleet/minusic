@@ -26,6 +26,12 @@ void main() {
     expect((await repository.watch().first).pauseWhenMuted, isTrue);
   });
 
+  test('lockScreenPlayer opt in persists', () async {
+    expect((await repository.watch().first).lockScreenPlayer, isFalse);
+    await repository.savePlayback(lockScreenPlayer: true);
+    expect((await repository.watch().first).lockScreenPlayer, isTrue);
+  });
+
   test('defaults: system language/theme, 青玉案, gapless transition, skip on', () async {
     final s = await repository.watch().first;
     expect(s.language, LanguageChoice.system);

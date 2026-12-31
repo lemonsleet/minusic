@@ -16,6 +16,7 @@ import io.flutter.plugin.common.MethodChannel
 import java.util.concurrent.Executors
 
 class MainActivity : AudioServiceActivity() {
+    private var lockPlayer: LockPlayerBridge? = null
     private var muteObserver: MediaMuteObserver? = null
     private lateinit var libraryBridge: LibraryBridge
     private val pickerSession = PickerSession()
@@ -26,6 +27,7 @@ class MainActivity : AudioServiceActivity() {
 
     override fun configureFlutterEngine(engine: FlutterEngine) {
         super.configureFlutterEngine(engine)
+        lockPlayer = LockPlayerBridge(this, engine.dartExecutor.binaryMessenger)
         muteObserver = MediaMuteObserver(applicationContext, engine.dartExecutor.binaryMessenger)
         MethodChannel(engine.dartExecutor.binaryMessenger, "system_permissions")
             .setMethodCallHandler { call, result ->
@@ -278,7 +280,18 @@ class MainActivity : AudioServiceActivity() {
         }
     }
 
+    override fun onResume() {
+        super.onResume()
+        lockPlayer?.resume()
+    }
+
+    override fun onStop() {
+        lockPlayer?.stop()
+        super.onStop()
+    }
+
     override fun onDestroy() {
+        lockPlayer?.dispose()
         // Settle an abandoned picker future instead of leaving Dart waiting forever.
         val pending = pickerResult
         pickerResult = null

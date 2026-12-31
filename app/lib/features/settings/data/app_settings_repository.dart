@@ -229,6 +229,7 @@ class AppSettings {
     this.wallpaperAccentValue,
     this.autoPlayOnLaunch = false,
     this.skipErrors = true,
+    this.lockScreenPlayer = false,
     this.pauseWhenMuted = false,
     this.hapticLevel = HapticLevel.standard,
     this.autoLyrics = false,
@@ -253,6 +254,7 @@ class AppSettings {
   final int? wallpaperAccentValue;
   final bool autoPlayOnLaunch;
   final bool skipErrors;
+  final bool lockScreenPlayer;
   final bool pauseWhenMuted;
   final HapticLevel hapticLevel;
   final bool autoLyrics;
@@ -291,6 +293,7 @@ class AppSettings {
       other.wallpaperAccentValue == wallpaperAccentValue &&
       other.autoPlayOnLaunch == autoPlayOnLaunch &&
       other.skipErrors == skipErrors &&
+      other.lockScreenPlayer == lockScreenPlayer &&
       other.pauseWhenMuted == pauseWhenMuted &&
       other.hapticLevel == hapticLevel &&
       other.autoLyrics == autoLyrics &&
@@ -314,6 +317,7 @@ class AppSettings {
     wallpaperAccentValue,
     autoPlayOnLaunch,
     skipErrors,
+    lockScreenPlayer,
     pauseWhenMuted,
     hapticLevel,
     autoLyrics,
@@ -337,6 +341,7 @@ abstract interface class AppSettingsRepository {
   Future<void> savePlayback({
     bool? autoPlayOnLaunch,
     bool? skipErrors,
+    bool? lockScreenPlayer,
     bool? pauseWhenMuted,
     HapticLevel? hapticLevel,
     bool? autoLyrics,
@@ -370,6 +375,7 @@ class DriftAppSettingsRepository implements AppSettingsRepository {
   static const wallpaperAccentKey = 'wallpaper_accent';
   static const autoPlayKey = 'playback_auto_play';
   static const skipErrorsKey = 'playback_skip_errors';
+  static const lockScreenPlayerKey = 'lock_screen_player';
   static const pauseWhenMutedKey = 'pause_when_muted';
   static const hapticLevelKey = 'haptic_level';
   static const autoLyricsKey = 'playback_auto_lyrics';
@@ -392,6 +398,7 @@ class DriftAppSettingsRepository implements AppSettingsRepository {
     wallpaperAccentKey,
     autoPlayKey,
     skipErrorsKey,
+    lockScreenPlayerKey,
     pauseWhenMutedKey,
     hapticLevelKey,
     autoLyricsKey,
@@ -425,6 +432,7 @@ class DriftAppSettingsRepository implements AppSettingsRepository {
         wallpaperAccentValue: int.tryParse(v[wallpaperAccentKey] ?? ''),
         autoPlayOnLaunch: v[autoPlayKey] == 'true',
         skipErrors: v[skipErrorsKey] != 'false',
+        lockScreenPlayer: v[lockScreenPlayerKey] == 'true',
         pauseWhenMuted: v[pauseWhenMutedKey] == 'true',
         hapticLevel:
             HapticLevel.values.where((e) => e.name == v[hapticLevelKey]).firstOrNull ??
@@ -486,6 +494,7 @@ class DriftAppSettingsRepository implements AppSettingsRepository {
   Future<void> savePlayback({
     bool? autoPlayOnLaunch,
     bool? skipErrors,
+    bool? lockScreenPlayer,
     bool? pauseWhenMuted,
     HapticLevel? hapticLevel,
     bool? autoLyrics,
@@ -503,8 +512,12 @@ class DriftAppSettingsRepository implements AppSettingsRepository {
       if (skipErrors != null) {
         await _database.saveSetting(skipErrorsKey, skipErrors.toString());
       }
-      if (pauseWhenMuted != null)
+      if (lockScreenPlayer != null) {
+        await _database.saveSetting(lockScreenPlayerKey, lockScreenPlayer.toString());
+      }
+      if (pauseWhenMuted != null) {
         await _database.saveSetting(pauseWhenMutedKey, pauseWhenMuted.toString());
+      }
       if (hapticLevel != null) await _database.saveSetting(hapticLevelKey, hapticLevel.name);
       if (autoLyrics != null) {
         await _database.saveSetting(autoLyricsKey, autoLyrics.toString());

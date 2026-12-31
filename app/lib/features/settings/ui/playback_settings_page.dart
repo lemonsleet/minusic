@@ -229,6 +229,13 @@ class _PlaybackSettingsPageState extends ConsumerState<PlaybackSettingsPage> {
                 value: settings.pauseWhenMuted,
                 onChanged: (v) => _persist(() => repository.savePlayback(pauseWhenMuted: v)),
               ),
+              SettingsSwitchRow(
+                icon: MinusicIcons.smartphone,
+                title: l10n.lockScreenPlayer,
+                note: l10n.lockScreenPlayerNote,
+                value: settings.lockScreenPlayer,
+                onChanged: (v) => _persist(() => repository.savePlayback(lockScreenPlayer: v)),
+              ),
             ],
           ),
           SettingsGroupLabel(text: l10n.hapticLevelTitle),

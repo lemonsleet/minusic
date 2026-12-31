@@ -44,7 +44,8 @@ const playerArtistKey = Key('player-song-artist');
 const playerControlRowKey = Key('player-control-row');
 
 class PlayerPage extends ConsumerStatefulWidget {
-  const PlayerPage({super.key});
+  const PlayerPage({super.key, this.locked = false});
+  final bool locked;
 
   @override
   ConsumerState<PlayerPage> createState() => _PlayerPageState();
@@ -172,7 +173,7 @@ class _PlayerPageState extends ConsumerState<PlayerPage> with SingleTickerProvid
         ? l10n.openPlayerEmpty
         : (isPlaying ? l10n.pauseTrack(track.title) : l10n.playTrack(track.title));
 
-    return PlayerEntrance(
+    final page = PlayerEntrance(
       progress: durationMs > 0 ? positionMs / durationMs : 0,
       drag: _pullOffset,
       playing: isPlaying,
@@ -199,8 +200,9 @@ class _PlayerPageState extends ConsumerState<PlayerPage> with SingleTickerProvid
                       final speed = details.primaryVelocity ?? 0;
                       if (_closing ||
                           _dragPosition != null ||
-                          (_swipe.abs() < 64 && speed.abs() < 600))
+                          (_swipe.abs() < 64 && speed.abs() < 600)) {
                         return;
+                      }
                       final controls = ref.read(playerUiControllerProvider.notifier);
                       unawaited(
                         (_swipe == 0 ? speed : _swipe) < 0 ? controls.next() : controls.swipeBack(),
@@ -208,16 +210,17 @@ class _PlayerPageState extends ConsumerState<PlayerPage> with SingleTickerProvid
                     };
                 },
               ),
-            _PullDownRecognizer: GestureRecognizerFactoryWithHandlers<_PullDownRecognizer>(
-              () => _PullDownRecognizer(
-                canStart: _canPullStartAt,
-                onStart: () {},
-                onDelta: _onPullUpdate,
-                onEnd: _onPullEnd,
-                onCancel: _onPullCancel,
+            if (!widget.locked)
+              _PullDownRecognizer: GestureRecognizerFactoryWithHandlers<_PullDownRecognizer>(
+                () => _PullDownRecognizer(
+                  canStart: _canPullStartAt,
+                  onStart: () {},
+                  onDelta: _onPullUpdate,
+                  onEnd: _onPullEnd,
+                  onCancel: _onPullCancel,
+                ),
+                (_) {},
               ),
-              (_) {},
-            ),
           },
           child: Transform.translate(
             offset: Offset(0, _pullOffset),
@@ -280,16 +283,19 @@ class _PlayerPageState extends ConsumerState<PlayerPage> with SingleTickerProvid
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
-                                pad(
-                                  _PlayerHeader(
-                                    l10n: l10n,
-                                    origin: ref.watch(playbackOriginProvider),
-                                    onClose: _closePlayer,
-                                    onMore: track == null
-                                        ? null
-                                        : () => _showMore(context, l10n, track.id),
+                                if (widget.locked)
+                                  const SizedBox(height: 48)
+                                else
+                                  pad(
+                                    _PlayerHeader(
+                                      l10n: l10n,
+                                      origin: ref.watch(playbackOriginProvider),
+                                      onClose: _closePlayer,
+                                      onMore: track == null
+                                          ? null
+                                          : () => _showMore(context, l10n, track.id),
+                                    ),
                                   ),
-                                ),
                                 Expanded(
                                   child: SingleChildScrollView(
                                     physics: needsScroll
@@ -432,23 +438,24 @@ class _PlayerPageState extends ConsumerState<PlayerPage> with SingleTickerProvid
                                           ],
                                         ),
                                       ),
-                                      _PlayerIconButton(
-                                        key: playerFavoriteKey,
-                                        icon: state.isFavorite
-                                            ? MinusicIcons.heartFilled
-                                            : MinusicIcons.heart,
-                                        iconSize: 22,
-                                        label: state.isFavorite
-                                            ? l10n.favoriteStateOn(track?.title ?? '')
-                                            : l10n.favoriteStateOff(track?.title ?? ''),
-                                        selected: state.isFavorite,
-                                        favorite: true,
-                                        onTap: track == null
-                                            ? null
-                                            : () => ref
-                                                  .read(playerUiControllerProvider.notifier)
-                                                  .toggleFavorite(),
-                                      ),
+                                      if (!widget.locked)
+                                        _PlayerIconButton(
+                                          key: playerFavoriteKey,
+                                          icon: state.isFavorite
+                                              ? MinusicIcons.heartFilled
+                                              : MinusicIcons.heart,
+                                          iconSize: 22,
+                                          label: state.isFavorite
+                                              ? l10n.favoriteStateOn(track?.title ?? '')
+                                              : l10n.favoriteStateOff(track?.title ?? ''),
+                                          selected: state.isFavorite,
+                                          favorite: true,
+                                          onTap: track == null
+                                              ? null
+                                              : () => ref
+                                                    .read(playerUiControllerProvider.notifier)
+                                                    .toggleFavorite(),
+                                        ),
                                     ],
                                   ),
                                 ),
@@ -530,17 +537,20 @@ class _PlayerPageState extends ConsumerState<PlayerPage> with SingleTickerProvid
                                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                     crossAxisAlignment: CrossAxisAlignment.center,
                                     children: [
-                                      _PlayerIconButton(
-                                        key: playerModeKey,
-                                        icon: _modeIcon(state.snapshot.mode),
-                                        label: l10n.playbackMode(
-                                          _modeLabel(l10n, state.snapshot.mode),
+                                      if (widget.locked)
+                                        const SizedBox(width: 32)
+                                      else
+                                        _PlayerIconButton(
+                                          key: playerModeKey,
+                                          icon: _modeIcon(state.snapshot.mode),
+                                          label: l10n.playbackMode(
+                                            _modeLabel(l10n, state.snapshot.mode),
+                                          ),
+                                          selected: state.snapshot.mode != PlaybackMode.sequence,
+                                          onTap: () => ref
+                                              .read(playerUiControllerProvider.notifier)
+                                              .cycleMode(),
                                         ),
-                                        selected: state.snapshot.mode != PlaybackMode.sequence,
-                                        onTap: () => ref
-                                            .read(playerUiControllerProvider.notifier)
-                                            .cycleMode(),
-                                      ),
                                       _PlayerIconButton(
                                         key: playerPreviousKey,
                                         icon: MinusicIcons.skipBack,
@@ -584,12 +594,15 @@ class _PlayerPageState extends ConsumerState<PlayerPage> with SingleTickerProvid
                                                   .read(playerUiControllerProvider.notifier)
                                                   .next(),
                                       ),
-                                      _PlayerIconButton(
-                                        key: playerQueueKey,
-                                        icon: MinusicIcons.listMusic,
-                                        label: l10n.currentPlaylist,
-                                        onTap: track == null ? null : () => _showQueue(context),
-                                      ),
+                                      if (widget.locked)
+                                        const SizedBox(width: 32)
+                                      else
+                                        _PlayerIconButton(
+                                          key: playerQueueKey,
+                                          icon: MinusicIcons.listMusic,
+                                          label: l10n.currentPlaylist,
+                                          onTap: track == null ? null : () => _showQueue(context),
+                                        ),
                                     ],
                                   ),
                                 ),
@@ -607,6 +620,7 @@ class _PlayerPageState extends ConsumerState<PlayerPage> with SingleTickerProvid
         ),
       ),
     );
+    return widget.locked ? Material(child: page) : page;
   }
 
   void _onMainPlayButton() {
@@ -614,6 +628,7 @@ class _PlayerPageState extends ConsumerState<PlayerPage> with SingleTickerProvid
     final state = ref.read(playerUiControllerProvider);
     final controller = ref.read(playerUiControllerProvider.notifier);
     if (state.track == null) {
+      if (widget.locked) return;
       unawaited(playAllMusicFromLibrary(context, mode: state.snapshot.mode));
       return;
     }

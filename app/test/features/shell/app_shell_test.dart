@@ -1,3 +1,4 @@
+import 'package:minusic/features/player/ui/lock_player.dart';
 import 'package:flutter/services.dart';
 import 'package:minusic/features/settings/data/app_settings_repository.dart';
 import 'package:minusic/features/player/data/media_mute.dart';
@@ -499,6 +500,25 @@ Future<void> platformEvent(
 }
 
 void main() {
+  testWidgets('lock surface limits controls and restores previous route', (tester) async {
+    final engine = FakePlaybackEngine(
+      const PlaybackSnapshot(currentTrackId: 'track-1', status: PlaybackStatus.playing),
+      currentTrack: testTrack(),
+    );
+    await pumpShell(tester, engine: engine, settings: const AppSettings(lockScreenPlayer: true));
+    expect(find.byKey(playerNextKey), findsNothing);
+    await platformEvent(tester, lockPlayerChannel, 'locked', 1);
+    expect(find.byKey(playerNextKey), findsOneWidget);
+    for (final key in [playerQueueKey, playerMoreKey, playerFavoriteKey, playerBackKey]) {
+      expect(find.byKey(key), findsNothing);
+    }
+    await tester.tap(find.byKey(playerNextKey));
+    await settle(tester);
+    expect(engine.commands.where((c) => c.startsWith('next:')), hasLength(1));
+    await platformEvent(tester, lockPlayerChannel, 'unlocked');
+    expect(find.byKey(playerNextKey), findsNothing);
+    expect(find.byKey(navCenterKey), findsOneWidget);
+  });
   testWidgets('media mute pauses exactly once when enabled', (tester) async {
     final engine = FakePlaybackEngine(
       const PlaybackSnapshot(currentTrackId: 'track-1', status: PlaybackStatus.playing),
