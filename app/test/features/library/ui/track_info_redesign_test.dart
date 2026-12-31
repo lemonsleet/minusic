@@ -69,6 +69,7 @@ void main() {
 
     expect(find.byKey(const Key('track-info-edit')), findsOneWidget);
     expect(find.text('夜航'), findsOneWidget);
+    expect(find.text('1.0 KB'), findsOneWidget);
     expect(find.byKey(const Key('track-info-lyrics-card')), findsOneWidget);
     expect(find.textContaining('窗外的灯'), findsOneWidget);
     expect(find.text('查看来源与重连'), findsOneWidget);

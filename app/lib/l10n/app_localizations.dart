@@ -2480,6 +2480,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Select songs'**
   String get multiSelectTracks;
+
+  /// No description provided for @musicFileSize.
+  ///
+  /// In en, this message translates to:
+  /// **'File size'**
+  String get musicFileSize;
+
+  /// No description provided for @trackUnplayable.
+  ///
+  /// In en, this message translates to:
+  /// **'Unplayable'**
+  String get trackUnplayable;
+
+  /// No description provided for @hapticLevelTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Haptic feedback'**
+  String get hapticLevelTitle;
+
+  /// No description provided for @hapticSoft.
+  ///
+  /// In en, this message translates to:
+  /// **'Soft'**
+  String get hapticSoft;
+
+  /// No description provided for @hapticStandard.
+  ///
+  /// In en, this message translates to:
+  /// **'Standard'**
+  String get hapticStandard;
+
+  /// No description provided for @hapticCrisp.
+  ///
+  /// In en, this message translates to:
+  /// **'Crisp'**
+  String get hapticCrisp;
+
+  /// No description provided for @pauseWhenMuted.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause when muted'**
+  String get pauseWhenMuted;
+
+  /// No description provided for @lockScreenPlayer.
+  ///
+  /// In en, this message translates to:
+  /// **'Show player on lock screen'**
+  String get lockScreenPlayer;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

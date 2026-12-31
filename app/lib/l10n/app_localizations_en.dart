@@ -1332,4 +1332,28 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get multiSelectTracks => 'Select songs';
+
+  @override
+  String get musicFileSize => 'File size';
+
+  @override
+  String get trackUnplayable => 'Unplayable';
+
+  @override
+  String get hapticLevelTitle => 'Haptic feedback';
+
+  @override
+  String get hapticSoft => 'Soft';
+
+  @override
+  String get hapticStandard => 'Standard';
+
+  @override
+  String get hapticCrisp => 'Crisp';
+
+  @override
+  String get pauseWhenMuted => 'Pause when muted';
+
+  @override
+  String get lockScreenPlayer => 'Show player on lock screen';
 }

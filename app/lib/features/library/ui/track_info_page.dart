@@ -161,6 +161,12 @@ class _TrackInfoPageState extends ConsumerState<TrackInfoPage> {
                             const SizedBox(height: 14),
                             _LabelValueRow(
                               icon: MinusicIcons.folderOpen,
+                              label: l10n.musicFileSize,
+                              value: _fileSize(value.sizeBytes),
+                            ),
+                            const SizedBox(height: 14),
+                            _LabelValueRow(
+                              icon: MinusicIcons.folderOpen,
                               label: l10n.trackSourceLabel,
                               value: '${value.sourceName} · ${value.sourceStatus}',
                             ),
@@ -202,6 +208,13 @@ class _TrackInfoPageState extends ConsumerState<TrackInfoPage> {
         ),
       ),
     );
+  }
+
+  static String _fileSize(int? bytes) {
+    if (bytes == null || bytes < 0) return '--';
+    if (bytes < 1024) return '$bytes B';
+    if (bytes < 1048576) return '${(bytes / 1024).toStringAsFixed(1)} KB';
+    return '${(bytes / 1048576).toStringAsFixed(2)} MB';
   }
 
   static String _duration(int? ms) {

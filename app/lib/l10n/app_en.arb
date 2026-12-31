@@ -887,5 +887,13 @@
   "libraryRetryCta": "View and retry",
   "selectAllClear": "Deselect all",
   "doneAction": "Done",
-  "multiSelectTracks": "Select songs"
+  "multiSelectTracks": "Select songs",
+  "musicFileSize": "File size",
+  "trackUnplayable": "Unplayable",
+  "hapticLevelTitle": "Haptic feedback",
+  "hapticSoft": "Soft",
+  "hapticStandard": "Standard",
+  "hapticCrisp": "Crisp",
+  "pauseWhenMuted": "Pause when muted",
+  "lockScreenPlayer": "Show player on lock screen"
 }

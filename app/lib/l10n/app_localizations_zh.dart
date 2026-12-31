@@ -1313,4 +1313,28 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get multiSelectTracks => '多选歌曲';
+
+  @override
+  String get musicFileSize => '文件大小';
+
+  @override
+  String get trackUnplayable => '无法播放';
+
+  @override
+  String get hapticLevelTitle => '触感反馈';
+
+  @override
+  String get hapticSoft => '轻柔';
+
+  @override
+  String get hapticStandard => '标准';
+
+  @override
+  String get hapticCrisp => '清晰';
+
+  @override
+  String get pauseWhenMuted => '静音时暂停';
+
+  @override
+  String get lockScreenPlayer => '锁屏显示播放页';
 }

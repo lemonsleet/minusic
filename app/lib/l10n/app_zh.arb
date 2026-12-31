@@ -398,5 +398,13 @@
   "libraryRetryCta": "查看并重试",
   "selectAllClear": "取消全选",
   "doneAction": "完成",
-  "multiSelectTracks": "多选歌曲"
+  "multiSelectTracks": "多选歌曲",
+  "musicFileSize": "文件大小",
+  "trackUnplayable": "无法播放",
+  "hapticLevelTitle": "触感反馈",
+  "hapticSoft": "轻柔",
+  "hapticStandard": "标准",
+  "hapticCrisp": "清晰",
+  "pauseWhenMuted": "静音时暂停",
+  "lockScreenPlayer": "锁屏显示播放页"
 }

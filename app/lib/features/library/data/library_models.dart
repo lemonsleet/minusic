@@ -246,6 +246,7 @@ class TrackDetail {
     required this.relativePath,
     this.albumName,
     this.durationMs,
+    this.sizeBytes,
     this.mimeType,
     this.container,
     this.codec,
@@ -272,6 +273,7 @@ class TrackDetail {
   final String relativePath;
   final String? albumName;
   final int? durationMs;
+  final int? sizeBytes;
   final String? mimeType;
   final String? container;
   final String? codec;
