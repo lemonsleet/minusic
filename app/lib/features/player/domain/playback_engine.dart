@@ -57,3 +57,8 @@ abstract interface class PlaybackEngine {
   /// Undo of the most recent queue edit only.
   Future<QueueEditResult?> undoQueueEdit(String entryId);
 }
+
+/// A deliberate swipe bypasses the previous button's restart threshold.
+abstract interface class SwipeNavigation {
+  Future<PlaybackSnapshot> skipBack(String requestId);
+}

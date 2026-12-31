@@ -1657,6 +1657,23 @@ void main() {
     semantics.dispose();
   });
 
+  testWidgets('horizontal swipes change songs once and short drags do nothing', (tester) async {
+    final engine = FakePlaybackEngine(
+      PlaybackSnapshot(currentTrackId: 'track-1', status: PlaybackStatus.playing),
+      currentTrack: testTrack(),
+    );
+    await pumpShell(tester, engine: engine);
+    await goTo(tester, '/library/player');
+    final title = find.byKey(playerTitleKey);
+    for (final dx in [-120.0, 120.0, 30.0]) {
+      await tester.drag(title, Offset(dx, 0));
+      await settle(tester);
+    }
+    expect(engine.commands.where((s) => s.startsWith('next:')), hasLength(1));
+    expect(engine.commands.where((s) => s.startsWith('previous:')), hasLength(1));
+    expect(find.byType(PlayerPage), findsOneWidget);
+  });
+
   testWidgets('player down arrow closes player and pull-down gesture dismisses or springs back', (
     tester,
   ) async {

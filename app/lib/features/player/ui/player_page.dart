@@ -57,6 +57,7 @@ class _PlayerPageState extends ConsumerState<PlayerPage> with SingleTickerProvid
   String? _dragEntryId;
   Future<void> _armChain = Future.value();
 
+  double _swipe = 0;
   double _pullOffset = 0;
   late final AnimationController _pullController = AnimationController(vsync: this);
   double _pullBegin = 0;
@@ -180,8 +181,33 @@ class _PlayerPageState extends ConsumerState<PlayerPage> with SingleTickerProvid
         value: SystemUiOverlayStyle.light,
         child: RawGestureDetector(
           behavior: HitTestBehavior.translucent,
-          excludeFromSemantics: false,
+          excludeFromSemantics: true,
           gestures: <Type, GestureRecognizerFactory>{
+            if (track != null)
+              _SongSwipeRecognizer: GestureRecognizerFactoryWithHandlers<_SongSwipeRecognizer>(
+                () => _SongSwipeRecognizer(_canPullStartAt),
+                (recognizer) {
+                  recognizer
+                    ..dragStartBehavior = DragStartBehavior.down
+                    ..onStart = (_) {
+                      _swipe = 0;
+                    }
+                    ..onUpdate = (details) {
+                      _swipe += details.delta.dx;
+                    }
+                    ..onEnd = (details) {
+                      final speed = details.primaryVelocity ?? 0;
+                      if (_closing ||
+                          _dragPosition != null ||
+                          (_swipe.abs() < 64 && speed.abs() < 600))
+                        return;
+                      final controls = ref.read(playerUiControllerProvider.notifier);
+                      unawaited(
+                        (_swipe == 0 ? speed : _swipe) < 0 ? controls.next() : controls.swipeBack(),
+                      );
+                    };
+                },
+              ),
             _PullDownRecognizer: GestureRecognizerFactoryWithHandlers<_PullDownRecognizer>(
               () => _PullDownRecognizer(
                 canStart: _canPullStartAt,
@@ -1446,4 +1472,12 @@ class _PullDownRecognizer extends OneSequenceGestureRecognizer {
     _totalDx = 0;
     _totalDy = 0;
   }
+}
+
+class _SongSwipeRecognizer extends HorizontalDragGestureRecognizer {
+  _SongSwipeRecognizer(this.canStart);
+  final bool Function(Offset) canStart;
+  @override
+  bool isPointerAllowed(PointerEvent event) =>
+      canStart(event.position) && super.isPointerAllowed(event);
 }

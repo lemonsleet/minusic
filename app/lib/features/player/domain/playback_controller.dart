@@ -34,7 +34,7 @@ class _Intent {
   final bool explicit;
 }
 
-class PlaybackController implements PlaybackEngine {
+class PlaybackController implements PlaybackEngine, SwipeNavigation {
   PlaybackController({
     required this._trackResolver,
     required this._audioGateway,
@@ -617,12 +617,16 @@ class PlaybackController implements PlaybackEngine {
   }
 
   @override
-  Future<PlaybackSnapshot> previous(String requestId) async {
+  Future<PlaybackSnapshot> previous(String requestId) => _previous(requestId, _snapshot.positionMs);
+
+  @override
+  Future<PlaybackSnapshot> skipBack(String requestId) => _previous(requestId, 0);
+
+  Future<PlaybackSnapshot> _previous(String requestId, int positionMs) async {
     final derivedFromPending =
         _pendingCandidateSerial == _intentSerial && _pendingCandidate != null;
     final capturedRemoveCurrent = derivedFromPending && _pendingRemoveCurrent;
     final capturedAutoplay = _pendingAutoplay;
-    final positionMs = _snapshot.positionMs;
     final intent = _beginIntent(requestId);
     _naturalAttempted.clear();
     // Derive from the pending candidate while a load is uncommitted:

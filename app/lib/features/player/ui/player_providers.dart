@@ -156,6 +156,15 @@ class PlayerUiController extends Notifier<PlayerUiState> {
     return _engine.next(_request('next'));
   }
 
+  Future<void> swipeBack() {
+    final engine = _engine;
+    if (engine is SwipeNavigation) {
+      AppHaptics.mediumImpact();
+      return (engine as SwipeNavigation).skipBack(_request('swipe-back'));
+    }
+    return previous();
+  }
+
   Future<void> previous() {
     AppHaptics.mediumImpact();
     return _engine.previous(_request('previous'));
