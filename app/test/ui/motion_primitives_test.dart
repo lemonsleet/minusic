@@ -4,8 +4,8 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:minusic/core/router/page_transitions.dart';
+import 'package:minusic/core/theme/app_theme.dart';
 import 'package:minusic/ui/buttons.dart';
-import 'package:minusic/ui/large_title.dart';
 import 'package:minusic/ui/scroll_behavior.dart';
 import 'package:minusic/ui/springs.dart';
 
@@ -94,67 +94,19 @@ void main() {
     });
   });
 
-  group('LargeTitle', () {
-    test('pull scales up and fades linearly, scroll fades the title', () {
-      final controller = LargeTitleMotionController();
-      controller.updateFromScroll(pixels: -24);
-      expect(controller.pull, 24);
-      expect(controller.pullProgress, closeTo(0.5, 1e-9));
-      expect(controller.scale, closeTo(1.03, 1e-9));
-      expect(controller.opacity, closeTo(0.5, 1e-9));
-
-      controller.updateFromScroll(pixels: -90);
-      expect(controller.pull, LargeTitleMotionController.maxPull);
-      expect(controller.scale, closeTo(1.06, 1e-9));
-      expect(controller.opacity, 0);
-
-      controller.updateFromScroll(pixels: 20);
-      expect(controller.pull, 0);
-      expect(controller.scrollOffset, 20);
-      expect(controller.opacity, closeTo(0.5, 1e-9));
-
-      controller.updateFromScroll(pixels: 40);
-      expect(controller.opacity, 0);
-    });
-
-    testWidgets('transform applies scale and opacity and is disabled by reduced motion', (
+  group('Top overscroll bounce', () {
+    testWidgets('list pulls past the top and settles back without touching the title', (
       tester,
     ) async {
-      final controller = LargeTitleMotionController()..updateFromScroll(pixels: -24);
-      Widget build({required bool reduced}) => MaterialApp(
-        home: MediaQuery(
-          data: MediaQueryData(size: const Size(400, 800), disableAnimations: reduced),
-          child: LargeTitleScope(
-            controller: controller,
-            child: const LargeTitleTransform(child: Text('Title')),
-          ),
-        ),
-      );
-
-      await tester.pumpWidget(build(reduced: false));
-      final opacity = tester.widget<Opacity>(
-        find.ancestor(of: find.text('Title'), matching: find.byType(Opacity)),
-      );
-      expect(opacity.opacity, closeTo(0.5, 1e-9));
-      final transform = tester.widget<Transform>(
-        find.ancestor(of: find.text('Title'), matching: find.byType(Transform)),
-      );
-      expect(transform.transform.getMaxScaleOnAxis(), closeTo(1.03, 1e-6));
-
-      await tester.pumpWidget(build(reduced: true));
-      expect(find.ancestor(of: find.text('Title'), matching: find.byType(Transform)), findsNothing);
-      expect(find.ancestor(of: find.text('Title'), matching: find.byType(Opacity)), findsNothing);
-    });
-
-    testWidgets('scroll host follows bounce pull and settles back', (tester) async {
-      final controller = LargeTitleMotionController();
       await tester.pumpWidget(
         MaterialApp(
           scrollBehavior: const AppScrollBehavior(),
           home: Scaffold(
-            body: LargeTitleScrollHost(
-              controller: controller,
-              child: ListView(children: const [SizedBox(height: 1200)]),
+            body: Column(
+              children: [
+                const Text('Title'),
+                Expanded(child: ListView(children: const [SizedBox(height: 1200)])),
+              ],
             ),
           ),
         ),
@@ -162,11 +114,13 @@ void main() {
       final gesture = await tester.startGesture(tester.getCenter(find.byType(ListView)));
       await gesture.moveBy(const Offset(0, 90));
       await tester.pump();
-      expect(controller.pull, greaterThan(0));
-      expect(controller.scale, greaterThan(1));
+      final scrollable = tester.state<ScrollableState>(find.byType(Scrollable));
+      expect(scrollable.position.pixels, lessThan(0));
+      expect(find.ancestor(of: find.text('Title'), matching: find.byType(Transform)), findsNothing);
+      expect(find.ancestor(of: find.text('Title'), matching: find.byType(Opacity)), findsNothing);
       await gesture.up();
       await tester.pumpAndSettle();
-      expect(controller.pull, closeTo(0, 0.01));
+      expect(scrollable.position.pixels, closeTo(0, 0.01));
     });
   });
 
@@ -232,6 +186,45 @@ void main() {
       expect(find.text('Page'), findsOneWidget);
       expect(find.byType(Transform), findsNothing);
       expect(find.byType(ColoredBox), findsNothing);
+    });
+
+    testWidgets('incoming route stays opaque over the previous page while sliding', (tester) async {
+      final navKey = GlobalKey<NavigatorState>();
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light,
+          navigatorKey: navKey,
+          home: const Scaffold(body: Center(child: Text('Old'))),
+        ),
+      );
+      navKey.currentState!.push(
+        MaterialPageRoute<void>(builder: (_) => const Center(child: Text('New'))),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 120));
+
+      final backdrop = find.ancestor(of: find.text('New'), matching: find.byType(PageBackdrop));
+      expect(backdrop, findsOneWidget);
+      final box = tester.widget<DecoratedBox>(
+        find.descendant(of: backdrop, matching: find.byType(DecoratedBox)).first,
+      );
+      final decoration = box.decoration as BoxDecoration;
+      expect(decoration.color, isNotNull);
+      expect(decoration.color!.a, 1.0);
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('PageBackdrop paints the glass gradient', (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.build(brightness: Brightness.light, material: AppMaterial.glass),
+          home: const PageBackdrop(child: Text('Page')),
+        ),
+      );
+      final box = tester.widget<DecoratedBox>(
+        find.descendant(of: find.byType(PageBackdrop), matching: find.byType(DecoratedBox)).first,
+      );
+      expect((box.decoration as BoxDecoration).gradient, isNotNull);
     });
   });
 

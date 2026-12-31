@@ -13,7 +13,6 @@ import 'package:minusic/shared/widgets/app_surface_card.dart';
 import 'package:minusic/shared/widgets/bottom_clearance.dart';
 import 'package:minusic/ui/buttons.dart';
 import 'package:minusic/ui/icons.dart';
-import 'package:minusic/ui/large_title.dart';
 
 /// “我的”页（v1.13 §2.4 PAGE-MINE）：收藏、最近播放、歌手、专辑 4 张小卡，
 /// 其后是内嵌的「歌单」列表区（零歌单空态 + 新建 CTA），均为真实数据与跳转。
@@ -94,108 +93,88 @@ class MinePage extends ConsumerWidget {
 
     return SafeArea(
       bottom: false,
-      child: LargeTitleScrollHost(
-        child: Stack(
-          children: [
-            ListView(
-              padding: EdgeInsets.fromLTRB(
-                inset,
-                12,
-                inset,
-                bottomContentInset(context, discVisible: true),
-              ),
-              children: [
-                Row(
+      child: ListView(
+        padding: EdgeInsets.fromLTRB(
+          inset,
+          12,
+          inset,
+          bottomContentInset(context, discVisible: true),
+        ),
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          LargeTitleTransform(
-                            child: Text(
-                              l10n.navMine,
-                              style: TextStyle(
-                                color: colors.text,
-                                fontSize: 24,
-                                fontWeight: FontWeight.w800,
-                                height: 32 / 24,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            loading ? l10n.mineLoadingSubtitle : l10n.mineSubtitle,
-                            style: TextStyle(color: colors.muted, fontSize: 14),
-                          ),
-                        ],
+                    Text(
+                      l10n.navMine,
+                      style: TextStyle(
+                        color: colors.text,
+                        fontSize: 24,
+                        fontWeight: FontWeight.w800,
+                        height: 32 / 24,
                       ),
                     ),
-                    Material(
-                      color: colors.surface,
-                      shape: CircleBorder(side: BorderSide(color: colors.line)),
-                      clipBehavior: Clip.antiAlias,
-                      child: UiIconButton(
-                        plain: true,
-                        tooltip: l10n.settingsTitle,
-                        semanticLabel: l10n.settingsTitle,
-                        icon: MinusicIcons.settings,
-                        iconSize: 22,
-                        onPressed: () => context.push('$prefix/settings'),
-                      ),
+                    const SizedBox(height: 4),
+                    Text(
+                      loading ? l10n.mineLoadingSubtitle : l10n.mineSubtitle,
+                      style: TextStyle(color: colors.muted, fontSize: 14),
                     ),
                   ],
                 ),
-                const SizedBox(height: 20),
-                if (loading)
-                  _MineSkeleton(singleColumn: singleColumn)
-                else ...[
-                  LayoutBuilder(
-                    builder: (context, constraints) {
-                      final single =
-                          constraints.maxWidth < 320 ||
-                          MediaQuery.textScalerOf(context).scale(1) > 1.3;
-                      if (single) {
-                        return Column(
-                          children: [
-                            for (final card in cards) ...[card, const SizedBox(height: 12)],
-                          ],
-                        );
-                      }
-                      return Column(
-                        children: [
-                          for (var i = 0; i < cards.length; i += 2) ...[
-                            Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Expanded(child: cards[i]),
-                                const SizedBox(width: 12),
-                                Expanded(child: cards[i + 1]),
-                              ],
-                            ),
-                            const SizedBox(height: 12),
-                          ],
-                        ],
-                      );
-                    },
-                  ),
-                  const MinePlaylistSection(),
-                ],
-              ],
-            ),
-            Positioned(
-              top: 0,
-              left: 0,
-              right: 0,
-              child: LargeTitleNavBar(
-                title: l10n.navMine,
-                background: colors.background,
-                padding: EdgeInsets.symmetric(horizontal: inset),
-                style: TextStyle(color: colors.text, fontSize: 18, fontWeight: FontWeight.w700),
               ),
+              Material(
+                color: colors.surface,
+                shape: CircleBorder(side: BorderSide(color: colors.line)),
+                clipBehavior: Clip.antiAlias,
+                child: UiIconButton(
+                  plain: true,
+                  tooltip: l10n.settingsTitle,
+                  semanticLabel: l10n.settingsTitle,
+                  icon: MinusicIcons.settings,
+                  iconSize: 22,
+                  onPressed: () => context.push('$prefix/settings'),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 20),
+          if (loading)
+            _MineSkeleton(singleColumn: singleColumn)
+          else ...[
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final single =
+                    constraints.maxWidth < 320 || MediaQuery.textScalerOf(context).scale(1) > 1.3;
+                if (single) {
+                  return Column(
+                    children: [
+                      for (final card in cards) ...[card, const SizedBox(height: 12)],
+                    ],
+                  );
+                }
+                return Column(
+                  children: [
+                    for (var i = 0; i < cards.length; i += 2) ...[
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(child: cards[i]),
+                          const SizedBox(width: 12),
+                          Expanded(child: cards[i + 1]),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                    ],
+                  ],
+                );
+              },
             ),
+            const MinePlaylistSection(),
           ],
-        ),
+        ],
       ),
     );
   }

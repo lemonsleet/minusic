@@ -10,7 +10,6 @@ export 'controls.dart';
 export 'feedback.dart';
 export 'haptics.dart';
 export 'icons.dart';
-export 'large_title.dart';
 export 'scroll_behavior.dart';
 export 'springs.dart';
 export 'surfaces.dart';
