@@ -35,7 +35,7 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
               l10n.welcomeLocal,
               style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 24),
             ),
-            const CollectionArt(),
+            CollectionArt(caption: l10n.appName),
             const SizedBox(height: 24),
             Text(
               l10n.permissionTitle,

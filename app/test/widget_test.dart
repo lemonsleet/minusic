@@ -42,6 +42,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('minusic'), findsOneWidget);
+    expect(find.text('让本地音乐重新开始'), findsOneWidget);
     expect(find.text('允许访问音频'), findsOneWidget);
 
     final container = ProviderScope.containerOf(tester.element(find.byType(Scaffold)));

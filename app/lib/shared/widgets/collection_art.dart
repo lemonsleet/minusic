@@ -5,7 +5,8 @@ import 'package:minusic/ui/icons.dart';
 
 /// Decorative local artwork, also available before storage permission.
 class CollectionArt extends StatelessWidget {
-  const CollectionArt({super.key});
+  const CollectionArt({super.key, this.caption});
+  final String? caption;
   @override
   Widget build(BuildContext context) {
     final colors = appColorsOf(context);
@@ -52,6 +53,26 @@ class CollectionArt extends StatelessWidget {
                             },
                             size: side == 0 ? 94 : 74,
                             color: Colors.white70,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                if (caption != null)
+                  Positioned(
+                    bottom: 0,
+                    child: SizedBox(
+                      width: 120,
+                      height: 24,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          caption!,
+                          style: TextStyle(
+                            fontSize: 15,
+                            letterSpacing: 1,
+                            fontWeight: FontWeight.w800,
+                            color: colors.accentFg,
                           ),
                         ),
                       ),
