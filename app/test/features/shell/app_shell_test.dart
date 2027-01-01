@@ -698,6 +698,8 @@ void main() {
     final mid = tester.getRect(find.byKey(navDiscFlightKey));
     expect(tester.getTopLeft(find.byKey(navShellKey)).dy, inExclusiveRange(bar.top, 844));
     expect(early.center.dy, lessThan(source.center.dy));
+    await tester.pump(const Duration(milliseconds: 120));
+    expect(tester.getTopLeft(find.byKey(navShellKey)).dy, greaterThanOrEqualTo(844));
     expect(mid.width, greaterThan(early.width));
     expect(mid.center.dy, lessThan(early.center.dy));
 
