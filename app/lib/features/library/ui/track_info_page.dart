@@ -1,5 +1,7 @@
 import 'dart:io';
 
+import 'package:minusic/shared/widgets/playlist_picker_sheet.dart';
+
 import 'package:minusic/features/library/ui/track_edit_page.dart';
 
 // ignore: deprecated_member_use
@@ -78,31 +80,38 @@ class _TrackInfoPageState extends ConsumerState<TrackInfoPage> {
                       const SizedBox(height: 18),
                       _HeroCard(value: value, failed: failed),
                       const SizedBox(height: 14),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: FilledButton.icon(
+                      LayoutBuilder(
+                        builder: (context, constraints) {
+                          final actions = [
+                            UiButton(
+                              label: l10n.editTrack,
+                              icon: MinusicIcons.edit,
                               onPressed: _openEditor,
-                              style: FilledButton.styleFrom(
-                                minimumSize: const Size(48, 50),
-                                backgroundColor: colors.accent,
-                                foregroundColor: Theme.of(context).colorScheme.onPrimary,
-                                elevation: 0,
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(16),
-                                ),
-                              ),
-                              icon: MinusicIcon(
-                                MinusicIcons.edit,
-                                size: 20,
-                                color: Theme.of(context).colorScheme.onPrimary,
-                              ),
-                              label: Text(l10n.editTrack),
+                              padding: const EdgeInsets.all(10),
                             ),
-                          ),
-                        ],
+                            UiButton(
+                              label: l10n.addToPlaylist,
+                              icon: MinusicIcons.listPlus,
+                              variant: UiButtonVariant.secondary,
+                              padding: const EdgeInsets.all(10),
+                              onPressed: () => showPlaylistPicker(context, trackIds: [trackId]),
+                            ),
+                          ];
+                          if (constraints.maxWidth < 300 ||
+                              MediaQuery.textScalerOf(context).scale(14) > 17) {
+                            return Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              spacing: 10,
+                              children: actions,
+                            );
+                          }
+                          return Row(
+                            spacing: 10,
+                            children: [for (final action in actions) Expanded(child: action)],
+                          );
+                        },
                       ),
-                      const SizedBox(height: 22),
+                      const SizedBox(height: 16),
                       _LyricsPreviewCard(
                         value: value,
                         onAdd: () async {
@@ -112,108 +121,71 @@ class _TrackInfoPageState extends ConsumerState<TrackInfoPage> {
                           }
                         },
                       ),
-                      const SizedBox(height: 22),
-                      _SectionHeader(icon: MinusicIcons.listMusic, title: l10n.musicInfoSection),
-                      const SizedBox(height: 10),
-                      AppSurfaceCard(
-                        radius: 22,
-                        padding: const EdgeInsets.all(16),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            _LabelValueRow(
-                              icon: MinusicIcons.disc,
-                              label: l10n.album,
-                              value: value.albumName?.trim().isNotEmpty == true
-                                  ? value.albumName!
-                                  : '--',
-                            ),
-                            const SizedBox(height: 16),
-                            Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Expanded(
-                                  child: _StatTile(
-                                    icon: MinusicIcons.clock,
-                                    label: l10n.duration,
-                                    value: _duration(value.durationMs),
-                                  ),
-                                ),
-                                const SizedBox(width: 10),
-                                Expanded(
-                                  child: _StatTile(
-                                    icon: MinusicIcons.music,
-                                    label: l10n.format,
-                                    value: _format(l10n, value),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
+                      const SizedBox(height: 12),
+                      _InfoCard(
+                        title: l10n.musicInfoSection,
+                        rows: [
+                          _LabelValueRow(
+                            icon: MinusicIcons.music,
+                            label: l10n.trackArtistLabel,
+                            value: value.artistName.trim().isEmpty
+                                ? l10n.unknownArtist
+                                : value.artistName,
+                          ),
+                          _LabelValueRow(
+                            icon: MinusicIcons.disc,
+                            label: l10n.album,
+                            value: value.albumName?.trim().isNotEmpty == true
+                                ? value.albumName!
+                                : '--',
+                          ),
+                          _LabelValueRow(
+                            icon: MinusicIcons.clock,
+                            label: l10n.duration,
+                            value: _duration(value.durationMs),
+                          ),
+                          _LabelValueRow(
+                            icon: MinusicIcons.disc,
+                            label: l10n.format,
+                            value: _format(l10n, value),
+                          ),
+                        ],
                       ),
-                      const SizedBox(height: 22),
-                      _SectionHeader(
-                        icon: MinusicIcons.folderOpen,
+                      const SizedBox(height: 12),
+                      _InfoCard(
                         title: l10n.fileAndSourceSection,
-                      ),
-                      const SizedBox(height: 10),
-                      AppSurfaceCard(
-                        radius: 22,
-                        padding: const EdgeInsets.all(16),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            const SizedBox(height: 14),
-                            _AvailabilityRow(
-                              label: l10n.availability,
-                              text: failed
-                                  ? l10n.trackUnplayable
-                                  : browseAvailabilityLabel(l10n, value.availability),
-                              available: !failed && value.availability == 'available',
-                            ),
-                            const SizedBox(height: 14),
-                            _LabelValueRow(
-                              icon: MinusicIcons.folderOpen,
-                              label: l10n.musicFileSize,
-                              value: _fileSize(value.sizeBytes),
-                            ),
-                            const SizedBox(height: 14),
-                            _LabelValueRow(
-                              icon: MinusicIcons.folderOpen,
-                              label: l10n.trackSourceLabel,
-                              value: '${value.sourceName} · ${value.sourceStatus}',
-                            ),
-                            const SizedBox(height: 14),
-                            _LabelValueRow(
-                              icon: MinusicIcons.forward,
-                              label: l10n.trackPathLabel,
-                              value: value.relativePath,
-                              selectable: true,
-                            ),
-                            const SizedBox(height: 12),
-                            Align(
-                              alignment: Alignment.centerLeft,
-                              child: TextButton.icon(
-                                onPressed: () => context.push('$prefix/sources'),
-                                style: TextButton.styleFrom(
-                                  minimumSize: const Size(48, 48),
-                                  foregroundColor: colors.accentFg,
-                                  backgroundColor: colors.accentSoft.withValues(alpha: 0.55),
-                                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(14),
-                                  ),
-                                ),
-                                icon: MinusicIcon(
-                                  MinusicIcons.linkIcon,
-                                  size: 18,
-                                  color: colors.accentFg,
-                                ),
-                                label: Text(l10n.trackViewSources),
-                              ),
-                            ),
-                          ],
+                        rows: [
+                          _LabelValueRow(
+                            icon: !failed && value.availability == 'available'
+                                ? MinusicIcons.check
+                                : MinusicIcons.musicOff,
+                            label: l10n.availability,
+                            value: failed
+                                ? l10n.trackUnplayable
+                                : browseAvailabilityLabel(l10n, value.availability),
+                          ),
+                          _LabelValueRow(
+                            icon: MinusicIcons.folderOpen,
+                            label: l10n.musicFileSize,
+                            value: _fileSize(value.sizeBytes),
+                          ),
+                          _LabelValueRow(
+                            icon: MinusicIcons.folderOpen,
+                            label: l10n.trackSourceLabel,
+                            value: '${value.sourceName} · ${value.sourceStatus}',
+                          ),
+                          _LabelValueRow(
+                            icon: MinusicIcons.forward,
+                            label: l10n.trackPathLabel,
+                            value: value.relativePath,
+                            selectable: true,
+                          ),
+                        ],
+                        footer: UiButton(
+                          label: l10n.trackViewSources,
+                          variant: UiButtonVariant.secondary,
+                          icon: MinusicIcons.linkIcon,
+                          onPressed: () => context.push('$prefix/sources'),
                         ),
                       ),
                     ],
@@ -332,7 +304,7 @@ class _HeroCard extends StatelessWidget {
           end: Alignment.bottomRight,
           colors: [Color.lerp(colors.surface, colors.accentSoft, 0.55)!, colors.surface],
         ),
-        borderRadius: BorderRadius.circular(28),
+        borderRadius: BorderRadius.circular(24),
         border: Border.all(color: colors.line.withValues(alpha: 0.85)),
         boxShadow: [
           BoxShadow(
@@ -381,10 +353,14 @@ class _HeroCard extends StatelessWidget {
                   children: [
                     Text(
                       value.title,
-                      maxLines: 3,
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.headlineSmall
-                          ?.copyWith(color: colors.text, fontWeight: FontWeight.w600, height: 1.2),
+                      style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                        color: colors.text,
+                        fontSize: 20,
+                        fontWeight: FontWeight.w600,
+                        height: 1.3,
+                      ),
                     ),
                     const SizedBox(height: 8),
                     Text(
@@ -460,30 +436,41 @@ class _StatusPill extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 6),
-          Text(text, style: TextStyle(color: colors.text, fontSize: 11.5)),
+          Flexible(
+            child: Text(text, style: TextStyle(color: colors.text, fontSize: 11.5)),
+          ),
         ],
       ),
     );
   }
 }
 
-class _SectionHeader extends StatelessWidget {
-  const _SectionHeader({required this.icon, required this.title});
-  final MinusicIconData icon;
+class _InfoCard extends StatelessWidget {
+  const _InfoCard({required this.title, required this.rows, this.footer});
   final String title;
+  final List<Widget> rows;
+  final Widget? footer;
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).extension<AppColors>()!;
-    return Row(
-      children: [
-        ExcludeSemantics(child: MinusicIcon(icon, size: 20, color: colors.accentFg)),
-        const SizedBox(width: 8),
-        Text(
-          title,
-          style: Theme.of(context).textTheme.titleMedium
-              ?.copyWith(color: colors.text, fontWeight: FontWeight.w600),
-        ),
-      ],
+    return AppSurfaceCard(
+      radius: 22,
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            title,
+            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: colors.text),
+          ),
+          const SizedBox(height: 12),
+          for (final (i, row) in rows.indexed) ...[
+            if (i > 0) ColoredBox(color: colors.line, child: const SizedBox(height: 1)),
+            Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: row),
+          ],
+          if (footer != null) ...[const SizedBox(height: 12), footer!],
+        ],
+      ),
     );
   }
 }
@@ -582,9 +569,15 @@ class _LabelValueRow extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Padding(
-          padding: const EdgeInsets.only(top: 2),
-          child: ExcludeSemantics(child: MinusicIcon(icon, size: 20, color: colors.muted)),
+        Container(
+          width: 32,
+          height: 32,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: colors.accentSoft,
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: ExcludeSemantics(child: MinusicIcon(icon, size: 17, color: colors.accentFg)),
         ),
         const SizedBox(width: 12),
         Expanded(
@@ -600,85 +593,6 @@ class _LabelValueRow extends StatelessWidget {
                 )
               else
                 Text(value, style: TextStyle(color: colors.text, fontSize: 14.5, height: 1.4)),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _StatTile extends StatelessWidget {
-  const _StatTile({required this.icon, required this.label, required this.value});
-  final MinusicIconData icon;
-  final String label;
-  final String value;
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).extension<AppColors>()!;
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: Color.lerp(colors.surface, colors.accentSoft, 0.32),
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              ExcludeSemantics(child: MinusicIcon(icon, size: 16, color: colors.accentFg)),
-              const SizedBox(width: 6),
-              Flexible(
-                child: Text(label, style: TextStyle(color: colors.muted, fontSize: 12)),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Text(
-            value,
-            style: TextStyle(
-              color: colors.text,
-              fontSize: 13.5,
-              fontWeight: FontWeight.w500,
-              height: 1.35,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _AvailabilityRow extends StatelessWidget {
-  const _AvailabilityRow({required this.label, required this.text, required this.available});
-  final String label;
-  final String text;
-  final bool available;
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).extension<AppColors>()!;
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Padding(
-          padding: const EdgeInsets.only(top: 2),
-          child: ExcludeSemantics(
-            child: MinusicIcon(
-              MinusicIcons.circleCheck,
-              size: 20,
-              color: available ? colors.accentFg : colors.muted,
-            ),
-          ),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(label, style: TextStyle(color: colors.muted, fontSize: 12.5)),
-              const SizedBox(height: 4),
-              Text(text, style: TextStyle(color: colors.text, fontSize: 14.5)),
             ],
           ),
         ),
