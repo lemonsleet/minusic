@@ -157,7 +157,8 @@ void main() {
     for (final name in ['淡入淡出', '无缝播放', '关闭']) {
       expect(find.text(name, skipOffstage: false), findsWidgets, reason: name);
     }
-    await _scrollTo(tester, find.text('唱片底噪', skipOffstage: false));
+    await _scrollTo(tester, find.text('播放淡入淡出', skipOffstage: false));
+    expect(find.text('唱片底噪', skipOffstage: false), findsNothing);
     expect(find.text('播放淡入淡出'), findsOneWidget);
     expect(find.text('待接入'), findsNothing);
     final greyed = tester.widgetList<Opacity>(find.byType(Opacity)).any((o) => o.opacity == 0.55);
@@ -165,7 +166,7 @@ void main() {
     final switches = tester
         .widgetList<UiSwitch>(find.byType(UiSwitch, skipOffstage: false))
         .toList();
-    expect(switches, hasLength(7));
+    expect(switches, hasLength(6));
     expect(tester.widget<UiSwitch>(_switchIn('锁屏显示播放页')).value, isFalse);
     expect(tester.widget<UiSwitch>(_switchIn('静音时暂停')).value, isFalse);
     for (var i = 0; i < switches.length; i++) {
@@ -250,27 +251,20 @@ void main() {
     expect(tester.widget<Slider>(_sliderWithLabel('过渡时长')).value, 7.5);
   });
 
-  testWidgets('vinyl noise switch and strength slider persist; play fade stays usable', (
-    tester,
-  ) async {
+  testWidgets('legacy noise levels survive playback edits without a noise control', (tester) async {
     final db = await _pump(tester);
-    await _tapSwitch(tester, '唱片底噪');
-    expect((await _readSettings(tester, db)).vinylNoiseEnabled, isTrue);
-    expect(_sliderWithLabel('唱片底噪'), findsOneWidget);
-    expect(find.text('微弱 · 30%'), findsOneWidget);
-
-    await _dragSlider(tester, '唱片底噪', 75);
-    expect((await _readSettings(tester, db)).vinylNoisePercent, 75);
-    expect(find.text('浓郁 · 75%'), findsOneWidget);
-
-    await _dragSlider(tester, '唱片底噪', 50);
-    expect((await _readSettings(tester, db)).vinylNoisePercent, 50);
-    expect(find.text('适中 · 50%'), findsOneWidget);
-
-    await _tapSwitch(tester, '唱片底噪');
-    expect((await _readSettings(tester, db)).vinylNoiseEnabled, isFalse);
-    expect(_sliderWithLabel('唱片底噪'), findsNothing);
-
+    final repo = DriftAppSettingsRepository(db);
+    for (final percent in [30, 75, 50]) {
+      await tester.runAsync(
+        () => repo.savePlayback(vinylNoiseEnabled: true, vinylNoisePercent: percent),
+      );
+      await tester.pumpAndSettle();
+      final loaded = await _readSettings(tester, db);
+      expect(loaded.vinylNoiseEnabled, isTrue);
+      expect(loaded.vinylNoisePercent, percent);
+      expect(find.text('唱片底噪', skipOffstage: false), findsNothing);
+      expect(_sliderWithLabel('唱片底噪'), findsNothing);
+    }
     // Play fade switch + slider keep existing behavior.
     await _tapSwitch(tester, '播放淡入淡出');
     expect((await _readSettings(tester, db)).crossfadeEnabled, isTrue);
@@ -282,6 +276,8 @@ void main() {
     settings = await _readSettings(tester, db);
     expect(settings.crossfadeEnabled, isFalse);
     expect(settings.crossfadeSeconds, 3.5);
+    expect(settings.vinylNoiseEnabled, isTrue);
+    expect(settings.vinylNoisePercent, 50);
     expect(_sliderWithLabel('交叠时长'), findsNothing);
   });
 
@@ -298,7 +294,7 @@ void main() {
       expect((await _readSettings(tester, db)).autoLyrics, isTrue);
 
       // Expand remaining sections while scrolling down and verify no overflow.
-      await _tapSwitch(tester, '唱片底噪');
+      expect(find.text('唱片底噪', skipOffstage: false), findsNothing);
       await _tapSwitch(tester, '播放淡入淡出');
       await _selectTransition(tester, '淡入淡出');
       expect(tester.takeException(), isNull);

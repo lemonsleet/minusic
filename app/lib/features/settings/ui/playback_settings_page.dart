@@ -81,11 +81,6 @@ class _PlaybackSettingsPageState extends ConsumerState<PlaybackSettingsPage> {
     final inset = MediaQuery.sizeOf(context).width < 375 ? 16.0 : 18.0;
     String seconds(double v) =>
         l10n.secondsValue(v == v.roundToDouble() ? v.round().toString() : v.toStringAsFixed(1));
-    String noiseLevel(int percent) => percent <= 33
-        ? l10n.vinylNoiseWeak
-        : percent <= 66
-        ? l10n.vinylNoiseMedium
-        : l10n.vinylNoiseRich;
     return SafeArea(
       bottom: false,
       child: ListView(
@@ -199,23 +194,6 @@ class _PlaybackSettingsPageState extends ConsumerState<PlaybackSettingsPage> {
                   valueLabel: seconds,
                   onSave: (v) =>
                       _persist(() => repository.saveCrossfade(enabled: true, seconds: v)),
-                ),
-              ),
-              SettingsSwitchRow(
-                icon: MinusicIcons.disc,
-                title: l10n.vinylNoiseTitle,
-                note: l10n.vinylNoiseNote,
-                value: settings.vinylNoiseEnabled,
-                onChanged: (v) => _persist(() => repository.savePlayback(vinylNoiseEnabled: v)),
-                expanded: SettingsSliderRow(
-                  label: l10n.vinylNoiseTitle,
-                  value: settings.vinylNoisePercent.toDouble(),
-                  min: 0,
-                  max: 100,
-                  divisions: 20,
-                  valueLabel: (v) => l10n.vinylNoiseValue(noiseLevel(v.round()), v.round()),
-                  onSave: (v) =>
-                      _persist(() => repository.savePlayback(vinylNoisePercent: v.round())),
                 ),
               ),
             ],

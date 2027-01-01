@@ -66,3 +66,8 @@
 - **依据**：维护者 2026-12-30 发 4 张小米澎湃 OS 锁屏充电动效截图并提出「根据节奏自适应波动频率」「不断的有像水波纹一样的圆环一样一直波动」；2026-12-31 原话「先这样吧，同步到设计中」拍板路线 B。
 - **同步**：`docs/design/v1.14-player-liquid-glass-ring-spec.md`（新增）、DESIGN.md、PAGES.md、MOTION.md、A11Y.md、IMPLEMENTATION-HANDOFF.md、UX.md、approved.md、prototype.html、scripts/validate_design.py、scripts/prototype_behavior_check.js、previews/player-liquid-glass.png、STATUS.md、INDEX.md、HANDOFF.md。
 - **边界**：仅设计同步，**Flutter 代码未改动**（`app/lib` 仍为黑胶播放页），真机未测；后续按 v1.14 规格 §6 出 Flutter 技术实施计划（FragmentShader + ExoPlayer TeeAudioProcessor 截 PCM 分析，不新增录音权限）并经批准后编码。
+
+
+### 2026-12-31 播放体验
+
+维护者确认移除唱片底噪开关与强度滑块。保留原有底层能力、启用状态和强度，修改其他播放偏好不覆盖旧值。
