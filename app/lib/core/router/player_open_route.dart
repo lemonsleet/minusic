@@ -14,18 +14,15 @@ PageRoute<void> buildMiniDiscPlayerRoute({
   bool standard = false,
   PlayerTabOrigin? origin,
 }) {
+  final duration = reducedMotion
+      ? Duration.zero
+      : standard
+      ? playerStandardEnterDuration
+      : playerEnterDuration;
   return PageRouteBuilder<void>(
     settings: RouteSettings(arguments: origin),
-    transitionDuration: reducedMotion
-        ? Duration.zero
-        : standard
-        ? playerStandardEnterDuration
-        : playerEnterDuration,
-    reverseTransitionDuration: reducedMotion
-        ? Duration.zero
-        : standard
-        ? const Duration(milliseconds: 180)
-        : playerExitDuration,
+    transitionDuration: duration,
+    reverseTransitionDuration: duration,
     pageBuilder: (context, animation, secondaryAnimation) => const PlayerPage(),
     transitionsBuilder: (_, _, _, child) => child,
   );

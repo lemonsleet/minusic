@@ -61,18 +61,15 @@ GoRouter createAppRouter({required Ref ref, required Listenable refreshListenabl
     final reduceMotion =
         level == MotionLevel.reduced ||
         WidgetsBinding.instance.platformDispatcher.accessibilityFeatures.disableAnimations;
+    final duration = reduceMotion
+        ? Duration.zero
+        : standard
+        ? playerStandardEnterDuration
+        : playerEnterDuration;
     return CustomTransitionPage<void>(
       key: state.pageKey,
-      transitionDuration: reduceMotion
-          ? Duration.zero
-          : standard
-          ? playerStandardEnterDuration
-          : playerEnterDuration,
-      reverseTransitionDuration: reduceMotion
-          ? Duration.zero
-          : standard
-          ? const Duration(milliseconds: 180)
-          : playerExitDuration,
+      transitionDuration: duration,
+      reverseTransitionDuration: duration,
       child: const PlayerPage(),
       transitionsBuilder: (_, _, _, child) => child,
     );

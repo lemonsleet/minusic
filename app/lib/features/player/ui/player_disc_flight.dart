@@ -12,7 +12,7 @@ enum PlayerTabOrigin { library, mine }
 
 const playerEnterDuration = Duration(milliseconds: 720);
 const playerStandardEnterDuration = Duration(milliseconds: 420);
-const playerExitDuration = Duration(milliseconds: 400);
+
 const playerButtonSize = 68.0;
 const playerButtonBottom = 73.0;
 
@@ -79,34 +79,35 @@ class _PlayerEntranceState extends State<PlayerEntrance> {
       child: widget.child,
       builder: (context, child) {
         if (route.isCompleted) _landed = true;
-        final exiting = route.status == AnimationStatus.reverse && _landed;
-        const curve = Cubic(.36, 0, .18, 1);
+        // The same route value always gives the same geometry, even on a partial pop.
+        const contact = .625;
         final raw = route.value;
-        final t = exiting ? 1 - curve.transform(1 - raw) : curve.transform(raw);
-        // Distance from the moving bottom edge to the viewport bottom.
-        // Using geometry also retraces both contacts on an interrupted push.
-        final remaining = height * (1 - t);
-        final contact = (1 - remaining / (discTopInset + 24)).clamp(0.0, 1.0);
-        final morph = exiting ? t : Curves.easeInOut.transform(contact);
-        final push = (tabTopInset + 8 - remaining).clamp(0.0, tabTopInset + 8);
+        final approach = (raw / contact).clamp(0.0, 1.0);
+        final morph = Curves.easeInOut.transform(approach);
+        final travel = const Cubic(.32, 0, .42, .85).transform(approach);
+        final clearance = tabTopInset + 16;
+        final push =
+            clearance * const Interval(contact, 1, curve: Curves.easeOutQuad).transform(raw);
+        final remaining = height - (height - clearance) * travel - push;
         final size = navDiscSize + (playerButtonSize - navDiscSize) * morph;
-        final y = exiting ? (height - widget.drag) * (1 - t) : -height * (1 - t);
+        final pulled = _landed && widget.drag > 0 && route.status == AnimationStatus.reverse;
+        final y = pulled ? (height - widget.drag) * (1 - raw) : -remaining;
         return Stack(
           fit: StackFit.expand,
           children: [
-            if (shell != null && !route.isCompleted && !exiting)
-              Transform.translate(offset: Offset(0, push), child: shell),
             IgnorePointer(
               ignoring: !route.isCompleted,
               child: Transform.translate(offset: Offset(0, y), child: child),
             ),
+            if (shell != null && !route.isCompleted)
+              Transform.translate(offset: Offset(0, push), child: shell),
             if (!route.isCompleted)
               Positioned(
                 bottom:
                     discCenterInset +
                     (targetInset - discCenterInset) * morph -
                     size / 2 -
-                    widget.drag * morph,
+                    widget.drag * raw,
                 left: 0,
                 right: 0,
                 child: IgnorePointer(
