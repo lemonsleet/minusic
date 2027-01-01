@@ -575,16 +575,13 @@ void main() {
     expect(find.text('我的'), findsNothing);
     final libraryCenter = tester.getRect(find.byKey(navCenterKey));
     final libraryShell = tester.getRect(find.byKey(navShellKey));
-    final fade = find.byKey(navGradientKey);
-    final gradient =
-        (tester.widget<DecoratedBox>(fade).decoration as BoxDecoration).gradient! as RadialGradient;
-    expect(gradient.colors.first, const Color(0x24243A36));
-    expect(gradient.colors.last.a, 0);
-    expect(tester.getCenter(fade), libraryShell.center);
-    expect(
-      tester.getSize(fade).width,
-      tester.view.physicalSize.width / tester.view.devicePixelRatio,
-    );
+    // No full-width radial halo above the disc: the capsule's own downward
+    // NavShellPainter shadow is the only drop shadow behind the tab bar.
+    expect(find.byKey(const Key('nav-gradient')), findsNothing);
+    final shellPaint =
+        tester.widget<CustomPaint>(find.byKey(navShellKey)).painter! as NavShellPainter;
+    expect(shellPaint.shadowOffset, const Offset(0, 16));
+    expect(shellPaint.shadowColor, const Color(0x38243A36));
     expect(libraryShell.width, 204);
     expect(libraryShell.height, 58);
     expect(libraryCenter.width, 56);
@@ -777,7 +774,45 @@ void main() {
     expect(initial.width, inExclusiveRange(source.width, 68));
     expect(initial.center.dy, lessThan(source.center.dy));
     expect(tester.getRect(find.byKey(navShellKey)), bar);
-    await tester.pump(const Duration(milliseconds: 200));
+    // Shell must paint underneath the rising player sheet, never on top of it.
+    final entranceStack = tester.widget<Stack>(
+      find.descendant(of: find.byType(PlayerEntrance), matching: find.byType(Stack)).first,
+    );
+    final shellIndex = entranceStack.children.indexWhere(
+      (w) => find
+          .descendant(of: find.byWidget(w), matching: find.byKey(navShellKey))
+          .evaluate()
+          .isNotEmpty,
+    );
+    final contentIndex = entranceStack.children.indexWhere(
+      (w) => find
+          .descendant(of: find.byWidget(w), matching: find.byKey(playerTitleKey))
+          .evaluate()
+          .isNotEmpty,
+    );
+    expect(shellIndex, greaterThanOrEqualTo(0));
+    expect(contentIndex, greaterThan(shellIndex));
+    final flightIndex = entranceStack.children.indexWhere(
+      (w) => find
+          .descendant(of: find.byWidget(w), matching: find.byKey(navDiscFlightKey))
+          .evaluate()
+          .isNotEmpty,
+    );
+    expect(flightIndex, greaterThan(contentIndex));
+    final flightPaint = tester.widget<CustomPaint>(
+      find
+          .descendant(
+            of: find.byKey(navDiscFlightKey),
+            matching: find.byWidgetPredicate(
+              (w) => w is CustomPaint && w.painter is NavProgressRingPainter,
+            ),
+          )
+          .first,
+    );
+    expect(flightPaint.painter, isA<NavProgressRingPainter>());
+    expect(flightPaint.foregroundPainter, isNull);
+
+    await tester.pump(const Duration(milliseconds: 74));
     final early = tester.getRect(find.byKey(navDiscFlightKey));
     expect(tester.getRect(find.byKey(navShellKey)), bar);
     expect(early.width, greaterThan(initial.width));
@@ -785,15 +820,16 @@ void main() {
     expect(find.byKey(navDiscSurfaceKey), findsNothing);
     expect(engine.commands, isEmpty);
 
-    await tester.pump(const Duration(milliseconds: 74));
+    // 16+80+80+74 = 250ms; contact boundary is 0.625 * 480 = 300ms.
+    await tester.pump(const Duration(milliseconds: 50));
     final contact = tester.getRect(find.byKey(navDiscFlightKey));
     expect(tester.getRect(find.byKey(navShellKey)), bar);
-    await tester.pump(const Duration(milliseconds: 110));
+    await tester.pump(const Duration(milliseconds: 74));
     final mid = tester.getRect(find.byKey(navDiscFlightKey));
     final pushed = tester.getRect(find.byKey(navShellKey));
     expect(tester.getTopLeft(find.byKey(navShellKey)).dy, inExclusiveRange(bar.top, 844));
     expect(early.center.dy, lessThan(source.center.dy));
-    await tester.pump(const Duration(milliseconds: 120));
+    await tester.pump(const Duration(milliseconds: 80));
     expect(tester.getTopLeft(find.byKey(navShellKey)).dy, greaterThanOrEqualTo(844));
     expect(mid.width, greaterThan(early.width));
     expect(mid.center.dy, lessThan(early.center.dy));
@@ -816,31 +852,46 @@ void main() {
     expect(find.byKey(navDiscSurfaceKey), findsNothing);
     await tester.tap(find.byKey(playerBackKey));
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 160));
+    // Reverse from 480ms: 106ms back lands on the forward 374ms pose.
+    await tester.pump(const Duration(milliseconds: 106));
     expect(tester.getRect(find.byKey(navDiscFlightKey)), target);
     expect(tester.getRect(find.byKey(navShellKey)).top, closeTo(pushed.top, 1));
-    await tester.pump(const Duration(milliseconds: 184));
+    // 180ms back = raw 0.625: shell push is released back to bar.
+    await tester.pump(const Duration(milliseconds: 74));
     expect(tester.getRect(find.byKey(navShellKey)), bar);
     expect(tester.getTopLeft(find.byKey(playerTitleKey)).dy, greaterThan(landedTitle.dy));
     expect(tester.getRect(library), before);
+    // 230ms back = forward 250ms (early) pose.
+    await tester.pump(const Duration(milliseconds: 50));
     final returning = tester.getRect(find.byKey(navDiscFlightKey));
     expect(returning.width, closeTo(early.width, .1));
     expect(returning.width, inExclusiveRange(56, 68));
     expect(returning.center.dy, inExclusiveRange(target.center.dy, source.center.dy));
-    await settle(tester);
+    // Every remaining reverse frame must draw either the flight disc or the
+    // real mini disc — never a blank frame where the mini disc flickers.
+    var guard = 0;
+    while (find.byKey(navDiscFlightKey).evaluate().isNotEmpty && guard < 120) {
+      final flightVisible = find.byKey(navDiscFlightKey).evaluate().isNotEmpty;
+      final realVisible = find.byKey(navCenterKey).evaluate().isNotEmpty;
+      expect(flightVisible || realVisible, isTrue);
+      await tester.pump(const Duration(milliseconds: 8));
+      guard++;
+    }
+    expect(find.byKey(navCenterKey), findsOneWidget);
     expect(tester.getRect(find.byKey(navCenterKey)), source);
 
     // Interrupt the push while the shell is moving.
     await tester.tap(find.byKey(navCenterKey));
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 560));
+    await tester.pump(const Duration(milliseconds: 374));
     final interrupted = tester.getRect(find.byKey(navShellKey));
     expect(interrupted.top, closeTo(pushed.top, 1));
     Navigator.of(tester.element(find.byType(PlayerPage))).pop();
     await tester.pump();
     expect(tester.getRect(find.byKey(navShellKey)), interrupted);
-    await tester.pump(const Duration(milliseconds: 184));
+    await tester.pump(const Duration(milliseconds: 75));
     expect(tester.getRect(find.byKey(navShellKey)), bar);
+    await tester.pump(const Duration(milliseconds: 49));
     expect(tester.getRect(find.byKey(navDiscFlightKey)).width, closeTo(early.width, .1));
     await settle(tester);
     expect(tester.getRect(find.byKey(navCenterKey)), source);
@@ -856,10 +907,10 @@ void main() {
     final released = tester.getTopLeft(find.byKey(playerTitleKey));
     await pull.up();
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 160));
+    await tester.pump(const Duration(milliseconds: 106));
     expect(tester.getTopLeft(find.byKey(playerTitleKey)).dy, greaterThan(released.dy));
     expect(tester.getRect(find.byKey(navShellKey)).top, closeTo(pushed.top, 1));
-    await tester.pump(const Duration(milliseconds: 340));
+    await tester.pump(const Duration(milliseconds: 170));
     expect(tester.getRect(find.byKey(navDiscFlightKey)).width, inExclusiveRange(56, 68));
     await settle(tester);
     expect(tester.getRect(find.byKey(navCenterKey)), source);

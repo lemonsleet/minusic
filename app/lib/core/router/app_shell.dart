@@ -75,9 +75,20 @@ class _AppShellState extends ConsumerState<AppShell> {
       standard: ref.read(appSettingsProvider).value?.motionLevel == MotionLevel.standard,
     );
     branchNav.push(route);
-    route.completed.whenComplete(() {
+    var cleanedUp = false;
+    void onStatus(AnimationStatus status) {
+      // Release at dismissed so the real mini disc mounts in the very frame
+      // the route leaves the overlay, never a frame after the flight disc.
+      if (status != AnimationStatus.dismissed || cleanedUp) return;
+      cleanedUp = true;
+      route.animation?.removeStatusListener(onStatus);
       if (!mounted) return;
       setState(() => _localPlayerRoutes = (_localPlayerRoutes - 1).clamp(0, 999));
+    }
+
+    route.animation?.addStatusListener(onStatus);
+    route.completed.whenComplete(() {
+      onStatus(AnimationStatus.dismissed);
     });
   }
 
