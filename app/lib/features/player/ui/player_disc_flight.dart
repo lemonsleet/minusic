@@ -10,8 +10,8 @@ const navDiscFlightKey = Key('nav-disc-flight');
 
 enum PlayerTabOrigin { library, mine }
 
-const playerEnterDuration = Duration(milliseconds: 720);
-const playerStandardEnterDuration = Duration(milliseconds: 420);
+const playerEnterDuration = Duration(milliseconds: 480);
+const playerStandardEnterDuration = Duration(milliseconds: 300);
 
 const playerButtonSize = 68.0;
 const playerButtonBottom = 73.0;
@@ -44,7 +44,7 @@ class PlayerEntrance extends StatelessWidget {
     final discTopInset = tabTopInset - navDiscTop;
     final discCenterInset = discTopInset - navDiscSize / 2;
     final targetInset = bottom + playerButtonBottom + playerButtonSize / 2;
-    // The shell stays above the incoming player. Its center is painted
+    // The shell stays below the incoming player. Its center is painted
     // by the flight, and it cannot receive focus, taps or accessibility actions.
     final shell = origin is PlayerTabOrigin
         ? ExcludeFocus(
@@ -55,7 +55,7 @@ class PlayerEntrance extends StatelessWidget {
                   showDisc: false,
                   libraryActive: origin == PlayerTabOrigin.library,
                   mineActive: origin == PlayerTabOrigin.mine,
-                  hasTrack: false,
+                  hasTrack: true,
                   isPlaying: false,
                   isLoading: false,
                   isUnavailable: false,
@@ -87,12 +87,17 @@ class PlayerEntrance extends StatelessWidget {
         return Stack(
           fit: StackFit.expand,
           children: [
+            if (shell != null && !route.isCompleted)
+              Transform.translate(
+                key: const ValueKey('player-entrance-shell'),
+                offset: Offset(0, push),
+                child: shell,
+              ),
             IgnorePointer(
+              key: const ValueKey('player-entrance-content'),
               ignoring: !route.isCompleted,
               child: Transform.translate(offset: Offset(0, y), child: content),
             ),
-            if (shell != null && !route.isCompleted)
-              Transform.translate(offset: Offset(0, push), child: shell),
             if (!route.isCompleted)
               Positioned(
                 bottom:
@@ -120,9 +125,11 @@ class PlayerEntrance extends StatelessWidget {
                                 child: SizedBox.square(
                                   dimension: navDiscSize,
                                   child: CustomPaint(
-                                    foregroundPainter: NavProgressRingPainter(
+                                    painter: NavProgressRingPainter(
                                       progress: progress,
-                                      trackColor: colors.surface,
+                                      trackColor: Theme.of(context).brightness == Brightness.dark
+                                          ? const Color(0xEB1C252B)
+                                          : const Color(0xE0FFFFFF),
                                       progressColor: colors.accent,
                                       elevated: false,
                                     ),
@@ -194,28 +201,29 @@ class _MiniDiscLook extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final coverInset = size * (navDiscCoverInset / navDiscSize);
     final path = artworkPath;
-    return DecoratedBox(
+    return Container(
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         color: colors.vinyl,
+        border: Border.all(color: colors.surface, width: 2),
         boxShadow: const [
-          BoxShadow(color: Color(0x47101418), blurRadius: 22, offset: Offset(0, 6)),
+          BoxShadow(color: Color(0x38243A36), blurRadius: 18, offset: Offset(0, 8)),
+          BoxShadow(color: Color(0x1F243A36), blurRadius: 4, offset: Offset(0, 2)),
         ],
       ),
       child: Padding(
-        padding: EdgeInsets.all(coverInset),
+        padding: const EdgeInsets.all(navDiscCoverInset),
         child: ClipOval(
           child: path == null
-              ? ColoredBox(color: colors.vinyl, child: const SizedBox.expand())
+              ? const ColoredBox(color: Color(0xFFE8C39A), child: SizedBox.expand())
               : Image.file(
                   File(path),
                   fit: BoxFit.cover,
-                  cacheWidth: 640,
-                  cacheHeight: 640,
+                  cacheWidth: 168,
+                  cacheHeight: 168,
                   errorBuilder: (context, error, stackTrace) =>
-                      ColoredBox(color: colors.vinyl, child: const SizedBox.expand()),
+                      const ColoredBox(color: Color(0xFFE8C39A), child: SizedBox.expand()),
                 ),
         ),
       ),

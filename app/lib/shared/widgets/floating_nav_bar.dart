@@ -8,7 +8,6 @@ import 'package:minusic/core/theme/app_theme.dart';
 import 'package:minusic/l10n/app_localizations.dart';
 import 'package:minusic/ui/icons.dart';
 
-const navGradientKey = Key('nav-gradient');
 const navShellKey = Key('nav-shell');
 const navTabbarLayerKey = Key('nav-tabbar-layer');
 const navLeftKey = Key('nav-left');
@@ -180,25 +179,6 @@ class _FloatingNavBarState extends State<FloatingNavBar> with SingleTickerProvid
 
     return Stack(
       children: [
-        if (root)
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom:
-                navBottomGap + navShellHeight / 2 - 56 + MediaQuery.viewPaddingOf(context).bottom,
-            height: 112,
-            child: IgnorePointer(
-              child: Transform.scale(
-                scaleX: 2.4,
-                child: const DecoratedBox(
-                  key: navGradientKey,
-                  decoration: BoxDecoration(
-                    gradient: RadialGradient(colors: [Color(0x24243A36), Color(0x00243A36)]),
-                  ),
-                ),
-              ),
-            ),
-          ),
         Padding(
           padding: EdgeInsets.only(bottom: navBottomGap + MediaQuery.viewPaddingOf(context).bottom),
           child: Align(
