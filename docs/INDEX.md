@@ -2,6 +2,7 @@
 | 路径 | 用途 | 状态 |
 | docs/qa/reports/2026-12-30-p0-ux-batch.md | 2026-12-30 P0 UX 批次真机验收与小唱片路由根因报告 | approved |
 |---|---|---|
+| [Minusic 历史设计稿](design/history/index.html) | 三组 A/B/C 方案及 V2–V5 原始评审包 | archived |
 | CONTRIBUTING.md | 维护者与 AI 的贡献、验证和完成约定 | approved |
 | docs/HANDOFF.md | 跨会话交接 | 常更 |
 | docs/STATUS.md | 进度/阻塞 | 常更 |

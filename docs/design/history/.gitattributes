@@ -1,0 +1,4 @@
+*.html -text -diff
+/index.html text diff
+*.zip binary
+*.mp4 binary
