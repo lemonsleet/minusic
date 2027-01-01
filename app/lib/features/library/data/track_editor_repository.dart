@@ -56,6 +56,7 @@ abstract interface class TrackEditorRepository {
     required String title,
     required String artistName,
     String? albumName,
+    String? newArtworkRef,
     Object? lyricsText = lyricsUnchanged,
     String? lyricsSource,
     String? lyricsFileName,
@@ -117,6 +118,7 @@ class DriftTrackEditorRepository implements TrackEditorRepository {
     required String title,
     required String artistName,
     String? albumName,
+    String? newArtworkRef,
     Object? lyricsText = lyricsUnchanged,
     String? lyricsSource,
     String? lyricsFileName,
@@ -169,6 +171,7 @@ class DriftTrackEditorRepository implements TrackEditorRepository {
 
       await (_database.update(_database.tracks)..where((row) => row.id.equals(trackId))).write(
         TracksCompanion(
+          artworkRef: newArtworkRef == null ? const Value.absent() : Value(newArtworkRef),
           title: Value(cleanTitle),
           titleSource: const Value('manual'),
           artistId: Value(artistId),

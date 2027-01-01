@@ -959,6 +959,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get processing => '处理中…';
 
   @override
+  String get changeTrackCover => '更换封面';
+
+  @override
+  String get coverReadFailed => '无法读取封面，请选择 32 MB 以内的图片';
+
+  @override
   String get trackEditSaveFailed => '保存失败，请检查输入后重试';
 
   @override

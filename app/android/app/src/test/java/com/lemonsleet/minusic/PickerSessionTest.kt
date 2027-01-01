@@ -7,6 +7,18 @@ import org.junit.Test
 
 class PickerSessionTest {
     @Test
+    fun `cover selection handles cancellation and returns only the first image`() {
+        val session = PickerSession()
+        val kind = PickerSession.Kind.COVER_OPEN
+        session.begin(kind)
+        assertEquals(PickerSession.Finish.Cancelled(kind), session.finish(kind.requestCode, false, emptyList()))
+        session.begin(kind)
+        assertEquals(PickerSession.Finish.CoverOpen("content://a"),
+            session.finish(kind.requestCode, true, listOf("content://a", "content://b")))
+        assertNull(session.active)
+    }
+
+    @Test
     fun `a second picker while one is open is rejected without clobbering the first`() {
         val session = PickerSession()
         assertTrue(session.begin(PickerSession.Kind.BACKUP_CREATE, "{\"a\":1}") is PickerSession.Begin.Launch)

@@ -1809,6 +1809,18 @@ abstract class AppLocalizations {
   /// **'Working…'**
   String get processing;
 
+  /// No description provided for @changeTrackCover.
+  ///
+  /// In en, this message translates to:
+  /// **'Change cover'**
+  String get changeTrackCover;
+
+  /// No description provided for @coverReadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Cannot read cover. Choose an image up to 32 MB.'**
+  String get coverReadFailed;
+
   /// No description provided for @trackEditSaveFailed.
   ///
   /// In en, this message translates to:

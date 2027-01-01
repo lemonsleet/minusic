@@ -603,6 +603,8 @@
   "fileAndSourceSection": "File and source",
   "sheetDragHandleLabel": "Drag down or tap to close panel",
   "processing": "Working…",
+  "changeTrackCover": "Change cover",
+  "coverReadFailed": "Cannot read cover. Choose an image up to 32 MB.",
   "trackEditSaveFailed": "Could not save changes. Check your input and try again.",
   "editShort": "Edit",
   "searchScopeAll": "All",

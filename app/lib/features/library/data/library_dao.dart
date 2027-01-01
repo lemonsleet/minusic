@@ -247,7 +247,10 @@ class LibraryDao {
             mimeType: Value(metadata.mimeType),
             container: Value(metadata.container),
             codec: Value(metadata.codec),
-            artworkRef: Value(metadata.artworkRef),
+            // An app-private manual cover takes precedence over scanned artwork.
+            artworkRef: existing.artworkRef?.contains('/track-covers/') == true
+                ? const Value.absent()
+                : Value(metadata.artworkRef),
             scannedTitle: Value(metadata.title),
             scannedArtistName: Value(artistName),
             scannedAlbumName: Value(metadata.albumName),

@@ -976,6 +976,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get processing => 'Working…';
 
   @override
+  String get changeTrackCover => 'Change cover';
+
+  @override
+  String get coverReadFailed => 'Cannot read cover. Choose an image up to 32 MB.';
+
+  @override
   String get trackEditSaveFailed => 'Could not save changes. Check your input and try again.';
 
   @override

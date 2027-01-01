@@ -287,6 +287,8 @@
   "fileAndSourceSection": "文件与来源",
   "sheetDragHandleLabel": "向下拖动或点按关闭面板",
   "processing": "处理中…",
+  "changeTrackCover": "更换封面",
+  "coverReadFailed": "无法读取封面，请选择 32 MB 以内的图片",
   "trackEditSaveFailed": "保存失败，请检查输入后重试",
   "editShort": "编辑",
   "searchScopeAll": "全部",

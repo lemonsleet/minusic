@@ -2,6 +2,9 @@ package com.lemonsleet.minusic
 
 import android.app.Activity
 import android.app.WallpaperManager
+import android.graphics.BitmapFactory
+import android.graphics.Bitmap
+import java.io.File
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.provider.MediaStore
@@ -94,6 +97,7 @@ class MainActivity : AudioServiceActivity() {
                         call.argument<String>("fileName"),
                     )
                     "pickBackupDocument" -> beginPicker(PickerSession.Kind.BACKUP_OPEN, result)
+                    "pickTrackCover" -> beginPicker(PickerSession.Kind.COVER_OPEN, result)
                     "pickLyricsFile" -> beginPicker(PickerSession.Kind.LYRICS_OPEN, result)
                     "readBackupDocument" -> readBackupDocument(
                         call.argument<String>("uri").orEmpty(),
@@ -144,6 +148,10 @@ class MainActivity : AudioServiceActivity() {
             // Accept those MIME types and let BackupCodec.validate the content (N4).
             type = BackupPickerRules.openMimeType
             putExtra(Intent.EXTRA_MIME_TYPES, BackupPickerRules.openExtraMimeTypes.toTypedArray())
+        }
+        PickerSession.Kind.COVER_OPEN -> Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "image/*"
         }
         PickerSession.Kind.LYRICS_OPEN -> Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
             addCategory(Intent.CATEGORY_OPENABLE)
@@ -218,7 +226,54 @@ class MainActivity : AudioServiceActivity() {
             is PickerSession.Finish.AudioUris -> deliverAudioUris(outcome, result)
             is PickerSession.Finish.BackupWrite -> deliverBackupWrite(outcome, result, lastResultFlags)
             is PickerSession.Finish.BackupOpen -> deliverBackupOpen(outcome.uri, result, lastResultFlags)
+            is PickerSession.Finish.CoverOpen -> deliverCover(outcome.uri, result)
             is PickerSession.Finish.LyricsOpen -> deliverLyricsOpen(outcome.uri, result, lastResultFlags)
+        }
+    }
+
+    // Decode from one bounded snapshot. No persistent URI grant is necessary.
+    private fun deliverCover(rawUri: String, result: MethodChannel.Result) {
+        backupIoExecutor.execute {
+            try {
+                val uri = Uri.parse(rawUri)
+                require(uri.scheme == "content" && contentResolver.getType(uri)?.startsWith("image/") == true)
+                val image = File.createTempFile("cover-input-", ".tmp", cacheDir)
+                val bitmap = try {
+                    requireNotNull(contentResolver.openInputStream(uri)).use { input ->
+                        image.outputStream().use { output ->
+                            val buffer = ByteArray(8192)
+                            var total = 0
+                            while (true) {
+                                val count = input.read(buffer)
+                                if (count < 0) break
+                                total += count
+                                require(total <= 32 * 1024 * 1024)
+                                output.write(buffer, 0, count)
+                            }
+                        }
+                    }
+                    val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                    BitmapFactory.decodeFile(image.path, options)
+                    val side = maxOf(options.outWidth, options.outHeight)
+                    require(side in 1..65536)
+                    options.inJustDecodeBounds = false
+                    while (side / options.inSampleSize.coerceAtLeast(1) > 1536) {
+                        options.inSampleSize = options.inSampleSize.coerceAtLeast(1) * 2
+                    }
+                    requireNotNull(BitmapFactory.decodeFile(image.path, options))
+                } finally {
+                    image.delete()
+                }
+                val preview = File.createTempFile("cover-preview-", ".jpg", cacheDir)
+                try {
+                    preview.outputStream().use { check(bitmap.compress(Bitmap.CompressFormat.JPEG, 92, it)) }
+                } finally {
+                    bitmap.recycle()
+                }
+                mainHandler.post { result.success(preview.path) }
+            } catch (error: Exception) {
+                mainHandler.post { result.error("cover_load_failed", error.message, null) }
+            }
         }
     }
 
