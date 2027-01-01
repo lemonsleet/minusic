@@ -1,7 +1,6 @@
 import 'dart:io';
 import 'dart:math' as math;
 
-import 'package:flutter/gestures.dart';
 // ignore: deprecated_member_use — 待设计重做迁移 material_ui
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -988,14 +987,8 @@ class _TrackRow extends StatelessWidget {
       button: true,
       selected: selecting ? selected : null,
       label: '${track.title}，${track.artistName}',
-      child: RawGestureDetector(
-        gestures: {
-          if (onHold != null)
-            _SelectionHold: GestureRecognizerFactoryWithHandlers<_SelectionHold>(
-              _SelectionHold.new,
-              (recognizer) => recognizer.onLongPress = onHold,
-            ),
-        },
+      child: TrackSelectionHold(
+        onHold: onHold,
         child: InkWell(
           onTap: onTap,
           borderRadius: BorderRadius.circular(12),
@@ -1091,19 +1084,6 @@ class _TrackRow extends StatelessWidget {
         ),
       ),
     );
-  }
-}
-
-class _SelectionHold extends LongPressGestureRecognizer {
-  _SelectionHold() : super(duration: const Duration(milliseconds: 450));
-
-  @override
-  void handlePrimaryPointer(PointerEvent event) {
-    if (event is PointerMoveEvent && (event.position - initialPosition!.global).distance >= 10) {
-      resolve(GestureDisposition.rejected);
-      return;
-    }
-    super.handlePrimaryPointer(event);
   }
 }
 

@@ -59,6 +59,15 @@ void main() {
     await tester.pump(const Duration(milliseconds: 150));
     expect(find.text('夜航'), findsOneWidget);
     expect(find.text('夜航歌单'), findsNothing);
+    final hold = await tester.startGesture(tester.getCenter(find.text('夜航')));
+    await tester.pump(const Duration(milliseconds: 449));
+    expect(find.text('已选择 1 首'), findsNothing);
+    await tester.pump(const Duration(milliseconds: 1));
+    await hold.up();
+    await tester.pumpAndSettle();
+    expect(find.text('已选择 1 首'), findsOneWidget);
+    await tester.tap(find.text('完成'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('选择'));
     await tester.pumpAndSettle();
     expect(find.text('歌手'), findsNothing);

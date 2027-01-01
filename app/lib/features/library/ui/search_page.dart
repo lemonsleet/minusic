@@ -70,8 +70,8 @@ class _SearchPageState extends ConsumerState<SearchPage> with TrackSelection<Sea
 
   void _toggleTrack(String id) {
     _request++;
-    AppHaptics.selectionClick();
     if (selectingTracks) {
+      AppHaptics.selectionClick();
       toggleEntry(id);
     } else {
       _beginSelection(id);
