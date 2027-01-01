@@ -66,7 +66,7 @@ GoRouter createAppRouter({required Ref ref, required Listenable refreshListenabl
       transitionDuration: reduceMotion
           ? Duration.zero
           : standard
-          ? const Duration(milliseconds: 220)
+          ? playerStandardEnterDuration
           : playerEnterDuration,
       reverseTransitionDuration: reduceMotion
           ? Duration.zero

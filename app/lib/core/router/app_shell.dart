@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:minusic/core/router/player_open_route.dart';
+import 'package:minusic/features/player/ui/player_disc_flight.dart';
 import 'package:minusic/features/library/ui/library_controller.dart';
 import 'package:minusic/features/library/ui/immersive_detail_scaffold.dart';
 import 'package:minusic/features/player/data/playback_providers.dart';
@@ -65,6 +66,11 @@ class _AppShellState extends ConsumerState<AppShell> {
     }
     setState(() => _localPlayerRoutes += 1);
     final route = buildMiniDiscPlayerRoute(
+      origin: switch (widget.location) {
+        '/library' => PlayerTabOrigin.library,
+        '/mine' => PlayerTabOrigin.mine,
+        _ => null,
+      },
       reducedMotion: !animate,
       standard: ref.read(appSettingsProvider).value?.motionLevel == MotionLevel.standard,
     );

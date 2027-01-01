@@ -98,8 +98,10 @@ class FloatingNavBar extends StatefulWidget {
     required this.trackTitle,
     this.artworkPath,
     this.progress = 0,
+    this.showDisc = true,
   });
 
+  final bool showDisc;
   final NavMode mode;
   final bool libraryActive;
   final bool mineActive;
@@ -307,27 +309,28 @@ class _FloatingNavBarState extends State<FloatingNavBar> with SingleTickerProvid
                       ),
                     ),
                   ),
-                  Positioned(
-                    left: navDiscLeft,
-                    top: 0,
-                    width: navDiscSize,
-                    height: navDiscSize,
-                    child: _NavDiscButton(
-                      semanticsKey: navCenterKey,
-                      enabled: canTapCenter,
-                      label: centerLabel,
-                      onTap: centerTap,
-                      mode: widget.mode,
-                      hasTrack: widget.hasTrack,
-                      isPlaying: widget.isPlaying,
-                      isLoading: widget.isLoading,
-                      isUnavailable: widget.isUnavailable,
-                      artworkPath: widget.artworkPath,
-                      trackTitle: widget.trackTitle,
-                      progress: widget.progress,
-                      reducedMotion: reducedMotion,
+                  if (widget.showDisc)
+                    Positioned(
+                      left: navDiscLeft,
+                      top: 0,
+                      width: navDiscSize,
+                      height: navDiscSize,
+                      child: _NavDiscButton(
+                        semanticsKey: navCenterKey,
+                        enabled: canTapCenter,
+                        label: centerLabel,
+                        onTap: centerTap,
+                        mode: widget.mode,
+                        hasTrack: widget.hasTrack,
+                        isPlaying: widget.isPlaying,
+                        isLoading: widget.isLoading,
+                        isUnavailable: widget.isUnavailable,
+                        artworkPath: widget.artworkPath,
+                        trackTitle: widget.trackTitle,
+                        progress: widget.progress,
+                        reducedMotion: reducedMotion,
+                      ),
                     ),
-                  ),
                 ],
               ),
             ),

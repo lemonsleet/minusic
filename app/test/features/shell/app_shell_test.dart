@@ -675,6 +675,7 @@ void main() {
     );
     await pumpShell(tester, engine: engine);
     final source = tester.getRect(find.byKey(navCenterKey));
+    final bar = tester.getRect(find.byKey(navShellKey));
 
     await tester.tap(find.byKey(navCenterKey));
     await tester.pump();
@@ -683,7 +684,11 @@ void main() {
     await tester.pump(const Duration(milliseconds: 80));
 
     expect(find.byKey(navDiscFlightKey), findsOneWidget);
+    expect(tester.getRect(find.byKey(navDiscFlightKey)), source);
+    expect(tester.getRect(find.byKey(navShellKey)), bar);
+    await tester.pump(const Duration(milliseconds: 264));
     final early = tester.getRect(find.byKey(navDiscFlightKey));
+    expect(tester.getRect(find.byKey(navShellKey)), bar);
     expect(early.width, greaterThan(source.width));
     expect(find.byKey(navPlayerButtonKey), findsOneWidget);
     expect(find.byKey(navDiscSurfaceKey), findsNothing);
@@ -691,6 +696,8 @@ void main() {
 
     await tester.pump(const Duration(milliseconds: 120));
     final mid = tester.getRect(find.byKey(navDiscFlightKey));
+    expect(tester.getTopLeft(find.byKey(navShellKey)).dy, inExclusiveRange(bar.top, 844));
+    expect(early.center.dy, lessThan(source.center.dy));
     expect(mid.width, greaterThan(early.width));
     expect(mid.center.dy, lessThan(early.center.dy));
 

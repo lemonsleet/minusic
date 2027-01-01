@@ -7,7 +7,11 @@ import 'package:minusic/ui/icons.dart';
 import 'package:minusic/shared/widgets/floating_nav_bar.dart';
 
 const navDiscFlightKey = Key('nav-disc-flight');
-const playerEnterDuration = Duration(milliseconds: 520);
+
+enum PlayerTabOrigin { library, mine }
+
+const playerEnterDuration = Duration(milliseconds: 720);
+const playerStandardEnterDuration = Duration(milliseconds: 420);
 const playerExitDuration = Duration(milliseconds: 400);
 const playerButtonSize = 68.0;
 const playerButtonBottom = 73.0;
@@ -41,6 +45,35 @@ class _PlayerEntranceState extends State<PlayerEntrance> {
     final colors = Theme.of(context).extension<AppColors>()!;
     final bottom = MediaQuery.viewPaddingOf(context).bottom;
     final height = MediaQuery.sizeOf(context).height;
+    final origin = ModalRoute.of(context)?.settings.arguments;
+    final tabTopInset = bottom + navBottomGap + navShellHeight;
+    final discTopInset = tabTopInset - navDiscTop;
+    final discCenterInset = discTopInset - navDiscSize / 2;
+    final targetInset = bottom + playerButtonBottom + playerButtonSize / 2;
+    // The outgoing shell sits under the player sheet. Its center is painted
+    // by the flight, and it cannot receive focus, taps or accessibility actions.
+    final shell = origin is PlayerTabOrigin
+        ? ExcludeFocus(
+            child: ExcludeSemantics(
+              child: IgnorePointer(
+                child: FloatingNavBar(
+                  mode: NavMode.tabbar,
+                  showDisc: false,
+                  libraryActive: origin == PlayerTabOrigin.library,
+                  mineActive: origin == PlayerTabOrigin.mine,
+                  hasTrack: false,
+                  isPlaying: false,
+                  isLoading: false,
+                  isUnavailable: false,
+                  trackTitle: '',
+                  onCenter: () {},
+                  onLibrary: () {},
+                  onMine: () {},
+                ),
+              ),
+            ),
+          )
+        : null;
     return AnimatedBuilder(
       animation: route,
       child: widget.child,
@@ -50,18 +83,30 @@ class _PlayerEntranceState extends State<PlayerEntrance> {
         const curve = Cubic(.36, 0, .18, 1);
         final raw = route.value;
         final t = exiting ? 1 - curve.transform(1 - raw) : curve.transform(raw);
-        final size = 56 + 12 * t;
+        // Distance from the moving bottom edge to the viewport bottom.
+        // Using geometry also retraces both contacts on an interrupted push.
+        final remaining = height * (1 - t);
+        final contact = (1 - remaining / (discTopInset + 24)).clamp(0.0, 1.0);
+        final morph = exiting ? t : Curves.easeInOut.transform(contact);
+        final push = (tabTopInset + 8 - remaining).clamp(0.0, tabTopInset + 8);
+        final size = navDiscSize + (playerButtonSize - navDiscSize) * morph;
         final y = exiting ? (height - widget.drag) * (1 - t) : -height * (1 - t);
         return Stack(
           fit: StackFit.expand,
           children: [
+            if (shell != null && !route.isCompleted && !exiting)
+              Transform.translate(offset: Offset(0, push), child: shell),
             IgnorePointer(
               ignoring: !route.isCompleted,
               child: Transform.translate(offset: Offset(0, y), child: child),
             ),
             if (!route.isCompleted)
               Positioned(
-                bottom: bottom + 59 + 48 * t - size / 2 - widget.drag * t,
+                bottom:
+                    discCenterInset +
+                    (targetInset - discCenterInset) * morph -
+                    size / 2 -
+                    widget.drag * morph,
                 left: 0,
                 right: 0,
                 child: IgnorePointer(
@@ -77,7 +122,7 @@ class _PlayerEntranceState extends State<PlayerEntrance> {
                             Opacity(
                               opacity:
                                   1 -
-                                  const Interval(.28, 1, curve: Curves.easeInOut).transform(raw),
+                                  const Interval(.15, .9, curve: Curves.easeInOut).transform(morph),
                               child: FittedBox(
                                 child: SizedBox.square(
                                   dimension: navDiscSize,
@@ -102,7 +147,7 @@ class _PlayerEntranceState extends State<PlayerEntrance> {
                                 .38,
                                 1,
                                 curve: Curves.easeInOut,
-                              ).transform(raw),
+                              ).transform(morph),
                               child: Center(
                                 child: MinusicIcon(
                                   widget.playing ? MinusicIcons.pause : MinusicIcons.play,
@@ -156,7 +201,7 @@ class _MiniDiscLook extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final coverInset = size * (4 / 56);
+    final coverInset = size * (navDiscCoverInset / navDiscSize);
     final path = artworkPath;
     return DecoratedBox(
       decoration: BoxDecoration(
