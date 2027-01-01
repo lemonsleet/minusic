@@ -102,6 +102,7 @@ void main() {
   testWidgets('settings lists appearance, backup and about in that order', (tester) async {
     await _pump(tester);
     expect(find.text('个性化与语言'), findsOneWidget);
+    expect(tester.getSize(find.byType(SettingsIcon).first), const Size.square(38));
     expect(find.text('数据与备份'), findsOneWidget);
     expect(find.text('关于'), findsOneWidget);
     expect(find.text('外观'), findsOneWidget);

@@ -19,20 +19,21 @@ const Key settingsSegmentedPillKey = Key('settings-segmented-pill');
 /// segmented capsule, switch rows whose slider takes no height when off.
 
 class SettingsGroupLabel extends StatelessWidget {
-  const SettingsGroupLabel({super.key, required this.text});
+  const SettingsGroupLabel({super.key, required this.text, this.first = false});
+  final bool first;
   final String text;
   @override
   Widget build(BuildContext context) {
     final colors = appColorsOf(context);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(4, 22, 4, 10),
+      padding: EdgeInsets.fromLTRB(0, first ? 4 : 18, 0, 8),
       child: Text(
         text,
         style: TextStyle(
           color: colors.muted,
-          fontSize: 13,
-          fontWeight: FontWeight.w700,
-          letterSpacing: 1.8,
+          fontSize: 12,
+          fontWeight: FontWeight.w600,
+          letterSpacing: 1.68,
         ),
       ),
     );
@@ -50,7 +51,11 @@ class SettingsGroup extends StatelessWidget {
       child: Column(
         children: [
           for (var i = 0; i < children.length; i++) ...[
-            if (i > 0) Divider(height: 1, indent: 66, color: colors.line),
+            if (i > 0)
+              ColoredBox(
+                color: colors.line,
+                child: const SizedBox(height: 1, width: double.infinity),
+              ),
             children[i],
           ],
         ],
@@ -66,8 +71,8 @@ class SettingsIcon extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = appColorsOf(context);
     return Container(
-      width: 36,
-      height: 36,
+      width: 38,
+      height: 38,
       decoration: BoxDecoration(
         color: colors.accent.withValues(alpha: 0.11),
         shape: BoxShape.circle,
@@ -97,13 +102,13 @@ class SettingsEntry extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = appColorsOf(context);
     final row = Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 52),
+        constraints: const BoxConstraints(minHeight: 44),
         child: Row(
           children: [
             SettingsIcon(icon: icon),
-            const SizedBox(width: 14),
+            const SizedBox(width: 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -114,7 +119,7 @@ class SettingsEntry extends StatelessWidget {
                     style: TextStyle(color: colors.text, fontSize: 15, fontWeight: FontWeight.w600),
                   ),
                   const SizedBox(height: 3),
-                  Text(note, style: TextStyle(color: colors.muted, fontSize: 13, height: 1.35)),
+                  Text(note, style: TextStyle(color: colors.muted, fontSize: 12, height: 1.45)),
                 ],
               ),
             ),
@@ -524,26 +529,35 @@ class SettingsPageHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = appColorsOf(context);
-    return Row(
-      children: [
-        UiIconButton(
-          icon: MinusicIcons.back,
-          plain: true,
-          iconSize: 20,
-          semanticLabel: MaterialLocalizations.of(context).backButtonTooltip,
-          onPressed: () => Navigator.maybePop(context),
-        ),
-        Expanded(
-          child: Text(
-            title,
-            textAlign: TextAlign.center,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(color: colors.text, fontSize: 24, fontWeight: FontWeight.w800),
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Row(
+        children: [
+          UiIconButton(
+            icon: MinusicIcons.back,
+            plain: true,
+            iconSize: 20,
+            semanticLabel: MaterialLocalizations.of(context).backButtonTooltip,
+            onPressed: () => Navigator.maybePop(context),
           ),
-        ),
-        const SizedBox(width: 48),
-      ],
+          Expanded(
+            child: Text(
+              title,
+              textAlign: TextAlign.center,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: colors.text,
+                fontSize: 24,
+                height: 1.3,
+                letterSpacing: -0.55,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+          const SizedBox(width: 48),
+        ],
+      ),
     );
   }
 }
