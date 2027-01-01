@@ -87,6 +87,84 @@ abstract class AppLocalizations {
   /// A list of this localizations delegate's supported locales.
   static const List<Locale> supportedLocales = <Locale>[Locale('en'), Locale('zh')];
 
+  /// No description provided for @rippleSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Ripple settings'**
+  String get rippleSettings;
+
+  /// No description provided for @rippleReset.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset'**
+  String get rippleReset;
+
+  /// No description provided for @rippleEdge.
+  ///
+  /// In en, this message translates to:
+  /// **'Edge range'**
+  String get rippleEdge;
+
+  /// No description provided for @rippleRefraction.
+  ///
+  /// In en, this message translates to:
+  /// **'Refraction'**
+  String get rippleRefraction;
+
+  /// No description provided for @rippleSpeed.
+  ///
+  /// In en, this message translates to:
+  /// **'Wave speed'**
+  String get rippleSpeed;
+
+  /// No description provided for @rippleRhythm.
+  ///
+  /// In en, this message translates to:
+  /// **'Beat response'**
+  String get rippleRhythm;
+
+  /// No description provided for @rippleGlow.
+  ///
+  /// In en, this message translates to:
+  /// **'Glow'**
+  String get rippleGlow;
+
+  /// No description provided for @rippleDensity.
+  ///
+  /// In en, this message translates to:
+  /// **'Spark density'**
+  String get rippleDensity;
+
+  /// No description provided for @rippleBrightness.
+  ///
+  /// In en, this message translates to:
+  /// **'Spark light'**
+  String get rippleBrightness;
+
+  /// No description provided for @rippleStreak.
+  ///
+  /// In en, this message translates to:
+  /// **'Gold streaks'**
+  String get rippleStreak;
+
+  /// No description provided for @rippleIdle.
+  ///
+  /// In en, this message translates to:
+  /// **'Idle speed'**
+  String get rippleIdle;
+
+  /// No description provided for @rippleScale.
+  ///
+  /// In en, this message translates to:
+  /// **'Ring size'**
+  String get rippleScale;
+
+  /// No description provided for @rippleError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not access settings. Try again.'**
+  String get rippleError;
+
   /// Application name
   ///
   /// In en, this message translates to:

@@ -1,5 +1,18 @@
 {
   "@@locale": "en",
+  "rippleSettings": "Ripple settings",
+  "rippleReset": "Reset",
+  "rippleEdge": "Edge range",
+  "rippleRefraction": "Refraction",
+  "rippleSpeed": "Wave speed",
+  "rippleRhythm": "Beat response",
+  "rippleGlow": "Glow",
+  "rippleDensity": "Spark density",
+  "rippleBrightness": "Spark light",
+  "rippleStreak": "Gold streaks",
+  "rippleIdle": "Idle speed",
+  "rippleScale": "Ring size",
+  "rippleError": "Could not access settings. Try again.",
   "appName": "minusic",
   "@appName": {
     "description": "Application name"

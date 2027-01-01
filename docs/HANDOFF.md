@@ -1,5 +1,7 @@
 # 项目跨会话交接
 
+> **2027-01-01 · 播放页水波** 分支 `feat/player-water-ripple`，未合并。入口在 `app/lib/features/player/ui/player_ripple.dart`。播放时接入离线节拍和播放进度，暂停时按 0.32 倍速运行，减少动态效果时静止。旧唱片可用 `--dart-define=MINUSIC_LEGACY_VINYL=true` 回归。Release 构建请运行 `flutter build apk --release` 以刷新插件注册。 基于 main `55d887a`，沿用小唱片与播放按钮转场、左对齐标题和横滑手势。水波设置在播放页左下角，锁屏隐藏，10 项参数拖动预览、松手写入 `player.waterRipple.v1`，支持重置。格式与静态分析通过，Flutter 745 项、Android 原生 31 项测试通过。2201122C（Android 15）覆盖安装 0.2.0+9 Release，验证左下角入口、面板与无封面占位。截图在本地 `app/build/corner-player.png` 和 `app/build/corner-panel.png`。未测量节拍同步误差。
+
 > **播放页进退场联动 · 待真机验收**　`feat/player-reversible-entry` 更新此前进场时序。完整模式进退场各 720ms，标准各 420ms。页面与小唱片同步启动，前 62.5% 主键到位，后 37.5% 推出一级底栏。普通返回原路逆放，下滑关闭时页面继续向下，底栏和小唱片逆向复位。减少动态直接切换，保留入口选择触感。待在手机核对底栏位移、返回与下滑衔接。
 
 > **V5 四页与播放页进场 · 待真机验收**　独立分支 `design/transition-trio` 至 `75a6032`。歌曲详情补充分组信息、时长与格式标签、歌词预览和歌单入口。编辑歌曲支持系统选图和吸底保存，封面存入应用私有目录，重扫保留，不改音频文件。设置调整标题、分组与语言选择，播放体验调整开关、歌词输入、三种过渡卡片与时长。

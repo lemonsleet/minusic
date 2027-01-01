@@ -18,6 +18,10 @@ import 'package:minusic/features/player/domain/playback_models.dart';
 import 'package:minusic/features/player/ui/player_disc_flight.dart';
 import 'package:minusic/features/player/ui/player_providers.dart';
 import 'package:minusic/features/player/ui/vinyl_disc.dart';
+import 'package:minusic/features/player/ui/player_ripple.dart';
+import 'package:minusic/features/player/ui/ripple_settings.dart';
+import 'package:minusic/features/library/ui/cover_palette.dart';
+import 'package:minusic/ui/haptics.dart';
 import 'package:minusic/l10n/app_localizations.dart';
 import 'package:minusic/shared/playback/queue_launcher.dart';
 import 'package:minusic/shared/widgets/app_bottom_sheet.dart';
@@ -112,6 +116,7 @@ class _PlayerPageState extends ConsumerState<PlayerPage> with SingleTickerProvid
       final r = sliderBox.localToGlobal(Offset.zero) & sliderBox.size;
       if (r.inflate(4).contains(globalPos)) return false;
     }
+    if (!ref.read(legacyVinylProvider)) return true;
     final discBox = _discKey.currentContext?.findRenderObject() as RenderBox?;
     if (discBox != null && discBox.hasSize) {
       // VinylDisc root box is widened by 48dp overhang per side for tonearm
@@ -158,6 +163,8 @@ class _PlayerPageState extends ConsumerState<PlayerPage> with SingleTickerProvid
     final baseTrack = state.track;
     final liveTrack = baseTrack == null ? null : ref.watch(liveTrackProvider(baseTrack.id)).value;
     final track = liveTrack ?? baseTrack;
+    final legacy = ref.watch(legacyVinylProvider);
+    final palette = legacy ? null : ref.watch(playerPaletteProvider(track?.artworkRef)).value;
     final durationMs = state.snapshot.durationMs;
     final positionMs = (_dragPosition ?? state.snapshot.positionMs.toDouble()).clamp(
       0.0,
@@ -227,29 +234,44 @@ class _PlayerPageState extends ConsumerState<PlayerPage> with SingleTickerProvid
             child: Stack(
               fit: StackFit.expand,
               children: [
-                ColoredBox(color: colors.vinyl),
-                if (track?.artworkRef != null)
-                  Image.file(
-                    File(track!.artworkRef!),
-                    fit: BoxFit.cover,
-                    cacheWidth: 1024,
-                    errorBuilder: (_, _, _) => const SizedBox.shrink(),
-                  ),
-                const DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      stops: [0, .35, .65, 1],
-                      colors: [
-                        Color(0xAB07141C),
-                        Color(0x2407141C),
-                        Color(0xB3101B20),
-                        Color(0xEE081217),
-                      ],
+                if (!legacy)
+                  AnimatedContainer(
+                    duration: Duration(
+                      milliseconds: MediaQuery.disableAnimationsOf(context) ? 0 : 400,
+                    ),
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: palette ?? defaultAlbumPalette,
+                      ),
+                    ),
+                  )
+                else ...[
+                  ColoredBox(color: colors.vinyl),
+                  if (track?.artworkRef != null)
+                    Image.file(
+                      File(track!.artworkRef!),
+                      fit: BoxFit.cover,
+                      cacheWidth: 1024,
+                      errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                    ),
+                  const DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        stops: [0, .35, .65, 1],
+                        colors: [
+                          Color(0xAB07141C),
+                          Color(0x2407141C),
+                          Color(0xB3101B20),
+                          Color(0xEE081217),
+                        ],
+                      ),
                     ),
                   ),
-                ),
+                ],
                 Builder(
                   builder: (context) => SafeArea(
                     bottom: false,
@@ -308,35 +330,45 @@ class _PlayerPageState extends ConsumerState<PlayerPage> with SingleTickerProvid
                                         Center(
                                           child: KeyedSubtree(
                                             key: _discKey,
-                                            child: VinylDisc(
-                                              size: discSize,
-                                              playing: isPlaying,
-                                              artworkPath: track?.artworkRef,
-                                              semanticsLabel: track == null
-                                                  ? l10n.openPlayerEmpty
-                                                  : (isPlaying
-                                                        ? l10n.pauseTrack(track.title)
-                                                        : l10n.playTrack(track.title)),
-                                              onTap: track == null
-                                                  ? null
-                                                  : () => ref
-                                                        .read(playerUiControllerProvider.notifier)
-                                                        .togglePlay(),
-                                              progress: durationMs == 0
-                                                  ? 0
-                                                  : (positionMs / durationMs)
-                                                        .clamp(0.0, 1.0)
-                                                        .toDouble(),
-                                              onArmDragStart: () {
-                                                _dragEntryId = state.snapshot.currentEntryId;
-                                              },
-                                              onArmCancel: () {
-                                                _dragEntryId = null;
-                                              },
-                                              onArmRelease: track == null
-                                                  ? null
-                                                  : (ratio) => _onArmRelease(ratio),
-                                            ),
+                                            child: !legacy
+                                                ? PlayerRipple(
+                                                    size: discSize,
+                                                    playing: isPlaying,
+                                                    path: track?.artworkRef,
+                                                    label: playLabel,
+                                                    onTap: track == null ? null : _onMainPlayButton,
+                                                  )
+                                                : VinylDisc(
+                                                    size: discSize,
+                                                    playing: isPlaying,
+                                                    artworkPath: track?.artworkRef,
+                                                    semanticsLabel: track == null
+                                                        ? l10n.openPlayerEmpty
+                                                        : (isPlaying
+                                                              ? l10n.pauseTrack(track.title)
+                                                              : l10n.playTrack(track.title)),
+                                                    onTap: track == null
+                                                        ? null
+                                                        : () => ref
+                                                              .read(
+                                                                playerUiControllerProvider.notifier,
+                                                              )
+                                                              .togglePlay(),
+                                                    progress: durationMs == 0
+                                                        ? 0
+                                                        : (positionMs / durationMs)
+                                                              .clamp(0.0, 1.0)
+                                                              .toDouble(),
+                                                    onArmDragStart: () {
+                                                      _dragEntryId = state.snapshot.currentEntryId;
+                                                    },
+                                                    onArmCancel: () {
+                                                      _dragEntryId = null;
+                                                    },
+                                                    onArmRelease: track == null
+                                                        ? null
+                                                        : (ratio) => _onArmRelease(ratio),
+                                                  ),
                                           ),
                                         ),
                                         if (state.actionFeedback != null ||
@@ -614,6 +646,24 @@ class _PlayerPageState extends ConsumerState<PlayerPage> with SingleTickerProvid
                     ),
                   ),
                 ),
+                if (!legacy && !widget.locked)
+                  Positioned(
+                    left: 14 + MediaQuery.viewPaddingOf(context).left,
+                    bottom: 10 + MediaQuery.viewPaddingOf(context).bottom,
+                    child: _PlayerIconButton(
+                      key: const Key('player-ripple-settings'),
+                      icon: MinusicIcons.sliders,
+                      label: l10n.rippleSettings,
+                      onTap: () {
+                        AppHaptics.lightImpact();
+                        showAppBottomSheet<void>(
+                          context: context,
+                          barrierColor: Colors.black.withValues(alpha: .08),
+                          builder: (_) => const RippleSettingsSheet(),
+                        );
+                      },
+                    ),
+                  ),
               ],
             ),
           ),

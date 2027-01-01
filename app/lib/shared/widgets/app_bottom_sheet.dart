@@ -15,6 +15,7 @@ Future<T?> showAppBottomSheet<T>({
   required WidgetBuilder builder,
   bool useRootNavigator = true,
   bool isScrollControlled = true,
+  Color? barrierColor,
   BoxConstraints? constraints,
 }) {
   final dark = Theme.of(context).brightness == Brightness.dark;
@@ -28,7 +29,7 @@ Future<T?> showAppBottomSheet<T>({
     isDismissible: true,
     elevation: 0,
     backgroundColor: Colors.transparent,
-    barrierColor: Colors.black.withValues(alpha: dark ? 0.56 : 0.36),
+    barrierColor: barrierColor ?? Colors.black.withValues(alpha: dark ? 0.56 : 0.36),
     constraints: constraints ?? const BoxConstraints(maxWidth: 640),
     builder: (sheetContext) => AppBottomSheet(child: builder(sheetContext)),
   );

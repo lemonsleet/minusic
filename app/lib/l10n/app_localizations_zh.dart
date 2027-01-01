@@ -10,6 +10,45 @@ class AppLocalizationsZh extends AppLocalizations {
   AppLocalizationsZh([String locale = 'zh']) : super(locale);
 
   @override
+  String get rippleSettings => '水波设置';
+
+  @override
+  String get rippleReset => '恢复默认';
+
+  @override
+  String get rippleEdge => '折射范围';
+
+  @override
+  String get rippleRefraction => '折射强度';
+
+  @override
+  String get rippleSpeed => '波动速度';
+
+  @override
+  String get rippleRhythm => '节拍响应';
+
+  @override
+  String get rippleGlow => '光晕强度';
+
+  @override
+  String get rippleDensity => '粒子密度';
+
+  @override
+  String get rippleBrightness => '粒子亮度';
+
+  @override
+  String get rippleStreak => '金色光束';
+
+  @override
+  String get rippleIdle => '暂停速度';
+
+  @override
+  String get rippleScale => '圆环大小';
+
+  @override
+  String get rippleError => '设置读写失败，请重试';
+
+  @override
   String get appName => 'minusic';
 
   @override
