@@ -1,0 +1,103 @@
+{
+  "formalAtStart": {
+    "versionCode": "9",
+    "lastUpdateTime": "2026-12-31 22:14:11",
+    "firstInstallTime": "2026-12-31 20:31:47",
+    "debuggable": true
+  },
+  "coldCache": {
+    "trackKey": "track-8ed12d15e2f7e99ac2d71fbd38756a38",
+    "uri": "content://media/external/audio/media/1000000422",
+    "expectedFile": "4349f49ba77a6a670ed6e6d13e0c65eb.v1.bin",
+    "pickedRow": [
+      779,
+      [
+        540,
+        779
+      ],
+      "whispers-from-the-void\n未知歌手",
+      "[47,706][1033,853]"
+    ],
+    "fileCreated": true,
+    "latencySecFromRowTap": 7.08,
+    "cacheStat": {
+      "inode": 125978,
+      "mtimeSec": 1798728046,
+      "bytes": 16637
+    },
+    "parsed": {
+      "uriHashHex": "cc8151de447b54d8",
+      "sizeBytes": 3661367,
+      "mtimeMs": 1797939242000,
+      "durMs": 152555,
+      "fps": 100,
+      "bpm": 176.673,
+      "conf": 0.1897,
+      "bassFrames": 15255,
+      "bassMean": 53.47,
+      "beats": 439,
+      "medianIntervalMs": 340,
+      "first10BeatsMs": [
+        560,
+        850,
+        1370,
+        1690,
+        2030,
+        2340,
+        2570,
+        2990,
+        3420,
+        3630
+      ],
+      "bytesLen": 16637
+    },
+    "sha256": "45C52F3E4900AEB4CC72D46BFB2223B1699D3ACA724993E4D3BBB9A6A79A382E",
+    "filenameMatches32Hex": false,
+    "uriHashMatchesExpected": true,
+    "sizeMatchesExpected": true,
+    "sessionAfter": [
+      "PLAYING",
+      3,
+      6279,
+      "metadata: size=7, description=whispers-from-the-void, 未知歌手, Download"
+    ]
+  },
+  "warmCache": {
+    "trackKey": "track-8ed12415e2f7da4fd9814711fd21b467",
+    "uri": "content://media/external/audio/media/1000000429",
+    "expectedFile": "8b5175470ece08ab4ff07245eb0f8017.v1.bin",
+    "before": {
+      "inode": 93875,
+      "mtimeSec": 1798728040,
+      "bytes": 23818
+    },
+    "preTapAfterColdStart": {
+      "inode": 93875,
+      "mtimeSec": 1798728040,
+      "bytes": 23818
+    },
+    "after": {
+      "inode": 93875,
+      "mtimeSec": 1798728040,
+      "bytes": 23818
+    },
+    "shaBefore": "69BEAC67E7D54DC93CB0AD03F70C514DB8FEC358C023BEB7EAF217616C91A8D1",
+    "shaAfter": "69BEAC67E7D54DC93CB0AD03F70C514DB8FEC358C023BEB7EAF217616C91A8D1",
+    "contentUnchanged": true,
+    "inodeUnchanged": true,
+    "mtimeBumpedOnTouch": false,
+    "latencySecFromRowTapToCacheTouch": null,
+    "sessionAfter": [
+      "PLAYING",
+      3,
+      30001,
+      "metadata: size=7, description=01.夜曲, 周杰伦, 十一月的肖邦"
+    ]
+  },
+  "formalAtEnd": {
+    "versionCode": "9",
+    "lastUpdateTime": "2026-12-31 22:14:11",
+    "firstInstallTime": "2026-12-31 20:31:47",
+    "debuggable": true
+  }
+}

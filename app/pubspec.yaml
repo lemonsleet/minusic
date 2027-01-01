@@ -48,7 +48,9 @@ dependencies:
   audio_service: ^0.18.19
   audio_session: ^0.2.4
   holographic_ring:
-    path: ../../holographic_ring
+    git:
+      url: https://github.com/lemonsleet/holographic_ring.git
+      ref: v0.1.0
 
 dev_dependencies:
   flutter_test:

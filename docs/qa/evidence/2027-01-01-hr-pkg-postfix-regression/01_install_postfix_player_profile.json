@@ -1,0 +1,33 @@
+{
+  "startedAt": "2026-12-31 22:06:30",
+  "finishedAt": "2026-12-31 22:06:44",
+  "lockToken": "hr_pkg_regress_52d66ca_session_lead",
+  "mp3RemotePath": "/sdcard/Download/hr_saf_beat120.mp3",
+  "explicitId1000002146Ok": true,
+  "fileIdQuery": "Row: 0 _id=1000002146, _data=/storage/emulated/0/Download/hr_saf_beat120.mp3, _size=NULL, date_modified=NULL",
+  "safDocQuery": "",
+  "expectedSafUri": "content://com.android.providers.downloads.documents/document/msf%3A1000002146",
+  "expectedCacheFile": "383bdaa5bcbbaee11357e337eb762875.v1.bin",
+  "expectedUriHashHex": "b0d16b8f52fde5f9",
+  "apkLocalPath": "E:\\deepseek-harness\\work-workspace\\hr-regress-52d66ca-work\\ringdemo-player-profile-postfix.apk",
+  "apkBytes": 109092279,
+  "apkSha256": "05996A8E29A1AF377089B741B566EC2C30B6FCAD5366FD5DB04847C2DEBCC557",
+  "installOk": true,
+  "installOutput": "Performing Streamed Install\r\nSuccess ",
+  "installClicks": 0,
+  "rdPkgInfoAfter": [
+    "versionCode=9 minSdk=26 targetSdk=35",
+    "lastUpdateTime=2026-12-31 22:06:44"
+  ],
+  "formalAfter": {
+    "versionCode": "9",
+    "lastUpdateTime": "2026-12-31 20:59:20",
+    "firstInstallTime": "2026-12-31 20:31:47",
+    "debuggable": true
+  },
+  "screenAfter": {
+    "brightness": "21",
+    "mode": "0",
+    "timeout": "300000"
+  }
+}

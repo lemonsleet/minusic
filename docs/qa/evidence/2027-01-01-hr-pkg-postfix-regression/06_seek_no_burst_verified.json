@@ -1,0 +1,50 @@
+{
+  "slider": [
+    58,
+    1995,
+    1022
+  ],
+  "ringCenter": [
+    540,
+    679
+  ],
+  "swipeFrom": [
+    250,
+    1995
+  ],
+  "swipeTo": [
+    636,
+    1995
+  ],
+  "samples": [
+    [
+      "0.5s",
+      "PLAYING",
+      137614
+    ],
+    [
+      "1.5s",
+      "PLAYING",
+      138814
+    ],
+    [
+      "2.5s",
+      "PLAYING",
+      139814
+    ],
+    [
+      "3.5s",
+      "PLAYING",
+      140732
+    ]
+  ],
+  "advanceMs": 1918,
+  "strictlyMonotonic": true,
+  "seekNoBurstOk": true,
+  "formalAfter": {
+    "versionCode": "9",
+    "lastUpdateTime": "2026-12-31 22:14:11",
+    "firstInstallTime": "2026-12-31 20:31:47",
+    "debuggable": true
+  }
+}

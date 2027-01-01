@@ -3,8 +3,8 @@ id: DOC-QA-EVIDENCE-MANIFEST
 title: QA 证据登记清单（Task 7）
 status: current
 owner: 项目维护者
-version: 1.1.0
-updated: 2026-12-31
+version: 1.2.0
+updated: 2027-01-01
 tags: [evidence, manifest, task-7]
 ---
 
@@ -103,3 +103,13 @@ tags: [evidence, manifest, task-7]
 | 文件 | 字节 / SHA-256 | 来源 | 结果摘要 |
 |---|---|---|---|
 | `2026-12-31-holographic-ring-pkg/README.md` | 23588 B / `AC389576374EE02E2510331ECED038CF144E04D120F0B396E8193F8FE4BAEC2A` | 包 `52d66ca` + minusic `feat/player-holographic-ring-pkg`（仅本地 commit 未 push）测试与真机验证证据汇总 | PASS（未测项与审查后未装机边界见报告 §9） |
+
+## 2027-01-01 `holographic_ring` `52d66ca` 审查后真机回归证据
+
+- 对应规格：`SPEC-2026-12-31-HOLO-RING-OPENSOURCE-PKG`；实施报告：`docs/qa/reports/2026-12-31-holographic-ring-pkg.md` §11。
+- 本批次共 9 份证据文件 + 1 份 `README.md`（逐文件字节数与 SHA-256 完整表见该 README）；此处登记 README 校验值与目录入口。
+- 关键口径：本批全部真机证据在审查修复提交包 `52d66ca` 构建的隔离包 `.ringdemo` 上实测；正式包未触碰。测试跨午夜后最后一项 seek 与清理于 2027-01-01 08:40–08:46 完成，收尾后锁已释放、屏幕恢复 21/0/60000。
+
+| 文件 | 字节 / SHA-256 | 来源 | 结果摘要 |
+|---|---|---|---|
+| `2027-01-01-hr-pkg-postfix-regression/README.md` | 13324 B / `205B4D6F67CADBE247A577A5C8255D77D50171512DE11B5D8F2534D1913F2198` | 包 `52d66ca` + minusic `feat/player-holographic-ring-pkg` 隔离包 `.ringdemo` 回归 | PASS（冷/暖缓存、`getAudioFileStat` 指纹失效、SAF `uriHash`、点环/seek、清理闭环全通过） |

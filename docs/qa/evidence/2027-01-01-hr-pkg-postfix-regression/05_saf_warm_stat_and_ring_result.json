@@ -1,0 +1,172 @@
+{
+  "safPre": {
+    "stat": {
+      "inode": 108209,
+      "mtimeSec": 1798726923,
+      "bytes": 6422
+    },
+    "sha256": "2BED2027313142C5DFBABC5CA1B80EA02D117D6CFA3D5361CC777E437F2AE74B",
+    "parsed": {
+      "uriHashHex": "b0d16b8f52fde5f9",
+      "sizeBytes": 1441375,
+      "mtimeMs": 0,
+      "durMs": 60029,
+      "fps": 100,
+      "bpm": 119.9998,
+      "conf": 0.8359,
+      "bassFrames": 6000,
+      "bassMean": 34.76,
+      "beats": 119,
+      "medianIntervalMs": 500,
+      "first10BeatsMs": [
+        500,
+        1000,
+        1500,
+        2000,
+        2500,
+        3000,
+        3500,
+        4000,
+        4500,
+        5000
+      ],
+      "bytesLen": 6422
+    }
+  },
+  "safWarm": {
+    "loadedByUi": true,
+    "before": {
+      "inode": 108209,
+      "mtimeSec": 1798726923,
+      "bytes": 6422
+    },
+    "after": {
+      "inode": 108209,
+      "mtimeSec": 1798729204,
+      "bytes": 6422
+    },
+    "inodeUnchanged": true,
+    "shaUnchanged": true,
+    "info": {
+      "stat": {
+        "inode": 108209,
+        "mtimeSec": 1798729204,
+        "bytes": 6422
+      },
+      "sha256": "2BED2027313142C5DFBABC5CA1B80EA02D117D6CFA3D5361CC777E437F2AE74B",
+      "parsed": {
+        "uriHashHex": "b0d16b8f52fde5f9",
+        "sizeBytes": 1441375,
+        "mtimeMs": 0,
+        "durMs": 60029,
+        "fps": 100,
+        "bpm": 119.9998,
+        "conf": 0.8359,
+        "bassFrames": 6000,
+        "bassMean": 34.76,
+        "beats": 119,
+        "medianIntervalMs": 500,
+        "first10BeatsMs": [
+          500,
+          1000,
+          1500,
+          2000,
+          2500,
+          3000,
+          3500,
+          4000,
+          4500,
+          5000
+        ],
+        "bytesLen": 6422
+      }
+    }
+  },
+  "safRingBandDiff350ms": 8.003,
+  "ringToggle": {
+    "ringCenter": [
+      540,
+      679
+    ],
+    "ringBounds": "[115,254][965,1105]",
+    "states": [
+      [
+        "PLAYING",
+        3,
+        6438
+      ],
+      [
+        "PAUSED",
+        2,
+        6665
+      ],
+      [
+        "PLAYING",
+        3,
+        8466
+      ]
+    ],
+    "bothWaysOk": true
+  },
+  "seek": {
+    "slider": null,
+    "samples": [],
+    "advanceMs2sWindow": null,
+    "seekNoBurstOk": false
+  },
+  "safSizeFingerprintMutation": {
+    "originalSize": 1441375,
+    "expectedNewSize": 1443423,
+    "mediaStoreRowAfterMutation": "Row: 0 _id=1000002146, _size=1443423, date_modified=1798729308",
+    "safLoadedViaUi": true,
+    "cacheAfterReload": {
+      "stat": {
+        "inode": 125082,
+        "mtimeSec": 1798729424,
+        "bytes": 6422
+      },
+      "sha256": "D00C12B353A120C21D511CDFFEA9BBA5D4C373D19A41024B03EC82F43BD44048",
+      "parsed": {
+        "uriHashHex": "b0d16b8f52fde5f9",
+        "sizeBytes": 1443423,
+        "mtimeMs": 0,
+        "durMs": 60029,
+        "fps": 100,
+        "bpm": 119.9998,
+        "conf": 0.8359,
+        "bassFrames": 6000,
+        "bassMean": 34.76,
+        "beats": 119,
+        "medianIntervalMs": 500,
+        "first10BeatsMs": [
+          500,
+          1000,
+          1500,
+          2000,
+          2500,
+          3000,
+          3500,
+          4000,
+          4500,
+          5000
+        ],
+        "bytesLen": 6422
+      }
+    },
+    "waitSec": 0.14,
+    "cacheHeaderSizeUpdated": true,
+    "inodeChangedOnRewrite": true,
+    "uriHashStillSaf": true,
+    "bpmStill120": true
+  },
+  "restoreAfterMutation": {
+    "restoredExpectedBytes": 1441375,
+    "mediaStoreRow": "Row: 0 _id=1000002146, _size=1441375, date_modified=1798707174"
+  },
+  "formalAfter": {
+    "versionCode": "9",
+    "lastUpdateTime": "2026-12-31 22:14:11",
+    "firstInstallTime": "2026-12-31 20:31:47",
+    "debuggable": true
+  }
+}

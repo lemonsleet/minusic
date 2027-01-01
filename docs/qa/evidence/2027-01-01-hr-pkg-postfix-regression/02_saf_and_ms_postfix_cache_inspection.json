@@ -1,0 +1,58 @@
+{
+  "383bdaa5bcbbaee11357e337eb762875.v1.bin": {
+    "uriHashHex": "b0d16b8f52fde5f9",
+    "sizeBytes": 1441375,
+    "mtimeMs": 0,
+    "durMs": 60029,
+    "fps": 100,
+    "bpm": 119.9998,
+    "conf": 0.8359,
+    "bassFrames": 6000,
+    "bassMean": 34.76,
+    "beats": 119,
+    "medianIntervalMs": 500,
+    "first10BeatsMs": [
+      500,
+      1000,
+      1500,
+      2000,
+      2500,
+      3000,
+      3500,
+      4000,
+      4500,
+      5000
+    ],
+    "bytesLen": 6422,
+    "sha256": "2BED2027313142C5DFBABC5CA1B80EA02D117D6CFA3D5361CC777E437F2AE74B",
+    "statRaw": "108209 1798726923 6422"
+  },
+  "8b5175470ece08ab4ff07245eb0f8017.v1.bin": {
+    "uriHashHex": "c38143b33f7b4cf9",
+    "sizeBytes": 8984434,
+    "mtimeMs": 1797939700000,
+    "durMs": 224610,
+    "fps": 100,
+    "bpm": 115.3897,
+    "conf": 0.0532,
+    "bassFrames": 22460,
+    "bassMean": 96.74,
+    "beats": 431,
+    "medianIntervalMs": 520,
+    "first10BeatsMs": [
+      810,
+      1460,
+      1850,
+      2510,
+      2740,
+      3570,
+      4070,
+      4350,
+      4950,
+      5580
+    ],
+    "bytesLen": 23818,
+    "sha256": "69BEAC67E7D54DC93CB0AD03F70C514DB8FEC358C023BEB7EAF217616C91A8D1",
+    "statRaw": "93875 1798727353 23818"
+  }
+}

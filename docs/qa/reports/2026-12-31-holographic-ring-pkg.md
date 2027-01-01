@@ -3,8 +3,8 @@ id: QA-REPORT-2026-12-31-HOLO-RING-PKG
 title: 开源插件包 holographic_ring 与 minusic 外部接入实施与验证报告
 status: review
 owner: 项目维护者
-version: 1.0.0
-updated: 2026-12-31
+version: 1.1.0
+updated: 2027-01-01
 supersedes: null
 tags: [qa, holographic-ring, open-source-plugin, rhythm, beat-detection, minusic-integration, device-verified]
 ---
@@ -14,8 +14,11 @@ tags: [qa, holographic-ring, open-source-plugin, rhythm, beat-detection, minusic
 - 任务 / 规格编号：`SPEC-2026-12-31-HOLO-RING-OPENSOURCE-PKG`（`docs/superpowers/specs/2026-12-31-holographic-ring-open-source-package-design.md`）。
 - 证据目录索引：`docs/qa/evidence/2026-12-31-holographic-ring-pkg/README.md`（含逐文件字节数与 SHA-256）。
 - 独立代码审查记录：`docs/qa/evidence/2026-12-31-holographic-ring-pkg/code_review_and_disposition.md`。
+- 审查后（`52d66ca`）真机回归与 git tag `v0.1.0` 门禁精选证据：`docs/qa/evidence/2027-01-01-hr-pkg-postfix-regression/README.md`。
 
 ## 0. 一句话结论与重要边界（先读）
+
+> **2027-01-01 状态更新（晚于本节初版快照）**：维护者已于 2026-12-31 晚当次授权 GitHub 建仓/push/tag、minusic 依赖切 git tag `v0.1.0` 与 `.ringdemo` 真机回归。包仓已公开推送 `feat/initial-plugin`（精确 `52d66ca`）与 tag `v0.1.0`；`52d66ca` 隔离包真机回归已补测通过；minusic 已切 git tag `v0.1.0` 并通过全量门禁后推送 `feat/player-holographic-ring-pkg`。下方 §0–§10 保留原实施会话时间快照，最新权威状态以本节提示、§11、`docs/STATUS.md` 与 `docs/HANDOFF.md` 为准。
 
 开源包 `holographic_ring 0.1.0` 已在独立目录完成开发、合规核验、TDD 测试、真机两阶段验证与独立只读代码审查，审查发现的 **1 Critical / 3 Important** 及选定 Minor 已全部按 TDD 修复并本地提交；minusic 已在独立新分支完成外部包接入与全量 PC 门禁、签名/权限核验，并做本地 commit。**两仓均只本地 commit，未 push、未打 tag、未合并 `main`、未建 GitHub 仓、未执行任何 `dart pub publish`（含 `--dry-run`）。**
 
@@ -196,3 +199,69 @@ Git 作者统一为 `lemonsleet <39292981+lemonsleet@users.noreply.github.com>`�
 3. **pub.dev 首发**：由维护者本人先跑 `dart pub publish --dry-run`，再用本人 Google 账号完成 OAuth 后执行 `dart pub publish` 首发 `0.1.0`（pub.dev 版本不可覆盖）；建仓后把 README 的 `doc/demo.gif` 相对路径按需换成 GitHub raw URL。
 4. **正式包处置与覆盖安装授权**：先核查 20:31 / 20:59 外部 ADB 会话是谁操作、正式包原数据是否有备份（本次外部 debug 安装已清数据），再决定是否用含律动的签名 release APK 覆盖安装 `com.lemonsleet.minusic`（若只需恢复功能可用 D7 或本次 release 构建，需维护者明确批准）。
 5. **审查修复 `52d66ca` 真机回归**：若维护者希望正式装机，建议先用 `.ringdemo` 安装 `52d66ca` 对应 profile 包补测一轮「真歌冷/暖缓存命中、SAF 曲目分析、点环与 seek」（因为 `getAudioFileStat` 是新增 Pigeon 通道且缓存格式已变），再装正式包。
+
+## 11. 2027-01-01 补记：审查后真机回归、依赖切 git tag `v0.1.0` 与远端推送（维护者当次授权）
+
+### 11.1 维护者当次授权范围（2026-12-31 晚问答确认）
+- **正式包 `com.lemonsleet.minusic`**：确认为维护者另一会话（`C:\Users\cried\.codex\worktrees\c2aa\transition-trio` 工作树对应的外部 Codex 会话）安装，维护者指示**先不动正式包**；本会话全程未安装、未卸载、未 `force-stop` 正式包。
+- **授权 `.ringdemo` 真机回归**：在隔离包 `com.lemonsleet.minusic.ringdemo` 上安装 `52d66ca` 对应 profile 包并补测。
+- **授权 GitHub 建仓与 push**：在 `lemonsleet` 下建公开仓 `holographic_ring`，push 包代码与 tag `v0.1.0`；minusic 切 git tag 依赖并重跑门禁后 push `feat/player-holographic-ring-pkg`（**不合并 `main`、不打 minusic tag、不执行 `dart pub publish`**，`dart pub publish --dry-run` 与 Google OAuth 发布仍按 SPEC §12 留给维护者本人）。
+
+### 11.2 开源包建仓与推送结果（已由 `gh api` 与 `git ls-remote` 双重核验）
+- 公开仓地址：<https://github.com/lemonsleet/holographic_ring>（`private=false`）。
+- 远端分支 `refs/heads/feat/initial-plugin` = **`52d66ca3cf6dd56af7361f3ece66621d7dd47bee`**（本地 HEAD 精确未变，无新增提交；本地 `master` 保持 `0defd09` 未动）。
+- 远端附注 tag `v0.1.0`（tag 对象 `b641ae118a5bb9c98fd0a819da57a604c16e48f9`）解引用 `refs/tags/v0.1.0^{}` = **`52d66ca3cf6dd56af7361f3ece66621d7dd47bee`**。
+- GitHub 默认分支自动为首个推送分支 `feat/initial-plugin`。
+- 包 README 中的相对图片路径 `![...](doc/demo.gif)` 在 tag URL 下实测 `https://raw.githubusercontent.com/lemonsleet/holographic_ring/v0.1.0/doc/demo.gif` 返回 **HTTP 200 / `image/gif`**（`GIF89a` 魔数正确），GitHub 仓库页可直接渲染，故**未为改图片 URL 而新增包提交**，保持 tag `v0.1.0` 与门禁验证提交精确一致。
+- 本机 `git push` 网络坑记录（供后续会话参考）：系统 `E:/Git/etc/gitconfig` 用 `http.sslBackend=schannel` 且用户 `.gitconfig` 配了 `http.proxy=http://127.0.0.1:7897`，直接 `git push` 报 `schannel: SEC_E_NO_CREDENTIALS`；而 `!gh auth git-credential` 因拉起 `sh.exe` 报 signal pipe `Win32 error 5`。可用命令级参数（不改全局配置）推送成功：
+  `git -c http.sslBackend=openssl -c credential.helper= -c "http.extraHeader=Authorization: Basic <base64(x-access-token:$TOKEN)>" push origin ...`（只读拉取公开仓则用 `git -c http.sslBackend=openssl ls-remote` 即可）。
+
+### 11.3 `52d66ca` 审查后隔离包 `.ringdemo` 真机回归结果（全部实测）
+- **被测构建**：`ringdemo-player-profile-postfix.apk`（109,092,279 B，SHA-256 `05996A8E29A1AF377089B741B566EC2C30B6FCAD5366FD5DB04847C2DEBCC557`，与 `postfix_build_artifacts.json` 一致），经 `aapt dump badging` 核验 `package name='com.lemonsleet.minusic.ringdemo'` 后于 2026-12-31 22:06:44 `adb install -r -t` 安装成功（`Success`）。
+- **设备与时段**：Xiaomi `2201122C`（`zeus`），Android 15（API 35），Impeller Vulkan；主体测试 2026-12-31 22:06–23:04，最后一项 seek 与设备清理在会话跨午夜恢复后于 2027-01-01 08:40–08:46 完成（期间设备锁 token 一直归本会话，正式包无本会话写入）。
+- **证据目录**：`docs/qa/evidence/2027-01-01-hr-pkg-postfix-regression/README.md`（9 份精选证据文件 + README，含字节数与 SHA-256）。
+
+| 验证项 | 实测结果 | 证据文件 |
+|---|---|---|
+| 新缓存文件名与 SAF `uriHash` | SAF 缓存文件名 **`383bdaa5bcbbaee11357e337eb762875.v1.bin`**、`uriHash` = **`b0d16b8f52fde5f9`**，与算法推导逐字一致（32 hex 无 `-`）；BPM **119.9998**、conf **0.8359**、119 拍、间隔中位数 **500ms**、前 10 拍 500..5000ms | `02_saf_and_ms_postfix_cache_inspection.json` |
+| 冷缓存真解码（miss） | `whispers-from-the-void` 无旧缓存时切歌 **7.08s** 落盘 `4349f49ba77a6a670ed6e6d13e0c65eb.v1.bin`，`uriHash=cc8151de447b54d8`、`sizeBytes=3661367`、`mtimeMs=1797939242000` | `03_cold_cache_whispers_result.json` |
+| 暖缓存命中（`getAudioFileStat` 读指纹通过） | 曲目 B→A（`01.夜曲`）切换后 **0.44s** 内 A 缓存被 `touch`（mtime `1798728934`→`1798729044`），**inode 恒为 `105826`、SHA-256 不变**（未走 `.tmp` 重写 rename），证明 `getAudioFileStat` 返回的真实 size/mtime 与缓存头比对通过；另一 MediaStore 曲目头 `mtimeMs=1797939700000` 非零精确值亦证实新通道非恒 0 | `04_warm_cache_hit_ms_result.json`、`02_saf_and_ms_postfix_cache_inspection.json` |
+| SAF 暖命中与 size 指纹失效重分析 | SAF 曲目暖命中 inode `108209` 不变；把测试 mp3 从 `1,441,375 B` 改为 `1,443,423 B` 后 SAF 缓存按 `sizeBytes` 失配 **miss 并重解码**，inode 变为 `125082`、头 `sizeBytes` 更新为 `1443423`；测后原字节恢复，MediaStore `_size`/`date_modified` 恢复 `1441375`/`1798707174`（注：SAF Downloads 文档 `DATE_MODIFIED` 查询为 0，`mtimeMs=0` 属 `statUri` 单列容错设计） | `05_saf_warm_stat_and_ring_result.json` |
+| 点环双向切换与律动像素差 | 点环中心 `(540,679)` 实测 `PLAYING(3)→PAUSED(2)→PLAYING(3)`（`bothWaysOk=true`）；SAF 播放态 350ms 环带像素差 **8.003** | `05_saf_warm_stat_and_ring_result.json`、`08_saf_playing_player_a.png`、`09_saf_playing_player_b.png` |
+| Seek 无连波与位置单调 | 暂停态取滑块 `y=1995`，恢复播放后 swipe `(250,1995)→(636,1995)`，0.5/1.5/2.5/3.5s 采样全 `PLAYING`，位置 `137614→138814→139814→140732ms` 严格单调，2.0s 窗口推进 1918ms（`SEEK_NO_BURST_OK=True`） | `06_seek_no_burst_verified.json` |
+| 设备清理与锁释放 | 屏幕 `21/0/60000`、测试 mp3 删除、`/sdcard` 与 `Download` 零 `hr_*`、MediaStore `_id=1000002146` 与测试名残留 0 行、`.ringdemo` 4 个测试 `.v1.bin` 清空、自有 token 核对后释放锁（`lockFileExistsAfter=false`） | `07_device_cleanup_and_lock_release.json` |
+
+- **本批新查明的两条工程事实（如实记录）**：
+  1. `rhythmControllerProvider` 是懒加载普通 `Provider`，只有 `player_page.dart` 的 `ref.watch(rhythmControllerProvider)` 首次执行时才实例化并注册 `ref.listen`。**若冷启动后一直未进过播放页（仅在库页/搜索页点歌），离线分析不会启动；首次打开播放页后才开始按当前曲目加载**。这是宿主既定接入口径，非包回归。
+  2. 测试中途外部会话未遵守锁互斥：本会话持有 `.device-zeus.lock`（22:06:30 获取）期间，外部 Codex 会话 `c2aa/transition-trio` 于 **22:14:11** 再次对正式包 `adb install -r` 安装了 debug 包（`lastUpdateTime` 由 `20:59:20` 变为 `22:14:11`，`firstInstallTime` 仍 `20:31:47`、未再次清数据）。本会话即时护栏已捕获并停手排查，未触碰正式包，清理结束时正式包保持 `versionCode=9`、`firstInstallTime=20:31:47`、`lastUpdateTime=22:14:11` 的该外部状态。维护者需知悉：多会话并存时 `.device-zeus.lock` 只在遵守该协议的会话间互斥，外部会话仍可直接 `adb install` 正式包。
+
+### 11.4 `app/pubspec.yaml` 切 git tag `v0.1.0` 与全量 PC 门禁（切依赖后新鲜实跑）
+- 依赖形态由 `path: ../../holographic_ring` 切为：
+  ```yaml
+  holographic_ring:
+    git:
+      url: https://github.com/lemonsleet/holographic_ring.git
+      ref: v0.1.0
+  ```
+- `app/pubspec.lock` 同步为 `source: git`、`ref: "v0.1.0"`、`resolved-ref: "52d66ca3cf6dd56af7361f3ece66621d7dd47bee"`；`pub get` 输出 `Changed 1 dependency!`（无其他依赖漂移）。
+
+| 门禁项 | 命令（在 `app/` 或仓库根执行） | 退出码 | 耗时(s) | 实测摘要 |
+|---|---|---:|---:|---|
+| `flutter pub get` | `flutter pub get` | 0 | 2.6 | git tag `v0.1.0` 拉取成功 |
+| `dart format` 写入与纯检查 | `dart format lib test` / `dart format --output=none --set-exit-if-changed lib test` | 0 / 0 | 7.5 / 5.3 | format check exit 0，format 后 git 仅 `pubspec.yaml`/`pubspec.lock` 变更 |
+| `flutter analyze` | `flutter analyze --no-pub` | 0 | 45.3 | `No issues found!` |
+| 全量 Flutter 测试 | `flutter test --concurrency=4 --reporter compact` | 0 | 103.3 | 01:33 +720: All tests passed! |
+| Kotlin JVM 单测 | `gradlew.bat :app:testDebugUnitTest`（JUnit XML 合计） | 0 | 98.4 | XML `tests=26, failures=0, errors=0, skipped=0` |
+| 设计校验 | `python scripts/validate_design.py` | 0 | 0.2 | `DESIGN VALIDATION PASSED` |
+| Release 构建 | `flutter build apk --release --android-project-arg=minusic.keyProperties=...` | 0 | 197.7 | 仅离线核验，**未装机** |
+
+- **切 git tag 依赖后 release 权限与证书核验（Python 直读计算，未安装到正式包）**：
+  - APK 大小 **68,296,499 B**；包名 `com.lemonsleet.minusic`、`versionCode=9`。
+  - 权限较 D7 基线 `app-release-d7.apk`（68,106,282 B）：`added=0`、`removed=0`，`RECORD_AUDIO` 存在性 = **false**。
+  - `apksigner` 证书 SHA-256 与 D7 完全一致：`match=true`（SHA-256 与 D7 证书摘要一致，完整值见 MANIFEST）。
+  - **可复现性铁证**：切 git tag 依赖后构建出的 release APK SHA-256 为 **`1AF8576E511F2503193CD8DC2AB4A4B916EB2BE8AE9500287DED2ADE386C1816`**（68,296,499 B），与此前基于本地 `path` 指向同一提交 `52d66ca` 构建的审查后 release APK 逐字节 SHA-256 完全相同，证明远端 tag `v0.1.0` 源码与本地验证源码一致。
+
+### 11.5 更新后仍未做/边界不变项
+- `dart pub publish --dry-run` 与 `dart pub publish`（需维护者本人 Google OAuth）仍未执行，按 SPEC §12 留给维护者首发 `0.1.0`；若未来切 pub.dev `holographic_ring: ^0.1.0`，需在发布后再改一次 `pubspec.yaml` 并重跑门禁。
+- minusic **未合并 `main`**（`main`/`origin/main` 本地引用仍为 `9006171`，本分支基点 `21f04eb`、merge-base `83679d8`），也未合并回原 `feat/player-hyperos-charging-ring`（该分支仍 `21f04eb`）。`main` 已合入的首页 V5 还原与页面转场修复不在本分支内，后续合入 `main` 时需解冲突并重跑全量门禁与真机回归。
+- 正式包仍为外部 debug 覆盖包（数据早在 20:31 被外部清除，未恢复）；30 分钟带律动 soak、TalkBack 人工遍历、物理耳机插拔、非 Android 真机、Web 运行时行为、Chrome 无头 `flutter test`（本机 iframe 停滞环境限制）、人耳鼓点主观对齐仍未测。

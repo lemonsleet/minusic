@@ -10,11 +10,12 @@
 | docs/eng/MULTI-AGENT-WORKFLOW.md | 多 Agent 并行协作规范（隔离/所有权/集成） | review(待批准) |
 | docs/superpowers/specs/2026-12-31-hyperos-charging-ring-flutter-design.md | 播放页唱片区域替换为 HyperOS 全息玻璃充电环（HolographicChargingRing）参考逆向分析与 Flutter/GLSL 技术方案 | approved |
 | docs/superpowers/specs/2026-12-31-holographic-ring-rhythm-sync-design.md | HolographicChargingRing 音乐节奏自适应律动（BPM 平滑变速呼吸 / 鼓点波纹双形态、免麦克风权限低功耗离线预分析、三方库实包调研对比） | superseded(已并入开源插件包方案) |
-| docs/superpowers/specs/2026-12-31-holographic-ring-open-source-package-design.md | 开源 Flutter 插件包 holographic_ring（光学玻璃环 + 免麦克风离线节拍律动）与 minusic 外部接入跨会话施工交接方案（交指定独立会话实施） | approved(已完成本地实施与验证；合并/推送/对外发布待维护者确认) |
+| docs/superpowers/specs/2026-12-31-holographic-ring-open-source-package-design.md | 开源 Flutter 插件包 holographic_ring（光学玻璃环 + 免麦克风离线节拍律动）与 minusic 外部接入跨会话施工交接方案（交指定独立会话实施） | approved(包已 push v0.1.0 并完成审查后真机回归；minusic 分支已 push；合并 main 与 pub.dev 发布待维护者确认) |
 | docs/qa/reports/2026-12-31-hyperos-charging-ring.md | 播放页唱片区域替换为 HolographicChargingRing 实施与验证报告（全部门禁 exit 0，小米真机 Impeller Vulkan 实测） | verified-pending-owner-visual-review |
 | docs/qa/evidence/2026-12-31-hyperos-charging-ring/README.md | 玻璃充电环参考并排对比图、真机 Demo/播放页截图与语义树证据索引（含 SHA-256 与环境元数据） | current |
-| docs/qa/reports/2026-12-31-holographic-ring-pkg.md | 开源插件包 holographic_ring 与 minusic 外部接入实施与验证报告（阶段一/二门禁、SAF/Seek/温控实测、代码审查修复、未测边界） | review(本地 commit 未 push；52d66ca 未装机回归) |
+| docs/qa/reports/2026-12-31-holographic-ring-pkg.md | 开源插件包 holographic_ring 与 minusic 外部接入实施与验证报告（含 §11 审查后真机回归与 git tag v0.1.0 门禁补记） | review(包 v0.1.0 与 minusic 分支已 push；52d66ca 已装机回归；未合并 main/未 pub 发布) |
 | docs/qa/evidence/2026-12-31-holographic-ring-pkg/README.md | holographic_ring 开源包与 minusic 接入精选证据索引（含逐文件 SHA-256、审查红绿记录、外部覆盖安装正式包只读证据） | current |
+| docs/qa/evidence/2027-01-01-hr-pkg-postfix-regression/README.md | 审查修复后包 `52d66ca` 在 `.ringdemo` 的真机回归与清理证据索引（含 `getAudioFileStat`/新 uriHash/冷暖缓存/seek 与逐文件 SHA-256） | current |
 | docs/templates/HANDOFF.md | 跨会话交接模板 | approved |
 | docs/product/PRD.md | 产品规划 | approved |
 | docs/product/REQUIREMENTS.yaml | 需求清单 | draft |

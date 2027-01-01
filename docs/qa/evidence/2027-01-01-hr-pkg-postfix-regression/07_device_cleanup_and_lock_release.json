@@ -1,0 +1,30 @@
+{
+  "startedAt": "2027-01-01 08:45:55",
+  "formalBefore": {
+    "versionCode": "9",
+    "lastUpdateTime": "2026-12-31 22:14:11",
+    "firstInstallTime": "2026-12-31 20:31:47",
+    "debuggable": true
+  },
+  "screenAfter": {
+    "brightness": "21",
+    "mode": "0",
+    "timeout": "60000"
+  },
+  "sdcardResidualHrRoot": [],
+  "sdcardResidualHrDownload": [],
+  "mediaStoreResidualFileQuery": "No result found.",
+  "mediaStoreResidualAudioQuery": "No result found.",
+  "mediaStoreResidualNameQuery": "No result found.",
+  "rdCacheAfter": [],
+  "formalAfter": {
+    "versionCode": "9",
+    "lastUpdateTime": "2026-12-31 22:14:11",
+    "firstInstallTime": "2026-12-31 20:31:47",
+    "debuggable": true
+  },
+  "lockReleased": true,
+  "lockReleaseMsg": "released our lock (hr_pkg_regress_52d66ca_session_lead)",
+  "lockFileExistsAfter": false,
+  "finishedAt": "2027-01-01 08:46:04"
+}

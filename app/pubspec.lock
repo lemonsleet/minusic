@@ -386,9 +386,11 @@ packages:
   holographic_ring:
     dependency: "direct main"
     description:
-      path: "../../holographic_ring"
-      relative: true
-    source: path
+      path: "."
+      ref: "v0.1.0"
+      resolved-ref: "52d66ca3cf6dd56af7361f3ece66621d7dd47bee"
+      url: "https://github.com/lemonsleet/holographic_ring.git"
+    source: git
     version: "0.1.0"
   hooks:
     dependency: transitive

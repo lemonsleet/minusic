@@ -1,0 +1,34 @@
+{
+  "B_cacheAfterSwitch": {
+    "inode": 125978,
+    "mtimeSec": 1798728998,
+    "bytes": 16637
+  },
+  "A_beforeWarmSwitch": {
+    "inode": 105826,
+    "mtimeSec": 1798728934,
+    "bytes": 23818
+  },
+  "A_afterWarmSwitch": {
+    "inode": 105826,
+    "mtimeSec": 1798729044,
+    "bytes": 23818
+  },
+  "sessionSwitchSec": 0.44,
+  "cacheTouchedSec": 0.44,
+  "inodeUnchanged": true,
+  "contentUnchanged": true,
+  "warmHitProvenByTouchSameInode": true,
+  "finalSession": [
+    "PAUSED",
+    2,
+    300,
+    "metadata: size=7, description=01.夜曲, 周杰伦, 十一月的肖邦"
+  ],
+  "formalAfter": {
+    "versionCode": "9",
+    "lastUpdateTime": "2026-12-31 22:14:11",
+    "firstInstallTime": "2026-12-31 20:31:47",
+    "debuggable": true
+  }
+}
