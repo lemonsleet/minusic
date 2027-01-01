@@ -73,3 +73,11 @@ tags: [handoff, session, holographic-ring, open-source-plugin]
 2. 唯一安全默认动作：**未获维护者当次新指令前不做 merge `main`、不打新 tag、不跑 `dart pub publish`、不动正式包 `com.lemonsleet.minusic`**。
 3. 若获准操作真机：先创建带本会话标识与 ISO 时间的 `.device-zeus.lock`，安装只针对 `.ringdemo`（或经单独批准的正式包恢复），MIUI 安装弹窗自动点击失败立即停止询问维护者；测后清理测试文件、还原屏幕 `21/0/60000` 并核对 token 后释放锁。
 4. 完成后同步：`docs/STATUS.md`、本文件（`docs/HANDOFF.md`）、`docs/INDEX.md`，新增证据登记 `docs/qa/evidence/MANIFEST.md`。
+
+## 9. 2027-01-01 09:50 正式包恢复与包 pub dry-run 补记
+
+- 按维护者本轮指令（「不会有人动正式包了，你就按你推荐开始吧，minusic暂时接入这个包」）已完成：
+  - minusic 继续以 `holographic_ring` git tag `v0.1.0` 接入（`ref: v0.1.0` 不变），未合并 `main`。
+  - 正式包 `com.lemonsleet.minusic` 已由外部 debug 包替换为官方签名 release 包（含律动集成，SHA-256 `1AF8576E…`）。卸载前已用 App 导出 JSON 备份（歌单 1 个 23 条等）并经 `run-as` 备份 sqlite；安装后授权 + 自动全库扫描 + App 内恢复备份全部完成，实测「我的」页 `歌单 1 个 · 23 首` 完整恢复、非 debug 包、权限 granted、0 FATAL/ANR、屏幕 21/0/60000、设备锁已释放。原始库 sqlite 副本、导出备份 JSON 与截图归档在 `E:\deepseek-harness\_archive\2027-01-01-formal-pre-uninstall-backup\`。
+  - 包仓 `dart pub publish --dry-run` 从 exit 65（缺 `meta` 直接依赖声明）修复到干净树 **exit 0 / 0 warnings**（补 `meta: ^1.19.0`、加 pubspec 导入守卫测试、修一处并发测试顺序假设），已推送 `origin/feat/initial-plugin` 至 **`b2c97358abb2f3d9b9f77cd41fa48938a8824c58`**；tag `v0.1.0` 仍指向 `52d66ca` 未移动。
+- 仅剩待维护者本人执行事项：Google OAuth `dart pub publish` 首发（若要求 pub.dev 源码与 git tag 严格对应，可先批准打一个指向 `b2c9735` 的新版本 tag 如 `v0.1.1` 并同步 `version: 0.1.1`），以及后续是否合并 `main`。

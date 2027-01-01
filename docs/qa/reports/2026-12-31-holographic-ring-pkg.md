@@ -3,7 +3,7 @@ id: QA-REPORT-2026-12-31-HOLO-RING-PKG
 title: 开源插件包 holographic_ring 与 minusic 外部接入实施与验证报告
 status: review
 owner: 项目维护者
-version: 1.1.0
+version: 1.2.0
 updated: 2027-01-01
 supersedes: null
 tags: [qa, holographic-ring, open-source-plugin, rhythm, beat-detection, minusic-integration, device-verified]
@@ -265,3 +265,35 @@ Git 作者统一为 `lemonsleet <39292981+lemonsleet@users.noreply.github.com>`�
 - `dart pub publish --dry-run` 与 `dart pub publish`（需维护者本人 Google OAuth）仍未执行，按 SPEC §12 留给维护者首发 `0.1.0`；若未来切 pub.dev `holographic_ring: ^0.1.0`，需在发布后再改一次 `pubspec.yaml` 并重跑门禁。
 - minusic **未合并 `main`**（`main`/`origin/main` 本地引用仍为 `9006171`，本分支基点 `21f04eb`、merge-base `83679d8`），也未合并回原 `feat/player-hyperos-charging-ring`（该分支仍 `21f04eb`）。`main` 已合入的首页 V5 还原与页面转场修复不在本分支内，后续合入 `main` 时需解冲突并重跑全量门禁与真机回归。
 - 正式包仍为外部 debug 覆盖包（数据早在 20:31 被外部清除，未恢复）；30 分钟带律动 soak、TalkBack 人工遍历、物理耳机插拔、非 Android 真机、Web 运行时行为、Chrome 无头 `flutter test`（本机 iframe 停滞环境限制）、人耳鼓点主观对齐仍未测。
+
+## 12. 2027-01-01 上午补记：正式包恢复签名 release 与 pub publish dry-run 合规修复
+
+经维护者本轮指示「不会有人动正式包了，你就按你推荐开始吧，minusic暂时接入这个包」执行：
+
+### 12.1 minusic 依赖形态保持现状
+- `app/pubspec.yaml` 保持 `holographic_ring` 的 `git: url + ref: v0.1.0`（`pubspec.lock` `resolved-ref=52d66ca3cf6dd56af7361f3ece66621d7dd47bee`），minusic 暂按此 git tag 包接入，不合并 `main`、不改 `^0.1.0` 依赖。
+
+### 12.2 正式包 `com.lemonsleet.minusic` 恢复为官方签名 release（含数据保留闭环）
+- **恢复前数据抢救（全部成功）**：
+  1. 卸载前用 `run-as`（当时正式包为外部 DEBUGGABLE 包）只读拉取当前 `minusic.sqlite`（700,416 B，09:18 扫描后版本）与 `shared_prefs` 等到 PC 归档 `E:\deepseek-harness\_archive\2027-01-01-formal-pre-uninstall-backup\`（含 `backup_manifest.json` 与字节 SHA-256）。
+  2. 在卸载前通过 App 自身「设置 → 本地备份与恢复 → 导出备份」导出 JSON 备份 `minusic-20270101-094234.json`（4,276 B，SHA-256 `3BBC7E249D5DC05832038861A47F8B97C753EB23026EF03BD0721E4C683F75CE`），经解析确认包含 `favorites`/`playlists`/`playlistItems`/`playHistory`/`settings`/`trackMetadata` 等 10 个顶层键；在手机保留两处（`/storage/emulated/0/Music/m0-noidx/` 原件与 `/storage/emulated/0/Download/` 副本）并拉取副本到上述 PC 归档目录。
+  - 历史提醒：20:31 被外部 debug 安装清除的最初曲库数据不在本次备份内（那部分当时已被外部清除）；本次保住的是 20:31 之后重新扫描与使用的 1 个歌单（23 条目）等库内数据。
+- **卸载 debug 与安装 release**：先校验 APK 文件字节数 `68,296,499 B`、SHA-256 `1AF8576E511F2503193CD8DC2AB4A4B916EB2BE8AE9500287DED2ADE386C1816`、`aapt` 包名 `com.lemonsleet.minusic` 及 `apksigner` 证书与 D7 一致（`8B819E974BA561D55423BBA13AB5D3E599371303427D101C62EC2F90186939CE`）。`adb uninstall` 返回 `Success`，`adb install` 返回 `Success`（MIUI 本次未弹额外拦截窗）。安装后 `dumpsys package`：`versionCode=9`、`versionName=0.2.0`、`firstInstallTime=lastUpdateTime=2027-01-01 09:43:48`、`flags=[ HAS_CODE ALLOW_CLEAR_USER_DATA ALLOW_BACKUP ]`（**`DEBUGGABLE` 已消失**，官方 release 签名）。
+- **权限授予与数据恢复**：
+  - 通过 `pm grant` 授予 App 声明内的 `READ_MEDIA_AUDIO` 与 `POST_NOTIFICATIONS`（均 `granted=true`）。
+  - 首次启动新 release 后自动完成 MediaStore 全库扫描（库页立即显示曲目列表，后续「我的」页显示歌手 58 位、专辑 74 张）。
+  - 进入「恢复备份 → 选择备份文件」，在 SAF 选择器中选取 `item_root` 卡片中心（避开缩略图预览按钮以防触发 `ACTION_VIEW` ResolverActivity）导入 `minusic-20270101-094234.json`；恢复预览显示 `歌单: 备份 1 / 当前 0`、`歌单条目: 备份 23 / 当前 0`、未解析曲目 **0**、`canReplace=true`。
+  - 点击「先备份当前数据并继续」，安全备份 SAF 对话框自动点「保存」成功（生成 `minusic-20270101-094825.safety.json`），事务提交成功并跳转回设置页（代码仅提交成功走 `router.go`），无报错横幅。
+  - 「我的」页实测标签含 **`歌单\n1 个 · 23 首\n哦哦，23 首`**，底部小唱片为 `当前播放，01.夜曲，已暂停`（**未自动出声播放**）；恢复后 `READ_MEDIA_AUDIO` 与 `POST_NOTIFICATIONS` 仍 `granted=true`；本轮 logcat `--pid` 过滤 **0 FATAL / 0 ANR**。
+- **设备收尾**：屏幕恢复 `21/0/60000`，`.device-zeus.lock` 核对自有 token 后已释放（不存在）；截屏证据含真实歌名，按隐私规范**只存 PC 归档目录 `E:\deepseek-harness\_archive\2027-01-01-formal-pre-uninstall-backup\`**（`formal_restore_preview_ok.png`、`formal_post_restore_settings.png` 等），不入公开 Git 仓库。
+- **新 release 对应的代码/包口径**：本 release APK 即含 `holographic_ring` 律动接入的构建（包源码为 tag `v0.1.0` 的 `52d66ca`，与 git tag 依赖构建产物哈希可复现一致；`52d66ca` 在 `.ringdemo` 上的冷/暖缓存、`getAudioFileStat` 与 SAF 端到端实测见 §11.3）。本次正式包恢复后按指示未在正式包做发声播放测试。
+
+### 12.3 包仓 pub.dev 发布合规修复（`pub publish --dry-run` 由 exit 65 转为 exit 0）
+- 包仓首次执行 `dart pub publish --dry-run` 报 **exit 65**（0 错误转为明确错误）：`lib/src/platform/messages.g.dart` 直接 `import 'package:meta/meta.dart'`，但 `pubspec.yaml` 的 `dependencies` 未声明 `meta`（此前仅靠 Flutter SDK 传递依赖可用）。pub.dev 包名 `holographic_ring` 当前 API 状态仍为 **404（未被占用/未发布）**。
+- 按 TDD 处理：
+  1. 先在 `test/plugin_manifest_test.dart` 新增「`lib/` 所有 `package:` 导入必须在 `dependencies` 声明」守卫测试，跑出红灯（`lib/ imports package:meta but pubspec dependencies lacks meta`）。
+  2. 在 `pubspec.yaml` `dependencies` 加入 `meta: ^1.19.0`（与原锁文件解析版本 `1.19.0` 一致，`pub get` 输出 `from transitive dependency to direct dependency`，`Changed 1 dependency!`）。
+  3. 全量测试时还发现一个既有测试顺序 flake（非业务缺陷）：`requestIds are unique across concurrent controller instances` 在 `getAudioFileStat` 与异步缓存读之间因 IO 完成顺序交错，误判 `requestedIds[0]` 一定属于 `c1`。按根因改为在 `FakePlatformApi` 记录 `uri -> requestId` 映射，按 `content://a`（`c1`）与 `content://b`（`c2`）精确断言取消归属并改条件轮询等待（仅测试改动，生产逻辑一行未动）。
+- **修复后验证（全部新鲜实跑）**：`dart format --set-exit-if-changed` 0 changed、`flutter analyze` **No issues found!**、全量 `flutter test` **42/42 通过**、干净提交后 `dart pub publish --dry-run` **exit 0（Package has 0 warnings，压缩包约 2 MB）**。
+- **推送与 tag 边界**：已作为快进提交 **`b2c97358abb2f3d9b9f77cd41fa48938a8824c58`** 推送至 `origin/feat/initial-plugin`（远端已用 `git ls-remote` 核验）。**已发布的 tag `v0.1.0` 保持精确指向 `52d66ca3` 未移动**（未做任何改写 tag/历史操作），因此 minusic 当前 `ref: v0.1.0` 不受影响（该修复只是 pubspec 直接依赖声明与测试稳定性，不改变运行时行为）。
+- **留给维护者本人 OAuth 首发的二选一提醒**：包 `pubspec.yaml` 当前 `version` 仍为 `0.1.0`。若直接在当前 HEAD（`b2c9735`）跑 `dart pub publish` 发 `0.1.0`，pub.dev 上的 `0.1.0` 会比 git tag `v0.1.0`（`52d66ca`）多出 `meta` 声明与测试修正；若希望 pub.dev `0.1.0` 源码与 git tag 严格一致，可在发布前再打一个指向 `b2c9735` 的 tag（如升级 `0.1.1` 发 `v0.1.1`），需要维护者当次批准打新 tag。
