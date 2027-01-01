@@ -10,6 +10,45 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get rippleSettings => 'Ripple settings';
+
+  @override
+  String get rippleReset => 'Reset';
+
+  @override
+  String get rippleEdge => 'Edge range';
+
+  @override
+  String get rippleRefraction => 'Refraction';
+
+  @override
+  String get rippleSpeed => 'Wave speed';
+
+  @override
+  String get rippleRhythm => 'Beat response';
+
+  @override
+  String get rippleGlow => 'Glow';
+
+  @override
+  String get rippleDensity => 'Spark density';
+
+  @override
+  String get rippleBrightness => 'Spark light';
+
+  @override
+  String get rippleStreak => 'Gold streaks';
+
+  @override
+  String get rippleIdle => 'Idle speed';
+
+  @override
+  String get rippleScale => 'Ring size';
+
+  @override
+  String get rippleError => 'Could not access settings. Try again.';
+
+  @override
   String get appName => 'minusic';
 
   @override

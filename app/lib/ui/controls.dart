@@ -92,6 +92,7 @@ class UiSlider extends StatefulWidget {
     this.min = 0,
     this.max = 1,
     this.step,
+    this.onPreview,
     this.formatValue,
     this.semanticLabel,
     this.enabled = true,
@@ -102,6 +103,9 @@ class UiSlider extends StatefulWidget {
   final double min;
   final double max;
   final double? step;
+
+  /// Continuous drag feedback. onChanged still commits only on release.
+  final ValueChanged<double>? onPreview;
   final String Function(double value)? formatValue;
   final String? semanticLabel;
   final bool enabled;
@@ -231,6 +235,12 @@ class _UiSliderState extends State<UiSlider> with SingleTickerProviderStateMixin
                         }
                       : null,
                   onTapUp: active ? (_) => commit() : null,
+                  onTapCancel: active
+                      ? () {
+                          setState(() => _dragging = false);
+                          _settleThumb();
+                        }
+                      : null,
                   onHorizontalDragStart: active
                       ? (details) {
                           setState(() => _dragging = true);
@@ -239,7 +249,10 @@ class _UiSliderState extends State<UiSlider> with SingleTickerProviderStateMixin
                         }
                       : null,
                   onHorizontalDragUpdate: active
-                      ? (details) => update(details.localPosition.dx)
+                      ? (details) {
+                          update(details.localPosition.dx);
+                          widget.onPreview?.call(_preview);
+                        }
                       : null,
                   onHorizontalDragEnd: active
                       ? (details) => commit(details.primaryVelocity ?? 0)

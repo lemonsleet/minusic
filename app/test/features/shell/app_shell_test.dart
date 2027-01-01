@@ -28,6 +28,9 @@ import 'package:minusic/features/onboarding/data/permission_repository.dart';
 import 'package:minusic/features/player/data/playback_providers.dart';
 import 'package:minusic/features/player/domain/playback_engine.dart';
 import 'package:minusic/features/player/domain/playback_models.dart';
+import 'package:holographic_ring/holographic_ring.dart';
+import 'package:minusic/features/player/ui/player_ripple.dart';
+import 'package:minusic/features/player/ui/ripple_settings.dart';
 import 'package:minusic/features/player/ui/player_disc_flight.dart';
 import 'package:minusic/features/player/ui/player_page.dart';
 import 'package:minusic/features/player/ui/vinyl_disc.dart';
@@ -435,6 +438,7 @@ Future<ProviderContainer> pumpShell(
   List<Track>? tracks,
   AppSettings? settings,
   bool reducedMotion = false,
+  bool legacyVinyl = false,
 }) async {
   final database = AppDatabase.forTest(NativeDatabase.memory());
   addTearDown(database.close);
@@ -450,6 +454,7 @@ Future<ProviderContainer> pumpShell(
   final container = ProviderContainer(
     overrides: [
       if (settings != null) appSettingsProvider.overrideWith((ref) => Stream.value(settings)),
+      if (legacyVinyl) legacyVinylProvider.overrideWithValue(true),
       appDatabaseProvider.overrideWithValue(database),
       audioPermissionRepositoryProvider.overrideWithValue(FakePermissionRepository()),
       libraryRepositoryProvider.overrideWithValue(FakeLibraryRepository(tracks ?? [testTrack()])),
@@ -665,6 +670,86 @@ void main() {
     expect(engine.commands, isEmpty);
   });
 
+  testWidgets('mini disc opens a beat-driven ripple, then idles after a tap', (tester) async {
+    final engine = FakePlaybackEngine(
+      PlaybackSnapshot(currentTrackId: 'track-1', status: PlaybackStatus.playing),
+      currentTrack: testTrack(),
+    );
+    await pumpShell(tester, engine: engine);
+    await tester.tap(find.byKey(navCenterKey));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 80));
+    expect(find.byKey(navDiscFlightKey), findsOneWidget);
+    await settle(tester);
+    HolographicRing ring() => tester.widget<HolographicRing>(find.byType(HolographicRing));
+    expect(find.byType(VinylDisc), findsNothing);
+    expect(ring().style, HolographicRingStyle.waterRipple);
+    expect(ring().rhythmMode, HolographicRhythmMode.beatWave);
+    expect(ring().rhythm, isNotNull);
+    expect(ring().isAnimating, isTrue);
+    await tester.tap(find.byKey(holographicRingKey));
+    await settle(tester);
+    expect(engine.commands.any((c) => c.startsWith('toggle:')), isTrue);
+    engine.emit(engine.snapshot.copyWith(status: PlaybackStatus.paused));
+    await settle(tester);
+    expect(ring().rhythm, isNull);
+    expect(ring().animationSpeed, lessThan(1));
+  });
+
+  testWidgets('ripple sliders preview, persist across reload and reset', (tester) async {
+    final engine = FakePlaybackEngine(
+      PlaybackSnapshot(currentTrackId: 'track-1', status: PlaybackStatus.playing),
+      currentTrack: testTrack(),
+    );
+    final container = await pumpShell(tester, engine: engine);
+    await tester.tap(find.byKey(navCenterKey));
+    await settle(tester);
+    final button = find.byKey(const Key('player-ripple-settings'));
+    final bounds = tester.getRect(button);
+    expect(bounds.left, lessThan(24));
+    expect(bounds.top, greaterThan(tester.getBottomLeft(find.byKey(playerControlRowKey)).dy));
+    expect(bounds.bottom, lessThanOrEqualTo(tester.getBottomLeft(find.byType(PlayerPage)).dy));
+    await tester.tap(button);
+    await settle(tester);
+    final slider = find.byKey(const ValueKey('ripple-edge'));
+    double edge() =>
+        tester.widget<HolographicRing>(find.byType(HolographicRing)).waterRipple.edgeRange;
+    final rect = tester.getRect(slider);
+    final gesture = await tester.startGesture(rect.centerLeft + const Offset(5, 0));
+    await gesture.moveBy(const Offset(28, 0));
+    await tester.pump();
+    await gesture.moveTo(rect.centerRight - const Offset(4, 0));
+    await tester.pump();
+    final preview = edge();
+    expect(preview, greaterThan(.5));
+    await gesture.up();
+    await settle(tester);
+    container.invalidate(rippleSettingsProvider);
+    await settle(tester);
+    expect(edge(), preview);
+    await tester.tap(find.text('恢复默认'));
+    await settle(tester);
+    expect(edge(), .25);
+    expect(await container.read(appDatabaseProvider).readSetting(RippleSettings.storageKey), '{}');
+  });
+
+  testWidgets('reduced motion keeps ripple static and playable without a cover', (tester) async {
+    await pumpShell(
+      tester,
+      engine: FakePlaybackEngine(
+        PlaybackSnapshot(currentTrackId: 'track-1', status: PlaybackStatus.playing),
+        currentTrack: testTrack(),
+      ),
+      reducedMotion: true,
+    );
+    await goTo(tester, '/library/player');
+    final ring = tester.widget<HolographicRing>(find.byType(HolographicRing));
+    expect(ring.isAnimating, isFalse);
+    expect(ring.rhythm, isNull);
+    expect(ring.backgroundImage, isNull);
+    expect(ring.onTap, isNotNull);
+  });
+
   testWidgets('tapping a playing mini disc morphs into the player button and back', (tester) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
@@ -673,7 +758,7 @@ void main() {
       PlaybackSnapshot(currentTrackId: 'track-1', status: PlaybackStatus.playing),
       currentTrack: testTrack(),
     );
-    await pumpShell(tester, engine: engine);
+    await pumpShell(tester, legacyVinyl: true, engine: engine);
     final source = tester.getRect(find.byKey(navCenterKey));
     final library = find.byKey(librarySearchKey);
     final before = tester.getRect(library);
@@ -790,7 +875,7 @@ void main() {
       PlaybackSnapshot(currentTrackId: 'track-1', status: PlaybackStatus.playing),
       currentTrack: testTrack(),
     );
-    await pumpShell(tester, engine: engine, reducedMotion: true);
+    await pumpShell(tester, legacyVinyl: true, engine: engine, reducedMotion: true);
 
     await tester.tap(find.byKey(navCenterKey));
     await tester.pump();
@@ -972,6 +1057,7 @@ void main() {
   testWidgets('reduced motion keeps the vinyl still but preserves controls', (tester) async {
     await pumpShell(
       tester,
+      legacyVinyl: true,
       engine: FakePlaybackEngine(
         PlaybackSnapshot(currentTrackId: 'track-1', status: PlaybackStatus.playing),
         currentTrack: testTrack(),
@@ -1420,7 +1506,7 @@ void main() {
       );
       await goTo(tester, '/library/player');
 
-      final discRect = tester.getRect(find.byKey(vinylDiscKey));
+      final discRect = tester.getRect(find.byKey(holographicRingKey));
       final titleRect = tester.getRect(find.byKey(playerTitleKey));
       final artistRect = tester.getRect(find.byKey(playerArtistKey));
       final timeRect = tester.getRect(find.byKey(playerTimeRowKey));
@@ -1596,7 +1682,7 @@ void main() {
       ),
       currentTrack: testTrack(),
     );
-    await pumpShell(tester, engine: engine);
+    await pumpShell(tester, legacyVinyl: true, engine: engine);
     await goTo(tester, '/library/player');
     final rect = tester.getRect(find.byKey(vinylDiscKey));
     final k = rect.width / 312;
@@ -1628,7 +1714,7 @@ void main() {
       ),
       currentTrack: testTrack(),
     );
-    await pumpShell(tester, engine: engine);
+    await pumpShell(tester, legacyVinyl: true, engine: engine);
     await goTo(tester, '/library/player');
     final rect = tester.getRect(find.byKey(vinylDiscKey));
     final k = rect.width / 312;
