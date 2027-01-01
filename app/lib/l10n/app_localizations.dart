@@ -2259,6 +2259,66 @@ abstract class AppLocalizations {
   /// **'Songs, artists, playlists or albums'**
   String get searchLibraryEntry;
 
+  /// No description provided for @removeTracksTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {count} tracks from library?'**
+  String removeTracksTitle(int count);
+
+  /// No description provided for @removeTracksAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from library'**
+  String get removeTracksAction;
+
+  /// No description provided for @removeFilesOption.
+  ///
+  /// In en, this message translates to:
+  /// **'Also delete local audio files'**
+  String get removeFilesOption;
+
+  /// No description provided for @removeFilesAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete files too'**
+  String get removeFilesAction;
+
+  /// No description provided for @removeTracksBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Tracks will also leave favorites, playlists, history and the queue. Files stay on the device and may return on rescan.'**
+  String get removeTracksBody;
+
+  /// No description provided for @removeFilesWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Tracks will leave the library, favorites, history, all playlists and the queue. Deleted files cannot be restored in the app.'**
+  String get removeFilesWarning;
+
+  /// No description provided for @removePlaylistFilesWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Playlist tracks will leave the library, other playlists, favorites, history and the queue. Deleted files cannot be restored in the app.'**
+  String get removePlaylistFilesWarning;
+
+  /// No description provided for @removeFilesUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'Requires Android 11 or later and up to 2,000 system media library files.'**
+  String get removeFilesUnsupported;
+
+  /// No description provided for @removalFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Operation incomplete. Check the files and library.'**
+  String get removalFailed;
+
+  /// No description provided for @tracksRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'Removed {count} tracks from library'**
+  String tracksRemoved(int count);
+
   /// P0 UX batch label: batchDelete
   ///
   /// In en, this message translates to:

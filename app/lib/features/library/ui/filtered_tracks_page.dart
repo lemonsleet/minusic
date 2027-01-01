@@ -5,6 +5,7 @@ import 'package:minusic/features/collections/data/favorite_repository.dart';
 import 'package:minusic/features/library/data/library_models.dart';
 import 'package:minusic/features/library/ui/browse_providers.dart';
 import 'package:minusic/features/library/ui/library_page.dart';
+import 'package:minusic/features/library/ui/removal_dialog.dart';
 import 'package:minusic/features/player/data/playback_providers.dart';
 import 'package:minusic/l10n/app_localizations.dart';
 import 'package:minusic/shared/playback/queue_launcher.dart';
@@ -13,6 +14,7 @@ import 'package:minusic/shared/widgets/playlist_picker_sheet.dart';
 import 'package:minusic/shared/widgets/track_actions_sheet.dart';
 import 'package:minusic/shared/widgets/track_tile.dart';
 import 'package:minusic/shared/widgets/bottom_clearance.dart';
+import 'package:minusic/ui/buttons.dart';
 import 'package:minusic/ui/icons.dart';
 import 'package:minusic/ui/tokens.dart';
 
@@ -218,6 +220,22 @@ class _FilteredTracksPageState extends ConsumerState<FilteredTracksPage> {
                           color: UiColors.of(context).accentFg,
                         ),
                         label: Text(l10n.batchAddQueue),
+                      ),
+                      UiIconButton(
+                        semanticLabel: l10n.batchDelete,
+                        icon: MinusicIcons.trash,
+                        onPressed: _busy
+                            ? null
+                            : () async {
+                                setState(() => _busy = true);
+                                final removed = await confirmRemoval(context, ref, _selected);
+                                if (mounted) {
+                                  setState(() {
+                                    _busy = false;
+                                    if (removed) _selected.clear();
+                                  });
+                                }
+                              },
                       ),
                     ],
                   ),

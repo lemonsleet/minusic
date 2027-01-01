@@ -57,6 +57,7 @@ void main() {
     await tester.tap(find.text('夜航'));
     await tester.pump();
     expect(find.text('已选择 1 首'), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 300));
     await tester.tap(find.text('取消收藏'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 150));

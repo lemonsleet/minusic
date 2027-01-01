@@ -16,6 +16,7 @@ import 'package:minusic/features/library/ui/immersive_detail_scaffold.dart';
 import 'package:minusic/features/library/ui/library_controller.dart';
 import 'package:minusic/features/player/data/playback_providers.dart';
 import 'package:minusic/features/player/domain/playback_models.dart';
+import 'package:minusic/features/library/ui/removal_dialog.dart';
 import 'package:minusic/l10n/app_localizations.dart';
 import 'package:minusic/shared/feedback/undo_controller.dart';
 import 'package:minusic/shared/playback/queue_launcher.dart';
@@ -397,11 +398,21 @@ mixin TrackSelection<T extends ConsumerStatefulWidget> on ConsumerState<T> {
     );
   }
 
+  Future<void> _batchDelete(List<String> ids) async {
+    if (ids.isEmpty || _batchBusy) return;
+    setState(() => _batchBusy = true);
+    final removed = await confirmRemoval(context, ref, ids);
+    if (!mounted) return;
+    setState(() => _batchBusy = false);
+    if (removed) _exitSelecting();
+  }
+
   Widget selectionActions(List<String> ids) => _SelectionFabBar(
     enabled: ids.isNotEmpty && !_batchBusy,
     onAddQueue: () => _batchQueueAction(ids, next: false),
     onAddPlaylist: () => _batchAddToPlaylist(ids),
     onFavorite: () => _batchFavorite(ids),
+    onDelete: () => _batchDelete(ids),
   );
   void _togglePickAll(List<Track> items) {
     final ids = items.map((t) => t.id).toList();
@@ -786,6 +797,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with TrackSelection<L
                     onAddQueue: () => _batchQueueAction(selectedIds, next: false),
                     onAddPlaylist: () => _batchAddToPlaylist(selectedIds),
                     onFavorite: () => _batchFavorite(selectedIds),
+                    onDelete: () => _batchDelete(selectedIds),
                   ),
                 ),
             ],
@@ -1486,12 +1498,14 @@ class _SelectionFabBar extends StatefulWidget {
     super.key,
     required this.enabled,
     required this.onAddQueue,
+    required this.onDelete,
     required this.onAddPlaylist,
     required this.onFavorite,
   });
 
   final bool enabled;
   final VoidCallback onAddQueue;
+  final VoidCallback onDelete;
   final VoidCallback onAddPlaylist;
   final VoidCallback onFavorite;
 
@@ -1575,6 +1589,14 @@ class _SelectionFabBarState extends State<_SelectionFabBar> with SingleTickerPro
                 label: l10n.favoriteTrack('').trim(),
                 enabled: widget.enabled,
                 onTap: widget.onFavorite,
+              ),
+            ),
+            Expanded(
+              child: _MultiActionButton(
+                icon: MinusicIcons.trash,
+                label: l10n.batchDelete,
+                enabled: widget.enabled,
+                onTap: widget.onDelete,
               ),
             ),
           ],
@@ -1746,6 +1768,7 @@ class _RecentTracksState extends ConsumerState<RecentTracks> with TrackSelection
                 onAddQueue: () => _batchQueueAction(ids, next: false),
                 onAddPlaylist: () => _batchAddToPlaylist(ids),
                 onFavorite: () => _batchFavorite(ids),
+                onDelete: () => _batchDelete(ids),
               ),
             ),
         ],

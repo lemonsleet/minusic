@@ -184,7 +184,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('已选择 0 首'), findsOneWidget);
     expect(find.byKey(libraryMultiSelectBarKey), findsOneWidget);
-    expect(find.text('删除'), findsNothing);
+    expect(find.text('删除'), findsOneWidget);
+    await tester.tap(find.text('删除'));
+    await tester.pumpAndSettle();
+    expect(find.text('同时删除本地歌曲文件'), findsNothing);
 
     await tester.tap(find.text('全选'));
     await tester.pumpAndSettle();

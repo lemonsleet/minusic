@@ -13,7 +13,7 @@ import 'package:minusic/features/library/ui/library_page.dart';
 import 'package:minusic/l10n/app_localizations.dart';
 import 'package:minusic/shared/feedback/undo_controller.dart';
 import 'package:minusic/shared/playback/queue_launcher.dart';
-import 'package:minusic/shared/widgets/confirm_dialog.dart';
+import 'package:minusic/features/library/ui/removal_dialog.dart';
 import 'package:minusic/shared/widgets/inline_feedback.dart';
 import 'package:minusic/shared/widgets/track_actions_sheet.dart';
 import 'package:minusic/shared/widgets/track_tile.dart';
@@ -636,18 +636,16 @@ class _PlaylistDetailPageState extends ConsumerState<PlaylistDetailPage>
   }
 
   Future<void> _delete(PlaylistSummary summary) async {
-    final l10n = AppLocalizations.of(context)!;
-    final confirmed = await showConfirmDialog(
-      context,
-      title: l10n.playlistDelete,
-      message: l10n.playlistDeleteConfirm(summary.name),
-      confirmLabel: l10n.playlistDelete,
-      danger: true,
-    );
-    if (!confirmed || !mounted) return;
-    await ref.read(playlistRepositoryProvider).deletePlaylist(summary.id);
-    ref.read(undoControllerProvider.notifier).pushMessage(l10n.playlistDeleted(summary.name));
+    final items = await ref.read(playlistItemsProvider(summary.id).future);
     if (!mounted) return;
+    final removed = await confirmRemoval(
+      context,
+      ref,
+      items.map((item) => item.trackId),
+      playlistId: summary.id,
+      playlistName: summary.name,
+    );
+    if (!removed || !mounted) return;
     // Playlists live inside Mine now; return to the branch root.
     context.go(playlistBranchPrefix(context));
   }

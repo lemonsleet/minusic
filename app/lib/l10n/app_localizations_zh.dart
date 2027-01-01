@@ -1202,6 +1202,40 @@ class AppLocalizationsZh extends AppLocalizations {
   String get searchLibraryEntry => '歌曲、歌手、歌单或专辑';
 
   @override
+  String removeTracksTitle(int count) {
+    return '从曲库移除 $count 首歌曲？';
+  }
+
+  @override
+  String get removeTracksAction => '移出曲库';
+
+  @override
+  String get removeFilesOption => '同时删除本地歌曲文件';
+
+  @override
+  String get removeFilesAction => '同时删除文件';
+
+  @override
+  String get removeTracksBody => '将同时从收藏、歌单、历史和播放队列中移除。本地文件保留，重新扫描时可能再次出现。';
+
+  @override
+  String get removeFilesWarning => '所选歌曲将从曲库、收藏、历史和所有歌单及播放队列中移除。删除的文件无法在应用内恢复。';
+
+  @override
+  String get removePlaylistFilesWarning => '歌单中的歌曲将从曲库及其他歌单、收藏、历史和队列中移除。删除的文件无法在应用内恢复。';
+
+  @override
+  String get removeFilesUnsupported => '仅支持 Android 11 及以上系统曲库中的歌曲，每次最多 2000 个文件。';
+
+  @override
+  String get removalFailed => '操作未完成，请检查文件和曲库状态。';
+
+  @override
+  String tracksRemoved(int count) {
+    return '已从曲库移除 $count 首歌曲';
+  }
+
+  @override
   String get batchDelete => '删除';
 
   @override

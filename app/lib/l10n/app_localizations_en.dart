@@ -1220,6 +1220,44 @@ class AppLocalizationsEn extends AppLocalizations {
   String get searchLibraryEntry => 'Songs, artists, playlists or albums';
 
   @override
+  String removeTracksTitle(int count) {
+    return 'Remove $count tracks from library?';
+  }
+
+  @override
+  String get removeTracksAction => 'Remove from library';
+
+  @override
+  String get removeFilesOption => 'Also delete local audio files';
+
+  @override
+  String get removeFilesAction => 'Delete files too';
+
+  @override
+  String get removeTracksBody =>
+      'Tracks will also leave favorites, playlists, history and the queue. Files stay on the device and may return on rescan.';
+
+  @override
+  String get removeFilesWarning =>
+      'Tracks will leave the library, favorites, history, all playlists and the queue. Deleted files cannot be restored in the app.';
+
+  @override
+  String get removePlaylistFilesWarning =>
+      'Playlist tracks will leave the library, other playlists, favorites, history and the queue. Deleted files cannot be restored in the app.';
+
+  @override
+  String get removeFilesUnsupported =>
+      'Requires Android 11 or later and up to 2,000 system media library files.';
+
+  @override
+  String get removalFailed => 'Operation incomplete. Check the files and library.';
+
+  @override
+  String tracksRemoved(int count) {
+    return 'Removed $count tracks from library';
+  }
+
+  @override
   String get batchDelete => 'Delete';
 
   @override

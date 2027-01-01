@@ -15,7 +15,7 @@ import 'package:minusic/features/player/domain/playback_models.dart';
 import 'package:minusic/l10n/app_localizations.dart';
 import 'package:minusic/shared/feedback/undo_controller.dart';
 import 'package:minusic/shared/playback/queue_launcher.dart';
-import 'package:minusic/shared/widgets/confirm_dialog.dart';
+import 'package:minusic/features/library/ui/removal_dialog.dart';
 import 'package:minusic/shared/widgets/playlist_picker_sheet.dart';
 import 'package:minusic/shared/widgets/track_actions_sheet.dart';
 import 'package:minusic/shared/widgets/track_tile.dart';
@@ -343,40 +343,11 @@ class ImmersiveDetailPageState extends ConsumerState<ImmersiveDetailPage> {
 
   Future<void> _deleteBatch() async {
     if (_selected.isEmpty || _busy) return;
-    final l10n = AppLocalizations.of(context)!;
-    final count = _selected.length;
-    final confirmed = await showConfirmDialog(
-      context,
-      title: l10n.playlistDelete,
-      message: l10n.multiSelectTitle(count),
-      confirmLabel: l10n.confirm,
-      danger: true,
-    );
-    if (!mounted || !confirmed) return;
-    final ids = _selected.toList();
-    final repository = ref.read(favoriteRepositoryProvider);
     setState(() => _busy = true);
-    var done = 0;
-    var skipped = 0;
-    // Removal from the library means detaching the user references this page
-    // owns; the original audio file is never deleted (PAGES.md 删除确认).
-    for (final id in ids) {
-      try {
-        await repository.setFavorite(id, false);
-        done++;
-      } catch (_) {
-        skipped++;
-      }
-    }
+    final removed = await confirmRemoval(context, ref, _selected);
     if (!mounted) return;
     setState(() => _busy = false);
-    _exitSelection();
-    ref
-        .read(undoControllerProvider.notifier)
-        .pushMessage(
-          l10n.batchPartialResult(done, skipped),
-          tone: skipped == 0 ? UndoTone.success : UndoTone.warning,
-        );
+    if (removed) _exitSelection();
   }
 
   List<ImmersiveTrackItem> _visibleTracks() {
@@ -886,7 +857,7 @@ class ImmersiveDetailPageState extends ConsumerState<ImmersiveDetailPage> {
           ),
           _FloatBarButton(
             icon: MinusicIcons.trash,
-            label: l10n.playlistDelete.substring(0, 2),
+            label: l10n.batchDelete,
             enabled: enabled,
             danger: true,
             onTap: _deleteBatch,

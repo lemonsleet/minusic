@@ -762,6 +762,18 @@
   "@searchLibraryEntry": {
     "description": "P0 UX batch label: searchLibraryEntry"
   },
+  "removeTracksTitle": "Remove {count} tracks from library?",
+  "@removeTracksTitle": {"placeholders":{"count":{"type":"int"}}},
+  "removeTracksAction": "Remove from library",
+  "removeFilesOption": "Also delete local audio files",
+  "removeFilesAction": "Delete files too",
+  "removeTracksBody": "Tracks will also leave favorites, playlists, history and the queue. Files stay on the device and may return on rescan.",
+  "removeFilesWarning": "Tracks will leave the library, favorites, history, all playlists and the queue. Deleted files cannot be restored in the app.",
+  "removePlaylistFilesWarning": "Playlist tracks will leave the library, other playlists, favorites, history and the queue. Deleted files cannot be restored in the app.",
+  "removeFilesUnsupported": "Requires Android 11 or later and up to 2,000 system media library files.",
+  "removalFailed": "Operation incomplete. Check the files and library.",
+  "tracksRemoved": "Removed {count} tracks from library",
+  "@tracksRemoved": {"placeholders":{"count":{"type":"int"}}},
   "batchDelete": "Delete",
   "@batchDelete": {
     "description": "P0 UX batch label: batchDelete"
