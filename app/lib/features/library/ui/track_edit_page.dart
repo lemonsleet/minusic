@@ -780,11 +780,12 @@ class _AddLyricsState extends ConsumerState<_AddLyrics> {
     } catch (_) {
       _error = save ? strings.trackEditSaveFailed : strings.lyricsImportFailed;
     } finally {
-      if (mounted)
+      if (mounted) {
         setState(() {
           _saving = false;
           _importing = false;
         });
+      }
     }
   }
 

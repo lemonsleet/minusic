@@ -168,6 +168,24 @@ void main() {
     expect(find.text('PLAYER_STUB'), findsOneWidget);
   });
 
+  testWidgets('hold selects at 450ms and 10dp movement cancels it', (tester) async {
+    final db = await seed();
+    await _pumpAlbum(tester, db);
+    final row = find.text('夜航');
+    final drag = await tester.startGesture(tester.getCenter(row));
+    await drag.moveBy(const Offset(10, 0));
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.text('已选择 1 首'), findsNothing);
+    await drag.cancel();
+    final hold = await tester.startGesture(tester.getCenter(row));
+    await tester.pump(const Duration(milliseconds: 449));
+    expect(find.text('已选择 1 首'), findsNothing);
+    await tester.pump(const Duration(milliseconds: 1));
+    await hold.up();
+    await tester.pump();
+    expect(find.text('已选择 1 首'), findsOneWidget);
+  });
+
   testWidgets('batch starts with 0 selected disabled and queue submit exits with feedback', (
     tester,
   ) async {
@@ -185,6 +203,7 @@ void main() {
     await tester.tap(find.text('夜航'));
     await tester.pump();
     expect(find.text('已选择 1 首'), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 300));
     await tester.tap(find.text('加入播放列表'));
     await _settleFrames(tester);
     expect(engine.commands, contains('append:${stableTrackIdForFile("media-store:1")}'));
@@ -208,6 +227,7 @@ void main() {
     await tester.pump();
     await tester.tap(find.text('夜航'));
     await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
     await tester.tap(find.text('加入歌单'));
     await tester.pumpAndSettle();
     // Close bottom sheet without adding.

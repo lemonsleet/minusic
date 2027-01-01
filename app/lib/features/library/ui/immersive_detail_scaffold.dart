@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'dart:math' as math;
 
+import 'package:flutter/gestures.dart';
 // ignore: deprecated_member_use — 待设计重做迁移 material_ui
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -499,7 +500,16 @@ class ImmersiveDetailPageState extends ConsumerState<ImmersiveDetailPage> {
                     left: 16,
                     right: 16,
                     bottom: bottomInset + 24,
-                    child: _buildFloatBar(l10n),
+                    child: TweenAnimationBuilder<double>(
+                      duration: MediaQuery.disableAnimationsOf(context)
+                          ? Duration.zero
+                          : const Duration(milliseconds: 300),
+                      curve: Curves.easeOutCubic,
+                      tween: Tween(begin: 0, end: 1),
+                      builder: (context, value, child) =>
+                          Transform.translate(offset: Offset(0, 108 * (1 - value)), child: child),
+                      child: _buildFloatBar(l10n),
+                    ),
                   ),
               ],
             ),
@@ -1007,99 +1017,122 @@ class _TrackRow extends StatelessWidget {
       button: true,
       selected: selecting ? selected : null,
       label: '${track.title}，${track.artistName}',
-      child: InkWell(
-        onLongPress: onHold,
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
-        child: Container(
-          constraints: const BoxConstraints(minHeight: 62),
-          padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 8),
-          // Selected rows deliberately keep a transparent background
-          // (DESIGN.md 多选态: 选中行不加背景色).
-          color: Colors.transparent,
-          child: Row(
-            children: [
-              if (selecting)
-                _SelectCircle(selected: selected, onTap: onTap, semanticLabel: track.title),
-              if (selecting) const SizedBox(width: 12),
-              if (numbered)
-                SizedBox(
-                  width: 46,
-                  child: Text(
-                    '$number',
-                    key: Key('detail-track-number-$number'),
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 15,
-                      color: current ? immersiveCurrentTitle : Colors.white.withValues(alpha: 0.66),
-                      fontWeight: current ? FontWeight.w700 : FontWeight.w400,
-                      fontFeatures: const [FontFeature.tabularFigures()],
-                    ),
-                  ),
-                )
-              else
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(6),
-                  child: Container(
+      child: RawGestureDetector(
+        gestures: {
+          if (onHold != null)
+            _SelectionHold: GestureRecognizerFactoryWithHandlers<_SelectionHold>(
+              _SelectionHold.new,
+              (recognizer) => recognizer.onLongPress = onHold,
+            ),
+        },
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(12),
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 62),
+            padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 8),
+            // Selected rows deliberately keep a transparent background
+            // (DESIGN.md 多选态: 选中行不加背景色).
+            color: Colors.transparent,
+            child: Row(
+              children: [
+                if (selecting)
+                  _SelectCircle(selected: selected, onTap: onTap, semanticLabel: track.title),
+                if (selecting) const SizedBox(width: 12),
+                if (numbered)
+                  SizedBox(
                     width: 46,
-                    height: 46,
-                    color: const Color(0xFF101418),
-                    child: track.artworkRef == null
-                        ? const MinusicIcon(MinusicIcons.music, color: Colors.white54, size: 22)
-                        : Image.file(
-                            File(track.artworkRef!),
-                            fit: BoxFit.cover,
-                            cacheWidth: 92,
-                            cacheHeight: 92,
-                            errorBuilder: (_, _, _) => const MinusicIcon(
-                              MinusicIcons.music,
-                              color: Colors.white54,
-                              size: 22,
-                            ),
-                          ),
-                  ),
-                ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      track.title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                    child: Text(
+                      '$number',
+                      key: Key('detail-track-number-$number'),
+                      textAlign: TextAlign.center,
                       style: TextStyle(
-                        color: current ? immersiveCurrentTitle : Colors.white,
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
+                        fontSize: 15,
+                        color: current
+                            ? immersiveCurrentTitle
+                            : Colors.white.withValues(alpha: 0.66),
+                        fontWeight: current ? FontWeight.w700 : FontWeight.w400,
+                        fontFeatures: const [FontFeature.tabularFigures()],
                       ),
                     ),
-                    const SizedBox(height: 2),
-                    Text(
-                      FailedTrackScope.contains(context, track.id)
-                          ? AppLocalizations.of(context)!.trackUnplayable
-                          : track.artistName,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(color: Colors.white.withValues(alpha: 0.66), fontSize: 13),
+                  )
+                else
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(6),
+                    child: Container(
+                      width: 46,
+                      height: 46,
+                      color: const Color(0xFF101418),
+                      child: track.artworkRef == null
+                          ? const MinusicIcon(MinusicIcons.music, color: Colors.white54, size: 22)
+                          : Image.file(
+                              File(track.artworkRef!),
+                              fit: BoxFit.cover,
+                              cacheWidth: 92,
+                              cacheHeight: 92,
+                              errorBuilder: (_, _, _) => const MinusicIcon(
+                                MinusicIcons.music,
+                                color: Colors.white54,
+                                size: 22,
+                              ),
+                            ),
                     ),
-                  ],
+                  ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        track.title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: current ? immersiveCurrentTitle : Colors.white,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        FailedTrackScope.contains(context, track.id)
+                            ? AppLocalizations.of(context)!.trackUnplayable
+                            : track.artistName,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(color: Colors.white.withValues(alpha: 0.66), fontSize: 13),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-              if (!selecting && trailing != null) trailing!,
-              if (!selecting && onMenu != null)
-                _BareIconButton(
-                  onPressed: onMenu!,
-                  tooltip: AppLocalizations.of(context)!.moreTrackActions,
-                  icon: MinusicIcons.more,
-                  color: Colors.white.withValues(alpha: 0.75),
-                ),
-            ],
+                if (!selecting && trailing != null) trailing!,
+                if (!selecting && onMenu != null)
+                  _BareIconButton(
+                    onPressed: onMenu!,
+                    tooltip: AppLocalizations.of(context)!.moreTrackActions,
+                    icon: MinusicIcons.more,
+                    color: Colors.white.withValues(alpha: 0.75),
+                  ),
+              ],
+            ),
           ),
         ),
       ),
     );
+  }
+}
+
+class _SelectionHold extends LongPressGestureRecognizer {
+  _SelectionHold() : super(duration: const Duration(milliseconds: 450));
+
+  @override
+  void handlePrimaryPointer(PointerEvent event) {
+    if (event is PointerMoveEvent && (event.position - initialPosition!.global).distance >= 10) {
+      resolve(GestureDisposition.rejected);
+      return;
+    }
+    super.handlePrimaryPointer(event);
   }
 }
 

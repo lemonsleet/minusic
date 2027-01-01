@@ -107,8 +107,9 @@ class _TrackInfoPageState extends ConsumerState<TrackInfoPage> {
                         value: value,
                         onAdd: () async {
                           final saved = await showAddLyrics(context, trackId, value);
-                          if (mounted && saved == true)
+                          if (mounted && saved == true) {
                             ref.invalidate(trackDetailProvider(trackId));
+                          }
                         },
                       ),
                       const SizedBox(height: 22),
