@@ -68,6 +68,17 @@ void main() {
     await tester.tap(find.text('全选'));
     await tester.pumpAndSettle();
     expect(find.text('已选择 1 首'), findsOneWidget);
+    expect(find.text('删除'), findsOneWidget);
+    await tester.tap(find.text('删除'));
+    await tester.pumpAndSettle();
+    expect(find.text('从曲库移除 1 首歌曲？'), findsOneWidget);
+    await tester.tap(find.text('取消'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), '夜航');
+    await tester.pumpAndSettle();
+    expect(find.text('已选择 0 首'), findsOneWidget);
+    await tester.enterText(find.byType(TextField), '夜');
+    await tester.pumpAndSettle();
     await tester.tap(find.text('完成'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('歌单'));

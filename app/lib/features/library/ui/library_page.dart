@@ -378,6 +378,12 @@ mixin TrackSelection<T extends ConsumerStatefulWidget> on ConsumerState<T> {
   }
 
   bool get selectingTracks => _selecting;
+  List<String> get pickedIds => _selected.toList(growable: false);
+  void replacePicked(Iterable<String> ids) => setState(() {
+    _selected
+      ..clear()
+      ..addAll(ids);
+  });
   bool picked(String id) => _selected.contains(id);
   void toggleEntry(String id) => _toggleSelect(id);
   void exitPicking() => _exitSelecting();

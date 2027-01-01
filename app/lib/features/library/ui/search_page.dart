@@ -52,39 +52,45 @@ class SearchPage extends ConsumerStatefulWidget {
   ConsumerState<SearchPage> createState() => _SearchPageState();
 }
 
-class _SearchPageState extends ConsumerState<SearchPage> {
+class _SearchPageState extends ConsumerState<SearchPage> with TrackSelection<SearchPage> {
   late final TextEditingController _controller = TextEditingController(
     text: ref.read(searchQueryProvider),
   );
   late final ScrollController _scrollController = ScrollController(
     initialScrollOffset: widget.initialScrollOffset,
   );
-  final _selected = <String>{};
-  bool _selecting = false;
-  bool _allSelected = false;
   int _request = 0;
+
+  void _beginSelection([String? id]) {
+    FocusScope.of(context).unfocus();
+    _request++;
+    startPicking();
+    if (id != null) toggleEntry(id);
+  }
+
+  void _toggleTrack(String id) {
+    _request++;
+    AppHaptics.selectionClick();
+    if (selectingTracks) {
+      toggleEntry(id);
+    } else {
+      _beginSelection(id);
+    }
+  }
 
   Future<void> _toggleAll(TrackListParams params, bool checked) async {
     final request = ++_request;
     AppHaptics.selectionClick();
     if (checked) {
-      setState(() {
-        _allSelected = false;
-        _selected.clear();
-      });
+      replacePicked(const []);
       return;
     }
     try {
       final matches = await ref
           .read(libraryRepositoryProvider)
           .loadTracks(params.toQuery(limit: -1));
-      if (!mounted || request != _request || !_selecting) return;
-      setState(() {
-        _selected
-          ..clear()
-          ..addAll(matches.map((t) => t.id));
-        _allSelected = matches.isNotEmpty;
-      });
+      if (!mounted || request != _request || !selectingTracks) return;
+      replacePicked(matches.map((t) => t.id));
     } catch (_) {
       if (mounted && request == _request) {
         ref
@@ -96,8 +102,7 @@ class _SearchPageState extends ConsumerState<SearchPage> {
 
   void _queryChanged(String value) {
     _request++;
-    _selected.clear();
-    _allSelected = false;
+    if (selectingTracks) replacePicked(const []);
     ref.read(searchQueryProvider.notifier).update(value);
   }
 
@@ -111,13 +116,9 @@ class _SearchPageState extends ConsumerState<SearchPage> {
 
   void _onScopeChanged(SearchScope scope) {
     ref.read(searchScopeProvider.notifier).update(scope);
-    if (_selecting && scope != SearchScope.tracks) {
-      setState(() {
-        _selecting = false;
-        _request++;
-        _allSelected = false;
-        _selected.clear();
-      });
+    if (selectingTracks && scope != SearchScope.tracks) {
+      _request++;
+      exitPicking();
     }
   }
 
@@ -127,13 +128,9 @@ class _SearchPageState extends ConsumerState<SearchPage> {
   }
 
   void _exitSearch() {
-    if (_selecting) {
-      setState(() {
-        _selecting = false;
-        _request++;
-        _allSelected = false;
-        _selected.clear();
-      });
+    if (selectingTracks) {
+      _request++;
+      exitPicking();
       return;
     }
     Navigator.of(context).maybePop();
@@ -177,10 +174,11 @@ class _SearchPageState extends ConsumerState<SearchPage> {
       l10n.playlistsTitle,
       l10n.albumsTitle,
     ];
+    final selected = pickedIds;
     final checked =
-        _allSelected ||
-        (tracks.isNotEmpty &&
-            _selected.length == tracks.length &&
+        tracks.isNotEmpty &&
+        tracks.every((t) => picked(t.id)) &&
+        (selected.length > tracks.length ||
             !ref.read(pagedTracksProvider(trackParams).notifier).canLoadMore());
     final rows = <Widget Function(BuildContext)>[];
     if (tracksError) {
@@ -265,15 +263,11 @@ class _SearchPageState extends ConsumerState<SearchPage> {
     }
 
     return PopScope(
-      canPop: !_selecting,
+      canPop: !selectingTracks,
       onPopInvokedWithResult: (didPop, result) {
-        if (!didPop && _selecting) {
-          setState(() {
-            _selecting = false;
-            _request++;
-            _allSelected = false;
-            _selected.clear();
-          });
+        if (!didPop && selectingTracks) {
+          _request++;
+          exitPicking();
         }
       },
       child: SafeArea(
@@ -291,128 +285,149 @@ class _SearchPageState extends ConsumerState<SearchPage> {
               child: SizedBox(
                 width: constraints.maxWidth,
                 height: fixedH,
-                child: CustomScrollView(
-                  controller: _scrollController,
-                  keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-                  slivers: [
-                    SliverToBoxAdapter(
-                      child: Padding(
-                        padding: EdgeInsets.fromLTRB(inset, 12, inset, 10),
-                        child: SizedBox(
-                          height: titleH - 22,
-                          child: Align(
-                            alignment: Alignment.centerLeft,
-                            child: Text(
-                              l10n.searchTitle,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                color: colors.text,
-                                fontSize: 24,
-                                fontWeight: FontWeight.w800,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    CustomScrollView(
+                      controller: _scrollController,
+                      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+                      slivers: [
+                        SliverToBoxAdapter(
+                          child: Padding(
+                            padding: EdgeInsets.fromLTRB(inset, 12, inset, 10),
+                            child: SizedBox(
+                              height: titleH - 22,
+                              child: Align(
+                                alignment: Alignment.centerLeft,
+                                child: Text(
+                                  l10n.searchTitle,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    color: colors.text,
+                                    fontSize: 24,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
                               ),
                             ),
                           ),
                         ),
-                      ),
-                    ),
-                    SliverPersistentHeader(
-                      pinned: true,
-                      delegate: SearchWrapHeaderDelegate(
-                        extent: 22 + innerH,
-                        boxHeight: boxHeight,
-                        childBuilder: (context, stuck) => SizedBox(
-                          height: innerH,
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              SizedBox(
-                                height: boxHeight,
-                                child: SearchBarShell(
-                                  inSearchMode: true,
-                                  controller: _controller,
-                                  autofocus: true,
-                                  onBack: _exitSearch,
-                                  onChanged: _queryChanged,
-                                ),
-                              ),
-                              SizedBox(height: largeText ? 4 : 3),
-                              SizedBox(
-                                height: chipsExtent,
-                                child: Row(
-                                  children: [
-                                    if (_selecting) ...[
-                                      AppCheckbox(
-                                        value: checked,
-                                        semanticLabel: l10n.selectAll,
-                                        onChanged: (_) => _toggleAll(trackParams, checked),
-                                      ),
-                                      UiButton(
-                                        variant: UiButtonVariant.text,
-                                        padding: const EdgeInsets.symmetric(horizontal: 6),
-                                        label: checked ? l10n.selectAllClear : l10n.selectAll,
-                                        onPressed: () => _toggleAll(trackParams, checked),
-                                      ),
-                                      Expanded(
-                                        child: Text(
-                                          l10n.multiSelectTitle(_selected.length),
-                                          textAlign: TextAlign.center,
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: TextStyle(color: colors.muted, fontSize: 13),
-                                        ),
-                                      ),
-                                      UiButton(
-                                        variant: UiButtonVariant.text,
-                                        padding: EdgeInsets.zero,
-                                        label: l10n.doneAction,
-                                        onPressed: _exitSearch,
-                                      ),
-                                    ] else ...[
-                                      Expanded(
-                                        child: SingleChildScrollView(
-                                          scrollDirection: Axis.horizontal,
-                                          child: Row(
-                                            children: [
-                                              for (final option in SearchScope.values)
-                                                _scopeChip(
-                                                  labels[option.index],
-                                                  scope == option,
-                                                  chipVisualH,
-                                                  () {
-                                                    AppHaptics.selectionClick();
-                                                    _onScopeChanged(option);
-                                                  },
-                                                ),
-                                            ],
+                        SliverPersistentHeader(
+                          pinned: true,
+                          delegate: SearchWrapHeaderDelegate(
+                            extent: 22 + innerH,
+                            boxHeight: boxHeight,
+                            childBuilder: (context, stuck) => SizedBox(
+                              height: innerH,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  SizedBox(
+                                    height: boxHeight,
+                                    child: SearchBarShell(
+                                      inSearchMode: true,
+                                      controller: _controller,
+                                      autofocus: true,
+                                      onBack: _exitSearch,
+                                      onChanged: _queryChanged,
+                                    ),
+                                  ),
+                                  SizedBox(height: largeText ? 4 : 3),
+                                  SizedBox(
+                                    height: chipsExtent,
+                                    child: Row(
+                                      children: [
+                                        if (selectingTracks) ...[
+                                          AppCheckbox(
+                                            value: checked,
+                                            semanticLabel: l10n.selectAll,
+                                            onChanged: (_) => _toggleAll(trackParams, checked),
                                           ),
-                                        ),
-                                      ),
-                                      if (scope == SearchScope.tracks)
-                                        UiButton(
-                                          variant: UiButtonVariant.text,
-                                          padding: EdgeInsets.zero,
-                                          label: l10n.selectAction,
-                                          onPressed: tracks.isEmpty
-                                              ? null
-                                              : () {
-                                                  AppHaptics.mediumImpact();
-                                                  setState(() => _selecting = true);
-                                                },
-                                        ),
-                                    ],
-                                  ],
-                                ),
+                                          UiButton(
+                                            variant: UiButtonVariant.text,
+                                            padding: const EdgeInsets.symmetric(horizontal: 6),
+                                            label: checked ? l10n.selectAllClear : l10n.selectAll,
+                                            onPressed: () => _toggleAll(trackParams, checked),
+                                          ),
+                                          Expanded(
+                                            child: Text(
+                                              l10n.multiSelectTitle(selected.length),
+                                              textAlign: TextAlign.center,
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: TextStyle(color: colors.muted, fontSize: 13),
+                                            ),
+                                          ),
+                                          UiButton(
+                                            variant: UiButtonVariant.text,
+                                            padding: EdgeInsets.zero,
+                                            label: l10n.doneAction,
+                                            onPressed: _exitSearch,
+                                          ),
+                                        ] else ...[
+                                          Expanded(
+                                            child: SingleChildScrollView(
+                                              scrollDirection: Axis.horizontal,
+                                              child: Row(
+                                                children: [
+                                                  for (final option in SearchScope.values)
+                                                    _scopeChip(
+                                                      labels[option.index],
+                                                      scope == option,
+                                                      chipVisualH,
+                                                      () {
+                                                        AppHaptics.selectionClick();
+                                                        _onScopeChanged(option);
+                                                      },
+                                                    ),
+                                                ],
+                                              ),
+                                            ),
+                                          ),
+                                          if (scope == SearchScope.tracks)
+                                            UiButton(
+                                              variant: UiButtonVariant.text,
+                                              padding: EdgeInsets.zero,
+                                              label: l10n.selectAction,
+                                              onPressed: tracks.isEmpty
+                                                  ? null
+                                                  : () {
+                                                      AppHaptics.mediumImpact();
+                                                      _beginSelection();
+                                                    },
+                                            ),
+                                        ],
+                                      ],
+                                    ),
+                                  ),
+                                ],
                               ),
-                            ],
+                            ),
                           ),
                         ),
+                        bodySliver,
+                        SliverToBoxAdapter(
+                          child: SizedBox(
+                            height:
+                                bottomContentInset(context, discVisible: true) +
+                                (selectingTracks
+                                    ? MediaQuery.viewInsetsOf(context).bottom + 80
+                                    : 0),
+                          ),
+                        ),
+                      ],
+                    ),
+                    if (selectingTracks)
+                      Positioned(
+                        left: 18,
+                        right: 18,
+                        bottom:
+                            MediaQuery.of(context).padding.bottom +
+                            MediaQuery.viewInsetsOf(context).bottom +
+                            20,
+                        child: selectionActions(selected),
                       ),
-                    ),
-                    bodySliver,
-                    SliverToBoxAdapter(
-                      child: SizedBox(height: bottomContentInset(context, discVisible: true)),
-                    ),
                   ],
                 ),
               ),
@@ -467,40 +482,25 @@ class _SearchPageState extends ConsumerState<SearchPage> {
     final data = TrackTileData.fromTrack(t);
     return (context) => TrackTile(
       data: data,
-      selecting: _selecting,
+      selecting: selectingTracks,
       showSelectionCover: true,
-      selected: _selected.contains(t.id),
-      onSelect: () => setState(() {
-        _selecting = true;
-        _request++;
-        _allSelected = false;
-        AppHaptics.selectionClick();
-        if (_selected.contains(t.id)) {
-          _selected.remove(t.id);
-        } else {
-          _selected.add(t.id);
-        }
-      }),
+      selected: picked(t.id),
+      onSelect: () => _toggleTrack(t.id),
       onTap: () {
-        if (_selecting) {
-          setState(() {
-            if (!_selected.remove(t.id)) _selected.add(t.id);
-          });
+        if (selectingTracks) {
+          _toggleTrack(t.id);
           return;
         }
         launchPlaybackFromTracks(context, tracks: tracks, trackId: t.id, reason: 'search');
         context.push('$prefix/player');
       },
-      onMenu: _selecting
+      onMenu: selectingTracks
           ? null
           : () => showTrackActionsSheet(
               context,
               data: data,
               params: params,
-              onSelect: () => setState(() {
-                _selecting = true;
-                _selected.add(t.id);
-              }),
+              onSelect: () => _beginSelection(t.id),
             ),
     );
   }
