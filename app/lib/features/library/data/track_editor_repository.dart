@@ -56,6 +56,7 @@ abstract interface class TrackEditorRepository {
     required String title,
     required String artistName,
     String? albumName,
+    String? newArtworkRef,
     Object? lyricsText = lyricsUnchanged,
     String? lyricsSource,
     String? lyricsFileName,
@@ -117,6 +118,7 @@ class DriftTrackEditorRepository implements TrackEditorRepository {
     required String title,
     required String artistName,
     String? albumName,
+    String? newArtworkRef,
     Object? lyricsText = lyricsUnchanged,
     String? lyricsSource,
     String? lyricsFileName,
@@ -169,6 +171,7 @@ class DriftTrackEditorRepository implements TrackEditorRepository {
 
       await (_database.update(_database.tracks)..where((row) => row.id.equals(trackId))).write(
         TracksCompanion(
+          artworkRef: newArtworkRef == null ? const Value.absent() : Value(newArtworkRef),
           title: Value(cleanTitle),
           titleSource: const Value('manual'),
           artistId: Value(artistId),
@@ -190,12 +193,33 @@ class DriftTrackEditorRepository implements TrackEditorRepository {
     return trimmed.isEmpty ? null : trimmed;
   }
 
+  Future<void> saveLyrics(String id, String text, String? fileName) async {
+    final lyrics = _cleanLyrics(text);
+    final updated = await (_database.update(_database.tracks)..where((t) => t.id.equals(id))).write(
+      TracksCompanion(
+        lyricsText: Value(lyrics),
+        lyricsSource: Value(
+          lyrics == null
+              ? null
+              : fileName == null
+              ? 'paste'
+              : 'file',
+        ),
+        lyricsFileName: Value(lyrics == null ? null : fileName),
+      ),
+    );
+    if (updated != 1) throw StateError('track_not_found');
+  }
+
   static String? _cleanLyrics(String? value) {
     final normalized = value?.replaceAll('\r\n', '\n').replaceAll('\r', '\n').trim() ?? '';
     return normalized.isEmpty ? null : normalized;
   }
 }
 
+final lyricsWriterProvider = Provider(
+  (ref) => DriftTrackEditorRepository(ref.watch(appDatabaseProvider)).saveLyrics,
+);
 final lyricsFilePickerProvider = Provider<LyricsFilePicker>(
   (ref) => MethodChannelLyricsFilePicker(),
 );
@@ -208,7 +232,7 @@ final lrcTimestampPattern = RegExp(r'\[\d{1,2}:\d{2}(?:\.\d{1,3})?\]');
 
 bool isLrcLyrics(String text) => lrcTimestampPattern.hasMatch(text);
 
-String lyricsPreviewText(String text, {int maxLines = 4}) {
+String lyricsPreviewText(String text, {int? maxLines = 4}) {
   final output = <String>[];
   for (final rawLine in text.replaceAll('\r\n', '\n').split('\n')) {
     if (RegExp(r'^\s*\[(ti|ar|al|by|offset|length):', caseSensitive: false).hasMatch(rawLine)) {
@@ -216,7 +240,7 @@ String lyricsPreviewText(String text, {int maxLines = 4}) {
     }
     final line = rawLine.replaceAll(lrcTimestampPattern, '').trim();
     if (line.isNotEmpty) output.add(line);
-    if (output.length >= maxLines) break;
+    if (maxLines != null && output.length >= maxLines) break;
   }
   return output.join('\n');
 }

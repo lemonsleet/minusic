@@ -1,5 +1,7 @@
 // ignore: deprecated_member_use — 待设计重做迁移 material_ui
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:minusic/features/library/data/track_removal.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -11,6 +13,8 @@ import 'package:minusic/features/library/ui/albums_page.dart'
     show AlbumDetailPage, albumHeroKey, albumPlayAllKey, albumBatchButtonKey;
 import 'package:minusic/features/player/data/playback_providers.dart';
 import 'package:minusic/features/player/domain/playback_engine.dart';
+import 'package:minusic/features/player/domain/queue_engine.dart';
+import 'package:minusic/features/player/data/playback_snapshot_repository.dart';
 import 'package:minusic/features/player/domain/playback_models.dart';
 import 'package:minusic/l10n/app_localizations.dart';
 import 'package:minusic/shared/widgets/app_message_overlay.dart';
@@ -53,7 +57,7 @@ class _FakeEngine implements PlaybackEngine {
   Future<PlaybackSnapshot> togglePlayPause(String requestId) async => snapshot;
 
   @override
-  QueueSnapshot get queueSnapshot => QueueSnapshot.empty();
+  QueueSnapshot queueSnapshot = QueueSnapshot.empty();
   @override
   String? get currentEntryId => snapshot.currentEntryId;
   @override
@@ -63,8 +67,19 @@ class _FakeEngine implements PlaybackEngine {
   @override
   Future<PlaybackSnapshot> jumpToEntry(String requestId, String entryId) async => snapshot;
   @override
-  Future<QueueRemoveResult> removeQueueEntry(String requestId, String entryId) async =>
-      QueueRemoveResult(removed: false, removedCurrent: false, snapshot: snapshot);
+  Future<QueueRemoveResult> removeQueueEntry(String requestId, String entryId) async {
+    commands.add('remove:$entryId');
+    final q = QueueEngine.fromSnapshot(queueSnapshot);
+    final result = q.removeEntry(entryId);
+    queueSnapshot = q.snapshot;
+    snapshot = PlaybackSnapshot(currentTrackId: q.current?.track.id, status: PlaybackStatus.paused);
+    return QueueRemoveResult(
+      removed: result.removed,
+      removedCurrent: result.removedCurrent,
+      snapshot: snapshot,
+    );
+  }
+
   @override
   Future<PlaybackSnapshot> next(String requestId) async => snapshot;
   @override
@@ -168,6 +183,120 @@ void main() {
     expect(find.text('PLAYER_STUB'), findsOneWidget);
   });
 
+  testWidgets('delete defaults to library only on every opening', (tester) async {
+    final db = await seed();
+    await _pumpAlbum(tester, db);
+    await tester.longPress(find.text('夜航'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('删除'));
+    await tester.pumpAndSettle();
+    expect(find.text('移出曲库'), findsOneWidget);
+    await tester.tap(find.text('同时删除本地歌曲文件'));
+    await tester.pumpAndSettle();
+    expect(find.text('同时删除文件'), findsOneWidget);
+    expect(find.textContaining('无法在应用内恢复'), findsOneWidget);
+    await tester.tap(find.text('取消'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('删除'));
+    await tester.pumpAndSettle();
+    expect(find.text('同时删除文件'), findsNothing);
+    await tester.tap(find.text('移出曲库'));
+    await _settleFrames(tester);
+    expect(await db.libraryDao.findTrackById(stableTrackIdForFile('media-store:1')), isNull);
+    expect(await db.libraryDao.findTrackById(stableTrackIdForFile('media-store:2')), isNotNull);
+  });
+
+  testWidgets('system denial preserves duplicates and approval cleans all affected lists', (
+    tester,
+  ) async {
+    final db = await seed();
+    addTearDown(db.close);
+    final first = stableTrackIdForFile('media-store:1');
+    final other = stableTrackIdForFile('media-store:2');
+    final a = await db.playlistDao.createPlaylist('A');
+    final b = await db.playlistDao.createPlaylist('B');
+    await db.playlistDao.addTracks(a, [first, first]);
+    await db.playlistDao.addTracks(b, [first, other]);
+    await db.favoriteDao.setFavorite(first, true);
+    const uri = 'content://media/external/audio/media/1';
+    await db.customStatement("UPDATE audio_files SET uri = ? WHERE external_id = '1'", [uri]);
+    const channel = MethodChannel('local_music/library');
+    final messenger = tester.binding.defaultBinaryMessenger;
+    var approved = false;
+    final calls = <MethodCall>[];
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      calls.add(call);
+      return approved;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    final service = TrackRemoval(db, _FakeEngine());
+    await expectLater(
+      service.run({first, other}, files: true),
+      throwsA(isA<UnsupportedAudioDeletion>()),
+    );
+    expect(calls, isEmpty);
+    expect(await service.run({first}, files: true, playlistId: a), isFalse);
+    expect(calls.single.method, 'requestAudioDeletion');
+    expect(calls.single.arguments, [uri]);
+    expect(await db.select(db.playlistItems).get(), hasLength(4));
+    expect(await db.select(db.favorites).get(), hasLength(1));
+    approved = true;
+    expect(await service.run({first}, files: true, playlistId: a), isTrue);
+    expect((await db.select(db.playlists).get()).single.id, b);
+    expect((await db.select(db.playlistItems).get()).single.trackId, other);
+    expect(await db.select(db.favorites).get(), isEmpty);
+    expect(await db.libraryDao.findTrackById(first), isNull);
+  });
+
+  test('removing a track drops all its entries before advancing to a surviving track', () async {
+    final db = await seed();
+    addTearDown(db.close);
+    final first = (await db.libraryDao.findTrackById(stableTrackIdForFile('media-store:1')))!;
+    final other = (await db.libraryDao.findTrackById(stableTrackIdForFile('media-store:2')))!;
+    final entries = [
+      QueueEntry(entryId: 'playing', track: first),
+      QueueEntry(entryId: 'duplicate', track: first),
+      QueueEntry(entryId: 'survivor', track: other),
+    ];
+    final engine = _FakeEngine()
+      ..queueSnapshot = QueueSnapshot(
+        source: entries,
+        originalSource: entries,
+        manual: [],
+        current: entries.first,
+        sourceCursor: 0,
+        manualSerial: 0,
+        mode: PlaybackMode.sequence,
+        version: 1,
+      );
+    final snapshots = DriftPlaybackSnapshotRepository(db);
+    await snapshots.save(engine.snapshot, engine.queueSnapshot);
+    await TrackRemoval(db, engine).run({first.id}, files: false);
+    expect(engine.commands, ['remove:duplicate', 'remove:playing']);
+    expect(engine.queueSnapshot.current?.track.id, other.id);
+    final restored = (await snapshots.read())!;
+    expect(restored.queue.source.single.track.id, other.id);
+    expect(restored.snapshot.currentTrackId, other.id);
+  });
+
+  testWidgets('hold selects at 450ms and 10dp movement cancels it', (tester) async {
+    final db = await seed();
+    await _pumpAlbum(tester, db);
+    final row = find.text('夜航');
+    final drag = await tester.startGesture(tester.getCenter(row));
+    await drag.moveBy(const Offset(10, 0));
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.text('已选择 1 首'), findsNothing);
+    await drag.cancel();
+    final hold = await tester.startGesture(tester.getCenter(row));
+    await tester.pump(const Duration(milliseconds: 449));
+    expect(find.text('已选择 1 首'), findsNothing);
+    await tester.pump(const Duration(milliseconds: 1));
+    await hold.up();
+    await tester.pump();
+    expect(find.text('已选择 1 首'), findsOneWidget);
+  });
+
   testWidgets('batch starts with 0 selected disabled and queue submit exits with feedback', (
     tester,
   ) async {
@@ -185,6 +314,7 @@ void main() {
     await tester.tap(find.text('夜航'));
     await tester.pump();
     expect(find.text('已选择 1 首'), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 300));
     await tester.tap(find.text('加入播放列表'));
     await _settleFrames(tester);
     expect(engine.commands, contains('append:${stableTrackIdForFile("media-store:1")}'));
@@ -208,6 +338,7 @@ void main() {
     await tester.pump();
     await tester.tap(find.text('夜航'));
     await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
     await tester.tap(find.text('加入歌单'));
     await tester.pumpAndSettle();
     // Close bottom sheet without adding.
@@ -224,6 +355,19 @@ void main() {
     expect(find.text('已选择 1 首'), findsOneWidget);
   });
 
+  testWidgets('short album pins title and keeps position after search', (tester) async {
+    final db = await seed();
+    await _pumpAlbum(tester, db);
+    await tester.drag(find.byType(CustomScrollView).first, const Offset(0, -380));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('detail-pinned-title')), findsOneWidget);
+    final pos = tester.getTopLeft(find.byKey(albumPlayAllKey));
+    await tester.tap(find.byTooltip('搜索'));
+    await tester.pump();
+    await tester.tap(find.byTooltip('取消'));
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(find.byKey(albumPlayAllKey)), pos);
+  });
   testWidgets('in-page search hides hero and play all when query is empty and restores on cancel', (
     tester,
   ) async {
@@ -240,7 +384,11 @@ void main() {
     expect(find.descendant(of: find.byType(ListView), matching: find.text('远星')), findsOneWidget);
     expect(find.text('夜航'), findsNothing);
 
-    await tester.tap(find.text('取消'));
+    await tester.tap(find.byTooltip('取消'));
+    await tester.pump();
+    expect(find.text('远星'), findsNothing);
+    expect(find.byKey(albumHeroKey), findsNothing);
+    await tester.tap(find.byTooltip('取消'));
     await tester.pump();
     expect(find.byKey(albumHeroKey), findsOneWidget);
     expect(find.text('夜航'), findsOneWidget);

@@ -17,6 +17,7 @@ abstract interface class PlaylistRepository {
   Future<void> renamePlaylist(String playlistId, String name);
   Future<void> deletePlaylist(String playlistId);
   Future<String> addTrack(String playlistId, String trackId);
+  Future<void> addTracks(String playlistId, List<String> trackIds);
   Future<RemovedPlaylistItem> removeItem(String itemId);
   Future<void> restoreItem(RemovedPlaylistItem removed);
   Future<void> moveItem(String itemId, int targetPosition);
@@ -55,6 +56,10 @@ class DriftPlaylistRepository implements PlaylistRepository {
   @override
   Future<String> addTrack(String playlistId, String trackId) =>
       _database.playlistDao.addTrack(playlistId, trackId);
+
+  @override
+  Future<void> addTracks(String playlistId, List<String> trackIds) =>
+      _database.playlistDao.addTracks(playlistId, trackIds);
 
   @override
   Future<RemovedPlaylistItem> removeItem(String itemId) => _database.playlistDao.removeItem(itemId);

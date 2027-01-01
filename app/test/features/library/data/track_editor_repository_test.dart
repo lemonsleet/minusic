@@ -23,6 +23,7 @@ void main() {
     await db.libraryDao.upsertAudio(scannedAudio());
     await repository.saveTrackEdits(
       trackId: 'track-fab096379bd8eb3636966d5649a975de',
+      newArtworkRef: '/private/track-covers/custom.jpg',
       title: '夜色航线',
       artistName: '新歌手',
       albumName: '星港',
@@ -47,6 +48,7 @@ void main() {
     expect(detail.title, '夜色航线');
     expect(detail.artistName, '新歌手');
     expect(detail.albumName, '星港');
+    expect(detail.artworkRef, '/private/track-covers/custom.jpg');
     expect(detail.lyricsText, contains('第一句'));
   });
 

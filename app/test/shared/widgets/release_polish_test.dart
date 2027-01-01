@@ -13,6 +13,13 @@ import 'package:minusic/shared/widgets/sort_sheet.dart';
 import 'package:minusic/shared/widgets/app_list_row.dart';
 
 class _FakePlaylistRepository implements PlaylistRepository {
+  @override
+  Future<void> addTracks(String playlistId, List<String> trackIds) async {
+    for (final id in trackIds) {
+      await addTrack(playlistId, id);
+    }
+  }
+
   final playlists = <PlaylistSummary>[
     PlaylistSummary(id: 'p1', name: '通勤', itemCount: 1, updatedAt: DateTime(2026, 12, 25)),
   ];

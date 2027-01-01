@@ -47,6 +47,11 @@ void main() {
     expect(find.text('通勤'), findsOneWidget);
     expect(find.text('1 首'), findsOneWidget);
     expect(find.text('今日 1 首'), findsOneWidget);
+    expect(find.byKey(const Key('favorites-play-now')), findsOneWidget);
+    expect(
+      tester.getSize(find.byKey(const Key('favorites-play-now'))).height,
+      greaterThanOrEqualTo(44),
+    );
     expect(find.text('1 个 · 0 首'), findsOneWidget);
   });
 
@@ -105,6 +110,16 @@ void main() {
     await pumpTask5Page(tester, database: db, path: '/mine/recent', page: const RecentPage());
     expect(find.text('夜航'), findsOneWidget);
 
+    expect(find.text('清空最近播放'), findsNothing);
+    await tester.tap(find.byKey(const Key('recent-select')));
+    await tester.pump();
+    expect(find.text('播放全部'), findsOneWidget);
+    await pumpTask5Page(
+      tester,
+      database: db,
+      path: '/settings/history',
+      page: const HistoryManagementPage(),
+    );
     await tester.tap(find.text('清空最近播放'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
@@ -323,6 +338,7 @@ void main() {
 
     await tester.tap(find.byKey(const Key('playlist-detail-search')));
     await tester.pumpAndSettle();
+    expect(find.text('夜航'), findsNothing);
     await tester.enterText(find.byKey(const Key('playlist-detail-search-field')), '夜');
     await tester.pumpAndSettle();
     expect(find.text('夜航'), findsOneWidget);
@@ -345,11 +361,16 @@ void main() {
     expect(find.byKey(const Key('playlist-add-songs-search')), findsOneWidget);
     await tester.tap(find.text('晚风').last);
     await tester.pumpAndSettle();
+    expect(await db.playlistDao.watchItems(id).first, hasLength(2));
+    await tester.tap(find.text('添加 (1)'));
+    await tester.pumpAndSettle();
     final items = await db.playlistDao.watchItems(id).first;
     expect(items, hasLength(3));
   });
 
-  testWidgets('add songs trailing playlist-add icon adds, no menu affordance', (tester) async {
+  testWidgets('add songs tabs filter and preserve selection, with no menu affordance', (
+    tester,
+  ) async {
     final db = task5TestDatabase();
     addTearDown(db.close);
     await db.libraryDao.upsertAudio(scannedAudio(title: '夜航'));
@@ -365,11 +386,16 @@ void main() {
       page: PlaylistDetailPage(playlistId: id),
     );
     await tester.pumpAndSettle();
-    // Detail rows keep their real "…" menu; the add sheet must not add more.
+    await db.favoriteDao.setFavorite(stableTrackIdForFile('media-store:2'), true);
+    await db.historyDao.record(
+      trackId: stableTrackIdForFile('media-store:1'),
+      playedAt: DateTime.now(),
+      listenedMs: 30000,
+    );
     final menuIconFinder = find.byWidgetPredicate(
       (w) => w is MinusicIcon && w.icon == MinusicIcons.more,
     );
-    final menuIconsBefore = menuIconFinder.evaluate().length;
+    expect(menuIconFinder, findsWidgets);
 
     await tester.tap(find.byKey(const Key('playlist-detail-more')));
     await tester.pumpAndSettle();
@@ -377,21 +403,30 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('playlist-add-songs-search')), findsOneWidget);
-    expect(menuIconFinder.evaluate().length, menuIconsBefore);
+    expect(menuIconFinder, findsNothing);
     expect(
       find.byWidgetPredicate((w) => w is MinusicIcon && w.icon == MinusicIcons.listPlus),
-      findsWidgets,
+      findsNothing,
     );
-
-    // Tapping the trailing add icon (not the row) appends the track.
-    await tester.tap(find.byTooltip('加入歌单：晚风'));
+    expect(find.text('所有音乐'), findsOneWidget);
+    await tester.tap(find.text('收藏'));
+    await tester.pumpAndSettle();
+    expect(find.text('夜航'), findsNothing);
+    await tester.tap(find.text('晚风'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('最近播放'));
+    await tester.pumpAndSettle();
+    expect(find.text('晚风'), findsNothing);
+    expect(find.text('夜航'), findsOneWidget);
+    expect(await db.playlistDao.watchItems(id).first, hasLength(1));
+    await tester.tap(find.text('添加 (1)'));
     await tester.pumpAndSettle();
     final items = await db.playlistDao.watchItems(id).first;
     expect(items, hasLength(2));
     expect(items.last.trackId, stableTrackIdForFile('media-store:2'));
   });
 
-  testWidgets('add songs sheet pages past the first 60 tracks', (tester) async {
+  testWidgets('add songs page loads past the first 60 tracks', (tester) async {
     final db = task5TestDatabase();
     addTearDown(db.close);
     for (var i = 1; i <= 65; i++) {
@@ -425,7 +460,13 @@ void main() {
     }
     expect(find.text('曲目65'), findsOneWidget);
 
-    await tester.tap(find.byTooltip('加入歌单：曲目65'));
+    await tester.ensureVisible(find.text('曲目65'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('曲目65'));
+    await tester.pumpAndSettle();
+    expect(find.text('所有音乐').hitTestable(), findsOneWidget);
+    expect(find.byKey(const Key('playlist-add-songs-search')).hitTestable(), findsOneWidget);
+    await tester.tap(find.text('添加 (1)'));
     await tester.pumpAndSettle();
     final items = await db.playlistDao.watchItems(id).first;
     expect(items, hasLength(1));
@@ -462,7 +503,7 @@ void main() {
 
     final router = GoRouter(
       initialLocation: '/mine/recent',
-      routes: [GoRoute(path: '/mine/recent', builder: (_, _) => const RecentPage())],
+      routes: [GoRoute(path: '/mine/recent', builder: (_, _) => const HistoryManagementPage())],
     );
     final container = ProviderContainer(overrides: [appDatabaseProvider.overrideWithValue(db)]);
     addTearDown(() async {
@@ -555,7 +596,7 @@ void main() {
     await settleBounded();
     expect(find.text('上移'), findsNothing);
 
-    // 3) Add songs sheet: header X removed, input clear button kept and working.
+    // 3) Add songs page: header X removed, input clear button kept and working.
     await tester.tap(find.byKey(const Key('playlist-detail-more')));
     await settleBounded();
     await tester.tap(find.text('添加歌曲'));
@@ -564,7 +605,24 @@ void main() {
       (w) => w is Text && w.data == '添加歌曲' && w.style?.fontWeight == FontWeight.w600,
     );
     expect(addSheetTitle, findsOneWidget);
-    expectNoHeaderCloseButton(addSheetTitle);
+    final toolbar = find.ancestor(of: addSheetTitle, matching: find.byType(NavigationToolbar));
+    expect(toolbar, findsOneWidget);
+    expect(find.descendant(of: toolbar, matching: find.byType(IconButton)), findsNothing);
+    expect(find.descendant(of: toolbar, matching: find.byType(UiIconButton)), findsOneWidget);
+    expect(
+      find.descendant(
+        of: toolbar,
+        matching: find.byWidgetPredicate((w) => w is MinusicIcon && w.icon == MinusicIcons.back),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: toolbar,
+        matching: find.byWidgetPredicate((w) => w is MinusicIcon && w.icon == MinusicIcons.close),
+      ),
+      findsNothing,
+    );
     expect(find.byTooltip('关闭'), findsNothing);
 
     await tester.enterText(find.byKey(const Key('playlist-add-songs-search')), '夜');

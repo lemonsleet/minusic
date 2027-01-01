@@ -247,7 +247,10 @@ class LibraryDao {
             mimeType: Value(metadata.mimeType),
             container: Value(metadata.container),
             codec: Value(metadata.codec),
-            artworkRef: Value(metadata.artworkRef),
+            // An app-private manual cover takes precedence over scanned artwork.
+            artworkRef: existing.artworkRef?.contains('/track-covers/') == true
+                ? const Value.absent()
+                : Value(metadata.artworkRef),
             scannedTitle: Value(metadata.title),
             scannedArtistName: Value(artistName),
             scannedAlbumName: Value(metadata.albumName),
@@ -712,7 +715,7 @@ class LibraryDao {
       ' t.album_source, t.scanned_title, t.scanned_artist_name,',
       ' t.scanned_album_name,',
       ' t.lyrics_text, t.lyrics_source, t.lyrics_file_name,',
-      ' a.name AS artist_name, f.uri, f.relative_path, f.availability,',
+      ' a.name AS artist_name, f.uri, f.relative_path, f.size_bytes, f.availability,',
       ' s.id AS source_id, s.display_name, s.type AS source_type,',
       ' s.status AS source_status',
       'FROM tracks t',
@@ -739,6 +742,7 @@ class LibraryDao {
       sourceType: row.read<String>('source_type'),
       sourceStatus: row.read<String>('source_status'),
       relativePath: row.read<String>('relative_path'),
+      sizeBytes: row.read<int?>('size_bytes'),
       albumName: row.read<String?>('album_name'),
       durationMs: row.read<int?>('duration_ms'),
       mimeType: row.read<String?>('mime_type'),

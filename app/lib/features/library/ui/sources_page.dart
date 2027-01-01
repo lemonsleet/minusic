@@ -1,3 +1,5 @@
+import 'package:minusic/shared/widgets/app_surface_card.dart';
+
 import 'dart:async';
 
 // ignore: deprecated_member_use — 待设计重做迁移 material_ui
@@ -95,17 +97,27 @@ class _SourcesPageState extends ConsumerState<SourcesPage> {
         padding: EdgeInsets.only(bottom: bottomContentInset(context, discVisible: false)),
         child: Column(
           children: [
-            AppListRow(
-              leading: BrowseIconButton(
-                icon: MinusicIcons.back,
-                tooltip: MaterialLocalizations.of(context).backButtonTooltip,
-                onPressed: () => Navigator.maybePop(context),
-              ),
-              title: Text(l10n.sourcesTitle, style: const TextStyle(fontWeight: FontWeight.w800)),
-              trailing: BrowseIconButton(
-                icon: MinusicIcons.refresh,
-                tooltip: l10n.sourcesRefresh,
-                onPressed: running ? null : _reconcile,
+            Padding(
+              padding: const EdgeInsets.fromLTRB(8, 10, 8, 18),
+              child: Row(
+                children: [
+                  BrowseIconButton(
+                    icon: MinusicIcons.back,
+                    tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+                    onPressed: () => Navigator.maybePop(context),
+                  ),
+                  Expanded(
+                    child: Text(
+                      l10n.sourcesTitle,
+                      style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800),
+                    ),
+                  ),
+                  BrowseIconButton(
+                    icon: MinusicIcons.refresh,
+                    tooltip: l10n.sourcesRefresh,
+                    onPressed: running ? null : _reconcile,
+                  ),
+                ],
               ),
             ),
             if (running || _progress != null)
@@ -138,10 +150,18 @@ class _SourcesPageState extends ConsumerState<SourcesPage> {
                   onAction: () => ref.invalidate(sourcesProvider),
                 ),
                 data: (items) => ListView(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
                   children: [
                     if (items.isEmpty)
                       BrowseMessage(icon: MinusicIcons.folder, message: l10n.sourcesEmpty),
-                    for (final source in items) _SourceTile(source: source, onChanged: _reconcile),
+                    for (final source in items)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 10),
+                        child: AppSurfaceCard(
+                          radius: 18,
+                          child: _SourceTile(source: source, onChanged: _reconcile),
+                        ),
+                      ),
                     if (failures.isNotEmpty) ...[
                       AppListRow(
                         leading: const MinusicIcon(MinusicIcons.circleAlert, size: 24),

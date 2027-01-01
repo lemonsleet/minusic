@@ -57,6 +57,17 @@ void main() {
     await database.close();
   });
 
+  test('completed empty index survives restart while cancelled scan remains retryable', () async {
+    final gateway = FakeGateway([const ScanEvent.complete(processedCount: 0, isCancelled: true)]);
+    DriftLibraryRepository open() => DriftLibraryRepository(database: database, gateway: gateway);
+    await open().scanAll('cancel').last;
+    expect(await open().hasMediaIndex(), isFalse);
+    gateway.events[0] = const ScanEvent.complete(processedCount: 0, totalCount: 0);
+    await open().scanAll('success').last;
+    expect(await open().hasMediaIndex(), isTrue);
+    expect(await open().hasTracks(), isFalse);
+  });
+
   test('repeat scans keep stable IDs; same content in two sources stays two tracks', () async {
     final repository = DriftLibraryRepository(
       database: database,

@@ -102,13 +102,40 @@ class AppDialog extends StatelessWidget {
               ],
               if (actions.isNotEmpty) ...[
                 const SizedBox(height: 20),
-                Row(
-                  children: [
-                    for (var i = 0; i < actions.length; i++) ...[
-                      if (i > 0) const SizedBox(width: 12),
-                      Expanded(child: _actionButton(context, colors, actions[i])),
-                    ],
-                  ],
+                LayoutBuilder(
+                  builder: (context, constraints) {
+                    final slot =
+                        (constraints.maxWidth - 12 * (actions.length - 1)) / actions.length;
+                    final stack = actions.any((action) {
+                      final painter = TextPainter(
+                        text: TextSpan(
+                          text: action.label,
+                          style: Theme.of(context).textTheme.labelLarge,
+                        ),
+                        textDirection: Directionality.of(context),
+                        textScaler: MediaQuery.textScalerOf(context),
+                      )..layout();
+                      final overflow = painter.width + 48 > slot;
+                      painter.dispose();
+                      return overflow;
+                    });
+                    return Flex(
+                      direction: stack ? Axis.vertical : Axis.horizontal,
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: stack
+                          ? CrossAxisAlignment.stretch
+                          : CrossAxisAlignment.center,
+                      children: [
+                        for (var i = 0; i < actions.length; i++) ...[
+                          if (i > 0) const SizedBox(width: 12, height: 12),
+                          if (stack)
+                            _actionButton(context, colors, actions[i])
+                          else
+                            Expanded(child: _actionButton(context, colors, actions[i])),
+                        ],
+                      ],
+                    );
+                  },
                 ),
               ],
             ],
@@ -134,7 +161,7 @@ class AppDialog extends StatelessWidget {
           elevation: 0,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
         ),
-        child: Text(action.label, maxLines: 1, overflow: TextOverflow.ellipsis),
+        child: Text(action.label, textAlign: TextAlign.center),
       );
     }
     return OutlinedButton(
@@ -146,7 +173,7 @@ class AppDialog extends StatelessWidget {
         side: BorderSide(color: colors.line),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       ),
-      child: Text(action.label, maxLines: 1, overflow: TextOverflow.ellipsis),
+      child: Text(action.label, textAlign: TextAlign.center),
     );
   }
 }

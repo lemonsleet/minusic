@@ -14,6 +14,31 @@ import '../../../helpers/task5_page_harness.dart';
 import '../../library/fixtures.dart';
 
 void main() {
+  testWidgets('adding lyrics from details preserves scanned metadata', (tester) async {
+    final db = task5TestDatabase();
+    addTearDown(db.close);
+    await db.libraryDao.upsertAudio(scannedAudio());
+    final before = await db.select(db.tracks).getSingle();
+    await pumpTask5Page(
+      tester,
+      database: db,
+      path: '/library/tracks/${before.id}',
+      page: TrackInfoPage(trackId: before.id),
+    );
+    await tester.ensureVisible(find.text('添加歌词'));
+    await tester.tap(find.text('添加歌词'));
+    await tester.pumpAndSettle();
+    expect(find.byType(TrackEditPage), findsNothing);
+    await tester.enterText(find.byType(TextField), '新歌词');
+    await tester.tap(find.byKey(const Key('track-edit-lyric-done')));
+    await tester.pumpAndSettle();
+    final after = await db.select(db.tracks).getSingle();
+    expect(after.titleSource, before.titleSource);
+    expect(after.artistSource, before.artistSource);
+    expect(after.lyricsText, '新歌词');
+    expect(find.byType(TrackInfoPage), findsOneWidget);
+  });
+
   testWidgets('redesigned detail page exposes edit entry, lyrics preview and dark-safe layout', (
     tester,
   ) async {
@@ -69,6 +94,8 @@ void main() {
 
     expect(find.byKey(const Key('track-info-edit')), findsOneWidget);
     expect(find.text('夜航'), findsOneWidget);
+    expect(find.text('加入歌单'), findsOneWidget);
+    expect(find.text('1.0 KB'), findsOneWidget);
     expect(find.byKey(const Key('track-info-lyrics-card')), findsOneWidget);
     expect(find.textContaining('窗外的灯'), findsOneWidget);
     expect(find.text('查看来源与重连'), findsOneWidget);

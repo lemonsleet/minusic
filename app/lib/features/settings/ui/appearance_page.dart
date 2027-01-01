@@ -20,7 +20,7 @@ export 'settings_labels.dart'
 
 /// 外观页（PAGE-APPEARANCE，2026-12-29 定版）：主题模式滑动分段（跟随系统
 /// 默认）→ 材质三卡 → 配色大卡（4×2 带名圆点：七中国色+自定义，大字号双列行，
-/// 自定义展开 24 色段滑动条，卡内跟随壁纸行开关）。
+/// 自定义展开 36 色段滑动条，卡内跟随壁纸行开关）。
 class AppearancePage extends ConsumerStatefulWidget {
   const AppearancePage({super.key});
   @override
@@ -170,6 +170,18 @@ class _AppearancePageState extends ConsumerState<AppearancePage> with WidgetsBin
                 _persist(() => repository.saveAccent(AccentChoice.custom, customIndex: index)),
             onFollowWallpaper: _setFollowWallpaper,
           ),
+          SettingsGroupLabel(text: l10n.motionTitle),
+          SettingsSegmented<MotionLevel>(
+            containerKey: const Key('motion-level'),
+            values: MotionLevel.values,
+            selected: settings.motionLevel,
+            labelOf: (m) => switch (m) {
+              MotionLevel.reduced => l10n.motionReduced,
+              MotionLevel.standard => l10n.motionStandard,
+              MotionLevel.lively => l10n.motionLively,
+            },
+            onChanged: (m) => _persist(() => repository.savePlayback(motionLevel: m)),
+          ),
         ],
       ),
     );
@@ -250,7 +262,7 @@ class _AccentCard extends StatelessWidget {
             _CustomColorStrip(index: settings.customAccentIndex, onChanged: onCustomIndex),
             const SizedBox(height: 8),
           ],
-          Divider(height: 1, color: colors.line),
+
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
             child: Row(
@@ -437,7 +449,7 @@ class _AccentDot extends StatelessWidget {
   }
 }
 
-/// 24-segment custom color strip: drag anywhere, snaps to nearest segment,
+/// 36-segment custom color strip: drag anywhere, snaps to nearest segment,
 /// current segment stands taller with accent outline. Live-applies on drag.
 class _CustomColorStrip extends StatelessWidget {
   const _CustomColorStrip({required this.index, required this.onChanged});
@@ -448,17 +460,22 @@ class _CustomColorStrip extends StatelessWidget {
     final colors = appColorsOf(context);
     final l10n = AppLocalizations.of(context)!;
     void pick(Offset local, double width) {
-      final next = (local.dx / width * 24).floor().clamp(0, 23);
+      final next = (local.dx / width * customAccentColors.length).floor().clamp(
+        0,
+        customAccentColors.length - 1,
+      );
       if (next != index) onChanged(next);
     }
 
     return Semantics(
       slider: true,
       label: customAccentName(l10n, index),
-      value: '${index + 1}/24',
-      increasedValue: index < 23 ? customAccentName(l10n, index + 1) : null,
+      value: '${index + 1}/${customAccentColors.length}',
+      increasedValue: index < customAccentColors.length - 1
+          ? customAccentName(l10n, index + 1)
+          : null,
       decreasedValue: index > 0 ? customAccentName(l10n, index - 1) : null,
-      onIncrease: index < 23 ? () => onChanged(index + 1) : null,
+      onIncrease: index < customAccentColors.length - 1 ? () => onChanged(index + 1) : null,
       onDecrease: index > 0 ? () => onChanged(index - 1) : null,
       child: LayoutBuilder(
         builder: (context, constraints) {
@@ -472,14 +489,14 @@ class _CustomColorStrip extends StatelessWidget {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
-                  for (var i = 0; i < 24; i++) ...[
+                  for (var i = 0; i < customAccentColors.length; i++) ...[
                     if (i > 0) const SizedBox(width: 3),
                     Expanded(
                       child: Container(
-                        height: i == index ? 34 : 22,
+                        height: i == index ? 18 : 14,
                         decoration: BoxDecoration(
                           color: Color(customAccentColors[i].$2),
-                          borderRadius: BorderRadius.circular(4),
+                          borderRadius: BorderRadius.circular(100),
                           border: i == index ? Border.all(color: colors.accentFg, width: 2) : null,
                         ),
                       ),
@@ -510,11 +527,6 @@ class _MaterialCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final colors = appColorsOf(context);
-    final note = switch (choice) {
-      ThemeMaterialChoice.standard => l10n.materialDefaultNote,
-      ThemeMaterialChoice.neumorphic => l10n.materialNeumorphicNote,
-      ThemeMaterialChoice.glass => l10n.materialGlassNote,
-    };
     return Semantics(
       button: true,
       selected: selected,
@@ -556,7 +568,7 @@ class _MaterialCard extends StatelessWidget {
                   materialName(l10n, choice),
                   maxLines: 2,
                   overflow: TextOverflow.visible,
-                  style: TextStyle(color: colors.text, fontSize: 13.5, fontWeight: FontWeight.w700),
+                  style: TextStyle(color: colors.text, fontSize: 13.5, fontWeight: FontWeight.w400),
                 )
               else
                 // Scale down slightly instead of ellipsizing long English names
@@ -574,18 +586,11 @@ class _MaterialCard extends StatelessWidget {
                       style: TextStyle(
                         color: colors.text,
                         fontSize: 13.5,
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w400,
                       ),
                     ),
                   ),
                 ),
-              const SizedBox(height: 4),
-              Text(
-                note,
-                maxLines: largeText ? 3 : 2,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(color: colors.muted, fontSize: 12),
-              ),
             ],
           ),
         ),

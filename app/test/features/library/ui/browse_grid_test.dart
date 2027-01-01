@@ -12,6 +12,27 @@ import '../../../helpers/task5_page_harness.dart';
 import '../../library/fixtures.dart';
 
 void main() {
+  testWidgets('artist search clears before closing and restores grid', (tester) async {
+    final db = task5TestDatabase();
+    addTearDown(db.close);
+    await db.libraryDao.upsertAudio(scannedAudio());
+    await pumpTask5Page(tester, database: db, path: '/library/artists', page: const ArtistsPage());
+    await tester.tap(
+      find.byWidgetPredicate((w) => w is MinusicIcon && w.icon == MinusicIcons.search),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(ArtistBrowseItem), findsNothing);
+    await tester.enterText(find.byType(TextField), '林');
+    await tester.pumpAndSettle();
+    expect(find.text('林一'), findsOneWidget);
+    await tester.tap(find.byTooltip('清除搜索'));
+    await tester.pumpAndSettle();
+    expect(find.byType(ArtistBrowseItem), findsNothing);
+    await tester.tap(find.byTooltip('清除搜索'));
+    await tester.pumpAndSettle();
+    expect(find.byType(TextField), findsNothing);
+    expect(find.text('林一'), findsOneWidget);
+  });
   testWidgets('artists B gallery: 3 columns, 84dp circle, name + count, search entry', (
     tester,
   ) async {

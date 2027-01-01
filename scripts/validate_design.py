@@ -85,7 +85,15 @@ require("无当前曲目时点击小唱片直接起播全部音乐" in pages, "c
 require("Tab 栏只在首页与我的页显示" in pages, "tab bar visibility contract missing")
 require("所有 `/settings/*` 设置页均不显示小唱片" in pages, "small disc visibility contract missing")
 require("系统媒体控制（有线/蓝牙耳机、通知栏、锁屏的播放/暂停、上一曲、下一曲）同样走当前队列与播放模式" in pages, "system media control skip contract missing")
-require("五项全部可选中并持久化" in pages, "playback transition full UI contract missing")
+v5_playback = (ROOT / "docs/design/v5/Minusic.html").read_text(encoding="utf-8")
+transition_options = v5_playback.split("function transitionOptions()", 1)[-1].split("function transitionList()", 1)[0]
+require(re.findall(r"id:'([^']+)',name:'([^']+)'", transition_options) == [
+    ("off", "关闭"), ("gapless", "无缝播放"), ("crossfade", "淡入淡出")
+], "V5 transition options or order changed")
+require('pbTransition="gapless"' in v5_playback and
+        'pbTransition==="crossfade"?slider("过渡时长","trans",pbTransSec,1,10,0.5' in v5_playback,
+        "V5 gapless default or crossfade duration contract missing")
+require("三项全部可选中并持久化" in pages, "playback transition full UI contract missing")
 require("灰显禁用且不展示地址/令牌入口" not in pages and "灰显禁用+待接入角标" not in pages, "retired greyed-out playback UI remains in PAGES")
 for required in ["启动即请求", "顺序播放 → 随机播放 → 列表循环 → 单曲循环", "外观 → 本地备份与恢复 → 关于与第三方许可"]:
     require(required in design, f"missing density/startup/settings contract: {required}")
@@ -149,7 +157,7 @@ for ov_required in [
 require((ROOT / "docs/superpowers/specs/2026-12-27-toast-dialog-system-design.md").is_file(), "missing v1.12.0 overlay spec doc")
 for p0_sync in ["function onMiniDiscTap(", "top:88px", "m6 9 6 6 6-6", "grid-template-columns:repeat(4,minmax(0,1fr))", "flex:0 0 96px"]:
     require(p0_sync in prototype, f"missing 2026-12-30 P0 UX prototype contract: {p0_sync}")
-for p0_pages in ["左上角显示 `Minusic`", "右上角设置图标", "不显示时长秒数", "音乐来源页不显示小唱片", "未知系统语言回退英文"]:
+for p0_pages in ["左上角显示 `Minusic`", "设置入口移至「我的」", "搜索框与等宽文字标签栏吸顶", "首页点搜索无页面切换动画", "不显示时长秒数", "音乐来源页不显示小唱片", "未知系统语言回退英文"]:
     require(p0_pages in pages, f"missing 2026-12-30 P0 UX PAGES contract: {p0_pages}")
 
 for forbidden in ["class=\"snackbar\"", "seek-back", "seek-forward", "class=\"controls\"", "class=\"seek-alt\"", "class=\"secondary-actions\"", ".controls{", ".seek-alt{", ".secondary-actions{", "shell.inert=inPlayer"]:
@@ -183,9 +191,9 @@ core_docs.append(v5 / "README.md")
 gallery = text(v5 / "index.html")
 targets = re.findall(r'(?:src|href)="([^"]+)"', gallery)
 routes = {url for url in targets if url.startswith("Minusic.html#")}
-require(len(routes) == 68, f"expected 68 unique V5 routes, found {len(routes)}")
+require(len(routes) == 69, f"expected 69 unique V5 routes, found {len(routes)}")
 assets = {unquote(url.split("#", 1)[0]) for url in targets if not url.startswith("#")}
-require(len({a for a in assets if a.startswith("verified/")}) == 72, "expected 72 V5 screenshots")
+require(len({a for a in assets if a.startswith("verified/")}) == 73, "expected 73 V5 screenshots")
 for asset in assets | {"Minusic.html", "Minusic-motion.mp4", "core.png", "cover-sources.txt"}:
     path = v5 / asset
     require(path.is_file() and path.stat().st_size > 0, f"missing or empty V5 file: {asset}")

@@ -147,6 +147,36 @@ abstract class AppLocalizations {
   /// **'Pick a folder'**
   String get manualPickDirectory;
 
+  /// No description provided for @allMusic.
+  ///
+  /// In en, this message translates to:
+  /// **'All music'**
+  String get allMusic;
+
+  /// No description provided for @addAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get addAction;
+
+  /// No description provided for @searchTracksHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search songs'**
+  String get searchTracksHint;
+
+  /// No description provided for @selectAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Select'**
+  String get selectAction;
+
+  /// No description provided for @transitionDurationLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Transition duration'**
+  String get transitionDurationLabel;
+
   /// No description provided for @allSongs.
   ///
   /// In en, this message translates to:
@@ -558,7 +588,7 @@ abstract class AppLocalizations {
   /// No description provided for @searchHint.
   ///
   /// In en, this message translates to:
-  /// **'Search songs, artists or playlists'**
+  /// **'Songs, artists, playlists or albums'**
   String get searchHint;
 
   /// No description provided for @searchInitial.
@@ -1779,6 +1809,18 @@ abstract class AppLocalizations {
   /// **'Working…'**
   String get processing;
 
+  /// No description provided for @changeTrackCover.
+  ///
+  /// In en, this message translates to:
+  /// **'Change cover'**
+  String get changeTrackCover;
+
+  /// No description provided for @coverReadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Cannot read cover. Choose an image up to 32 MB.'**
+  String get coverReadFailed;
+
   /// No description provided for @trackEditSaveFailed.
   ///
   /// In en, this message translates to:
@@ -2226,8 +2268,68 @@ abstract class AppLocalizations {
   /// P0 UX batch label: searchLibraryEntry
   ///
   /// In en, this message translates to:
-  /// **'Search songs, artists, playlists'**
+  /// **'Songs, artists, playlists or albums'**
   String get searchLibraryEntry;
+
+  /// No description provided for @removeTracksTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {count} tracks from library?'**
+  String removeTracksTitle(int count);
+
+  /// No description provided for @removeTracksAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from library'**
+  String get removeTracksAction;
+
+  /// No description provided for @removeFilesOption.
+  ///
+  /// In en, this message translates to:
+  /// **'Also delete local audio files'**
+  String get removeFilesOption;
+
+  /// No description provided for @removeFilesAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete files too'**
+  String get removeFilesAction;
+
+  /// No description provided for @removeTracksBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Tracks will also leave favorites, playlists, history and the queue. Files stay on the device and may return on rescan.'**
+  String get removeTracksBody;
+
+  /// No description provided for @removeFilesWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Tracks will leave the library, favorites, history, all playlists and the queue. Deleted files cannot be restored in the app.'**
+  String get removeFilesWarning;
+
+  /// No description provided for @removePlaylistFilesWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Playlist tracks will leave the library, other playlists, favorites, history and the queue. Deleted files cannot be restored in the app.'**
+  String get removePlaylistFilesWarning;
+
+  /// No description provided for @removeFilesUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'Requires Android 11 or later and up to 2,000 system media library files.'**
+  String get removeFilesUnsupported;
+
+  /// No description provided for @removalFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Operation incomplete. Check the files and library.'**
+  String get removalFailed;
+
+  /// No description provided for @tracksRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'Removed {count} tracks from library'**
+  String tracksRemoved(int count);
 
   /// P0 UX batch label: batchDelete
   ///
@@ -2244,145 +2346,145 @@ abstract class AppLocalizations {
   /// P0 UX batch label: customColor0
   ///
   /// In en, this message translates to:
-  /// **'Carmine'**
+  /// **'Crimson'**
   String get customColor0;
 
   /// P0 UX batch label: customColor1
   ///
   /// In en, this message translates to:
-  /// **'Coral'**
+  /// **'Scarlet'**
   String get customColor1;
 
   /// P0 UX batch label: customColor2
   ///
   /// In en, this message translates to:
-  /// **'Sandal'**
+  /// **'Berry'**
   String get customColor2;
 
   /// P0 UX batch label: customColor3
   ///
   /// In en, this message translates to:
-  /// **'Apricot'**
+  /// **'Begonia'**
   String get customColor3;
 
   /// P0 UX batch label: customColor4
   ///
   /// In en, this message translates to:
-  /// **'Camel'**
+  /// **'Coral'**
   String get customColor4;
 
   /// P0 UX batch label: customColor5
   ///
   /// In en, this message translates to:
-  /// **'Gamboge'**
+  /// **'Ochre'**
   String get customColor5;
 
   /// P0 UX batch label: customColor6
   ///
   /// In en, this message translates to:
-  /// **'Tawny'**
+  /// **'Chestnut'**
   String get customColor6;
 
   /// P0 UX batch label: customColor7
   ///
   /// In en, this message translates to:
-  /// **'Bamboo'**
+  /// **'Terracotta'**
   String get customColor7;
 
   /// P0 UX batch label: customColor8
   ///
   /// In en, this message translates to:
-  /// **'Pine'**
+  /// **'Amber'**
   String get customColor8;
 
   /// P0 UX batch label: customColor9
   ///
   /// In en, this message translates to:
-  /// **'Mugwort'**
+  /// **'Russet'**
   String get customColor9;
 
   /// P0 UX batch label: customColor10
   ///
   /// In en, this message translates to:
-  /// **'Malachite'**
+  /// **'Autumn gold'**
   String get customColor10;
 
   /// P0 UX batch label: customColor11
   ///
   /// In en, this message translates to:
-  /// **'Teal'**
+  /// **'Golden tea'**
   String get customColor11;
 
   /// P0 UX batch label: customColor12
   ///
   /// In en, this message translates to:
-  /// **'Sky'**
+  /// **'Moss'**
   String get customColor12;
 
   /// P0 UX batch label: customColor13
   ///
   /// In en, this message translates to:
-  /// **'Indigo'**
+  /// **'Olive'**
   String get customColor13;
 
   /// P0 UX batch label: customColor14
   ///
   /// In en, this message translates to:
-  /// **'Navy'**
+  /// **'Pine'**
   String get customColor14;
 
   /// P0 UX batch label: customColor15
   ///
   /// In en, this message translates to:
-  /// **'DeepBlue'**
+  /// **'Bamboo'**
   String get customColor15;
 
   /// P0 UX batch label: customColor16
   ///
   /// In en, this message translates to:
-  /// **'Mauve'**
+  /// **'Verdant'**
   String get customColor16;
 
   /// P0 UX batch label: customColor17
   ///
   /// In en, this message translates to:
-  /// **'Lilac'**
+  /// **'Emerald pine'**
   String get customColor17;
 
   /// P0 UX batch label: customColor18
   ///
   /// In en, this message translates to:
-  /// **'Crimson'**
+  /// **'Jade'**
   String get customColor18;
 
   /// P0 UX batch label: customColor19
   ///
   /// In en, this message translates to:
-  /// **'Lotus'**
+  /// **'Lake green'**
   String get customColor19;
 
   /// P0 UX batch label: customColor20
   ///
   /// In en, this message translates to:
-  /// **'Rosewood'**
+  /// **'Aqua'**
   String get customColor20;
 
   /// P0 UX batch label: customColor21
   ///
   /// In en, this message translates to:
-  /// **'Ink'**
+  /// **'Peacock'**
   String get customColor21;
 
   /// P0 UX batch label: customColor22
   ///
   /// In en, this message translates to:
-  /// **'Graphite'**
+  /// **'Deep sea'**
   String get customColor22;
 
   /// P0 UX batch label: customColor23
   ///
   /// In en, this message translates to:
-  /// **'Sable'**
+  /// **'Azurite'**
   String get customColor23;
 
   /// Database version downgrade guard explanation
@@ -2450,6 +2552,180 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Select songs'**
   String get multiSelectTracks;
+
+  /// No description provided for @musicFileSize.
+  ///
+  /// In en, this message translates to:
+  /// **'File size'**
+  String get musicFileSize;
+
+  /// No description provided for @trackUnplayable.
+  ///
+  /// In en, this message translates to:
+  /// **'Unplayable'**
+  String get trackUnplayable;
+
+  /// No description provided for @customColor24.
+  ///
+  /// In en, this message translates to:
+  /// **'Sky blue'**
+  String get customColor24;
+
+  /// No description provided for @customColor25.
+  ///
+  /// In en, this message translates to:
+  /// **'Indigo'**
+  String get customColor25;
+
+  /// No description provided for @customColor26.
+  ///
+  /// In en, this message translates to:
+  /// **'Deep indigo'**
+  String get customColor26;
+
+  /// No description provided for @customColor27.
+  ///
+  /// In en, this message translates to:
+  /// **'Ultramarine'**
+  String get customColor27;
+
+  /// No description provided for @customColor28.
+  ///
+  /// In en, this message translates to:
+  /// **'Blue violet'**
+  String get customColor28;
+
+  /// No description provided for @customColor29.
+  ///
+  /// In en, this message translates to:
+  /// **'Wisteria'**
+  String get customColor29;
+
+  /// No description provided for @customColor30.
+  ///
+  /// In en, this message translates to:
+  /// **'Violet'**
+  String get customColor30;
+
+  /// No description provided for @customColor31.
+  ///
+  /// In en, this message translates to:
+  /// **'Mulberry'**
+  String get customColor31;
+
+  /// No description provided for @customColor32.
+  ///
+  /// In en, this message translates to:
+  /// **'Plum'**
+  String get customColor32;
+
+  /// No description provided for @customColor33.
+  ///
+  /// In en, this message translates to:
+  /// **'Mauve'**
+  String get customColor33;
+
+  /// No description provided for @customColor34.
+  ///
+  /// In en, this message translates to:
+  /// **'Ink blue'**
+  String get customColor34;
+
+  /// No description provided for @customColor35.
+  ///
+  /// In en, this message translates to:
+  /// **'Graphite'**
+  String get customColor35;
+
+  /// No description provided for @welcomeLocal.
+  ///
+  /// In en, this message translates to:
+  /// **'Rediscover your music'**
+  String get welcomeLocal;
+
+  /// No description provided for @backupLocal.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep a local copy'**
+  String get backupLocal;
+
+  /// No description provided for @backupSafetyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview changes before restoring. The app backs up your current data before replacing it.'**
+  String get backupSafetyHint;
+
+  /// No description provided for @motionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Motion'**
+  String get motionTitle;
+
+  /// No description provided for @motionReduced.
+  ///
+  /// In en, this message translates to:
+  /// **'Reduced'**
+  String get motionReduced;
+
+  /// No description provided for @motionStandard.
+  ///
+  /// In en, this message translates to:
+  /// **'Standard'**
+  String get motionStandard;
+
+  /// No description provided for @motionLively.
+  ///
+  /// In en, this message translates to:
+  /// **'Lively'**
+  String get motionLively;
+
+  /// No description provided for @hapticLevelTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Haptic feedback'**
+  String get hapticLevelTitle;
+
+  /// No description provided for @hapticSoft.
+  ///
+  /// In en, this message translates to:
+  /// **'Soft'**
+  String get hapticSoft;
+
+  /// No description provided for @hapticStandard.
+  ///
+  /// In en, this message translates to:
+  /// **'Standard'**
+  String get hapticStandard;
+
+  /// No description provided for @hapticCrisp.
+  ///
+  /// In en, this message translates to:
+  /// **'Crisp'**
+  String get hapticCrisp;
+
+  /// No description provided for @pauseWhenMutedNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause at zero media volume. Resume manually.'**
+  String get pauseWhenMutedNote;
+
+  /// No description provided for @lockScreenPlayerNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Show the current track and controls when locking with Minusic open.'**
+  String get lockScreenPlayerNote;
+
+  /// No description provided for @pauseWhenMuted.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause when muted'**
+  String get pauseWhenMuted;
+
+  /// No description provided for @lockScreenPlayer.
+  ///
+  /// In en, this message translates to:
+  /// **'Show player on lock screen'**
+  String get lockScreenPlayer;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

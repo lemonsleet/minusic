@@ -2,12 +2,15 @@ import 'dart:async';
 
 import 'package:flutter/services.dart';
 
+enum HapticLevel { soft, standard, crisp }
+
 /// Unified haptic entry (docs/design/MOTION.md 触感反馈).
 ///
 /// Business code must call this class instead of [HapticFeedback] directly.
 /// Rapid synchronous bursts collapse to the latest trigger (microtask
 /// batching); a short throttle prevents queued buzzes from piling up.
 abstract final class AppHaptics {
+  static HapticLevel level = HapticLevel.standard;
   static const int _minIntervalMs = 40;
   static String? _pending;
   static bool _flushScheduled = false;
@@ -32,7 +35,19 @@ abstract final class AppHaptics {
   }
 
   static void _queue(String type) {
-    _pending = type;
+    _pending = switch (level) {
+      HapticLevel.standard => type,
+      HapticLevel.soft => switch (type) {
+        'heavyImpact' => 'mediumImpact',
+        'mediumImpact' => 'lightImpact',
+        _ => 'selectionClick',
+      },
+      HapticLevel.crisp => switch (type) {
+        'selectionClick' => 'lightImpact',
+        'lightImpact' => 'mediumImpact',
+        _ => 'heavyImpact',
+      },
+    };
     if (_flushScheduled) return;
     _flushScheduled = true;
     scheduleMicrotask(_flush);
@@ -65,6 +80,7 @@ abstract final class AppHaptics {
 
   /// Test hook: clears pending/throttle/flow state.
   static void resetForTest() {
+    level = HapticLevel.standard;
     _pending = null;
     _flushScheduled = false;
     _lastEmitMs = 0;

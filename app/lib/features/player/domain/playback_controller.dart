@@ -34,17 +34,29 @@ class _Intent {
   final bool explicit;
 }
 
-class PlaybackController implements PlaybackEngine {
+class PlaybackController implements PlaybackEngine, SwipeNavigation {
   PlaybackController({
     required this._trackResolver,
     required this._audioGateway,
     required this._snapshotRepository,
     required this._notificationPermission,
+    Set<String> failedTracks = const {},
+    this.onFailedTracksChanged,
     this.history,
     this.mediaControlBridge,
   }) {
+    _failed.addAll(failedTracks);
     mediaControlBridge?.attach(this);
     _eventSubscription = _audioGateway.events.listen(_onAudioEvent);
+  }
+
+  final _failed = <String>{};
+  final void Function(Set<String>)? onFailedTracksChanged;
+  bool isFailed(String id) => _failed.contains(id);
+  void _mark(String id, bool failed) {
+    if (failed ? _failed.add(id) : _failed.remove(id)) {
+      onFailedTracksChanged?.call(Set.unmodifiable(_failed));
+    }
   }
 
   final PlaybackTrackResolver _trackResolver;
@@ -176,7 +188,7 @@ class PlaybackController implements PlaybackEngine {
       error: null,
     );
     _emit(_snapshot);
-    if (current == null) return;
+    if (current == null || isFailed(current.track.id)) return;
     // Preload the restored source (paused) so the system media session and
     // notification show its MediaItem before the first resume, instead of
     // an empty session until the user presses play.
@@ -206,6 +218,7 @@ class PlaybackController implements PlaybackEngine {
       );
     } catch (_) {
       if (_disposed || _intentSerial != intentSerialAtStart) return;
+      _mark(current.track.id, true);
       // Keep _needsAudioLoad so the first resume retries the load and
       // surfaces the failure then; restore itself stays paused.
       _needsAudioLoad = true;
@@ -447,7 +460,7 @@ class PlaybackController implements PlaybackEngine {
         final pauseAfterLoadArmed = wasLoading && _pauseAfterLoadSerial == _loadingIntentSerial;
         final intentSerialAtStart = _intentSerial;
         final candidate = QueueEngine.fromSnapshot(_queue.snapshot);
-        final result = candidate.removeEntry(entryId);
+        final result = candidate.removeEntry(entryId, failed: _failed);
         if (!result.removed) {
           return QueueRemoveResult(removed: false, removedCurrent: false, snapshot: _snapshot);
         }
@@ -567,12 +580,23 @@ class PlaybackController implements PlaybackEngine {
     final candidate = QueueEngine.fromSnapshot(
       (derivedFromPending ? _pendingCandidate! : _queue).snapshot,
     );
-    final navigation = candidate.next(naturalEnd: naturalEnd);
+    final navigation = candidate.advancePlayable(_failed, naturalEnd: naturalEnd);
     if (navigation == null) {
       // Empty queue (e.g. delete-empty pause still in flight): align
       // with the empty snapshot instead of pausing a deleted track.
       if (candidate.current == null) return _snapshot;
       return _pauseCurrent(intent);
+    }
+    if (naturalEnd &&
+        !derivedFromPending &&
+        navigation.entry.entryId == _queue.current?.entryId &&
+        _naturalAttempted.length == 1 &&
+        _queue.previewPlayable(_failed)?.entryId == navigation.entry.entryId &&
+        !pauseAfterLoad) {
+      if (_audioGateway case SongTransitionGateway(handoffPending: true)) {
+        return _loadCandidate(intent, candidate, navigation.entry, 0, naturalEnd: true);
+      }
+      if (navigation.restart) return _restart(intent);
     }
     if (navigation.restart) {
       // A restart derived from the pending candidate must load that
@@ -606,12 +630,16 @@ class PlaybackController implements PlaybackEngine {
   }
 
   @override
-  Future<PlaybackSnapshot> previous(String requestId) async {
+  Future<PlaybackSnapshot> previous(String requestId) => _previous(requestId, _snapshot.positionMs);
+
+  @override
+  Future<PlaybackSnapshot> skipBack(String requestId) => _previous(requestId, 0);
+
+  Future<PlaybackSnapshot> _previous(String requestId, int positionMs) async {
     final derivedFromPending =
         _pendingCandidateSerial == _intentSerial && _pendingCandidate != null;
     final capturedRemoveCurrent = derivedFromPending && _pendingRemoveCurrent;
     final capturedAutoplay = _pendingAutoplay;
-    final positionMs = _snapshot.positionMs;
     final intent = _beginIntent(requestId);
     _naturalAttempted.clear();
     // Derive from the pending candidate while a load is uncommitted:
@@ -619,7 +647,7 @@ class PlaybackController implements PlaybackEngine {
     final candidate = QueueEngine.fromSnapshot(
       (derivedFromPending ? _pendingCandidate! : _queue).snapshot,
     );
-    final navigation = candidate.previous(positionMs);
+    final navigation = candidate.advancePlayable(_failed, backwardsFrom: positionMs);
     if (navigation == null) return _snapshot;
     if (navigation.restart) {
       // Restarting the pending candidate entry (first entry, or
@@ -926,6 +954,7 @@ class PlaybackController implements PlaybackEngine {
           restoreFailed: error is PlaybackSourceInvalidatedException,
         );
       }
+      if (!_blockedByInterruption(intent)) _mark(entry.track.id, true);
       if (removeCurrent) {
         return _commitRemoveFailure(intent, candidate, entry, baseVersion);
       }
@@ -1105,6 +1134,7 @@ class PlaybackController implements PlaybackEngine {
               _pauseAfterLoadSerial != intent.serial,
         );
       }
+      _mark(entry.track.id, true);
       if (removeCurrent) {
         // Successor failed to start: commit it as current/error.
         // Discarding would restore the deleted track's source.
@@ -1245,6 +1275,8 @@ class PlaybackController implements PlaybackEngine {
     _rebaseCandidate(candidate, baseVersion);
     _queue = candidate;
     _activeRequestId = intent.requestId;
+    _naturalAttempted.clear();
+    _mark(entry.track.id, false);
     // Only a successful start clears the need to (re)load the source.
     _needsAudioLoad = false;
     _completedWhileLoading = false;
@@ -1738,7 +1770,13 @@ class PlaybackController implements PlaybackEngine {
       case PlaybackAudioEventType.failure:
         if (_loadingIntentSerial == null || _loadingIntentSerial != _intentSerial) {
           _needsAudioLoad = true;
+          final id = _snapshot.currentTrackId;
+          if (id != null) _mark(id, true);
+          final wasPlaying = _snapshot.status == PlaybackStatus.playing;
           _emit(_snapshot.copyWith(status: PlaybackStatus.error, error: 'decode_failed'));
+          if (skipErrors && wasPlaying) {
+            unawaited(next(_internalRequest('decode-error'), naturalEnd: true));
+          }
         }
       case PlaybackAudioEventType.deviceLost:
       case PlaybackAudioEventType.focusLost:
@@ -1787,6 +1825,11 @@ class PlaybackController implements PlaybackEngine {
 
   void _emit(PlaybackSnapshot value, {bool persist = true}) {
     _snapshot = value;
+    if (value.status == PlaybackStatus.playing) {
+      if (_audioGateway case final SongTransitionGateway gateway) {
+        gateway.previewNext(_queue.previewPlayable(_failed)?.track);
+      }
+    }
     if (persist) _lastPersistedPositionMs = value.positionMs;
     if (!_snapshots.isClosed) _snapshots.add(value);
     mediaControlBridge?.publish(value, _queue.snapshot);

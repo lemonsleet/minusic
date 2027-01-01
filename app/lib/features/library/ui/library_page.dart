@@ -16,6 +16,7 @@ import 'package:minusic/features/library/ui/immersive_detail_scaffold.dart';
 import 'package:minusic/features/library/ui/library_controller.dart';
 import 'package:minusic/features/player/data/playback_providers.dart';
 import 'package:minusic/features/player/domain/playback_models.dart';
+import 'package:minusic/features/library/ui/removal_dialog.dart';
 import 'package:minusic/l10n/app_localizations.dart';
 import 'package:minusic/shared/feedback/undo_controller.dart';
 import 'package:minusic/shared/playback/queue_launcher.dart';
@@ -200,7 +201,9 @@ class SearchWrapHeaderDelegate extends SliverPersistentHeaderDelegate {
 
   @override
   bool shouldRebuild(covariant SearchWrapHeaderDelegate oldDelegate) =>
-      oldDelegate.extent != extent || oldDelegate.boxHeight != boxHeight;
+      oldDelegate.extent != extent ||
+      oldDelegate.boxHeight != boxHeight ||
+      oldDelegate.childBuilder != childBuilder;
 
   @override
   Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) {
@@ -240,17 +243,12 @@ class LibraryPage extends ConsumerStatefulWidget {
   ConsumerState<LibraryPage> createState() => _LibraryPageState();
 }
 
-class _LibraryPageState extends ConsumerState<LibraryPage> {
+mixin TrackSelection<T extends ConsumerStatefulWidget> on ConsumerState<T> {
   final Set<String> _selected = <String>{};
-  final ScrollController _scrollController = ScrollController();
   bool _selecting = false;
   bool _batchBusy = false;
   bool _navHidden = false;
-  bool _loadMorePending = false;
-  String? _exhaustedFor;
-  String? _noticeText;
   late final ImmersiveNavVisibility _navVisibility = ref.read(immersiveNavHiddenProvider);
-
   @override
   void dispose() {
     if (_navHidden) {
@@ -258,7 +256,6 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
       final visibility = _navVisibility;
       WidgetsBinding.instance.addPostFrameCallback((_) => visibility.release());
     }
-    _scrollController.dispose();
     super.dispose();
   }
 
@@ -270,6 +267,182 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
     } else {
       _navVisibility.release();
     }
+  }
+
+  void _enterPicking({String? trackId, bool haptic = true}) {
+    if (_selecting) return;
+    _setNavHidden(true);
+    setState(() {
+      _selecting = true;
+      _selected.clear();
+      if (trackId != null) _selected.add(trackId);
+    });
+    if (haptic) AppHaptics.mediumImpact();
+  }
+
+  void _enterFromLongPress(String trackId) {
+    if (_selecting) return;
+    _enterPicking(trackId: trackId);
+  }
+
+  Future<void> _batchAddToPlaylist(List<String> ids) async {
+    if (ids.isEmpty || _batchBusy) return;
+    final ok = await showPlaylistPicker(context, trackIds: ids);
+    if (!mounted || ok != true) return;
+    _exitSelecting();
+  }
+
+  Future<void> _batchFavorite(List<String> ids) async {
+    if (ids.isEmpty || _batchBusy) return;
+    setState(() => _batchBusy = true);
+    final l10n = AppLocalizations.of(context)!;
+    final repository = ref.read(favoriteRepositoryProvider);
+    var done = 0;
+    var skipped = 0;
+    for (final id in ids) {
+      try {
+        await repository.setFavorite(id, true);
+        done++;
+      } catch (_) {
+        skipped++;
+      }
+    }
+    if (!mounted) return;
+    setState(() => _batchBusy = false);
+    if (done > 0) {
+      AppHaptics.lightImpact();
+      _exitSelecting();
+    }
+    ref
+        .read(undoControllerProvider.notifier)
+        .pushMessage(
+          l10n.batchPartialResult(done, skipped),
+          tone: skipped == 0 ? UndoTone.success : UndoTone.warning,
+        );
+  }
+
+  Future<void> _batchQueueAction(List<String> ids, {required bool next}) async {
+    if (ids.isEmpty || _batchBusy) return;
+    setState(() => _batchBusy = true);
+    var done = 0;
+    var skipped = 0;
+    try {
+      final engine = await ref.read(playbackEngineProvider.future);
+      for (final id in ids) {
+        try {
+          if (next) {
+            await engine.queueNext(id);
+          } else {
+            await engine.appendQueue(id);
+          }
+          done++;
+        } catch (_) {
+          skipped++;
+        }
+      }
+    } catch (_) {
+      skipped = ids.length - done;
+    }
+    if (!mounted) return;
+    setState(() => _batchBusy = false);
+    if (done > 0) _exitSelecting();
+    final l10n = AppLocalizations.of(context)!;
+    ref
+        .read(undoControllerProvider.notifier)
+        .pushMessage(
+          skipped == 0
+              ? (next ? l10n.queueNextDone : l10n.queueAppendDone)
+              : l10n.batchPartialResult(done, skipped),
+          tone: skipped == 0 ? UndoTone.success : UndoTone.warning,
+        );
+  }
+
+  void _exitSelecting() {
+    _setNavHidden(false);
+    if (mounted) {
+      setState(() {
+        _selecting = false;
+        _selected.clear();
+      });
+    }
+  }
+
+  void _toggleSelect(String trackId) {
+    if (!_selecting) {
+      _enterPicking(trackId: trackId);
+      return;
+    }
+    setState(() {
+      if (!_selected.remove(trackId)) _selected.add(trackId);
+    });
+  }
+
+  bool get selectingTracks => _selecting;
+  List<String> get pickedIds => _selected.toList(growable: false);
+  void replacePicked(Iterable<String> ids) => setState(() {
+    _selected
+      ..clear()
+      ..addAll(ids);
+  });
+  bool picked(String id) => _selected.contains(id);
+  void toggleEntry(String id) => _toggleSelect(id);
+  void exitPicking() => _exitSelecting();
+  void startPicking() => _enterPicking(haptic: false);
+  Widget selectionHeader(List<String> ids) {
+    final all = ids.isNotEmpty && ids.every(picked);
+    return _PickHeader(
+      allSelected: all,
+      count: ids.where(picked).length,
+      onToggleAll: () => setState(() {
+        if (all) {
+          _selected.clear();
+        } else {
+          _selected.addAll(ids);
+        }
+      }),
+      onDone: _exitSelecting,
+    );
+  }
+
+  Future<void> _batchDelete(List<String> ids) async {
+    if (ids.isEmpty || _batchBusy) return;
+    setState(() => _batchBusy = true);
+    final removed = await confirmRemoval(context, ref, ids);
+    if (!mounted) return;
+    setState(() => _batchBusy = false);
+    if (removed) _exitSelecting();
+  }
+
+  Widget selectionActions(List<String> ids) => _SelectionFabBar(
+    enabled: ids.isNotEmpty && !_batchBusy,
+    onAddQueue: () => _batchQueueAction(ids, next: false),
+    onAddPlaylist: () => _batchAddToPlaylist(ids),
+    onFavorite: () => _batchFavorite(ids),
+    onDelete: () => _batchDelete(ids),
+  );
+  void _togglePickAll(List<Track> items) {
+    final ids = items.map((t) => t.id).toList();
+    final allSelected = ids.isNotEmpty && ids.every(_selected.contains);
+    setState(() {
+      if (allSelected) {
+        _selected.clear();
+      } else {
+        _selected.addAll(ids);
+      }
+    });
+  }
+}
+
+class _LibraryPageState extends ConsumerState<LibraryPage> with TrackSelection<LibraryPage> {
+  final ScrollController _scrollController = ScrollController();
+  bool _loadMorePending = false;
+  String? _exhaustedFor;
+  String? _noticeText;
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
   }
 
   @override
@@ -307,7 +480,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
     )!;
 
     final headerExtras = <Widget>[
-      if (state.isScanning && progress != null)
+      if (state.isScanning && progress != null && ref.watch(mediaIndexProvider).value == false)
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 22),
           child: Semantics(
@@ -428,16 +601,6 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
                 letterSpacing: -0.75,
               ),
             ),
-          ),
-          UiIconButton(
-            key: librarySettingsKey,
-            icon: MinusicIcons.settings,
-            iconSize: 24,
-            size: 48,
-            plain: true,
-            semanticLabel: l10n.settingsTitle,
-            tooltip: l10n.settingsTitle,
-            onPressed: () => context.push('$prefix/settings'),
           ),
           if (showMulti)
             Padding(
@@ -640,6 +803,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
                     onAddQueue: () => _batchQueueAction(selectedIds, next: false),
                     onAddPlaylist: () => _batchAddToPlaylist(selectedIds),
                     onFavorite: () => _batchFavorite(selectedIds),
+                    onDelete: () => _batchDelete(selectedIds),
                   ),
                 ),
             ],
@@ -655,126 +819,6 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
       return;
     }
     _onTrackTap(track, params, tracks);
-  }
-
-  void _enterPicking({String? trackId, bool haptic = true}) {
-    if (_selecting) return;
-    _setNavHidden(true);
-    setState(() {
-      _selecting = true;
-      _selected.clear();
-      if (trackId != null) _selected.add(trackId);
-    });
-    if (haptic) AppHaptics.mediumImpact();
-  }
-
-  void _enterFromLongPress(String trackId) {
-    if (_selecting) return;
-    _enterPicking(trackId: trackId);
-  }
-
-  Future<void> _batchAddToPlaylist(List<String> ids) async {
-    if (ids.isEmpty || _batchBusy) return;
-    final ok = await showPlaylistPicker(context, trackIds: ids);
-    if (!mounted || ok != true) return;
-    _exitSelecting();
-  }
-
-  Future<void> _batchFavorite(List<String> ids) async {
-    if (ids.isEmpty || _batchBusy) return;
-    setState(() => _batchBusy = true);
-    final l10n = AppLocalizations.of(context)!;
-    final repository = ref.read(favoriteRepositoryProvider);
-    var done = 0;
-    var skipped = 0;
-    for (final id in ids) {
-      try {
-        await repository.setFavorite(id, true);
-        done++;
-      } catch (_) {
-        skipped++;
-      }
-    }
-    if (!mounted) return;
-    setState(() => _batchBusy = false);
-    if (done > 0) {
-      AppHaptics.lightImpact();
-      _exitSelecting();
-    }
-    ref
-        .read(undoControllerProvider.notifier)
-        .pushMessage(
-          l10n.batchPartialResult(done, skipped),
-          tone: skipped == 0 ? UndoTone.success : UndoTone.warning,
-        );
-  }
-
-  Future<void> _batchQueueAction(List<String> ids, {required bool next}) async {
-    if (ids.isEmpty || _batchBusy) return;
-    setState(() => _batchBusy = true);
-    var done = 0;
-    var skipped = 0;
-    try {
-      final engine = await ref.read(playbackEngineProvider.future);
-      for (final id in ids) {
-        try {
-          if (next) {
-            await engine.queueNext(id);
-          } else {
-            await engine.appendQueue(id);
-          }
-          done++;
-        } catch (_) {
-          skipped++;
-        }
-      }
-    } catch (_) {
-      skipped = ids.length - done;
-    }
-    if (!mounted) return;
-    setState(() => _batchBusy = false);
-    if (done > 0) _exitSelecting();
-    final l10n = AppLocalizations.of(context)!;
-    ref
-        .read(undoControllerProvider.notifier)
-        .pushMessage(
-          skipped == 0
-              ? (next ? l10n.queueNextDone : l10n.queueAppendDone)
-              : l10n.batchPartialResult(done, skipped),
-          tone: skipped == 0 ? UndoTone.success : UndoTone.warning,
-        );
-  }
-
-  void _exitSelecting() {
-    _setNavHidden(false);
-    if (mounted) {
-      setState(() {
-        _selecting = false;
-        _selected.clear();
-      });
-    }
-  }
-
-  void _toggleSelect(String trackId) {
-    if (!_selecting) {
-      _enterPicking(trackId: trackId);
-      return;
-    }
-    setState(() {
-      if (!_selected.remove(trackId)) _selected.add(trackId);
-    });
-  }
-
-  void _togglePickAll(List<Track> items) {
-    final ids = items.map((t) => t.id).toList();
-    final allSelected = ids.isNotEmpty && ids.every(_selected.contains);
-    setState(() {
-      if (allSelected) {
-        _selected.clear();
-      } else {
-        _selected.addAll(ids);
-      }
-    });
   }
 
   void _onTrackTap(Track track, TrackListParams params, List<Track> tracks) {
@@ -1063,7 +1107,11 @@ class _LibrarySongRowState extends State<_LibrarySongRow> {
     final l10n = AppLocalizations.of(context)!;
     final colors = Theme.of(context).extension<AppColors>()!;
     final track = widget.track;
-    final artist = track.artistName.isEmpty ? l10n.unknownArtist : track.artistName;
+    final artist = FailedTrackScope.contains(context, track.id)
+        ? l10n.trackUnplayable
+        : track.artistName.isEmpty
+        ? l10n.unknownArtist
+        : track.artistName;
     final content = ConstrainedBox(
       constraints: const BoxConstraints(minHeight: 78),
       child: Row(
@@ -1456,12 +1504,14 @@ class _SelectionFabBar extends StatefulWidget {
     super.key,
     required this.enabled,
     required this.onAddQueue,
+    required this.onDelete,
     required this.onAddPlaylist,
     required this.onFavorite,
   });
 
   final bool enabled;
   final VoidCallback onAddQueue;
+  final VoidCallback onDelete;
   final VoidCallback onAddPlaylist;
   final VoidCallback onFavorite;
 
@@ -1547,6 +1597,14 @@ class _SelectionFabBarState extends State<_SelectionFabBar> with SingleTickerPro
                 onTap: widget.onFavorite,
               ),
             ),
+            Expanded(
+              child: _MultiActionButton(
+                icon: MinusicIcons.trash,
+                label: l10n.batchDelete,
+                enabled: widget.enabled,
+                onTap: widget.onDelete,
+              ),
+            ),
           ],
         ),
       ),
@@ -1602,6 +1660,124 @@ class _MultiActionButton extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+class RecentTracks extends ConsumerStatefulWidget {
+  const RecentTracks({super.key, required this.tracks, required this.footer});
+  final List<Track> tracks;
+  final Widget footer;
+  @override
+  ConsumerState<RecentTracks> createState() => _RecentTracksState();
+}
+
+class _RecentTracksState extends ConsumerState<RecentTracks> with TrackSelection<RecentTracks> {
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final tracks = widget.tracks;
+    final ids = tracks.map((e) => e.id).where(_selected.contains).toSet().toList();
+    final current = ref.watch(playbackSnapshotProvider).value;
+    return PopScope(
+      canPop: !_selecting,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && _selecting) _exitSelecting();
+      },
+      child: Stack(
+        children: [
+          Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(22, 0, 11, 8),
+                child: Row(
+                  children: [
+                    SizedBox(
+                      width: 132,
+                      height: 48,
+                      child: UiButton(
+                        label: l10n.playlistPlayAll,
+                        icon: MinusicIcons.play,
+                        padding: EdgeInsets.zero,
+                        onPressed: tracks.isEmpty
+                            ? null
+                            : () => launchPlaybackFromTracks(
+                                context,
+                                tracks: tracks,
+                                trackId: tracks.first.id,
+                                reason: 'recent',
+                                playAll: true,
+                              ),
+                      ),
+                    ),
+                    const Spacer(),
+                    UiIconButton(
+                      key: const Key('recent-select'),
+                      icon: MinusicIcons.listCheck,
+                      plain: !_selecting,
+                      selected: _selecting,
+                      semanticLabel: _selecting ? l10n.exitMultiSelect : l10n.selectTrack,
+                      onPressed: () => _selecting ? _exitSelecting() : _enterPicking(haptic: false),
+                    ),
+                  ],
+                ),
+              ),
+              Expanded(
+                child: ListView.builder(
+                  padding: EdgeInsets.fromLTRB(
+                    _selecting ? 17 : 22,
+                    0,
+                    11,
+                    bottomContentInset(context, discVisible: true),
+                  ),
+                  itemCount: tracks.length + 1,
+                  itemBuilder: (context, i) {
+                    if (i == tracks.length) return widget.footer;
+                    final track = tracks[i];
+                    return _LibrarySongRow(
+                      key: ValueKey('recent-$i-${track.id}'),
+                      track: track,
+                      selecting: _selecting,
+                      selected: _selected.contains(track.id),
+                      isCurrent: current?.currentTrackId == track.id,
+                      isPlaying: current?.status == PlaybackStatus.playing,
+                      onTap: () => launchPlaybackFromTracks(
+                        context,
+                        tracks: tracks,
+                        trackId: track.id,
+                        reason: 'recent',
+                      ),
+                      onSelect: () => _toggleSelect(track.id),
+                      onLongPress: _selecting ? null : () => _enterFromLongPress(track.id),
+                      onMenu: _selecting
+                          ? null
+                          : () => showTrackActionsSheet(
+                              context,
+                              data: TrackTileData.fromTrack(track),
+                              params: const TrackListParams(sort: TrackSort.title),
+                              onSelect: () => _enterPicking(trackId: track.id, haptic: false),
+                            ),
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
+          if (_selecting)
+            Positioned(
+              left: 18,
+              right: 18,
+              bottom: MediaQuery.viewPaddingOf(context).bottom + 20,
+              child: _SelectionFabBar(
+                enabled: ids.isNotEmpty && !_batchBusy,
+                onAddQueue: () => _batchQueueAction(ids, next: false),
+                onAddPlaylist: () => _batchAddToPlaylist(ids),
+                onFavorite: () => _batchFavorite(ids),
+                onDelete: () => _batchDelete(ids),
+              ),
+            ),
+        ],
       ),
     );
   }

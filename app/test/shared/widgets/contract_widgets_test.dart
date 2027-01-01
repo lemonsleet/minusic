@@ -22,6 +22,37 @@ Widget _app(Widget home) => MaterialApp(
 );
 
 void main() {
+  testWidgets('dialog stacks large labels and keeps both actions accessible', (tester) async {
+    var confirmed = false;
+    await tester.pumpWidget(
+      _app(
+        Builder(
+          builder: (context) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(2)),
+            child: AppDialog(
+              title: '恢复',
+              actions: [
+                AppDialogAction(label: '返回', onPressed: () {}),
+                AppDialogAction(
+                  label: '确认恢复备份数据',
+                  primary: true,
+                  onPressed: () => confirmed = true,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    expect(
+      tester.getTopLeft(find.text('确认恢复备份数据')).dy,
+      greaterThan(tester.getBottomLeft(find.text('返回')).dy),
+    );
+    await tester.tap(find.text('确认恢复备份数据'));
+    expect(confirmed, isTrue);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('AppListRow/AppCheckRow/AppRadioRow are not bare Material tiles', (tester) async {
     var checked = false;
     await tester.pumpWidget(

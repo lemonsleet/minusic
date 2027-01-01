@@ -42,6 +42,21 @@ class AppLocalizationsEn extends AppLocalizations {
   String get manualPickDirectory => 'Pick a folder';
 
   @override
+  String get allMusic => 'All music';
+
+  @override
+  String get addAction => 'Add';
+
+  @override
+  String get searchTracksHint => 'Search songs';
+
+  @override
+  String get selectAction => 'Select';
+
+  @override
+  String get transitionDurationLabel => 'Transition duration';
+
+  @override
   String get allSongs => 'All songs';
 
   @override
@@ -285,7 +300,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get searchTitle => 'Search';
 
   @override
-  String get searchHint => 'Search songs, artists or playlists';
+  String get searchHint => 'Songs, artists, playlists or albums';
 
   @override
   String get searchInitial => 'Type to start searching';
@@ -961,6 +976,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get processing => 'Working…';
 
   @override
+  String get changeTrackCover => 'Change cover';
+
+  @override
+  String get coverReadFailed => 'Cannot read cover. Choose an image up to 32 MB.';
+
+  @override
   String get trackEditSaveFailed => 'Could not save changes. Check your input and try again.';
 
   @override
@@ -1202,7 +1223,45 @@ class AppLocalizationsEn extends AppLocalizations {
   String get emptyLibraryPlayToast => 'No songs in library yet. Scan or import music first.';
 
   @override
-  String get searchLibraryEntry => 'Search songs, artists, playlists';
+  String get searchLibraryEntry => 'Songs, artists, playlists or albums';
+
+  @override
+  String removeTracksTitle(int count) {
+    return 'Remove $count tracks from library?';
+  }
+
+  @override
+  String get removeTracksAction => 'Remove from library';
+
+  @override
+  String get removeFilesOption => 'Also delete local audio files';
+
+  @override
+  String get removeFilesAction => 'Delete files too';
+
+  @override
+  String get removeTracksBody =>
+      'Tracks will also leave favorites, playlists, history and the queue. Files stay on the device and may return on rescan.';
+
+  @override
+  String get removeFilesWarning =>
+      'Tracks will leave the library, favorites, history, all playlists and the queue. Deleted files cannot be restored in the app.';
+
+  @override
+  String get removePlaylistFilesWarning =>
+      'Playlist tracks will leave the library, other playlists, favorites, history and the queue. Deleted files cannot be restored in the app.';
+
+  @override
+  String get removeFilesUnsupported =>
+      'Requires Android 11 or later and up to 2,000 system media library files.';
+
+  @override
+  String get removalFailed => 'Operation incomplete. Check the files and library.';
+
+  @override
+  String tracksRemoved(int count) {
+    return 'Removed $count tracks from library';
+  }
 
   @override
   String get batchDelete => 'Delete';
@@ -1211,76 +1270,76 @@ class AppLocalizationsEn extends AppLocalizations {
   String get databaseDowngradeTitle => 'Library database is from a newer version';
 
   @override
-  String get customColor0 => 'Carmine';
+  String get customColor0 => 'Crimson';
 
   @override
-  String get customColor1 => 'Coral';
+  String get customColor1 => 'Scarlet';
 
   @override
-  String get customColor2 => 'Sandal';
+  String get customColor2 => 'Berry';
 
   @override
-  String get customColor3 => 'Apricot';
+  String get customColor3 => 'Begonia';
 
   @override
-  String get customColor4 => 'Camel';
+  String get customColor4 => 'Coral';
 
   @override
-  String get customColor5 => 'Gamboge';
+  String get customColor5 => 'Ochre';
 
   @override
-  String get customColor6 => 'Tawny';
+  String get customColor6 => 'Chestnut';
 
   @override
-  String get customColor7 => 'Bamboo';
+  String get customColor7 => 'Terracotta';
 
   @override
-  String get customColor8 => 'Pine';
+  String get customColor8 => 'Amber';
 
   @override
-  String get customColor9 => 'Mugwort';
+  String get customColor9 => 'Russet';
 
   @override
-  String get customColor10 => 'Malachite';
+  String get customColor10 => 'Autumn gold';
 
   @override
-  String get customColor11 => 'Teal';
+  String get customColor11 => 'Golden tea';
 
   @override
-  String get customColor12 => 'Sky';
+  String get customColor12 => 'Moss';
 
   @override
-  String get customColor13 => 'Indigo';
+  String get customColor13 => 'Olive';
 
   @override
-  String get customColor14 => 'Navy';
+  String get customColor14 => 'Pine';
 
   @override
-  String get customColor15 => 'DeepBlue';
+  String get customColor15 => 'Bamboo';
 
   @override
-  String get customColor16 => 'Mauve';
+  String get customColor16 => 'Verdant';
 
   @override
-  String get customColor17 => 'Lilac';
+  String get customColor17 => 'Emerald pine';
 
   @override
-  String get customColor18 => 'Crimson';
+  String get customColor18 => 'Jade';
 
   @override
-  String get customColor19 => 'Lotus';
+  String get customColor19 => 'Lake green';
 
   @override
-  String get customColor20 => 'Rosewood';
+  String get customColor20 => 'Aqua';
 
   @override
-  String get customColor21 => 'Ink';
+  String get customColor21 => 'Peacock';
 
   @override
-  String get customColor22 => 'Graphite';
+  String get customColor22 => 'Deep sea';
 
   @override
-  String get customColor23 => 'Sable';
+  String get customColor23 => 'Azurite';
 
   @override
   String databaseDowngradeBody(int dbVersion, int appVersion) {
@@ -1317,4 +1376,93 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get multiSelectTracks => 'Select songs';
+
+  @override
+  String get musicFileSize => 'File size';
+
+  @override
+  String get trackUnplayable => 'Unplayable';
+
+  @override
+  String get customColor24 => 'Sky blue';
+
+  @override
+  String get customColor25 => 'Indigo';
+
+  @override
+  String get customColor26 => 'Deep indigo';
+
+  @override
+  String get customColor27 => 'Ultramarine';
+
+  @override
+  String get customColor28 => 'Blue violet';
+
+  @override
+  String get customColor29 => 'Wisteria';
+
+  @override
+  String get customColor30 => 'Violet';
+
+  @override
+  String get customColor31 => 'Mulberry';
+
+  @override
+  String get customColor32 => 'Plum';
+
+  @override
+  String get customColor33 => 'Mauve';
+
+  @override
+  String get customColor34 => 'Ink blue';
+
+  @override
+  String get customColor35 => 'Graphite';
+
+  @override
+  String get welcomeLocal => 'Rediscover your music';
+
+  @override
+  String get backupLocal => 'Keep a local copy';
+
+  @override
+  String get backupSafetyHint =>
+      'Preview changes before restoring. The app backs up your current data before replacing it.';
+
+  @override
+  String get motionTitle => 'Motion';
+
+  @override
+  String get motionReduced => 'Reduced';
+
+  @override
+  String get motionStandard => 'Standard';
+
+  @override
+  String get motionLively => 'Lively';
+
+  @override
+  String get hapticLevelTitle => 'Haptic feedback';
+
+  @override
+  String get hapticSoft => 'Soft';
+
+  @override
+  String get hapticStandard => 'Standard';
+
+  @override
+  String get hapticCrisp => 'Crisp';
+
+  @override
+  String get pauseWhenMutedNote => 'Pause at zero media volume. Resume manually.';
+
+  @override
+  String get lockScreenPlayerNote =>
+      'Show the current track and controls when locking with Minusic open.';
+
+  @override
+  String get pauseWhenMuted => 'Pause when muted';
+
+  @override
+  String get lockScreenPlayer => 'Show player on lock screen';
 }

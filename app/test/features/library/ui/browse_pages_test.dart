@@ -1,3 +1,4 @@
+import 'package:minusic/shared/widgets/app_list_row.dart';
 // ignore: deprecated_member_use — 待设计重做迁移 material_ui
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -36,23 +37,64 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('search keeps initial state then groups matching tracks', (tester) async {
+  testWidgets('search switches scopes and aligns song selection controls', (tester) async {
     final db = task5TestDatabase();
     addTearDown(db.close);
     await db.libraryDao.upsertAudio(scannedAudio(title: '夜航'));
     await db.playlistDao.createPlaylist('夜航歌单');
     await pumpTask5Page(tester, database: db, path: '/library/search', page: const SearchPage());
-    // Five scope chips: 全部/歌曲/歌手/歌单/多选 (categories removed in v1.13).
+    expect(find.text('全部'), findsNothing);
     expect(find.text('分类'), findsNothing);
-    for (final chip in ['全部', '歌曲', '歌手', '歌单', '多选']) {
+    for (final chip in ['歌曲', '歌手', '歌单', '专辑', '选择']) {
       expect(find.text(chip), findsWidgets, reason: chip);
     }
 
+    await tester.tap(find.text('专辑'));
+    await tester.pumpAndSettle();
+    expect(find.text('测试专辑'), findsOneWidget);
+    await tester.tap(find.text('歌曲'));
+    await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), '夜');
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 150));
     expect(find.text('夜航'), findsOneWidget);
+    expect(find.text('夜航歌单'), findsNothing);
+    final hold = await tester.startGesture(tester.getCenter(find.text('夜航')));
+    await tester.pump(const Duration(milliseconds: 449));
+    expect(find.text('已选择 1 首'), findsNothing);
+    await tester.pump(const Duration(milliseconds: 1));
+    await hold.up();
+    await tester.pumpAndSettle();
+    expect(find.text('已选择 1 首'), findsOneWidget);
+    await tester.tap(find.text('完成'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('选择'));
+    await tester.pumpAndSettle();
+    expect(find.text('歌手'), findsNothing);
+    final boxes = find.byType(AppCheckbox);
+    expect(boxes, findsNWidgets(2));
+    expect(tester.getCenter(boxes.first).dx, tester.getCenter(boxes.last).dx);
+    await tester.tap(find.text('全选'));
+    await tester.pumpAndSettle();
+    expect(find.text('已选择 1 首'), findsOneWidget);
+    expect(find.text('删除'), findsOneWidget);
+    await tester.tap(find.text('删除'));
+    await tester.pumpAndSettle();
+    expect(find.text('从曲库移除 1 首歌曲？'), findsOneWidget);
+    await tester.tap(find.text('取消'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), '夜航');
+    await tester.pumpAndSettle();
+    expect(find.text('已选择 0 首'), findsOneWidget);
+    await tester.enterText(find.byType(TextField), '夜');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('完成'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('歌单'));
+    await tester.pumpAndSettle();
     expect(find.text('夜航歌单'), findsOneWidget);
+    await tester.tap(find.text('歌曲'));
+    await tester.pumpAndSettle();
     expect(find.byTooltip('清除搜索'), findsOneWidget);
     expect(find.byTooltip('关闭'), findsNothing);
 
@@ -162,7 +204,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('已选择 0 首'), findsOneWidget);
     expect(find.byKey(libraryMultiSelectBarKey), findsOneWidget);
-    expect(find.text('删除'), findsNothing);
+    expect(find.text('删除'), findsOneWidget);
+    await tester.tap(find.text('删除'));
+    await tester.pumpAndSettle();
+    expect(find.text('同时删除本地歌曲文件'), findsNothing);
 
     await tester.tap(find.text('全选'));
     await tester.pumpAndSettle();

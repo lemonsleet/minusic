@@ -192,6 +192,11 @@ void main() {
     tester,
   ) async {
     await _pumpEditor(tester, picker: _FakeLyricsPicker(null));
+    final title = tester.widget<TextField>(find.byKey(const Key('track-edit-title-field')));
+    expect(
+      (title.decoration!.enabledBorder! as OutlineInputBorder).borderRadius,
+      BorderRadius.circular(24),
+    );
     final cover = tester.getSize(find.byKey(const Key('track-edit-cover')));
     expect(cover.width, 160);
     expect(cover.height, 160);

@@ -2,18 +2,22 @@ import 'dart:async';
 
 import 'package:audio_session/audio_session.dart';
 import 'package:just_audio/just_audio.dart';
-import 'package:just_audio_background/just_audio_background.dart';
+import 'package:audio_service/audio_service.dart' show MediaItem;
 import 'package:minusic/features/library/data/library_models.dart' hide AudioSource;
 import 'package:minusic/features/player/domain/playback_audio_gateway.dart';
+
+part 'song_transition_player.dart';
 
 class PlaybackPlayerEvent {
   const PlaybackPlayerEvent({
     required this.type,
+    this.advanced = false,
     this.positionMs = 0,
     this.durationMs = 0,
     this.error,
   });
 
+  final bool advanced;
   final PlaybackAudioEventType type;
   final int positionMs;
   final int durationMs;
@@ -39,9 +43,20 @@ class JustAudioPlayerFactory implements PlaybackPlayerFactory {
   PlaybackPlayer create() => JustAudioPlayer(AudioPlayer());
 }
 
-class JustAudioPlayer implements PlaybackPlayer {
+class JustAudioPlayer implements PlaylistDeck {
   JustAudioPlayer(this._player) {
     _subscriptions = [
+      _player.currentIndexStream.listen((index) {
+        if (index == 1 && _player.currentIndex == 1) {
+          _emit(
+            PlaybackPlayerEvent(
+              type: PlaybackAudioEventType.completed,
+              advanced: true,
+              durationMs: _player.duration?.inMilliseconds ?? 0,
+            ),
+          );
+        }
+      }),
       _player.positionStream.listen(
         (position) => _emit(
           PlaybackPlayerEvent(
@@ -92,24 +107,36 @@ class JustAudioPlayer implements PlaybackPlayer {
   @override
   Stream<PlaybackPlayerEvent> get events => _events.stream;
 
+  AudioSource _source(Track track) {
+    final artwork = track.artworkRef == null ? null : Uri.tryParse(track.artworkRef!);
+    return AudioSource.uri(
+      Uri.parse(track.uri),
+      tag: MediaItem(
+        id: track.id,
+        title: track.title,
+        artist: track.artistName,
+        album: track.albumName,
+        duration: track.durationMs == null ? null : Duration(milliseconds: track.durationMs!),
+        artUri: artwork,
+      ),
+    );
+  }
+
+  // Keep only the active item and its immediate successor.
+  @override
+  Future<void> stage(Track? next) async {
+    if (_player.currentIndex == 1) await _player.removeAudioSourceAt(0);
+    if (_player.audioSources.length > 1) await _player.removeAudioSourceAt(1);
+    if (next != null) await _player.addAudioSource(_source(next));
+  }
+
   @override
   Future<int> setTrack(Track track, int initialPositionMs) async {
-    final artwork = track.artworkRef == null ? null : Uri.tryParse(track.artworkRef!);
     // No timeout here: the gateway owns the load timeout so it can also
     // handle this future settling late, after the timeout already fired
     // (see JustAudioPlaybackGateway._setTrackWithLoadTimeout).
     final duration = await _player.setAudioSource(
-      AudioSource.uri(
-        Uri.parse(track.uri),
-        tag: MediaItem(
-          id: track.id,
-          title: track.title,
-          artist: track.artistName,
-          album: track.albumName,
-          duration: track.durationMs == null ? null : Duration(milliseconds: track.durationMs!),
-          artUri: artwork,
-        ),
-      ),
+      _source(track),
       initialPosition: Duration(milliseconds: initialPositionMs),
     );
     return duration?.inMilliseconds ?? track.durationMs ?? 0;
@@ -205,7 +232,7 @@ class AndroidAudioSessionDriver implements AudioSessionDriver {
   }
 }
 
-class JustAudioPlaybackGateway implements PlaybackAudioGateway {
+class JustAudioPlaybackGateway implements PlaybackAudioGateway, SongTransitionGateway {
   JustAudioPlaybackGateway({
     required this._factory,
     required this._session,
@@ -225,10 +252,23 @@ class JustAudioPlaybackGateway implements PlaybackAudioGateway {
     session: await AndroidAudioSessionDriver.create(),
   );
 
-  /// just_audio_background exposes exactly one player per engine. This gateway
-  /// therefore keeps one player for its whole lifetime: a new source replaces
-  /// the old one only inside this player, and a failed load puts the previous
-  /// source back at its last known position.
+  SongTransition _mode = SongTransition.gapless;
+  int _overlapMs = 3000;
+  SongTransitionPlayer? get _mixer => switch (_player) {
+    final SongTransitionPlayer player => player,
+    _ => null,
+  };
+  void updateTransition({required SongTransition mode, required double seconds}) {
+    _mode = mode;
+    _overlapMs = (seconds.clamp(1, 10) * 1000).round();
+    _mixer?.configure(_mode, _overlapMs);
+  }
+
+  @override
+  bool get handoffPending => _mixer?.handoffPending ?? false;
+  @override
+  void previewNext(Track? next) => _mixer?.preview(next);
+
   final PlaybackPlayerFactory _factory;
   final AudioSessionDriver _session;
   final Duration _loadTimeout;
@@ -301,6 +341,7 @@ class JustAudioPlaybackGateway implements PlaybackAudioGateway {
   Future<void> _applyVolume(PlaybackPlayer player) => player.setVolume(_effectiveVolume);
 
   void updateCrossfade({required bool enabled, required double seconds}) {
+    if (_crossfadeEnabled == enabled && _crossfadeSeconds == seconds) return;
     _crossfadeEnabled = enabled;
     _crossfadeSeconds = seconds.clamp(0.5, 5.0);
     if (enabled) return;
@@ -381,7 +422,8 @@ class JustAudioPlaybackGateway implements PlaybackAudioGateway {
     try {
       requireCurrent();
       _cancelFade();
-      _volume = _crossfadeEnabled ? 0 : 1;
+      final fadeIn = _crossfadeEnabled && !(_mixer?.continuing ?? false);
+      _volume = fadeIn ? 0 : 1;
       await _applyVolume(player);
       requireCurrent();
       _inFlightPlaySerials.add(serial);
@@ -391,7 +433,7 @@ class JustAudioPlaybackGateway implements PlaybackAudioGateway {
       // stale failure, never a "playing" report on a vanished output.
       requireCurrent();
       _inFlightPlaySerials.remove(serial);
-      if (_crossfadeEnabled) {
+      if (fadeIn) {
         _fadeTo(player, 1);
       }
     } catch (_) {
@@ -543,7 +585,10 @@ class JustAudioPlaybackGateway implements PlaybackAudioGateway {
   PlaybackPlayer _requirePlayer() {
     final existing = _player;
     if (existing != null) return existing;
-    final created = _factory.create();
+    final deck = _factory.create();
+    final created = deck is PlaylistDeck
+        ? (SongTransitionPlayer(deck, _factory)..configure(_mode, _overlapMs))
+        : deck;
     _playerSubscription = created.events.listen((event) {
       if (event.type == PlaybackAudioEventType.position) {
         _currentPositionMs = event.positionMs;

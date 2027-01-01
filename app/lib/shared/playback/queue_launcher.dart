@@ -70,7 +70,10 @@ Future<void> playAllMusicFromLibrary(Object source, {PlaybackMode? mode}) async 
     final tracks = await container
         .read(libraryRepositoryProvider)
         .loadTracks(params.toQuery(limit: 100000));
+    await _engine(container, _locale(source));
+    final failed = container.read(failedTracksProvider).value;
     final playable = tracks
+        .where((t) => !failed.contains(t.id))
         .where((t) => t.availability != 'revoked' && t.availability != 'removed')
         .toList(growable: false);
     if (playable.isEmpty) {
@@ -123,12 +126,13 @@ Future<void> launchPlaybackFromTracks(
   required String trackId,
   List<String>? entryIds,
   String? selectedEntryId,
+  bool playAll = false,
   String reason = 'tracks',
 }) async {
   final container = _container(source);
   final locale = _locale(source);
   final selected = tracks.where((track) => track.id == trackId).firstOrNull;
-  if (selected?.availability == 'revoked' || selected?.availability == 'removed') {
+  if (!playAll && (selected?.availability == 'revoked' || selected?.availability == 'removed')) {
     final l10n = await AppLocalizations.delegate.load(locale);
     _feedback(
       container,
@@ -140,6 +144,15 @@ Future<void> launchPlaybackFromTracks(
   container.read(playbackOriginProvider.notifier).update(_originForReason(reason));
   try {
     final engine = await _engine(container, locale);
+    if (playAll) {
+      final failed = container.read(failedTracksProvider).value;
+      final index = tracks.indexWhere(
+        (t) => !failed.contains(t.id) && t.availability == 'available',
+      );
+      if (index < 0) throw StateError('unplayable');
+      trackId = tracks[index].id;
+      selectedEntryId = entryIds?[index];
+    }
     final snapshot = await engine.playTracks(
       request,
       tracks,

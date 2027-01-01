@@ -1,4 +1,8 @@
 import 'dart:async';
+import 'dart:io';
+
+import 'package:flutter/services.dart';
+
 import 'dart:math' as math;
 
 // ignore: deprecated_member_use — project material import convention
@@ -40,7 +44,8 @@ const playerArtistKey = Key('player-song-artist');
 const playerControlRowKey = Key('player-control-row');
 
 class PlayerPage extends ConsumerStatefulWidget {
-  const PlayerPage({super.key});
+  const PlayerPage({super.key, this.locked = false});
+  final bool locked;
 
   @override
   ConsumerState<PlayerPage> createState() => _PlayerPageState();
@@ -53,11 +58,10 @@ class _PlayerPageState extends ConsumerState<PlayerPage> with SingleTickerProvid
   String? _dragEntryId;
   Future<void> _armChain = Future.value();
 
+  double _swipe = 0;
   double _pullOffset = 0;
   late final AnimationController _pullController = AnimationController(vsync: this);
   double _pullBegin = 0;
-  double _pullTarget = 0;
-  bool _pullThenPop = false;
   bool _closing = false;
 
   @override
@@ -66,31 +70,7 @@ class _PlayerPageState extends ConsumerState<PlayerPage> with SingleTickerProvid
     _pullController.addListener(() {
       if (!mounted) return;
       final value = _pullController.value.clamp(0.0, 1.0);
-      final t = _pullThenPop ? const Cubic(0.2, 0.8, 0.2, 1).transform(value) : value;
-      setState(() => _pullOffset = _pullBegin + (_pullTarget - _pullBegin) * t);
-    });
-    _pullController.addStatusListener((status) {
-      if (status != AnimationStatus.completed || !mounted) return;
-      if (_pullThenPop) {
-        _pullOffset = 0;
-        _pullThenPop = false;
-        final navigator = Navigator.of(context);
-        unawaited(
-          navigator.maybePop().whenComplete(() {
-            if (mounted) {
-              setState(() {
-                _closing = false;
-                _pullOffset = 0;
-              });
-            }
-          }),
-        );
-      } else {
-        _closing = false;
-        if (_pullOffset != _pullTarget && mounted) {
-          setState(() => _pullOffset = _pullTarget);
-        }
-      }
+      setState(() => _pullOffset = _pullBegin * (1 - value));
     });
   }
 
@@ -100,48 +80,14 @@ class _PlayerPageState extends ConsumerState<PlayerPage> with SingleTickerProvid
     super.dispose();
   }
 
-  void _animatePullTo(double target, {required bool thenPop, double velocityY = 0}) {
-    _pullBegin = _pullOffset;
-    _pullTarget = target;
-    _pullThenPop = thenPop;
-    final reduced = MediaQuery.disableAnimationsOf(context);
-    if (reduced) {
-      _pullController.stop();
-      _pullController.value = 1;
-      _pullOffset = target;
-      if (thenPop) {
-        _closing = true;
-        Navigator.of(context).maybePop().whenComplete(() {
-          if (mounted) {
-            setState(() {
-              _closing = false;
-              _pullOffset = 0;
-            });
-          }
-        });
-      } else {
-        _closing = false;
-      }
-      return;
-    }
-    if (thenPop) {
-      // Closing slide-out keeps the fixed 180ms threshold slide.
-      _pullController.duration = const Duration(milliseconds: 180);
-      _pullController.forward(from: 0);
-      return;
-    }
-    final delta = target - _pullBegin;
-    if (delta.abs() < 1e-6) {
-      _pullController.stop();
-      _pullController.value = 1;
-      _closing = false;
-      if (_pullOffset != target && mounted) {
-        setState(() => _pullOffset = target);
-      }
-      return;
-    }
-    final velocity = AppSprings.clampVelocity(velocityY / delta, max: 6);
+  void _restorePull([double velocityY = 0]) {
     _pullController.stop();
+    if (MediaQuery.disableAnimationsOf(context) || _pullOffset.abs() < 1e-6) {
+      setState(() => _pullOffset = 0);
+      return;
+    }
+    _pullBegin = _pullOffset;
+    final velocity = AppSprings.clampVelocity(-velocityY / _pullBegin, max: 6);
     _pullController.value = 0;
     _pullController.animateWith(SpringSimulation(AppSprings.settle, 0, 1, velocity));
   }
@@ -149,13 +95,13 @@ class _PlayerPageState extends ConsumerState<PlayerPage> with SingleTickerProvid
   void _closePlayer() {
     if (_closing) return;
     _closing = true;
-    if (MediaQuery.disableAnimationsOf(context)) {
-      Navigator.of(context).maybePop().whenComplete(() {
-        if (mounted) _closing = false;
-      });
-      return;
-    }
-    _animatePullTo(MediaQuery.sizeOf(context).height, thenPop: true);
+    _pullController.stop();
+    Navigator.of(context).maybePop().then((popped) {
+      if (mounted && !popped) {
+        _closing = false;
+        _restorePull();
+      }
+    });
   }
 
   bool _canPullStartAt(Offset globalPos) {
@@ -192,16 +138,16 @@ class _PlayerPageState extends ConsumerState<PlayerPage> with SingleTickerProvid
 
   void _onPullEnd(double velocityY) {
     if (_closing) return;
-    final screenH = MediaQuery.sizeOf(context).height;
+
     if (_pullOffset > 110 || velocityY > 800) {
-      _animatePullTo(screenH, thenPop: true);
+      _closePlayer();
     } else {
-      _animatePullTo(0, thenPop: false, velocityY: velocityY);
+      _restorePull(velocityY);
     }
   }
 
   void _onPullCancel() {
-    if (!_closing && _pullOffset != 0) _animatePullTo(0, thenPop: false);
+    if (!_closing && _pullOffset != 0) _restorePull();
   }
 
   @override
@@ -209,8 +155,6 @@ class _PlayerPageState extends ConsumerState<PlayerPage> with SingleTickerProvid
     final l10n = AppLocalizations.of(context)!;
     final colors = Theme.of(context).extension<AppColors>()!;
     final state = ref.watch(playerUiControllerProvider);
-    final discFlight = ref.watch(playerDiscFlightProvider);
-    final hideDiscForFlight = discFlight.active;
     final baseTrack = state.track;
     final liveTrack = baseTrack == null ? null : ref.watch(liveTrackProvider(baseTrack.id)).value;
     final track = liveTrack ?? baseTrack;
@@ -225,392 +169,458 @@ class _PlayerPageState extends ConsumerState<PlayerPage> with SingleTickerProvid
       _formatTime(previewPositionMs),
       _formatTime(durationMs),
     );
-    if (hideDiscForFlight) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted) return;
-        final box = _discKey.currentContext?.findRenderObject() as RenderBox?;
-        if (box != null && box.hasSize) {
-          // VinylDisc root is widened horizontally for the off-disc tonearm
-          // hit region; the flight destination is the centered square disc.
-          final outer = box.localToGlobal(Offset.zero) & box.size;
-          final discRect = Rect.fromCenter(
-            center: outer.center,
-            width: box.size.height,
-            height: box.size.height,
-          );
-          ref.read(playerDiscFlightProvider.notifier).updateDestination(discRect);
-        }
-      });
-    }
-
     final playLabel = track == null
         ? l10n.openPlayerEmpty
         : (isPlaying ? l10n.pauseTrack(track.title) : l10n.playTrack(track.title));
 
-    return RawGestureDetector(
-      behavior: HitTestBehavior.translucent,
-      excludeFromSemantics: false,
-      gestures: <Type, GestureRecognizerFactory>{
-        _PullDownRecognizer: GestureRecognizerFactoryWithHandlers<_PullDownRecognizer>(
-          () => _PullDownRecognizer(
-            canStart: _canPullStartAt,
-            onStart: () {},
-            onDelta: _onPullUpdate,
-            onEnd: _onPullEnd,
-            onCancel: _onPullCancel,
-          ),
-          (_) {},
-        ),
-      },
-      child: Transform.translate(
-        offset: Offset(0, _pullOffset),
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              stops: const [0, 0.48, 1],
-              colors: [
-                Color.lerp(colors.background, colors.accentSoft, 0.58)!,
-                Color.lerp(colors.background, colors.accentSoft, 0.18)!,
-                colors.background,
-              ],
-            ),
-          ),
-          child: SafeArea(
-            bottom: false,
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                final textScale = MediaQuery.textScalerOf(context).scale(1);
-                final needsScroll = textScale > 1.3 || constraints.maxHeight < 600;
-                final discSize = _discSize(context, constraints);
-                final bottomPad = 31 + MediaQuery.viewPaddingOf(context).bottom;
-                final innerH = math.max(240.0, constraints.maxHeight - 10 - bottomPad);
-                Widget pad(Widget child) =>
-                    Padding(padding: const EdgeInsets.symmetric(horizontal: 22), child: child);
-                return SizedBox(
-                  height: innerH + 10,
-                  child: Padding(
-                    padding: EdgeInsets.only(top: 10, bottom: bottomPad),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        pad(
-                          _PlayerHeader(
-                            l10n: l10n,
-                            origin: ref.watch(playbackOriginProvider),
-                            onClose: _closePlayer,
-                            onMore: track == null ? null : () => _showMore(context, l10n, track.id),
-                          ),
-                        ),
-                        Expanded(
-                          child: SingleChildScrollView(
-                            physics: needsScroll
-                                ? const ClampingScrollPhysics()
-                                : const NeverScrollableScrollPhysics(),
+    final page = PlayerEntrance(
+      progress: durationMs > 0 ? positionMs / durationMs : 0,
+      drag: _pullOffset,
+      playing: isPlaying,
+      artworkPath: track?.artworkRef,
+      child: AnnotatedRegion<SystemUiOverlayStyle>(
+        value: SystemUiOverlayStyle.light,
+        child: RawGestureDetector(
+          behavior: HitTestBehavior.translucent,
+          excludeFromSemantics: true,
+          gestures: <Type, GestureRecognizerFactory>{
+            if (track != null)
+              _SongSwipeRecognizer: GestureRecognizerFactoryWithHandlers<_SongSwipeRecognizer>(
+                () => _SongSwipeRecognizer(_canPullStartAt),
+                (recognizer) {
+                  recognizer
+                    ..dragStartBehavior = DragStartBehavior.down
+                    ..onStart = (_) {
+                      _swipe = 0;
+                    }
+                    ..onUpdate = (details) {
+                      _swipe += details.delta.dx;
+                    }
+                    ..onEnd = (details) {
+                      final speed = details.primaryVelocity ?? 0;
+                      if (_closing ||
+                          _dragPosition != null ||
+                          (_swipe.abs() < 64 && speed.abs() < 600)) {
+                        return;
+                      }
+                      final controls = ref.read(playerUiControllerProvider.notifier);
+                      unawaited(
+                        (_swipe == 0 ? speed : _swipe) < 0 ? controls.next() : controls.swipeBack(),
+                      );
+                    };
+                },
+              ),
+            if (!widget.locked)
+              _PullDownRecognizer: GestureRecognizerFactoryWithHandlers<_PullDownRecognizer>(
+                () => _PullDownRecognizer(
+                  canStart: _canPullStartAt,
+                  onStart: () {},
+                  onDelta: _onPullUpdate,
+                  onEnd: _onPullEnd,
+                  onCancel: _onPullCancel,
+                ),
+                (_) {},
+              ),
+          },
+          child: Transform.translate(
+            offset: Offset(0, _pullOffset),
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                ColoredBox(color: colors.vinyl),
+                if (track?.artworkRef != null)
+                  Image.file(
+                    File(track!.artworkRef!),
+                    fit: BoxFit.cover,
+                    cacheWidth: 1024,
+                    errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                  ),
+                const DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      stops: [0, .35, .65, 1],
+                      colors: [
+                        Color(0xAB07141C),
+                        Color(0x2407141C),
+                        Color(0xB3101B20),
+                        Color(0xEE081217),
+                      ],
+                    ),
+                  ),
+                ),
+                Builder(
+                  builder: (context) => SafeArea(
+                    bottom: false,
+                    child: LayoutBuilder(
+                      builder: (context, constraints) {
+                        final textScale = MediaQuery.textScalerOf(context).scale(1);
+                        final needsScroll = textScale > 1.3 || constraints.maxHeight < 600;
+                        final discSize = _discSize(context, constraints);
+                        final bottomPad =
+                            playerButtonBottom + MediaQuery.viewPaddingOf(context).bottom;
+                        final innerH = math.max(240.0, constraints.maxHeight - 10 - bottomPad);
+                        Widget pad(Widget child) {
+                          final controls = child.key == playerControlRowKey;
+                          final header = child is _PlayerHeader;
+                          return Padding(
+                            padding: EdgeInsets.symmetric(
+                              horizontal: header
+                                  ? 10
+                                  : controls
+                                  ? 14
+                                  : 25,
+                            ),
+                            child: header || controls ? child : PlayerReveal(child: child),
+                          );
+                        }
+
+                        return SizedBox(
+                          height: innerH + 10,
+                          child: Padding(
+                            padding: EdgeInsets.only(top: 10, bottom: bottomPad),
                             child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              crossAxisAlignment: CrossAxisAlignment.center,
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
-                                Center(
-                                  child: KeyedSubtree(
-                                    key: _discKey,
-                                    child: IgnorePointer(
-                                      ignoring: hideDiscForFlight,
-                                      child: ExcludeSemantics(
-                                        excluding: hideDiscForFlight,
-                                        child: Opacity(
-                                          opacity: hideDiscForFlight ? 0 : 1,
-                                          child: VinylDisc(
-                                            size: discSize,
-                                            playing: isPlaying,
-                                            artworkPath: track?.artworkRef,
-                                            semanticsLabel: track == null
-                                                ? l10n.openPlayerEmpty
-                                                : (isPlaying
-                                                      ? l10n.pauseTrack(track.title)
-                                                      : l10n.playTrack(track.title)),
-                                            onTap: track == null
-                                                ? null
-                                                : () => ref
-                                                      .read(playerUiControllerProvider.notifier)
-                                                      .togglePlay(),
-                                            progress: durationMs == 0
-                                                ? 0
-                                                : (positionMs / durationMs)
-                                                      .clamp(0.0, 1.0)
-                                                      .toDouble(),
-                                            onArmDragStart: () {
-                                              _dragEntryId = state.snapshot.currentEntryId;
-                                            },
-                                            onArmCancel: () {
-                                              _dragEntryId = null;
-                                            },
-                                            onArmRelease: track == null
-                                                ? null
-                                                : (ratio) => _onArmRelease(ratio),
+                                if (widget.locked)
+                                  const SizedBox(height: 48)
+                                else
+                                  pad(
+                                    _PlayerHeader(
+                                      l10n: l10n,
+                                      origin: ref.watch(playbackOriginProvider),
+                                      onClose: _closePlayer,
+                                      onMore: track == null
+                                          ? null
+                                          : () => _showMore(context, l10n, track.id),
+                                    ),
+                                  ),
+                                Expanded(
+                                  child: SingleChildScrollView(
+                                    physics: needsScroll
+                                        ? const ClampingScrollPhysics()
+                                        : const NeverScrollableScrollPhysics(),
+                                    child: Column(
+                                      mainAxisAlignment: MainAxisAlignment.center,
+                                      crossAxisAlignment: CrossAxisAlignment.center,
+                                      children: [
+                                        Center(
+                                          child: KeyedSubtree(
+                                            key: _discKey,
+                                            child: VinylDisc(
+                                              size: discSize,
+                                              playing: isPlaying,
+                                              artworkPath: track?.artworkRef,
+                                              semanticsLabel: track == null
+                                                  ? l10n.openPlayerEmpty
+                                                  : (isPlaying
+                                                        ? l10n.pauseTrack(track.title)
+                                                        : l10n.playTrack(track.title)),
+                                              onTap: track == null
+                                                  ? null
+                                                  : () => ref
+                                                        .read(playerUiControllerProvider.notifier)
+                                                        .togglePlay(),
+                                              progress: durationMs == 0
+                                                  ? 0
+                                                  : (positionMs / durationMs)
+                                                        .clamp(0.0, 1.0)
+                                                        .toDouble(),
+                                              onArmDragStart: () {
+                                                _dragEntryId = state.snapshot.currentEntryId;
+                                              },
+                                              onArmCancel: () {
+                                                _dragEntryId = null;
+                                              },
+                                              onArmRelease: track == null
+                                                  ? null
+                                                  : (ratio) => _onArmRelease(ratio),
+                                            ),
                                           ),
+                                        ),
+                                        if (state.actionFeedback != null ||
+                                            state.snapshot.error != null ||
+                                            state.snapshot.status == PlaybackStatus.deviceLost)
+                                          Padding(
+                                            padding: const EdgeInsets.only(top: 10),
+                                            child: _PlayerTopFeedbackColumn(
+                                              feedback: state.actionFeedback != null
+                                                  ? Semantics(
+                                                      key: playerFeedbackKey,
+                                                      liveRegion: true,
+                                                      child: _InlineFeedback(
+                                                        text: _feedbackText(
+                                                          l10n,
+                                                          state,
+                                                          title: track?.title ?? '',
+                                                        ),
+                                                        actionLabel: state.canUndo
+                                                            ? l10n.undo
+                                                            : null,
+                                                        onAction: state.canUndo
+                                                            ? () => ref
+                                                                  .read(
+                                                                    playerUiControllerProvider
+                                                                        .notifier,
+                                                                  )
+                                                                  .undo()
+                                                            : null,
+                                                      ),
+                                                    )
+                                                  : null,
+                                              errorText:
+                                                  (state.snapshot.error != null ||
+                                                      state.snapshot.status ==
+                                                          PlaybackStatus.deviceLost)
+                                                  ? (state.snapshot.status ==
+                                                            PlaybackStatus.deviceLost
+                                                        ? l10n.deviceLost
+                                                        : l10n.playbackFailed)
+                                                  : null,
+                                              errorActionLabel:
+                                                  state.snapshot.status == PlaybackStatus.deviceLost
+                                                  ? l10n.resume
+                                                  : l10n.retry,
+                                              onErrorAction:
+                                                  state.snapshot.status == PlaybackStatus.deviceLost
+                                                  ? () => ref
+                                                        .read(playerUiControllerProvider.notifier)
+                                                        .togglePlay()
+                                                  : () => ref
+                                                        .read(playerUiControllerProvider.notifier)
+                                                        .retry(),
+                                            ),
+                                          ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                                pad(
+                                  Row(
+                                    crossAxisAlignment: CrossAxisAlignment.center,
+                                    children: [
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment: CrossAxisAlignment.start,
+                                          children: [
+                                            Text(
+                                              track?.title ?? l10n.openPlayerEmpty,
+                                              key: playerTitleKey,
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              textAlign: TextAlign.left,
+                                              style: TextStyle(
+                                                color: Colors.white,
+                                                fontSize: 28,
+                                                fontWeight: FontWeight.w600,
+                                                height: 1.35,
+                                              ),
+                                            ),
+                                            const SizedBox(height: 4),
+                                            Text(
+                                              track == null
+                                                  ? ''
+                                                  : track.artistName.trim().isEmpty
+                                                  ? l10n.unknownArtist
+                                                  : track.artistName,
+                                              key: playerArtistKey,
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              textAlign: TextAlign.left,
+                                              style: TextStyle(
+                                                color: Colors.white70,
+                                                fontSize: 15,
+                                                fontWeight: FontWeight.w400,
+                                                height: 1.4,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                      if (!widget.locked)
+                                        _PlayerIconButton(
+                                          key: playerFavoriteKey,
+                                          icon: state.isFavorite
+                                              ? MinusicIcons.heartFilled
+                                              : MinusicIcons.heart,
+                                          iconSize: 22,
+                                          label: state.isFavorite
+                                              ? l10n.favoriteStateOn(track?.title ?? '')
+                                              : l10n.favoriteStateOff(track?.title ?? ''),
+                                          selected: state.isFavorite,
+                                          favorite: true,
+                                          onTap: track == null
+                                              ? null
+                                              : () => ref
+                                                    .read(playerUiControllerProvider.notifier)
+                                                    .toggleFavorite(),
+                                        ),
+                                    ],
+                                  ),
+                                ),
+                                const SizedBox(height: 10),
+                                pad(
+                                  KeyedSubtree(
+                                    key: _progressKey,
+                                    child: Semantics(
+                                      label: progressLabel,
+                                      child: SliderTheme(
+                                        data: SliderThemeData(
+                                          trackHeight: 4,
+                                          activeTrackColor: const Color(0xffd4f0ff),
+                                          inactiveTrackColor: Colors.white30,
+                                          overlayColor: colors.accent.withValues(alpha: 0.12),
+                                          thumbShape: _ProgressThumbShape(
+                                            accent: const Color(0xff162b35),
+                                            fill: const Color(0xffd4f0ff),
+                                          ),
+                                          overlayShape: const RoundSliderOverlayShape(
+                                            overlayRadius: 20,
+                                          ),
+                                          trackShape: const RoundedRectSliderTrackShape(),
+                                        ),
+                                        child: Slider(
+                                          value: durationMs == 0 ? 0 : positionMs,
+                                          max: math.max(1, durationMs).toDouble(),
+                                          onChanged: durationMs == 0
+                                              ? null
+                                              : (value) => setState(() => _dragPosition = value),
+                                          onChangeEnd: durationMs == 0
+                                              ? null
+                                              : (value) async {
+                                                  try {
+                                                    await ref
+                                                        .read(playerUiControllerProvider.notifier)
+                                                        .seek(value.round());
+                                                  } finally {
+                                                    if (mounted) {
+                                                      setState(() => _dragPosition = null);
+                                                    }
+                                                  }
+                                                },
                                         ),
                                       ),
                                     ),
                                   ),
                                 ),
-                                if (state.actionFeedback != null ||
-                                    state.snapshot.error != null ||
-                                    state.snapshot.status == PlaybackStatus.deviceLost)
-                                  Padding(
-                                    padding: const EdgeInsets.only(top: 10),
-                                    child: _PlayerTopFeedbackColumn(
-                                      feedback: state.actionFeedback != null
-                                          ? Semantics(
-                                              key: playerFeedbackKey,
-                                              liveRegion: true,
-                                              child: _InlineFeedback(
-                                                text: _feedbackText(
-                                                  l10n,
-                                                  state,
-                                                  title: track?.title ?? '',
-                                                ),
-                                                actionLabel: state.canUndo ? l10n.undo : null,
-                                                onAction: state.canUndo
-                                                    ? () => ref
-                                                          .read(playerUiControllerProvider.notifier)
-                                                          .undo()
-                                                    : null,
-                                              ),
-                                            )
-                                          : null,
-                                      errorText:
-                                          (state.snapshot.error != null ||
-                                              state.snapshot.status == PlaybackStatus.deviceLost)
-                                          ? (state.snapshot.status == PlaybackStatus.deviceLost
-                                                ? l10n.deviceLost
-                                                : l10n.playbackFailed)
-                                          : null,
-                                      errorActionLabel:
-                                          state.snapshot.status == PlaybackStatus.deviceLost
-                                          ? l10n.resume
-                                          : l10n.retry,
-                                      onErrorAction:
-                                          state.snapshot.status == PlaybackStatus.deviceLost
-                                          ? () => ref
-                                                .read(playerUiControllerProvider.notifier)
-                                                .togglePlay()
-                                          : () => ref
-                                                .read(playerUiControllerProvider.notifier)
-                                                .retry(),
+                                pad(
+                                  SizedBox(
+                                    key: playerTimeRowKey,
+                                    child: Row(
+                                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                      children: [
+                                        Text(
+                                          _formatTime(previewPositionMs),
+                                          style: TextStyle(
+                                            color: Colors.white70,
+                                            fontSize: 12,
+                                            fontFeatures: const [FontFeature.tabularFigures()],
+                                          ),
+                                        ),
+                                        Text(
+                                          _formatTime(durationMs),
+                                          style: TextStyle(
+                                            color: Colors.white70,
+                                            fontSize: 12,
+                                            fontFeatures: const [FontFeature.tabularFigures()],
+                                          ),
+                                        ),
+                                      ],
                                     ),
                                   ),
-                              ],
-                            ),
-                          ),
-                        ),
-                        pad(
-                          Row(
-                            crossAxisAlignment: CrossAxisAlignment.center,
-                            children: [
-                              const SizedBox(width: 48),
-                              Expanded(
-                                child: Column(
-                                  children: [
-                                    Text(
-                                      track?.title ?? l10n.openPlayerEmpty,
-                                      key: playerTitleKey,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      textAlign: TextAlign.center,
-                                      style: TextStyle(
-                                        color: colors.text,
-                                        fontSize: 22,
-                                        fontWeight: FontWeight.w400,
-                                        height: 1.35,
+                                ),
+                                const SizedBox(height: 24),
+                                pad(
+                                  Row(
+                                    key: playerControlRowKey,
+                                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                    crossAxisAlignment: CrossAxisAlignment.center,
+                                    children: [
+                                      if (widget.locked)
+                                        const SizedBox(width: 32)
+                                      else
+                                        _PlayerIconButton(
+                                          key: playerModeKey,
+                                          icon: _modeIcon(state.snapshot.mode),
+                                          label: l10n.playbackMode(
+                                            _modeLabel(l10n, state.snapshot.mode),
+                                          ),
+                                          selected: state.snapshot.mode != PlaybackMode.sequence,
+                                          onTap: () => ref
+                                              .read(playerUiControllerProvider.notifier)
+                                              .cycleMode(),
+                                        ),
+                                      _PlayerIconButton(
+                                        key: playerPreviousKey,
+                                        icon: MinusicIcons.skipBack,
+                                        label: l10n.previousTrack,
+                                        onTap: track == null
+                                            ? null
+                                            : () => ref
+                                                  .read(playerUiControllerProvider.notifier)
+                                                  .previous(),
                                       ),
-                                    ),
-                                    const SizedBox(height: 4),
-                                    Text(
-                                      track == null
-                                          ? ''
-                                          : [
-                                              track.artistName.trim().isEmpty
-                                                  ? l10n.unknownArtist
-                                                  : track.artistName,
-                                              if ((track.albumName ?? '').trim().isNotEmpty)
-                                                track.albumName!.trim(),
-                                            ].join(' · '),
-                                      key: playerArtistKey,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      textAlign: TextAlign.center,
-                                      style: TextStyle(
-                                        color: colors.muted,
-                                        fontSize: 14,
-                                        fontWeight: FontWeight.w400,
-                                        height: 1.4,
+                                      Semantics(
+                                        key: navCenterKey,
+                                        button: true,
+                                        enabled: true,
+                                        label: track == null
+                                            ? l10n.openPlayerEmpty
+                                            : (state.snapshot.status == PlaybackStatus.error
+                                                  ? l10n.retry
+                                                  : playLabel),
+                                        onTap: _onMainPlayButton,
+                                        child: ExcludeSemantics(
+                                          child: _ButtonDuringFlight(
+                                            child: _PlayerPlayButton(
+                                              key: playerPlayKey,
+                                              isPlaying: isPlaying,
+                                              enabled: true,
+                                              isError:
+                                                  state.snapshot.status == PlaybackStatus.error,
+                                              onTap: _onMainPlayButton,
+                                            ),
+                                          ),
+                                        ),
                                       ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              _PlayerIconButton(
-                                key: playerFavoriteKey,
-                                icon: state.isFavorite
-                                    ? MinusicIcons.heartFilled
-                                    : MinusicIcons.heart,
-                                iconSize: 22,
-                                label: state.isFavorite
-                                    ? l10n.favoriteStateOn(track?.title ?? '')
-                                    : l10n.favoriteStateOff(track?.title ?? ''),
-                                selected: state.isFavorite,
-                                favorite: true,
-                                onTap: track == null
-                                    ? null
-                                    : () => ref
-                                          .read(playerUiControllerProvider.notifier)
-                                          .toggleFavorite(),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(height: 14),
-                        pad(
-                          KeyedSubtree(
-                            key: _progressKey,
-                            child: Semantics(
-                              label: progressLabel,
-                              child: SliderTheme(
-                                data: SliderThemeData(
-                                  trackHeight: 4,
-                                  activeTrackColor: colors.accent,
-                                  inactiveTrackColor: colors.line,
-                                  overlayColor: colors.accent.withValues(alpha: 0.12),
-                                  thumbShape: _ProgressThumbShape(
-                                    accent: colors.accent,
-                                    fill: colors.surface,
-                                  ),
-                                  overlayShape: const RoundSliderOverlayShape(overlayRadius: 20),
-                                  trackShape: const RoundedRectSliderTrackShape(),
-                                ),
-                                child: Slider(
-                                  value: durationMs == 0 ? 0 : positionMs,
-                                  max: math.max(1, durationMs).toDouble(),
-                                  onChanged: durationMs == 0
-                                      ? null
-                                      : (value) => setState(() => _dragPosition = value),
-                                  onChangeEnd: durationMs == 0
-                                      ? null
-                                      : (value) async {
-                                          try {
-                                            await ref
-                                                .read(playerUiControllerProvider.notifier)
-                                                .seek(value.round());
-                                          } finally {
-                                            if (mounted) {
-                                              setState(() => _dragPosition = null);
-                                            }
-                                          }
-                                        },
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                        pad(
-                          SizedBox(
-                            key: playerTimeRowKey,
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                Text(
-                                  _formatTime(previewPositionMs),
-                                  style: TextStyle(
-                                    color: colors.muted,
-                                    fontSize: 12,
-                                    fontFeatures: const [FontFeature.tabularFigures()],
-                                  ),
-                                ),
-                                Text(
-                                  _formatTime(durationMs),
-                                  style: TextStyle(
-                                    color: colors.muted,
-                                    fontSize: 12,
-                                    fontFeatures: const [FontFeature.tabularFigures()],
+                                      _PlayerIconButton(
+                                        key: playerNextKey,
+                                        icon: MinusicIcons.skipForward,
+                                        label: l10n.nextTrack,
+                                        onTap: track == null
+                                            ? null
+                                            : () => ref
+                                                  .read(playerUiControllerProvider.notifier)
+                                                  .next(),
+                                      ),
+                                      if (widget.locked)
+                                        const SizedBox(width: 32)
+                                      else
+                                        _PlayerIconButton(
+                                          key: playerQueueKey,
+                                          icon: MinusicIcons.listMusic,
+                                          label: l10n.currentPlaylist,
+                                          onTap: track == null ? null : () => _showQueue(context),
+                                        ),
+                                    ],
                                   ),
                                 ),
                               ],
                             ),
                           ),
-                        ),
-                        const SizedBox(height: 14),
-                        pad(
-                          Row(
-                            key: playerControlRowKey,
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            crossAxisAlignment: CrossAxisAlignment.center,
-                            children: [
-                              _PlayerIconButton(
-                                key: playerModeKey,
-                                icon: _modeIcon(state.snapshot.mode),
-                                label: l10n.playbackMode(_modeLabel(l10n, state.snapshot.mode)),
-                                selected: state.snapshot.mode != PlaybackMode.sequence,
-                                onTap: () =>
-                                    ref.read(playerUiControllerProvider.notifier).cycleMode(),
-                              ),
-                              _PlayerIconButton(
-                                key: playerPreviousKey,
-                                icon: MinusicIcons.skipBack,
-                                label: l10n.previousTrack,
-                                onTap: track == null
-                                    ? null
-                                    : () =>
-                                          ref.read(playerUiControllerProvider.notifier).previous(),
-                              ),
-                              Semantics(
-                                key: navCenterKey,
-                                button: true,
-                                enabled: true,
-                                label: track == null
-                                    ? l10n.openPlayerEmpty
-                                    : (state.snapshot.status == PlaybackStatus.error
-                                          ? l10n.retry
-                                          : playLabel),
-                                onTap: _onMainPlayButton,
-                                child: ExcludeSemantics(
-                                  child: _PlayerPlayButton(
-                                    key: playerPlayKey,
-                                    isPlaying: isPlaying,
-                                    enabled: true,
-                                    isError: state.snapshot.status == PlaybackStatus.error,
-                                    onTap: _onMainPlayButton,
-                                  ),
-                                ),
-                              ),
-                              _PlayerIconButton(
-                                key: playerNextKey,
-                                icon: MinusicIcons.skipForward,
-                                label: l10n.nextTrack,
-                                onTap: track == null
-                                    ? null
-                                    : () => ref.read(playerUiControllerProvider.notifier).next(),
-                              ),
-                              _PlayerIconButton(
-                                key: playerQueueKey,
-                                icon: MinusicIcons.listMusic,
-                                label: l10n.currentPlaylist,
-                                onTap: track == null ? null : () => _showQueue(context),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
+                        );
+                      },
                     ),
                   ),
-                );
-              },
+                ),
+              ],
             ),
           ),
         ),
       ),
     );
+    return widget.locked ? Material(child: page) : page;
   }
 
   void _onMainPlayButton() {
@@ -618,6 +628,7 @@ class _PlayerPageState extends ConsumerState<PlayerPage> with SingleTickerProvid
     final state = ref.read(playerUiControllerProvider);
     final controller = ref.read(playerUiControllerProvider.notifier);
     if (state.track == null) {
+      if (widget.locked) return;
       unawaited(playAllMusicFromLibrary(context, mode: state.snapshot.mode));
       return;
     }
@@ -793,7 +804,6 @@ class _PlayerHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).extension<AppColors>()!;
     return ConstrainedBox(
       constraints: const BoxConstraints(minHeight: 48),
       child: Row(
@@ -814,7 +824,7 @@ class _PlayerHeader extends StatelessWidget {
                 Text(
                   l10n.playingFrom,
                   textAlign: TextAlign.center,
-                  style: TextStyle(color: colors.muted, fontSize: 12, height: 1.45),
+                  style: TextStyle(color: Colors.white70, fontSize: 12, height: 1.45),
                 ),
                 Text(
                   _sourceName,
@@ -822,8 +832,8 @@ class _PlayerHeader extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   textAlign: TextAlign.center,
                   style: TextStyle(
-                    color: colors.text,
-                    fontSize: 13,
+                    color: Colors.white,
+                    fontSize: 15,
                     fontWeight: FontWeight.w600,
                     letterSpacing: 0.8,
                     height: 1.45,
@@ -894,36 +904,36 @@ class _PlayerIconButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).extension<AppColors>()!;
     final enabled = onTap != null;
     final fg = !enabled
-        ? colors.muted.withValues(alpha: 0.45)
+        ? Colors.white38
         : favorite && selected
-        ? const Color(0xFFD95F4B)
-        : selected
-        ? colors.accentFg
-        : colors.text;
+        ? const Color(0xffff8790)
+        : Colors.white;
     return Semantics(
       button: true,
       enabled: enabled,
       selected: selected,
       label: label,
       onTap: onTap,
-      child: ExcludeSemantics(
-        child: Tooltip(
-          message: label,
-          child: Material(
-            color: Colors.transparent,
-            shape: const CircleBorder(),
-            clipBehavior: Clip.antiAlias,
-            child: InkWell(
-              onTap: onTap,
-              customBorder: const CircleBorder(),
-              child: SizedBox(
-                width: 48,
-                height: 48,
-                child: Center(
-                  child: MinusicIcon(icon, color: fg, size: iconSize),
+      child: PlayerReveal(
+        control: true,
+        child: ExcludeSemantics(
+          child: Tooltip(
+            message: label,
+            child: Material(
+              color: Colors.transparent,
+              shape: const CircleBorder(),
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                onTap: onTap,
+                customBorder: const CircleBorder(),
+                child: SizedBox(
+                  width: 48,
+                  height: 48,
+                  child: Center(
+                    child: MinusicIcon(icon, color: fg, size: iconSize),
+                  ),
                 ),
               ),
             ),
@@ -934,8 +944,23 @@ class _PlayerIconButton extends StatelessWidget {
   }
 }
 
-/// The single 56dp solid accent play/pause button: it is what the bottom mini
+/// The single 68dp solid accent play/pause button: it is what the bottom mini
 /// disc becomes on the player page (keys: playerPlayKey + navPlayerButtonKey).
+class _ButtonDuringFlight extends StatelessWidget {
+  const _ButtonDuringFlight({required this.child});
+  final Widget child;
+  @override
+  Widget build(BuildContext context) {
+    final animation = ModalRoute.of(context)?.animation;
+    if (animation == null || MediaQuery.disableAnimationsOf(context)) return child;
+    return AnimatedBuilder(
+      animation: animation,
+      child: child,
+      builder: (_, inner) => Opacity(opacity: animation.isCompleted ? 1 : 0, child: inner),
+    );
+  }
+}
+
 class _PlayerPlayButton extends StatelessWidget {
   const _PlayerPlayButton({
     super.key,
@@ -958,8 +983,8 @@ class _PlayerPlayButton extends StatelessWidget {
       onTap: onTap,
       child: AnimatedContainer(
         key: navPlayerButtonKey,
-        width: 56,
-        height: 56,
+        width: playerButtonSize,
+        height: playerButtonSize,
         duration: const Duration(milliseconds: 140),
         curve: Curves.easeOut,
         decoration: BoxDecoration(
@@ -1462,4 +1487,12 @@ class _PullDownRecognizer extends OneSequenceGestureRecognizer {
     _totalDx = 0;
     _totalDy = 0;
   }
+}
+
+class _SongSwipeRecognizer extends HorizontalDragGestureRecognizer {
+  _SongSwipeRecognizer(this.canStart);
+  final bool Function(Offset) canStart;
+  @override
+  bool isPointerAllowed(PointerEvent event) =>
+      canStart(event.position) && super.isPointerAllowed(event);
 }

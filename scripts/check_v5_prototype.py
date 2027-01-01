@@ -12,7 +12,7 @@ V5 = Path(__file__).resolve().parents[1] / "docs" / "design" / "v5"
 def check_gallery(page: Page) -> None:
     page.goto((V5 / "index.html").as_uri())
     urls = page.locator('a[href*="Minusic.html#"]').evaluate_all("links => links.map(a => a.href)")
-    assert len(set(urls)) == 68, len(set(urls))
+    assert len(set(urls)) == 69, len(set(urls))
     for url in urls:
         page.goto("about:blank")
         page.goto(url)
@@ -20,7 +20,7 @@ def check_gallery(page: Page) -> None:
             const name = decodeURIComponent(location.hash.slice(1))
             return current === (extras[name]?.[0] || name) && !phone.innerText.includes('undefined')
         }"""), url
-    print("68 offline gallery routes passed")
+    print("69 offline gallery routes passed")
 
 
 def show(page: Page, screen: str) -> None:
@@ -60,6 +60,34 @@ def check_lists(page: Page) -> None:
         page.evaluate("setScrollInstant(0)")
         page.wait_for_function("!phone.classList.contains('docked')")
     print("7 aligned lists and 4 sticky headers passed")
+
+
+def check_song_picker(page: Page) -> None:
+    show(page, "全库搜索初始")
+    page.locator(".chips [data-action=multi]").click()
+    assert page.evaluate("Math.abs(centerX($('.search-all .check')) - centerX($('.song .check'))) < 1")
+    show(page, "playlist-detail")
+    page.locator('[data-action="playlist-more"]').first.click()
+    page.locator('[data-action="add-songs-to-playlist"]').first.click()
+    page.locator(".add-tabs").wait_for()
+    assert page.locator("[data-add-tab]").all_inner_texts() == ["所有音乐", "收藏", "最近播放"]
+    assert page.evaluate("""() => {
+        const tabs = $('.add-tabs'), search = $('.add-search'), list = $('.add-song-results')
+        const y = el => el.getBoundingClientRect().y
+        const top = y(search), bar = y(tabs)
+        list.scrollTop = 150
+        return list.scrollTop > 0 && y(search) === top && y(tabs) === bar &&
+            getComputedStyle($('.add-tabs .active'), '::after').width === '26px' &&
+            getComputedStyle(search).borderRadius === '24px'
+    }""")
+    page.locator("[data-add-id]").first.click()
+    page.locator("[data-add-tab=recent]").click()
+    assert page.locator("[data-add-confirm]").inner_text() == "添加 (1)"
+    page.locator("[data-add-tab=all]").click()
+    assert page.locator("[data-add-id]").first.get_attribute("aria-pressed") == "true"
+    page.locator("[data-add-confirm]").click()
+    page.wait_for_function("current === 'playlist-detail'")
+    print("Pinned song picker, retained selection and checkbox alignment passed")
 
 
 def check_controls(page: Page) -> None:
@@ -105,6 +133,7 @@ if __name__ == "__main__":
         errors = []
         page.on("pageerror", lambda error: errors.append(str(error)))
         check_lists(page)
+        check_song_picker(page)
         check_controls(page)
         check_gallery(page)
         assert not errors, errors

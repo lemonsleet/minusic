@@ -40,6 +40,21 @@ class AppLocalizationsZh extends AppLocalizations {
   String get manualPickDirectory => '选择目录';
 
   @override
+  String get allMusic => '所有音乐';
+
+  @override
+  String get addAction => '添加';
+
+  @override
+  String get searchTracksHint => '搜索歌曲';
+
+  @override
+  String get selectAction => '选择';
+
+  @override
+  String get transitionDurationLabel => '过渡时长';
+
+  @override
   String get allSongs => '全部歌曲';
 
   @override
@@ -280,7 +295,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get searchTitle => '搜索';
 
   @override
-  String get searchHint => '搜索歌曲、歌手或歌单';
+  String get searchHint => '歌曲、歌手、歌单或专辑';
 
   @override
   String get searchInitial => '输入关键词开始搜索';
@@ -944,6 +959,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get processing => '处理中…';
 
   @override
+  String get changeTrackCover => '更换封面';
+
+  @override
+  String get coverReadFailed => '无法读取封面，请选择 32 MB 以内的图片';
+
+  @override
   String get trackEditSaveFailed => '保存失败，请检查输入后重试';
 
   @override
@@ -961,7 +982,7 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get searchNoResultsHint => '试试歌名、歌手或歌单的其他写法。';
+  String get searchNoResultsHint => '试试歌名、歌手、歌单或专辑的其他写法。';
 
   @override
   String get clearSearch => '清除搜索';
@@ -1184,7 +1205,41 @@ class AppLocalizationsZh extends AppLocalizations {
   String get emptyLibraryPlayToast => '曲库还没有歌曲，先扫描或导入音乐';
 
   @override
-  String get searchLibraryEntry => '搜索歌名、歌手、歌单';
+  String get searchLibraryEntry => '歌曲、歌手、歌单或专辑';
+
+  @override
+  String removeTracksTitle(int count) {
+    return '从曲库移除 $count 首歌曲？';
+  }
+
+  @override
+  String get removeTracksAction => '移出曲库';
+
+  @override
+  String get removeFilesOption => '同时删除本地歌曲文件';
+
+  @override
+  String get removeFilesAction => '同时删除文件';
+
+  @override
+  String get removeTracksBody => '将同时从收藏、歌单、历史和播放队列中移除。本地文件保留，重新扫描时可能再次出现。';
+
+  @override
+  String get removeFilesWarning => '所选歌曲将从曲库、收藏、历史和所有歌单及播放队列中移除。删除的文件无法在应用内恢复。';
+
+  @override
+  String get removePlaylistFilesWarning => '歌单中的歌曲将从曲库及其他歌单、收藏、历史和队列中移除。删除的文件无法在应用内恢复。';
+
+  @override
+  String get removeFilesUnsupported => '仅支持 Android 11 及以上系统曲库中的歌曲，每次最多 2000 个文件。';
+
+  @override
+  String get removalFailed => '操作未完成，请检查文件和曲库状态。';
+
+  @override
+  String tracksRemoved(int count) {
+    return '已从曲库移除 $count 首歌曲';
+  }
 
   @override
   String get batchDelete => '删除';
@@ -1193,76 +1248,76 @@ class AppLocalizationsZh extends AppLocalizations {
   String get databaseDowngradeTitle => '曲库数据版本较新';
 
   @override
-  String get customColor0 => '胭脂';
+  String get customColor0 => '殷红';
 
   @override
-  String get customColor1 => '妃色';
+  String get customColor1 => '绯红';
 
   @override
-  String get customColor2 => '檀色';
+  String get customColor2 => '莓果';
 
   @override
-  String get customColor3 => '杏黄';
+  String get customColor3 => '海棠';
 
   @override
-  String get customColor4 => '驼色';
+  String get customColor4 => '珊瑚';
 
   @override
-  String get customColor5 => '藤黄';
+  String get customColor5 => '赭石';
 
   @override
-  String get customColor6 => '缃色';
+  String get customColor6 => '栗棕';
 
   @override
-  String get customColor7 => '竹青';
+  String get customColor7 => '赤陶';
 
   @override
-  String get customColor8 => '松花';
+  String get customColor8 => '琥珀';
 
   @override
-  String get customColor9 => '艾绿';
+  String get customColor9 => '橘褐';
 
   @override
-  String get customColor10 => '石绿';
+  String get customColor10 => '秋香';
 
   @override
-  String get customColor11 => '青碧';
+  String get customColor11 => '金茶';
 
   @override
-  String get customColor12 => '天青';
+  String get customColor12 => '苔黄';
 
   @override
-  String get customColor13 => '靛青';
+  String get customColor13 => '橄榄';
 
   @override
-  String get customColor14 => '靛蓝';
+  String get customColor14 => '松叶';
 
   @override
-  String get customColor15 => '藏青';
+  String get customColor15 => '竹青';
 
   @override
-  String get customColor16 => '黛紫';
+  String get customColor16 => '苍翠';
 
   @override
-  String get customColor17 => '丁香';
+  String get customColor17 => '碧松';
 
   @override
-  String get customColor18 => '绛紫';
+  String get customColor18 => '翡翠';
 
   @override
-  String get customColor19 => '藕荷';
+  String get customColor19 => '湖绿';
 
   @override
-  String get customColor20 => '紫檀';
+  String get customColor20 => '水碧';
 
   @override
-  String get customColor21 => '墨色';
+  String get customColor21 => '孔雀';
 
   @override
-  String get customColor22 => '石墨';
+  String get customColor22 => '深海';
 
   @override
-  String get customColor23 => '玄色';
+  String get customColor23 => '石青';
 
   @override
   String databaseDowngradeBody(int dbVersion, int appVersion) {
@@ -1298,4 +1353,91 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get multiSelectTracks => '多选歌曲';
+
+  @override
+  String get musicFileSize => '文件大小';
+
+  @override
+  String get trackUnplayable => '无法播放';
+
+  @override
+  String get customColor24 => '天青';
+
+  @override
+  String get customColor25 => '靛青';
+
+  @override
+  String get customColor26 => '靛蓝';
+
+  @override
+  String get customColor27 => '群青';
+
+  @override
+  String get customColor28 => '蓝紫';
+
+  @override
+  String get customColor29 => '藤紫';
+
+  @override
+  String get customColor30 => '堇色';
+
+  @override
+  String get customColor31 => '桑葚';
+
+  @override
+  String get customColor32 => '绛紫';
+
+  @override
+  String get customColor33 => '藕荷';
+
+  @override
+  String get customColor34 => '墨蓝';
+
+  @override
+  String get customColor35 => '石墨';
+
+  @override
+  String get welcomeLocal => '让本地音乐重新开始';
+
+  @override
+  String get backupLocal => '把整理成果保存在本机';
+
+  @override
+  String get backupSafetyHint => '恢复前可预览差异。确认替换前，应用会先为当前数据生成安全备份。';
+
+  @override
+  String get motionTitle => '动画效果';
+
+  @override
+  String get motionReduced => '减弱';
+
+  @override
+  String get motionStandard => '标准';
+
+  @override
+  String get motionLively => '灵动';
+
+  @override
+  String get hapticLevelTitle => '触感反馈';
+
+  @override
+  String get hapticSoft => '轻柔';
+
+  @override
+  String get hapticStandard => '标准';
+
+  @override
+  String get hapticCrisp => '清晰';
+
+  @override
+  String get pauseWhenMutedNote => '媒体音量降为零时暂停，调高音量后手动继续。';
+
+  @override
+  String get lockScreenPlayerNote => '在应用前台锁屏后显示当前歌曲和播放控制。';
+
+  @override
+  String get pauseWhenMuted => '静音时暂停';
+
+  @override
+  String get lockScreenPlayer => '锁屏显示播放页';
 }

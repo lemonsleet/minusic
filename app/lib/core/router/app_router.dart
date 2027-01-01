@@ -1,3 +1,4 @@
+import 'package:minusic/features/settings/data/app_settings_repository.dart';
 // ignore: deprecated_member_use — 待设计重做迁移 material_ui
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -7,6 +8,7 @@ import 'package:minusic/core/router/page_transitions.dart';
 import 'package:minusic/core/router/player_open_route.dart';
 import 'package:minusic/core/router/tab_slide_container.dart';
 import 'package:minusic/core/startup/startup_controller.dart';
+import 'package:minusic/features/collections/ui/add_songs_page.dart';
 import 'package:minusic/features/collections/ui/favorites_page.dart';
 import 'package:minusic/features/collections/ui/mine_page.dart';
 import 'package:minusic/features/collections/ui/playlist_detail_page.dart';
@@ -54,29 +56,25 @@ GoRouter createAppRouter({required Ref ref, required Listenable refreshListenabl
   }
 
   Page<void> buildPlayerPage(GoRouterState state) {
+    final level = ref.read(appSettingsProvider).value?.motionLevel;
+    final standard = level == MotionLevel.standard;
     final reduceMotion =
+        level == MotionLevel.reduced ||
         WidgetsBinding.instance.platformDispatcher.accessibilityFeatures.disableAnimations;
-    final discFlight = ref.read(playerDiscFlightProvider).active;
     return CustomTransitionPage<void>(
       key: state.pageKey,
-      transitionDuration: Duration(milliseconds: reduceMotion ? 100 : 260),
-      reverseTransitionDuration: Duration(milliseconds: reduceMotion ? 100 : 220),
+      transitionDuration: reduceMotion
+          ? Duration.zero
+          : standard
+          ? playerStandardEnterDuration
+          : playerEnterDuration,
+      reverseTransitionDuration: reduceMotion
+          ? Duration.zero
+          : standard
+          ? const Duration(milliseconds: 180)
+          : playerExitDuration,
       child: const PlayerPage(),
-      transitionsBuilder: (context, animation, secondary, child) {
-        final reduced = MediaQuery.disableAnimationsOf(context);
-        final curved = CurvedAnimation(parent: animation, curve: const Cubic(0.23, 1, 0.32, 1));
-        return AnimatedBuilder(
-          animation: curved,
-          builder: (context, inner) => Opacity(
-            opacity: curved.value.clamp(0, 1),
-            child: Transform.translate(
-              offset: Offset(0, (reduced || discFlight) ? 0 : 28 * (1 - curved.value)),
-              child: inner,
-            ),
-          ),
-          child: child,
-        );
-      },
+      transitionsBuilder: (_, _, _, child) => child,
     );
   }
 
@@ -124,9 +122,11 @@ GoRouter createAppRouter({required Ref ref, required Listenable refreshListenabl
       ),
       GoRoute(
         path: 'search',
-        pageBuilder: (context, state) => buildLayeredPage(
-          state,
-          SearchPage(initialScrollOffset: state.extra is double ? state.extra! as double : 0),
+        pageBuilder: (context, state) => NoTransitionPage<void>(
+          key: state.pageKey,
+          child: SearchPage(
+            initialScrollOffset: state.extra is double ? state.extra! as double : 0,
+          ),
         ),
       ),
       GoRoute(
@@ -144,6 +144,10 @@ GoRouter createAppRouter({required Ref ref, required Listenable refreshListenabl
           GoRoute(
             path: 'about',
             pageBuilder: (context, state) => buildLayeredPage(state, const AboutPage()),
+          ),
+          GoRoute(
+            path: 'history',
+            pageBuilder: (context, state) => buildLayeredPage(state, const HistoryManagementPage()),
           ),
           GoRoute(
             path: 'backup',
@@ -173,6 +177,18 @@ GoRouter createAppRouter({required Ref ref, required Listenable refreshListenabl
           state,
           PlaylistDetailPage(playlistId: state.pathParameters['playlistId']!),
         ),
+        routes: [
+          GoRoute(
+            path: 'add-songs',
+            pageBuilder: (context, state) => buildLayeredPage(
+              state,
+              AddSongsPage(
+                playlistId: state.pathParameters['playlistId']!,
+                playlistName: state.extra as String?,
+              ),
+            ),
+          ),
+        ],
       ),
     ],
   );

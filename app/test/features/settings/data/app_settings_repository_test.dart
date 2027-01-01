@@ -1,3 +1,4 @@
+import 'package:minusic/ui/haptics.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:minusic/core/database/app_database.dart';
@@ -13,7 +14,31 @@ void main() {
   });
   tearDown(() async => database.close());
 
-  test('defaults: system language/theme, 青玉案, natural transition, skip on', () async {
+  test('standard haptics by default, user preference persists', () async {
+    expect((await repository.watch().first).motionLevel, MotionLevel.lively);
+    await repository.savePlayback(motionLevel: MotionLevel.reduced);
+    expect((await repository.watch().first).motionLevel, MotionLevel.reduced);
+    expect(customAccentColors.length, 36);
+    await repository.saveAccent(AccentChoice.custom, customIndex: 35);
+    expect((await repository.watch().first).accentColorValue, 0xFF414D57);
+    expect((await repository.watch().first).hapticLevel, HapticLevel.standard);
+    await repository.savePlayback(hapticLevel: HapticLevel.soft);
+    expect((await repository.watch().first).hapticLevel, HapticLevel.soft);
+  });
+
+  test('pauseWhenMuted opt in persists', () async {
+    expect((await repository.watch().first).pauseWhenMuted, isFalse);
+    await repository.savePlayback(pauseWhenMuted: true);
+    expect((await repository.watch().first).pauseWhenMuted, isTrue);
+  });
+
+  test('lockScreenPlayer opt in persists', () async {
+    expect((await repository.watch().first).lockScreenPlayer, isFalse);
+    await repository.savePlayback(lockScreenPlayer: true);
+    expect((await repository.watch().first).lockScreenPlayer, isTrue);
+  });
+
+  test('defaults: system language/theme, 青玉案, gapless transition, skip on', () async {
     final s = await repository.watch().first;
     expect(s.language, LanguageChoice.system);
     expect(s.themeMode, ThemeModeChoice.system);
@@ -26,7 +51,10 @@ void main() {
     expect(s.skipErrors, isTrue);
     expect(s.autoLyrics, isFalse);
     expect(s.lyricsServiceUrl, 'lyrics.lemonsleet.com');
-    expect(s.transition, TransitionChoice.natural);
+    expect(s.transition, TransitionChoice.gapless);
+    for (final old in ['natural', 'rhythm_fusion', 'invalid']) {
+      expect(TransitionChoice.fromStorage(old), TransitionChoice.gapless);
+    }
     expect(s.transitionSeconds, 3);
     expect(s.vinylNoiseEnabled, isFalse);
     expect(s.vinylNoisePercent, 30);

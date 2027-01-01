@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'dart:math' as math;
 
+import 'package:flutter/gestures.dart';
 // ignore: deprecated_member_use — 待设计重做迁移 material_ui
 import 'package:flutter/material.dart';
 import 'package:minusic/core/theme/app_theme.dart';
@@ -11,8 +12,18 @@ import 'package:minusic/features/library/data/library_models.dart';
 import 'package:minusic/l10n/app_localizations.dart';
 import 'package:minusic/shared/widgets/app_list_row.dart';
 import 'package:minusic/ui/buttons.dart';
+import 'package:minusic/ui/haptics.dart';
 import 'package:minusic/ui/icons.dart';
 import 'package:minusic/ui/tokens.dart';
+
+class FailedTrackScope extends InheritedNotifier<ValueNotifier<Set<String>>> {
+  const FailedTrackScope({super.key, required super.notifier, required super.child});
+  static bool contains(BuildContext context, String id) =>
+      context.dependOnInheritedWidgetOfExactType<FailedTrackScope>()?.notifier?.value.contains(
+        id,
+      ) ??
+      false;
+}
 
 /// The shape every track list feeds into [TrackTile], so favorites, recent,
 /// playlists, artists and search all render the same row.
@@ -87,6 +98,7 @@ class TrackTile extends StatelessWidget {
     this.onMenu,
     this.isFavorite = false,
     this.selecting = false,
+    this.showSelectionCover = false,
     this.selected = false,
     this.onSelect,
     this.isCurrent = false,
@@ -98,6 +110,7 @@ class TrackTile extends StatelessWidget {
   final VoidCallback? onMenu;
   final bool isFavorite;
   final bool selecting;
+  final bool showSelectionCover;
   final bool selected;
   final VoidCallback? onSelect;
 
@@ -110,7 +123,9 @@ class TrackTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final colors = Theme.of(context).extension<AppColors>()!;
-    final subtitle = data.artistName;
+    final subtitle = FailedTrackScope.contains(context, data.trackId)
+        ? l10n.trackUnplayable
+        : data.artistName;
     final trailing = <Widget>[
       if (data.trailingText != null)
         ConstrainedBox(
@@ -140,36 +155,52 @@ class TrackTile extends StatelessWidget {
           tooltip: l10n.moreTrackActions,
         ),
     ];
-    return AppListRow(
-      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-      selected: selected && selecting,
-      leading: selecting
-          ? AppCheckbox(value: selected, onChanged: (_) => onSelect?.call())
-          : _Artwork(data.artworkRef, isCurrent: isCurrent, isPlaying: isPlaying),
-      title: Text(
-        data.title,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: isCurrent ? TextStyle(color: colors.accentFg, fontWeight: FontWeight.w600) : null,
-      ),
-      subtitle: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            subtitle.isEmpty ? l10n.unknownArtist : subtitle,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-          if (data.availability != 'available')
+    return TrackSelectionHold(
+      onHold: onSelect == null
+          ? null
+          : () {
+              AppHaptics.mediumImpact();
+              onSelect!();
+            },
+      child: AppListRow(
+        contentPadding: selecting && showSelectionCover
+            ? const EdgeInsets.symmetric(vertical: 8)
+            : const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+        selected: selected && selecting,
+        leading: selecting
+            ? Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  AppCheckbox(value: selected, onChanged: (_) => onSelect?.call()),
+                  if (showSelectionCover)
+                    _Artwork(data.artworkRef, isCurrent: isCurrent, isPlaying: isPlaying),
+                ],
+              )
+            : _Artwork(data.artworkRef, isCurrent: isCurrent, isPlaying: isPlaying),
+        title: Text(
+          data.title,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: isCurrent ? TextStyle(color: colors.accentFg, fontWeight: FontWeight.w600) : null,
+        ),
+        subtitle: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
             Text(
-              _availabilityLabel(l10n, data.availability),
-              style: TextStyle(color: colors.accent, fontSize: 12),
+              subtitle.isEmpty ? l10n.unknownArtist : subtitle,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
             ),
-        ],
+            if (data.availability != 'available')
+              Text(
+                _availabilityLabel(l10n, data.availability),
+                style: TextStyle(color: colors.accent, fontSize: 12),
+              ),
+          ],
+        ),
+        trailing: trailing.isEmpty ? null : Row(mainAxisSize: MainAxisSize.min, children: trailing),
+        onTap: onSelect == null ? onTap : (selecting ? onSelect : onTap),
       ),
-      trailing: trailing.isEmpty ? null : Row(mainAxisSize: MainAxisSize.min, children: trailing),
-      onTap: onSelect == null ? onTap : (selecting ? onSelect : onTap),
-      onLongPress: onSelect,
     );
   }
 
@@ -311,5 +342,37 @@ class _EqualizerBarsState extends State<_EqualizerBars> with SingleTickerProvide
         ],
       ),
     );
+  }
+}
+
+/// Row selection competes with scrolling and tap in the gesture arena.
+class TrackSelectionHold extends StatelessWidget {
+  const TrackSelectionHold({super.key, required this.onHold, required this.child});
+  final VoidCallback? onHold;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => RawGestureDetector(
+    gestures: {
+      if (onHold != null)
+        _SelectionHold: GestureRecognizerFactoryWithHandlers<_SelectionHold>(
+          _SelectionHold.new,
+          (recognizer) => recognizer.onLongPress = onHold,
+        ),
+    },
+    child: child,
+  );
+}
+
+class _SelectionHold extends LongPressGestureRecognizer {
+  _SelectionHold() : super(duration: const Duration(milliseconds: 450));
+
+  @override
+  void handlePrimaryPointer(PointerEvent event) {
+    if (event is PointerMoveEvent && (event.position - initialPosition!.global).distance >= 10) {
+      resolve(GestureDisposition.rejected);
+      return;
+    }
+    super.handlePrimaryPointer(event);
   }
 }

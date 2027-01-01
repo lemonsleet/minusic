@@ -15,10 +15,13 @@ import 'package:minusic/shared/widgets/track_tile.dart';
 import 'package:minusic/shared/widgets/bottom_clearance.dart';
 import 'package:minusic/ui/haptics.dart';
 import 'package:minusic/ui/icons.dart';
-import 'package:minusic/ui/scroll_behavior.dart';
+import 'package:minusic/shared/feedback/undo_controller.dart';
+import 'package:minusic/ui/buttons.dart';
 import 'package:minusic/ui/tokens.dart';
+import 'package:minusic/shared/widgets/app_list_row.dart';
+import 'package:minusic/features/library/ui/library_controller.dart';
 
-enum SearchScope { all, tracks, artists, playlists }
+enum SearchScope { tracks, artists, playlists, albums }
 
 class SearchQueryController extends Notifier<String> {
   @override
@@ -32,7 +35,7 @@ final searchQueryProvider = NotifierProvider<SearchQueryController, String>(
 
 class SearchScopeController extends Notifier<SearchScope> {
   @override
-  SearchScope build() => SearchScope.all;
+  SearchScope build() => SearchScope.tracks;
   void update(SearchScope value) => state = value;
 }
 
@@ -49,63 +52,85 @@ class SearchPage extends ConsumerStatefulWidget {
   ConsumerState<SearchPage> createState() => _SearchPageState();
 }
 
-class _SearchPageState extends ConsumerState<SearchPage> {
+class _SearchPageState extends ConsumerState<SearchPage> with TrackSelection<SearchPage> {
   late final TextEditingController _controller = TextEditingController(
     text: ref.read(searchQueryProvider),
   );
   late final ScrollController _scrollController = ScrollController(
     initialScrollOffset: widget.initialScrollOffset,
   );
-  final ScrollController _chipScrollController = ScrollController();
-  final Set<String> _selected = <String>{};
-  bool _canScrollChipsRight = true;
-  bool _selecting = false;
+  int _request = 0;
 
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _updateChipFade());
+  void _beginSelection([String? id]) {
+    FocusScope.of(context).unfocus();
+    _request++;
+    startPicking();
+    if (id != null) toggleEntry(id);
   }
 
-  void _updateChipFade() {
-    if (!mounted || !_chipScrollController.hasClients) return;
-    final pos = _chipScrollController.position;
-    final next = pos.extentAfter > 4;
-    if (next != _canScrollChipsRight) {
-      setState(() => _canScrollChipsRight = next);
+  void _toggleTrack(String id) {
+    _request++;
+    if (selectingTracks) {
+      AppHaptics.selectionClick();
+      toggleEntry(id);
+    } else {
+      _beginSelection(id);
     }
+  }
+
+  Future<void> _toggleAll(TrackListParams params, bool checked) async {
+    final request = ++_request;
+    AppHaptics.selectionClick();
+    if (checked) {
+      replacePicked(const []);
+      return;
+    }
+    try {
+      final matches = await ref
+          .read(libraryRepositoryProvider)
+          .loadTracks(params.toQuery(limit: -1));
+      if (!mounted || request != _request || !selectingTracks) return;
+      replacePicked(matches.map((t) => t.id));
+    } catch (_) {
+      if (mounted && request == _request) {
+        ref
+            .read(undoControllerProvider.notifier)
+            .pushMessage(AppLocalizations.of(context)!.libraryReadFailed);
+      }
+    }
+  }
+
+  void _queryChanged(String value) {
+    _request++;
+    if (selectingTracks) replacePicked(const []);
+    ref.read(searchQueryProvider.notifier).update(value);
   }
 
   @override
   void dispose() {
     _controller.dispose();
     _scrollController.dispose();
-    _chipScrollController.dispose();
+
     super.dispose();
   }
 
   void _onScopeChanged(SearchScope scope) {
     ref.read(searchScopeProvider.notifier).update(scope);
-    if (_selecting && scope != SearchScope.all && scope != SearchScope.tracks) {
-      setState(() {
-        _selecting = false;
-        _selected.clear();
-      });
+    if (selectingTracks && scope != SearchScope.tracks) {
+      _request++;
+      exitPicking();
     }
-    WidgetsBinding.instance.addPostFrameCallback((_) => _updateChipFade());
   }
 
   void _clearSearch() {
     _controller.clear();
-    ref.read(searchQueryProvider.notifier).update('');
+    _queryChanged('');
   }
 
   void _exitSearch() {
-    if (_selecting) {
-      setState(() {
-        _selecting = false;
-        _selected.clear();
-      });
+    if (selectingTracks) {
+      _request++;
+      exitPicking();
       return;
     }
     Navigator.of(context).maybePop();
@@ -128,13 +153,11 @@ class _SearchPageState extends ConsumerState<SearchPage> {
     final titleH = libraryTitleBlockHeight(context);
 
     final trackParams = TrackListParams(search: query, sort: TrackSort.title);
-    final tracksAsync = scope == SearchScope.all || scope == SearchScope.tracks
+    final tracksAsync = scope == SearchScope.tracks
         ? ref.watch(pagedTracksProvider(trackParams))
         : null;
-    final artistsAsync = scope == SearchScope.all || scope == SearchScope.artists
-        ? ref.watch(artistsProvider(query))
-        : null;
-    final playlists = scope == SearchScope.all || scope == SearchScope.playlists
+    final artistsAsync = scope == SearchScope.artists ? ref.watch(artistsProvider(query)) : null;
+    final playlists = scope == SearchScope.playlists
         ? (ref.watch(playlistsProvider).value ?? const <PlaylistSummary>[])
               .where((p) => query.isEmpty || p.name.toLowerCase().contains(query.toLowerCase()))
               .toList(growable: false)
@@ -144,8 +167,19 @@ class _SearchPageState extends ConsumerState<SearchPage> {
     final artists = artistsAsync?.value ?? const <ArtistSummary>[];
     final tracksLoading = tracksAsync != null && tracksAsync.isLoading && !tracksAsync.hasValue;
     final tracksError = tracksAsync?.hasError ?? false;
-    final canMulti = scope == SearchScope.all || scope == SearchScope.tracks;
-
+    final albums = scope == SearchScope.albums ? ref.watch(albumsProvider) : null;
+    final labels = [
+      l10n.searchGroupTracks,
+      l10n.searchGroupArtists,
+      l10n.playlistsTitle,
+      l10n.albumsTitle,
+    ];
+    final selected = pickedIds;
+    final checked =
+        tracks.isNotEmpty &&
+        tracks.every((t) => picked(t.id)) &&
+        (selected.length > tracks.length ||
+            !ref.read(pagedTracksProvider(trackParams).notifier).canLoadMore());
     final rows = <Widget Function(BuildContext)>[];
     if (tracksError) {
       rows.add(
@@ -159,7 +193,6 @@ class _SearchPageState extends ConsumerState<SearchPage> {
     } else {
       if (scope == SearchScope.tracks) {
         if (tracks.isNotEmpty) {
-          rows.add(_sectionHeaderBuilder(l10n.searchGroupTracks, colors));
           for (final t in tracks) {
             rows.add(_trackBuilder(t, tracks, trackParams, l10n, prefix));
           }
@@ -167,43 +200,47 @@ class _SearchPageState extends ConsumerState<SearchPage> {
         }
       } else if (scope == SearchScope.artists) {
         if (artists.isNotEmpty) {
-          rows.add(_sectionHeaderBuilder(l10n.searchGroupArtists, colors));
           for (final a in artists) {
             rows.add(_artistRowBuilder(a, l10n, prefix, colors));
           }
         }
       } else if (scope == SearchScope.playlists) {
         if (playlists.isNotEmpty) {
-          rows.add(_sectionHeaderBuilder(l10n.playlistsTitle, colors));
           for (final p in playlists) {
             rows.add(_playlistRowBuilder(p, l10n, prefix, colors));
           }
         }
+      } else if (albums?.hasError ?? false) {
+        rows.add(
+          (context) => BrowseMessage(
+            icon: MinusicIcons.circleAlert,
+            message: l10n.libraryReadFailed,
+            actionLabel: l10n.retry,
+            onAction: () => ref.invalidate(albumsProvider),
+          ),
+        );
       } else {
-        if (tracks.isNotEmpty) {
-          rows.add(_sectionHeaderBuilder(l10n.searchGroupTracks, colors));
-          for (final t in tracks) {
-            rows.add(_trackBuilder(t, tracks, trackParams, l10n, prefix));
-          }
-          _maybeAddLoadMore(rows, tracks, trackParams, l10n);
-        }
-        if (artists.isNotEmpty) {
-          rows.add(_sectionHeaderBuilder(l10n.searchGroupArtists, colors));
-          for (final a in artists) {
-            rows.add(_artistRowBuilder(a, l10n, prefix, colors));
-          }
-        }
-        if (playlists.isNotEmpty) {
-          rows.add(_sectionHeaderBuilder(l10n.playlistsTitle, colors));
-          for (final p in playlists) {
-            rows.add(_playlistRowBuilder(p, l10n, prefix, colors));
-          }
+        for (final album in albums?.value ?? const <AlbumSummary>[]) {
+          final title = album.name ?? l10n.unknownAlbum;
+          if (!title.toLowerCase().contains(query.toLowerCase())) continue;
+          rows.add(
+            (context) => _OptionResultRow(
+              title: title,
+              subtitle: l10n.trackCount(album.trackCount),
+              colors: colors,
+              onTap: () => context.push(
+                album.name == null
+                    ? '$prefix/albums/unknown'
+                    : '$prefix/albums/name/${Uri.encodeComponent(album.name!)}',
+              ),
+            ),
+          );
         }
       }
     }
 
     Widget bodySliver;
-    if (tracksLoading) {
+    if (tracksLoading || (albums?.isLoading ?? false) || (artistsAsync?.isLoading ?? false)) {
       bodySliver = SliverPadding(
         padding: EdgeInsets.symmetric(horizontal: inset),
         sliver: SliverList.builder(itemCount: 6, itemBuilder: (_, _) => const BrowseSkeletonTile()),
@@ -226,13 +263,11 @@ class _SearchPageState extends ConsumerState<SearchPage> {
     }
 
     return PopScope(
-      canPop: !_selecting,
+      canPop: !selectingTracks,
       onPopInvokedWithResult: (didPop, result) {
-        if (!didPop && _selecting) {
-          setState(() {
-            _selecting = false;
-            _selected.clear();
-          });
+        if (!didPop && selectingTracks) {
+          _request++;
+          exitPicking();
         }
       },
       child: SafeArea(
@@ -250,151 +285,149 @@ class _SearchPageState extends ConsumerState<SearchPage> {
               child: SizedBox(
                 width: constraints.maxWidth,
                 height: fixedH,
-                child: CustomScrollView(
-                  controller: _scrollController,
-                  keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-                  slivers: [
-                    SliverToBoxAdapter(
-                      child: Padding(
-                        padding: EdgeInsets.fromLTRB(inset, 12, inset, 10),
-                        child: SizedBox(
-                          height: titleH - 22,
-                          child: Align(
-                            alignment: Alignment.centerLeft,
-                            child: Text(
-                              l10n.searchTitle,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                color: colors.text,
-                                fontSize: 24,
-                                fontWeight: FontWeight.w800,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    CustomScrollView(
+                      controller: _scrollController,
+                      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+                      slivers: [
+                        SliverToBoxAdapter(
+                          child: Padding(
+                            padding: EdgeInsets.fromLTRB(inset, 12, inset, 10),
+                            child: SizedBox(
+                              height: titleH - 22,
+                              child: Align(
+                                alignment: Alignment.centerLeft,
+                                child: Text(
+                                  l10n.searchTitle,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    color: colors.text,
+                                    fontSize: 24,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
                               ),
                             ),
                           ),
                         ),
-                      ),
-                    ),
-                    SliverPersistentHeader(
-                      pinned: true,
-                      delegate: SearchWrapHeaderDelegate(
-                        extent: 22 + innerH,
-                        boxHeight: boxHeight,
-                        childBuilder: (context, stuck) => SizedBox(
-                          height: innerH,
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              SizedBox(
-                                height: boxHeight,
-                                child: SearchBarShell(
-                                  inSearchMode: true,
-                                  controller: _controller,
-                                  autofocus: true,
-                                  onBack: _exitSearch,
-                                  onChanged: (value) =>
-                                      ref.read(searchQueryProvider.notifier).update(value),
-                                ),
-                              ),
-                              SizedBox(height: largeText ? 4 : 3),
-                              SizedBox(
-                                height: chipsExtent,
-                                child: LayoutBuilder(
-                                  builder: (context, constraints) {
-                                    final avail = constraints.maxWidth;
-                                    final fadeStop = (1.0 - 32.0 / (avail <= 0 ? 1.0 : avail))
-                                        .clamp(0.0, 1.0);
-                                    final chips = NotificationListener<ScrollNotification>(
-                                      onNotification: (_) {
-                                        WidgetsBinding.instance.addPostFrameCallback(
-                                          (_) => _updateChipFade(),
-                                        );
-                                        return false;
-                                      },
-                                      child: ScrollConfiguration(
-                                        behavior: const AppClampingScrollBehavior(),
-                                        child: SingleChildScrollView(
-                                          controller: _chipScrollController,
-                                          physics: const ClampingScrollPhysics(
-                                            parent: AlwaysScrollableScrollPhysics(),
+                        SliverPersistentHeader(
+                          pinned: true,
+                          delegate: SearchWrapHeaderDelegate(
+                            extent: 22 + innerH,
+                            boxHeight: boxHeight,
+                            childBuilder: (context, stuck) => SizedBox(
+                              height: innerH,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  SizedBox(
+                                    height: boxHeight,
+                                    child: SearchBarShell(
+                                      inSearchMode: true,
+                                      controller: _controller,
+                                      autofocus: true,
+                                      onBack: _exitSearch,
+                                      onChanged: _queryChanged,
+                                    ),
+                                  ),
+                                  SizedBox(height: largeText ? 4 : 3),
+                                  SizedBox(
+                                    height: chipsExtent,
+                                    child: Row(
+                                      children: [
+                                        if (selectingTracks) ...[
+                                          AppCheckbox(
+                                            value: checked,
+                                            semanticLabel: l10n.selectAll,
+                                            onChanged: (_) => _toggleAll(trackParams, checked),
                                           ),
-                                          scrollDirection: Axis.horizontal,
-                                          child: Row(
-                                            children: [
-                                              _scopeChip(
-                                                l10n.searchScopeAll,
-                                                scope == SearchScope.all,
-                                                true,
-                                                chipVisualH,
-                                                () => _onScopeChanged(SearchScope.all),
-                                              ),
-                                              _scopeChip(
-                                                l10n.searchGroupTracks,
-                                                scope == SearchScope.tracks,
-                                                true,
-                                                chipVisualH,
-                                                () => _onScopeChanged(SearchScope.tracks),
-                                              ),
-                                              _scopeChip(
-                                                l10n.searchGroupArtists,
-                                                scope == SearchScope.artists,
-                                                true,
-                                                chipVisualH,
-                                                () => _onScopeChanged(SearchScope.artists),
-                                              ),
-                                              _scopeChip(
-                                                l10n.playlistsTitle,
-                                                scope == SearchScope.playlists,
-                                                true,
-                                                chipVisualH,
-                                                () => _onScopeChanged(SearchScope.playlists),
-                                              ),
-                                              _scopeChip(
-                                                l10n.multiSelectChip,
-                                                _selecting,
-                                                canMulti,
-                                                chipVisualH,
-                                                () {
-                                                  if (!_selecting) AppHaptics.mediumImpact();
-                                                  setState(() {
-                                                    _selecting = !_selecting;
-                                                    if (!_selecting) _selected.clear();
-                                                  });
-                                                },
-                                                showCheck: _selecting,
-                                              ),
-                                            ],
+                                          UiButton(
+                                            variant: UiButtonVariant.text,
+                                            padding: const EdgeInsets.symmetric(horizontal: 6),
+                                            label: checked ? l10n.selectAllClear : l10n.selectAll,
+                                            onPressed: () => _toggleAll(trackParams, checked),
                                           ),
-                                        ),
-                                      ),
-                                    );
-                                    if (!_canScrollChipsRight) return chips;
-                                    return ShaderMask(
-                                      blendMode: BlendMode.dstIn,
-                                      shaderCallback: (rect) => LinearGradient(
-                                        begin: Alignment.centerLeft,
-                                        end: Alignment.centerRight,
-                                        colors: const [
-                                          Colors.white,
-                                          Colors.white,
-                                          Colors.transparent,
+                                          Expanded(
+                                            child: Text(
+                                              l10n.multiSelectTitle(selected.length),
+                                              textAlign: TextAlign.center,
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: TextStyle(color: colors.muted, fontSize: 13),
+                                            ),
+                                          ),
+                                          UiButton(
+                                            variant: UiButtonVariant.text,
+                                            padding: EdgeInsets.zero,
+                                            label: l10n.doneAction,
+                                            onPressed: _exitSearch,
+                                          ),
+                                        ] else ...[
+                                          Expanded(
+                                            child: SingleChildScrollView(
+                                              scrollDirection: Axis.horizontal,
+                                              child: Row(
+                                                children: [
+                                                  for (final option in SearchScope.values)
+                                                    _scopeChip(
+                                                      labels[option.index],
+                                                      scope == option,
+                                                      chipVisualH,
+                                                      () {
+                                                        AppHaptics.selectionClick();
+                                                        _onScopeChanged(option);
+                                                      },
+                                                    ),
+                                                ],
+                                              ),
+                                            ),
+                                          ),
+                                          if (scope == SearchScope.tracks)
+                                            UiButton(
+                                              variant: UiButtonVariant.text,
+                                              padding: EdgeInsets.zero,
+                                              label: l10n.selectAction,
+                                              onPressed: tracks.isEmpty
+                                                  ? null
+                                                  : () {
+                                                      AppHaptics.mediumImpact();
+                                                      _beginSelection();
+                                                    },
+                                            ),
                                         ],
-                                        stops: [0, fadeStop, 1.0],
-                                      ).createShader(rect),
-                                      child: chips,
-                                    );
-                                  },
-                                ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
                               ),
-                            ],
+                            ),
                           ),
                         ),
+                        bodySliver,
+                        SliverToBoxAdapter(
+                          child: SizedBox(
+                            height:
+                                bottomContentInset(context, discVisible: true) +
+                                (selectingTracks
+                                    ? MediaQuery.viewInsetsOf(context).bottom + 80
+                                    : 0),
+                          ),
+                        ),
+                      ],
+                    ),
+                    if (selectingTracks)
+                      Positioned(
+                        left: 18,
+                        right: 18,
+                        bottom:
+                            MediaQuery.of(context).padding.bottom +
+                            MediaQuery.viewInsetsOf(context).bottom +
+                            20,
+                        child: selectionActions(selected),
                       ),
-                    ),
-                    bodySliver,
-                    SliverToBoxAdapter(
-                      child: SizedBox(height: bottomContentInset(context, discVisible: true)),
-                    ),
                   ],
                 ),
               ),
@@ -405,77 +438,36 @@ class _SearchPageState extends ConsumerState<SearchPage> {
     );
   }
 
-  Widget _scopeChip(
-    String label,
-    bool active,
-    bool enabled,
-    double visualH,
-    VoidCallback onTap, {
-    bool showCheck = false,
-  }) {
+  Widget _scopeChip(String label, bool active, double height, VoidCallback onTap) {
     final colors = Theme.of(context).extension<AppColors>()!;
-    final large = MediaQuery.textScalerOf(context).scale(14) >= 22;
-    final visual = Container(
-      constraints: const BoxConstraints(minWidth: 44, maxHeight: 200),
-      height: visualH,
-      padding: EdgeInsets.symmetric(horizontal: large ? 20 : 16),
-      decoration: BoxDecoration(
-        color: active ? colors.accent : colors.surface,
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: active ? colors.accent : colors.line),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          if (showCheck) ...[
-            MinusicIcon(MinusicIcons.check, size: UiTokens.iconSizeXs, color: Colors.white),
-            const SizedBox(width: 4),
-          ],
-          Text(
-            label,
-            maxLines: 1,
-            style: TextStyle(
-              fontSize: large ? 22 : 14,
-              fontWeight: FontWeight.w500,
-              color: active ? Colors.white : colors.text,
-            ),
-          ),
-        ],
-      ),
-    );
     return Padding(
-      padding: const EdgeInsets.only(right: 8),
-      child: Opacity(
-        opacity: enabled ? 1 : 0.42,
-        child: Semantics(
-          button: true,
-          selected: active,
-          enabled: enabled,
-          label: label,
-          onTap: enabled ? onTap : null,
-          child: Material(
-            type: MaterialType.transparency,
-            child: InkWell(
-              onTap: enabled ? onTap : null,
+      padding: const EdgeInsets.only(right: 6),
+      child: UiPressable(
+        selected: active,
+        onTap: onTap,
+        builder: (context, pressed) => Center(
+          child: Container(
+            height: height,
+            alignment: Alignment.center,
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            decoration: BoxDecoration(
+              color: active
+                  ? colors.accent
+                  : pressed
+                  ? colors.accentSoft
+                  : colors.surface,
               borderRadius: BorderRadius.circular(999),
-              child: SizedBox(
-                height: 48,
-                child: Center(child: ExcludeSemantics(child: visual)),
+            ),
+            child: Text(
+              label,
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w500,
+                color: active ? Colors.white : colors.text,
               ),
             ),
           ),
         ),
-      ),
-    );
-  }
-
-  Widget Function(BuildContext) _sectionHeaderBuilder(String text, AppColors colors) {
-    return (context) => Padding(
-      padding: const EdgeInsets.fromLTRB(6, 16, 6, 6),
-      child: Text(
-        text,
-        style: TextStyle(color: colors.text, fontSize: 15, fontWeight: FontWeight.w700),
       ),
     );
   }
@@ -490,35 +482,25 @@ class _SearchPageState extends ConsumerState<SearchPage> {
     final data = TrackTileData.fromTrack(t);
     return (context) => TrackTile(
       data: data,
-      selecting: _selecting,
-      selected: _selected.contains(t.id),
-      onSelect: () => setState(() {
-        if (_selected.contains(t.id)) {
-          _selected.remove(t.id);
-        } else {
-          _selected.add(t.id);
-        }
-      }),
+      selecting: selectingTracks,
+      showSelectionCover: true,
+      selected: picked(t.id),
+      onSelect: () => _toggleTrack(t.id),
       onTap: () {
-        if (_selecting) {
-          setState(() {
-            if (!_selected.remove(t.id)) _selected.add(t.id);
-          });
+        if (selectingTracks) {
+          _toggleTrack(t.id);
           return;
         }
         launchPlaybackFromTracks(context, tracks: tracks, trackId: t.id, reason: 'search');
         context.push('$prefix/player');
       },
-      onMenu: _selecting
+      onMenu: selectingTracks
           ? null
           : () => showTrackActionsSheet(
               context,
               data: data,
               params: params,
-              onSelect: () => setState(() {
-                _selecting = true;
-                _selected.add(t.id);
-              }),
+              onSelect: () => _beginSelection(t.id),
             ),
     );
   }

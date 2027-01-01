@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import 'package:minusic/features/library/ui/library_page.dart';
 import 'package:minusic/features/collections/data/history_repository.dart';
 import 'package:minusic/l10n/app_localizations.dart';
 import 'package:minusic/shared/feedback/undo_controller.dart';
@@ -15,6 +16,68 @@ import 'package:minusic/ui/icons.dart';
 
 class RecentPage extends ConsumerWidget {
   const RecentPage({super.key});
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context)!;
+    final limit = ref.watch(recentListLimitProvider);
+    return SafeArea(
+      bottom: false,
+      child: Column(
+        children: [
+          SizedBox(
+            height: 68,
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                Text(
+                  l10n.recentTitle,
+                  style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800),
+                ),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: UiIconButton(
+                    plain: true,
+                    icon: MinusicIcons.back,
+                    semanticLabel: MaterialLocalizations.of(context).backButtonTooltip,
+                    onPressed: () => Navigator.maybePop(context),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Expanded(
+            child: ref
+                .watch(recentProvider)
+                .when(
+                  loading: () => const Center(child: CircularProgressIndicator()),
+                  error: (_, _) => Center(
+                    child: UiButton(
+                      label: l10n.retry,
+                      onPressed: () => ref.invalidate(recentProvider),
+                    ),
+                  ),
+                  data: (entries) => RecentTracks(
+                    tracks: [for (final e in entries) e.toTrack()],
+                    footer: entries.isEmpty
+                        ? Center(child: Text(l10n.recentEmpty))
+                        : entries.length >= limit
+                        ? UiButton(
+                            label: l10n.loadMore,
+                            variant: UiButtonVariant.text,
+                            onPressed: () => ref.read(recentListLimitProvider.notifier).loadMore(),
+                          )
+                        : const SizedBox.shrink(),
+                  ),
+                ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class HistoryManagementPage extends ConsumerWidget {
+  const HistoryManagementPage({super.key});
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;

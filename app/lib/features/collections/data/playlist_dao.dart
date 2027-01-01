@@ -10,6 +10,7 @@ class PlaylistSummary {
     required this.itemCount,
     required this.updatedAt,
     this.lastUsedAt,
+    this.cover,
   });
 
   final String id;
@@ -20,6 +21,7 @@ class PlaylistSummary {
   /// Newest qualifying play of any track in this playlist; null when none was
   /// ever played. Derived from play history, so it survives without extra state.
   final DateTime? lastUsedAt;
+  final String? cover;
 }
 
 class PlaylistItemView {
@@ -87,6 +89,9 @@ class PlaylistDao {
           '''
           SELECT p.id, p.name, p.updated_at,
                  COUNT(pi.item_id) AS item_count,
+                 (SELECT t.artwork_ref FROM playlist_items ci JOIN tracks t ON t.id=ci.track_id
+                  WHERE ci.playlist_id=p.id AND t.artwork_ref IS NOT NULL AND t.artwork_ref!=''
+                  ORDER BY ci.position, ci.item_id LIMIT 1) AS cover,
                  (SELECT MAX(h.played_at) FROM play_history h
                   JOIN playlist_items pi2 ON pi2.track_id = h.track_id
                   WHERE pi2.playlist_id = p.id) AS last_used_at
@@ -95,7 +100,12 @@ class PlaylistDao {
           GROUP BY p.id
           ORDER BY p.updated_at DESC, p.id ASC
           ''',
-          readsFrom: {_database.playlists, _database.playlistItems, _database.playHistory},
+          readsFrom: {
+            _database.playlists,
+            _database.playlistItems,
+            _database.playHistory,
+            _database.tracks,
+          },
         )
         .watch()
         .map(
@@ -105,6 +115,7 @@ class PlaylistDao {
                   id: row.read<String>('id'),
                   name: row.read<String>('name'),
                   itemCount: row.read<int>('item_count'),
+                  cover: row.read<String?>('cover'),
                   updatedAt: DateTime.fromMillisecondsSinceEpoch(row.read<int>('updated_at')),
                   lastUsedAt: row.read<int?>('last_used_at') == null
                       ? null
@@ -224,7 +235,12 @@ class PlaylistDao {
   /// Duplicate additions are intentional: every item gets its own itemId
   /// (docs/arch/DATA.md), so nothing is silently deduplicated.
   Future<String> addTrack(String playlistId, String trackId, {DateTime? now}) async {
-    final itemId = _newId('$playlistId-item');
+    return (await addTracks(playlistId, [trackId], now: now)).single;
+  }
+
+  Future<List<String>> addTracks(String playlistId, List<String> trackIds, {DateTime? now}) async {
+    if (trackIds.isEmpty) return const [];
+    final ids = <String>[];
     await _database.transaction(() async {
       await _requirePlaylist(playlistId);
       final maxPosition = await _database
@@ -233,19 +249,25 @@ class PlaylistDao {
             variables: [Variable.withString(playlistId)],
           )
           .getSingle();
-      await _database
-          .into(_database.playlistItems)
-          .insert(
+      var position = maxPosition.read<int>('max_position') + 1;
+      await _database.batch((batch) {
+        for (final trackId in trackIds) {
+          final itemId = _newId('$playlistId-item');
+          ids.add(itemId);
+          batch.insert(
+            _database.playlistItems,
             PlaylistItemsCompanion.insert(
               itemId: itemId,
               playlistId: playlistId,
               trackId: trackId,
-              position: maxPosition.read<int>('max_position') + 1,
+              position: position++,
             ),
           );
+        }
+      });
       await _touch(playlistId, now);
     });
-    return itemId;
+    return ids;
   }
 
   Future<RemovedPlaylistItem> removeItem(String itemId, {DateTime? now}) {

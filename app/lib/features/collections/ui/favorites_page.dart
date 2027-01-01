@@ -27,6 +27,7 @@ class FavoritesPage extends ConsumerWidget {
     ];
 
     return ImmersiveDetailPage(
+      title: l10n.favoritesTitle,
       paletteFuture: Future.value(favoritesPalette),
       tracks: tracks,
       favoritesMode: true,

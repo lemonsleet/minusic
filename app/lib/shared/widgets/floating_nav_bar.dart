@@ -8,6 +8,7 @@ import 'package:minusic/core/theme/app_theme.dart';
 import 'package:minusic/l10n/app_localizations.dart';
 import 'package:minusic/ui/icons.dart';
 
+const navGradientKey = Key('nav-gradient');
 const navShellKey = Key('nav-shell');
 const navTabbarLayerKey = Key('nav-tabbar-layer');
 const navLeftKey = Key('nav-left');
@@ -97,8 +98,10 @@ class FloatingNavBar extends StatefulWidget {
     required this.trackTitle,
     this.artworkPath,
     this.progress = 0,
+    this.showDisc = true,
   });
 
+  final bool showDisc;
   final NavMode mode;
   final bool libraryActive;
   final bool mineActive;
@@ -175,140 +178,165 @@ class _FloatingNavBarState extends State<FloatingNavBar> with SingleTickerProvid
     // Light active background: accent mixed 13% into the surface (DESIGN.md).
     final activeBgColor = Color.lerp(shellColors.fill, colors.accent, 0.13)!;
 
-    return Padding(
-      padding: EdgeInsets.only(bottom: navBottomGap + MediaQuery.viewPaddingOf(context).bottom),
-      child: Align(
-        alignment: Alignment.bottomCenter,
-        child: SizedBox(
-          width: navShellWidth,
-          // Include the protruding part of the 56dp disc (top:-17dp) in this
-          // widget's bounds so the whole disc stays hit-testable.
-          height: navShellHeight - navDiscTop,
-          child: Stack(
-            clipBehavior: Clip.none,
-            children: [
-              Positioned(
-                left: 0,
-                top: -navDiscTop,
-                width: navShellWidth,
-                height: navShellHeight,
-                child: IgnorePointer(
-                  ignoring: !root,
-                  child: ExcludeSemantics(
-                    excluding: !root,
-                    child: ExcludeFocus(
-                      excluding: !root,
-                      child: AnimatedOpacity(
-                        key: navTabbarLayerKey,
-                        opacity: root ? 1 : 0,
-                        duration: shellFade,
-                        curve: Curves.easeOut,
-                        child: Stack(
-                          clipBehavior: Clip.none,
-                          children: [
-                            Positioned.fill(
-                              child: CustomPaint(
-                                key: navShellKey,
-                                painter: NavShellPainter(
-                                  fillColor: shellColors.fill,
-                                  strokeColor: shellColors.stroke,
-                                ),
-                              ),
-                            ),
-                            if (widget.libraryActive || widget.mineActive)
-                              Positioned(
-                                left: _activeBgLeft(widget.mineActive),
-                                top: navActiveBgInset,
-                                width: navActiveBgWidth,
-                                height: navActiveBgHeight,
-                                child: AnimatedBuilder(
-                                  animation: _squeeze,
-                                  builder: (context, child) {
-                                    final t = const Cubic(
-                                      0.45,
-                                      0,
-                                      0.25,
-                                      1,
-                                    ).transform(_squeeze.value);
-                                    final (factor, scaleX, scaleY) = navSqueezeKeyframe(t);
-                                    return Transform.translate(
-                                      offset: Offset(_squeezeDelta * factor, 0),
-                                      child: Transform(
-                                        alignment: Alignment.bottomCenter,
-                                        transform: Matrix4.diagonal3Values(scaleX, scaleY, 1),
-                                        child: child,
-                                      ),
-                                    );
-                                  },
-                                  child: DecoratedBox(
-                                    key: navActiveBgKey,
-                                    decoration: BoxDecoration(
-                                      color: activeBgColor,
-                                      borderRadius: BorderRadius.circular(navActiveBgRadius),
+    return Stack(
+      children: [
+        if (root)
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            height: 106 + MediaQuery.viewPaddingOf(context).bottom,
+            child: IgnorePointer(
+              child: DecoratedBox(
+                key: navGradientKey,
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [colors.background.withValues(alpha: 0), colors.background],
+                    stops: const [0, .72],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        Padding(
+          padding: EdgeInsets.only(bottom: navBottomGap + MediaQuery.viewPaddingOf(context).bottom),
+          child: Align(
+            alignment: Alignment.bottomCenter,
+            child: SizedBox(
+              width: navShellWidth,
+              // Include the protruding part of the 56dp disc (top:-17dp) in this
+              // widget's bounds so the whole disc stays hit-testable.
+              height: navShellHeight - navDiscTop,
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  Positioned(
+                    left: 0,
+                    top: -navDiscTop,
+                    width: navShellWidth,
+                    height: navShellHeight,
+                    child: IgnorePointer(
+                      ignoring: !root,
+                      child: ExcludeSemantics(
+                        excluding: !root,
+                        child: ExcludeFocus(
+                          excluding: !root,
+                          child: AnimatedOpacity(
+                            key: navTabbarLayerKey,
+                            opacity: root ? 1 : 0,
+                            duration: shellFade,
+                            curve: Curves.easeOut,
+                            child: Stack(
+                              clipBehavior: Clip.none,
+                              children: [
+                                Positioned.fill(
+                                  child: CustomPaint(
+                                    key: navShellKey,
+                                    painter: NavShellPainter(
+                                      fillColor: shellColors.fill,
+                                      strokeColor: shellColors.stroke,
                                     ),
                                   ),
                                 ),
-                              ),
-                            Positioned(
-                              left: 0,
-                              top: 0,
-                              width: navSlotWidth,
-                              height: navSlotHeight,
-                              child: _NavTabButton(
-                                key: navLeftKey,
-                                label: l10n.navMusic,
-                                glyph: _NavGlyphType.music,
-                                active: widget.libraryActive,
-                                duration: slotMotion,
-                                onTap: root ? widget.onLibrary : null,
-                              ),
+                                if (widget.libraryActive || widget.mineActive)
+                                  Positioned(
+                                    left: _activeBgLeft(widget.mineActive),
+                                    top: navActiveBgInset,
+                                    width: navActiveBgWidth,
+                                    height: navActiveBgHeight,
+                                    child: AnimatedBuilder(
+                                      animation: _squeeze,
+                                      builder: (context, child) {
+                                        final t = const Cubic(
+                                          0.45,
+                                          0,
+                                          0.25,
+                                          1,
+                                        ).transform(_squeeze.value);
+                                        final (factor, scaleX, scaleY) = navSqueezeKeyframe(t);
+                                        return Transform.translate(
+                                          offset: Offset(_squeezeDelta * factor, 0),
+                                          child: Transform(
+                                            alignment: Alignment.bottomCenter,
+                                            transform: Matrix4.diagonal3Values(scaleX, scaleY, 1),
+                                            child: child,
+                                          ),
+                                        );
+                                      },
+                                      child: DecoratedBox(
+                                        key: navActiveBgKey,
+                                        decoration: BoxDecoration(
+                                          color: activeBgColor,
+                                          borderRadius: BorderRadius.circular(navActiveBgRadius),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                Positioned(
+                                  left: 0,
+                                  top: 0,
+                                  width: navSlotWidth,
+                                  height: navSlotHeight,
+                                  child: _NavTabButton(
+                                    key: navLeftKey,
+                                    label: l10n.navMusic,
+                                    glyph: _NavGlyphType.music,
+                                    active: widget.libraryActive,
+                                    duration: slotMotion,
+                                    onTap: root ? widget.onLibrary : null,
+                                  ),
+                                ),
+                                Positioned(
+                                  right: 0,
+                                  top: 0,
+                                  width: navSlotWidth,
+                                  height: navSlotHeight,
+                                  child: _NavTabButton(
+                                    key: navRightKey,
+                                    label: l10n.navMine,
+                                    glyph: _NavGlyphType.user,
+                                    active: widget.mineActive,
+                                    duration: slotMotion,
+                                    onTap: root ? widget.onMine : null,
+                                  ),
+                                ),
+                              ],
                             ),
-                            Positioned(
-                              right: 0,
-                              top: 0,
-                              width: navSlotWidth,
-                              height: navSlotHeight,
-                              child: _NavTabButton(
-                                key: navRightKey,
-                                label: l10n.navMine,
-                                glyph: _NavGlyphType.user,
-                                active: widget.mineActive,
-                                duration: slotMotion,
-                                onTap: root ? widget.onMine : null,
-                              ),
-                            ),
-                          ],
+                          ),
                         ),
                       ),
                     ),
                   ),
-                ),
+                  if (widget.showDisc)
+                    Positioned(
+                      left: navDiscLeft,
+                      top: 0,
+                      width: navDiscSize,
+                      height: navDiscSize,
+                      child: _NavDiscButton(
+                        semanticsKey: navCenterKey,
+                        enabled: canTapCenter,
+                        label: centerLabel,
+                        onTap: centerTap,
+                        mode: widget.mode,
+                        hasTrack: widget.hasTrack,
+                        isPlaying: widget.isPlaying,
+                        isLoading: widget.isLoading,
+                        isUnavailable: widget.isUnavailable,
+                        artworkPath: widget.artworkPath,
+                        trackTitle: widget.trackTitle,
+                        progress: widget.progress,
+                        reducedMotion: reducedMotion,
+                      ),
+                    ),
+                ],
               ),
-              Positioned(
-                left: navDiscLeft,
-                top: 0,
-                width: navDiscSize,
-                height: navDiscSize,
-                child: _NavDiscButton(
-                  semanticsKey: navCenterKey,
-                  enabled: canTapCenter,
-                  label: centerLabel,
-                  onTap: centerTap,
-                  mode: widget.mode,
-                  hasTrack: widget.hasTrack,
-                  isPlaying: widget.isPlaying,
-                  isLoading: widget.isLoading,
-                  isUnavailable: widget.isUnavailable,
-                  artworkPath: widget.artworkPath,
-                  trackTitle: widget.trackTitle,
-                  progress: widget.progress,
-                  reducedMotion: reducedMotion,
-                ),
-              ),
-            ],
+            ),
           ),
         ),
-      ),
+      ],
     );
   }
 

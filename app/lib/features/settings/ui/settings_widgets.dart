@@ -2,7 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:minusic/core/theme/app_theme.dart';
 import 'package:minusic/shared/widgets/app_surface_card.dart';
-import 'package:minusic/shared/widgets/app_bottom_sheet.dart' show appInputDecoration;
+
 import 'package:minusic/ui/buttons.dart';
 import 'package:minusic/ui/controls.dart';
 import 'package:minusic/ui/haptics.dart';
@@ -19,20 +19,21 @@ const Key settingsSegmentedPillKey = Key('settings-segmented-pill');
 /// segmented capsule, switch rows whose slider takes no height when off.
 
 class SettingsGroupLabel extends StatelessWidget {
-  const SettingsGroupLabel({super.key, required this.text});
+  const SettingsGroupLabel({super.key, required this.text, this.first = false});
+  final bool first;
   final String text;
   @override
   Widget build(BuildContext context) {
     final colors = appColorsOf(context);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(4, 22, 4, 10),
+      padding: EdgeInsets.fromLTRB(0, first ? 4 : 18, 0, 8),
       child: Text(
         text,
         style: TextStyle(
           color: colors.muted,
-          fontSize: 13,
-          fontWeight: FontWeight.w700,
-          letterSpacing: 1.8,
+          fontSize: 12,
+          fontWeight: FontWeight.w600,
+          letterSpacing: 1.68,
         ),
       ),
     );
@@ -50,7 +51,11 @@ class SettingsGroup extends StatelessWidget {
       child: Column(
         children: [
           for (var i = 0; i < children.length; i++) ...[
-            if (i > 0) Divider(height: 1, indent: 66, color: colors.line),
+            if (i > 0)
+              ColoredBox(
+                color: colors.line,
+                child: const SizedBox(height: 1, width: double.infinity),
+              ),
             children[i],
           ],
         ],
@@ -66,8 +71,8 @@ class SettingsIcon extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = appColorsOf(context);
     return Container(
-      width: 36,
-      height: 36,
+      width: 38,
+      height: 38,
       decoration: BoxDecoration(
         color: colors.accent.withValues(alpha: 0.11),
         shape: BoxShape.circle,
@@ -97,13 +102,13 @@ class SettingsEntry extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = appColorsOf(context);
     final row = Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 52),
+        constraints: const BoxConstraints(minHeight: 44),
         child: Row(
           children: [
             SettingsIcon(icon: icon),
-            const SizedBox(width: 14),
+            const SizedBox(width: 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -114,7 +119,7 @@ class SettingsEntry extends StatelessWidget {
                     style: TextStyle(color: colors.text, fontSize: 15, fontWeight: FontWeight.w600),
                   ),
                   const SizedBox(height: 3),
-                  Text(note, style: TextStyle(color: colors.muted, fontSize: 13, height: 1.35)),
+                  Text(note, style: TextStyle(color: colors.muted, fontSize: 12, height: 1.45)),
                 ],
               ),
             ),
@@ -354,14 +359,14 @@ class SettingsSwitchRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = appColorsOf(context);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
               SettingsIcon(icon: icon),
-              const SizedBox(width: 14),
+              const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -375,10 +380,11 @@ class SettingsSwitchRow extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 3),
-                    Text(note, style: TextStyle(color: colors.muted, fontSize: 12, height: 1.35)),
+                    Text(note, style: TextStyle(color: colors.muted, fontSize: 12, height: 1.45)),
                   ],
                 ),
               ),
+              const SizedBox(width: 12),
               UiSwitch(value: value, onChanged: enabled ? onChanged : null, semanticLabel: title),
             ],
           ),
@@ -442,45 +448,63 @@ class _SettingsSliderRowState extends State<SettingsSliderRow> with SingleTicker
     final colors = appColorsOf(context);
     final value = (_local ?? widget.value).clamp(widget.min, widget.max);
     final reduced = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        const SizedBox(height: 8),
-        Row(
-          children: [
-            Expanded(
-              child: Text(widget.label, style: TextStyle(color: colors.muted, fontSize: 13)),
-            ),
-            const SizedBox(width: 8),
-            Text(
-              widget.valueLabel(value),
-              style: TextStyle(color: colors.accentFg, fontSize: 14, fontWeight: FontWeight.w700),
-            ),
-          ],
-        ),
-        AnimatedBuilder(
-          animation: _scaleController,
-          builder: (context, child) =>
-              Transform.scale(scale: reduced ? 1 : _scaleController.value, child: child),
-          child: Slider(
-            value: value,
-            min: widget.min,
-            max: widget.max,
-            divisions: widget.divisions,
-            label: widget.valueLabel(value),
-            onChangeStart: (_) => _pressScale(true),
-            onChanged: (v) {
-              if (v != value) AppHaptics.selectionClick();
-              setState(() => _local = v);
-            },
-            onChangeEnd: (v) {
-              widget.onSave(v);
-              setState(() => _local = null);
-              _pressScale(false);
-            },
-          ),
-        ),
-      ],
+    final label = Text(widget.label, style: TextStyle(color: colors.text, fontSize: 13));
+    final amount = Text(
+      widget.valueLabel(value),
+      style: TextStyle(color: colors.accentFg, fontSize: 13, fontWeight: FontWeight.w700),
+    );
+    final slider = AnimatedBuilder(
+      animation: _scaleController,
+      builder: (context, child) =>
+          Transform.scale(scale: reduced ? 1 : _scaleController.value, child: child),
+      child: Slider(
+        value: value,
+        min: widget.min,
+        max: widget.max,
+        divisions: widget.divisions,
+        label: widget.valueLabel(value),
+        onChangeStart: (_) => _pressScale(true),
+        onChanged: (v) {
+          if (v != value) AppHaptics.selectionClick();
+          setState(() => _local = v);
+        },
+        onChangeEnd: (v) {
+          widget.onSave(v);
+          setState(() => _local = null);
+          _pressScale(false);
+        },
+      ),
+    );
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          if (constraints.maxWidth < 300 ||
+              MediaQuery.textScalerOf(context).scale(13) > 15 ||
+              Localizations.localeOf(context).languageCode != 'zh') {
+            return Column(
+              children: [
+                Row(
+                  spacing: 8,
+                  children: [
+                    Expanded(child: label),
+                    Flexible(child: amount),
+                  ],
+                ),
+                slider,
+              ],
+            );
+          }
+          return Row(
+            spacing: 12,
+            children: [
+              label,
+              Expanded(child: slider),
+              amount,
+            ],
+          );
+        },
+      ),
     );
   }
 }
@@ -506,13 +530,33 @@ class SettingsInputField extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = appColorsOf(context);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 10, 16, 14),
+      padding: const EdgeInsets.only(top: 10),
       child: TextField(
         controller: controller,
         obscureText: obscureText,
         onChanged: onChanged,
-        style: TextStyle(color: colors.text, fontSize: 15),
-        decoration: appInputDecoration(context: context, labelText: label, helperText: hint),
+        style: TextStyle(color: colors.text, fontSize: 13),
+        autocorrect: false,
+        enableSuggestions: !obscureText,
+        keyboardType: obscureText ? TextInputType.visiblePassword : TextInputType.url,
+        decoration: InputDecoration(
+          labelText: label,
+          helperText: hint,
+          helperMaxLines: 4,
+          helperStyle: TextStyle(color: colors.muted, fontSize: 11, height: 1.45),
+          labelStyle: TextStyle(color: colors.muted, fontSize: 13),
+          filled: true,
+          fillColor: colors.surface,
+          contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(24),
+            borderSide: BorderSide(color: colors.line),
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(24),
+            borderSide: BorderSide(color: colors.accent),
+          ),
+        ),
       ),
     );
   }
@@ -524,26 +568,35 @@ class SettingsPageHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = appColorsOf(context);
-    return Row(
-      children: [
-        UiIconButton(
-          icon: MinusicIcons.back,
-          plain: true,
-          iconSize: 20,
-          semanticLabel: MaterialLocalizations.of(context).backButtonTooltip,
-          onPressed: () => Navigator.maybePop(context),
-        ),
-        Expanded(
-          child: Text(
-            title,
-            textAlign: TextAlign.center,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(color: colors.text, fontSize: 24, fontWeight: FontWeight.w800),
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Row(
+        children: [
+          UiIconButton(
+            icon: MinusicIcons.back,
+            plain: true,
+            iconSize: 20,
+            semanticLabel: MaterialLocalizations.of(context).backButtonTooltip,
+            onPressed: () => Navigator.maybePop(context),
           ),
-        ),
-        const SizedBox(width: 48),
-      ],
+          Expanded(
+            child: Text(
+              title,
+              textAlign: TextAlign.center,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: colors.text,
+                fontSize: 24,
+                height: 1.3,
+                letterSpacing: -0.55,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+          const SizedBox(width: 48),
+        ],
+      ),
     );
   }
 }

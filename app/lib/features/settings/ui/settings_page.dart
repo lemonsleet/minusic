@@ -14,6 +14,8 @@ import 'package:minusic/l10n/app_localizations.dart';
 import 'package:minusic/shared/feedback/undo_controller.dart';
 import 'package:minusic/shared/widgets/inline_feedback.dart';
 import 'package:minusic/ui/icons.dart';
+import 'package:minusic/ui/buttons.dart';
+import 'package:minusic/ui/haptics.dart';
 
 final _settingsVersionProvider = FutureProvider<String>((ref) async {
   final label = await ref.watch(appVersionRepositoryProvider).readVersionLabel();
@@ -84,7 +86,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     }
     final shownResult = isCurrent ? _bannerResult : null;
     final appSettings = ref.watch(appSettingsProvider).value ?? const AppSettings();
-    final inset = MediaQuery.sizeOf(context).width < 375 ? 16.0 : 18.0;
+    final inset = MediaQuery.sizeOf(context).width < 375 ? 16.0 : 22.0;
     return SafeArea(
       bottom: false,
       child: ListView(
@@ -117,7 +119,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                 },
               ),
             ),
-          SettingsGroupLabel(text: l10n.settingsPersonalizationGroup),
+          SettingsGroupLabel(first: true, text: l10n.settingsPersonalizationGroup),
           SettingsGroup(
             children: [
               SettingsEntry(
@@ -134,7 +136,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
           SettingsGroup(
             children: [
               SettingsEntry(
-                icon: MinusicIcons.waveform,
+                icon: MinusicIcons.disc,
                 title: l10n.playbackTitle,
                 note: appSettings.autoLyrics
                     ? l10n.settingsPlaybackNoteLyrics(transitionName(l10n, appSettings.transition))
@@ -146,6 +148,12 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
           SettingsGroupLabel(text: l10n.settingsDataGroup),
           SettingsGroup(
             children: [
+              SettingsEntry(
+                icon: MinusicIcons.history,
+                title: l10n.recentTitle,
+                note: l10n.clearHistory,
+                onTap: () => _push(context, '/settings/history'),
+              ),
               SettingsEntry(
                 icon: MinusicIcons.download,
                 title: l10n.backupRestoreTitle,
@@ -200,15 +208,18 @@ class _AboutDetails extends ConsumerWidget {
           const SizedBox(height: 8),
           Text(l10n.privacyNote, style: TextStyle(color: colors.muted, fontSize: 12, height: 1.45)),
           const SizedBox(height: 12),
-          OutlinedButton.icon(
-            style: OutlinedButton.styleFrom(minimumSize: const Size(64, 48)),
-            onPressed: () => showLicensePage(
-              context: context,
-              applicationName: l10n.appName,
-              applicationVersion: version,
-            ),
-            icon: const MinusicIcon(MinusicIcons.file, size: 18),
-            label: Text(l10n.thirdPartyLicenses),
+          UiButton(
+            variant: UiButtonVariant.secondary,
+            onPressed: () {
+              AppHaptics.selectionClick();
+              showLicensePage(
+                context: context,
+                applicationName: l10n.appName,
+                applicationVersion: version,
+              );
+            },
+            icon: MinusicIcons.file,
+            label: l10n.thirdPartyLicenses,
           ),
         ],
       ),
@@ -235,14 +246,14 @@ class _LanguageSelector extends ConsumerWidget {
       LanguageChoice.english => 'English',
     };
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
               const SettingsIcon(icon: MinusicIcons.globe),
-              const SizedBox(width: 14),
+              const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -260,7 +271,7 @@ class _LanguageSelector extends ConsumerWidget {
                       settings.language == LanguageChoice.system
                           ? l10n.languageCurrentSystem(resolvedName)
                           : l10n.languageCurrent(nameOf(settings.language)),
-                      style: TextStyle(color: colors.muted, fontSize: 13),
+                      style: TextStyle(color: colors.muted, fontSize: 12, height: 1.45),
                     ),
                   ],
                 ),

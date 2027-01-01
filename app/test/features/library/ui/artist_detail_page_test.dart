@@ -7,7 +7,7 @@ import '../../../helpers/task5_page_harness.dart';
 import '../../library/fixtures.dart';
 
 void main() {
-  testWidgets('artist detail: 124dp avatar, cover rows, play-all 38dp, no duration', (
+  testWidgets('artist detail: 124dp avatar, cover rows, play-all 40dp, no duration', (
     tester,
   ) async {
     final db = task5TestDatabase();
@@ -25,9 +25,11 @@ void main() {
     final avatar = tester.getSize(find.byType(ClipOval).first);
     expect(avatar.width, 124);
     expect(avatar.height, 124);
-    // Play-all capsule height 38dp (SizedBox wrapping FilledButton).
+    // Play-all capsule height 40dp (SizedBox wrapping FilledButton).
     final playAll = tester.getSize(find.widgetWithText(FilledButton, '播放全部'));
-    expect(playAll.height, 38);
+    expect(playAll.height, 40);
+    expect(playAll.width, 132);
+    expect(tester.getSize(find.byKey(const Key('detail-play-target'))).height, 48);
     // Cover rows (46dp, radius 6), no track numbers for artist detail.
     expect(find.byKey(const Key('detail-track-number-1')), findsNothing);
     expect(find.text('夜航'), findsOneWidget);

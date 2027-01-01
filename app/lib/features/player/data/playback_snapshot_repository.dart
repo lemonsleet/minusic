@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:drift/drift.dart';
 import 'package:minusic/core/database/app_database.dart';
 import 'package:minusic/features/player/domain/playback_models.dart';
@@ -7,6 +9,21 @@ class DriftPlaybackSnapshotRepository implements PlaybackSnapshotRepository {
     : _clock = clock ?? DateTime.now;
 
   final AppDatabase _database;
+  static const _failedKey = 'playback.failedTrackIds';
+  Future<Set<String>> readFailed() async {
+    final value = await _database.readSetting(_failedKey);
+    if (value == null) return {};
+    try {
+      final list = jsonDecode(value);
+      if (list is List) return list.whereType<String>().toSet();
+    } on FormatException {
+      return {};
+    }
+    return {};
+  }
+
+  Future<void> saveFailed(Set<String> ids) =>
+      _database.saveSetting(_failedKey, jsonEncode(ids.toList()));
   final DateTime Function() _clock;
 
   @override

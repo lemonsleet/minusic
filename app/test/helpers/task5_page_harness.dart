@@ -1,3 +1,4 @@
+import 'package:minusic/features/collections/ui/add_songs_page.dart';
 import 'package:drift/native.dart';
 // ignore: deprecated_member_use — 待设计重做迁移 material_ui
 import 'package:flutter/material.dart';
@@ -29,6 +30,17 @@ Future<GoRouter> pumpTask5Page(
       GoRoute(
         path: path,
         builder: (context, state) => Scaffold(body: page),
+        routes: [
+          GoRoute(
+            path: 'add-songs',
+            builder: (context, state) => Scaffold(
+              body: AddSongsPage(
+                playlistId: path.split('/').last,
+                playlistName: state.extra as String?,
+              ),
+            ),
+          ),
+        ],
       ),
     ],
   );

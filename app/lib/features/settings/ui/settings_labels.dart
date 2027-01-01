@@ -32,6 +32,19 @@ String customAccentName(AppLocalizations l10n, int index) => switch (index) {
   21 => l10n.customColor21,
   22 => l10n.customColor22,
   23 => l10n.customColor23,
+  24 => l10n.customColor24,
+  25 => l10n.customColor25,
+  26 => l10n.customColor26,
+  27 => l10n.customColor27,
+  28 => l10n.customColor28,
+  29 => l10n.customColor29,
+  30 => l10n.customColor30,
+  31 => l10n.customColor31,
+  32 => l10n.customColor32,
+  33 => l10n.customColor33,
+  34 => l10n.customColor34,
+  35 => l10n.customColor35,
+
   _ => l10n.customColor0,
 };
 
