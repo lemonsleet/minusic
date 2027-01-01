@@ -338,6 +338,7 @@ void main() {
 
     await tester.tap(find.byKey(const Key('playlist-detail-search')));
     await tester.pumpAndSettle();
+    expect(find.text('夜航'), findsNothing);
     await tester.enterText(find.byKey(const Key('playlist-detail-search-field')), '夜');
     await tester.pumpAndSettle();
     expect(find.text('夜航'), findsOneWidget);

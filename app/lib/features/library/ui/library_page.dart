@@ -242,7 +242,7 @@ class LibraryPage extends ConsumerStatefulWidget {
   ConsumerState<LibraryPage> createState() => _LibraryPageState();
 }
 
-mixin _TrackSelection<T extends ConsumerStatefulWidget> on ConsumerState<T> {
+mixin TrackSelection<T extends ConsumerStatefulWidget> on ConsumerState<T> {
   final Set<String> _selected = <String>{};
   bool _selecting = false;
   bool _batchBusy = false;
@@ -376,6 +376,33 @@ mixin _TrackSelection<T extends ConsumerStatefulWidget> on ConsumerState<T> {
     });
   }
 
+  bool get selectingTracks => _selecting;
+  bool picked(String id) => _selected.contains(id);
+  void toggleEntry(String id) => _toggleSelect(id);
+  void exitPicking() => _exitSelecting();
+  void startPicking() => _enterPicking(haptic: false);
+  Widget selectionHeader(List<String> ids) {
+    final all = ids.isNotEmpty && ids.every(picked);
+    return _PickHeader(
+      allSelected: all,
+      count: ids.where(picked).length,
+      onToggleAll: () => setState(() {
+        if (all) {
+          _selected.clear();
+        } else {
+          _selected.addAll(ids);
+        }
+      }),
+      onDone: _exitSelecting,
+    );
+  }
+
+  Widget selectionActions(List<String> ids) => _SelectionFabBar(
+    enabled: ids.isNotEmpty && !_batchBusy,
+    onAddQueue: () => _batchQueueAction(ids, next: false),
+    onAddPlaylist: () => _batchAddToPlaylist(ids),
+    onFavorite: () => _batchFavorite(ids),
+  );
   void _togglePickAll(List<Track> items) {
     final ids = items.map((t) => t.id).toList();
     final allSelected = ids.isNotEmpty && ids.every(_selected.contains);
@@ -389,7 +416,7 @@ mixin _TrackSelection<T extends ConsumerStatefulWidget> on ConsumerState<T> {
   }
 }
 
-class _LibraryPageState extends ConsumerState<LibraryPage> with _TrackSelection<LibraryPage> {
+class _LibraryPageState extends ConsumerState<LibraryPage> with TrackSelection<LibraryPage> {
   final ScrollController _scrollController = ScrollController();
   bool _loadMorePending = false;
   String? _exhaustedFor;
@@ -1618,7 +1645,7 @@ class RecentTracks extends ConsumerStatefulWidget {
   ConsumerState<RecentTracks> createState() => _RecentTracksState();
 }
 
-class _RecentTracksState extends ConsumerState<RecentTracks> with _TrackSelection<RecentTracks> {
+class _RecentTracksState extends ConsumerState<RecentTracks> with TrackSelection<RecentTracks> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
