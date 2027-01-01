@@ -1,5 +1,7 @@
 # 状态板
 
+> **2027-01-01 · 真机热重载调试链路已打通（工作区未提交，main 工作树）**：新增 `scripts/dev_hot_reload.ps1` 与 `app/android/app/build.gradle.kts` 可选参数 `-Pminusic.debugReleaseSigning=true`（debug 包用 release keystore 同签名，避免与手机已装的 `0.2.0+9` release 签名冲突导致卸载丢数据）。流程：构建 debug APK → 同签名同版本跳过预装（需安装时仅 `adb install -r -t`，支持 MIUI 弹窗自动点击，失败绝不自动卸载）→ `flutter attach` + 保存 `app/lib/**/*.dart` 防抖自动热重载 + 单键透传（`r`/`R`/`d`/`q`）。真机 2201122C（`ae7b51b1`，Android 15 / MIUI）实测：跳过预装、attach、单次保存只触发一次热重载（`Reloaded 4 of 1980 libraries` 约 1.2–1.6s）、按 `d` detach 后 App 进程（PID 不变）继续存活且应用数据库保留。门禁：`dart format` 0 changed、`flutter analyze` 0 issues、全量 `flutter test` 745/745、Gradle `testDebugUnitTest`（含 `-Pminusic.debugReleaseSigning=true`）BUILD SUCCESSFUL。用法见 `docs/eng/DEV-HOT-RELOAD.md`。
+
 > 2027-01-01 · [历史设计稿](design/history/index.html) 已归档，保留三组方案和 V2–V5 原稿。
 
 > **2027-01-01 · 播放页水波** 分支 `feat/player-water-ripple`（已合并入 main）。播放页默认使用 pub.dev 的 `holographic_ring 0.2.0`，以圆形封面、边缘折射、水波和封面色渐变替换黑胶与唱臂。其他页面的小唱片保留。 基于 main `55d887a`，沿用小唱片与播放按钮转场、左对齐标题和横滑手势。水波设置在播放页左下角，锁屏隐藏，10 项参数拖动预览、松手写入 `player.waterRipple.v1`，支持重置。格式与静态分析通过，Flutter 745 项、Android 原生 31 项测试通过。2201122C（Android 15）覆盖安装 0.2.0+9 Release，验证左下角入口、面板与无封面占位。截图在本地 `app/build/corner-player.png` 和 `app/build/corner-panel.png`。未测量节拍同步误差。

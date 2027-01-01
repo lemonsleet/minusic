@@ -34,6 +34,9 @@ val releaseSigningError: String? = when {
     else -> null
 }
 val hasReleaseSigning = releaseSigningError == null
+// Opt-in local hot-reload debugging (-Pminusic.debugReleaseSigning=true): signs debug builds
+// with the release keystore so they can overwrite the installed release app without losing data.
+val useReleaseSigningForDebug = providers.gradleProperty("minusic.debugReleaseSigning").orNull.toBoolean()
 
 android {
     namespace = "com.lemonsleet.minusic"
@@ -68,6 +71,14 @@ android {
         release {
             // Never fall back to debug signing: release must use the dedicated keystore.
             if (hasReleaseSigning) {
+                signingConfig = signingConfigs.getByName("release")
+            }
+        }
+        debug {
+            if (useReleaseSigningForDebug) {
+                if (!hasReleaseSigning) {
+                    throw GradleException("Debug release-signing requested, but release signing is unavailable: $releaseSigningError")
+                }
                 signingConfig = signingConfigs.getByName("release")
             }
         }

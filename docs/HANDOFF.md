@@ -1,5 +1,9 @@
 # 项目跨会话交接
 
+> **2027-01-01 · 真机热重载调试（main 工作树，未 commit / 未 push）**：用户要「把音乐播放器调成热更新方便开发调试」。已交付 `scripts/dev_hot_reload.ps1`（**UTF-8 with BOM**，修改后务必保留 BOM）+ `app/android/app/build.gradle.kts` 中 opt-in 的 `minusic.debugReleaseSigning=true`（令 debug buildType 使用 release 签名）。日常启动：
+> `powershell -ExecutionPolicy Bypass -File E:\deepseek-harness\work-workspace\local-music-player\scripts\dev_hot_reload.ps1`
+> 支持 `-DeviceId`、`-NoWatch`、`-DebugSigning`。保存 `.dart` 自动 `r`（600ms 静默防抖 + 队列排空 + 在途锁），终端单键 `r`/`R` 直接透传，`d` detach 且手机 App 继续运行，`q` 停止 App。安装走 `ProcessStartInfo` + `adb install -r -t`（绝不卸载旧包），MIUI「继续安装」弹窗有自动点击。已在 2201122C（`ae7b51b1`）端到端实测通过，门禁 format/analyze/745 项 Flutter 测试/原生 `testDebugUnitTest` 全绿。使用说明与热重载边界见 `docs/eng/DEV-HOT-RELOAD.md`（已登记 `docs/INDEX.md`、`app/README.md`）。下一步可选：按用户意愿决定是否 commit / push（commit 即需 push；合 main/tag/发布仍需批准）。
+
 > [历史设计稿](design/history/index.html) 仅供回溯。原始 V5 与后续维护的 [项目 V5](design/v5/index.html) 分开保存。
 
 > **2027-01-01 · 播放页水波** 分支 `feat/player-water-ripple`（已合并入 main）。入口在 `app/lib/features/player/ui/player_ripple.dart`。播放时接入离线节拍和播放进度，暂停时按 0.32 倍速运行，减少动态效果时静止。旧唱片可用 `--dart-define=MINUSIC_LEGACY_VINYL=true` 回归。Release 构建请运行 `flutter build apk --release` 以刷新插件注册。 基于 main `55d887a`，沿用小唱片与播放按钮转场、左对齐标题和横滑手势。水波设置在播放页左下角，锁屏隐藏，10 项参数拖动预览、松手写入 `player.waterRipple.v1`，支持重置。格式与静态分析通过，Flutter 745 项、Android 原生 31 项测试通过。2201122C（Android 15）覆盖安装 0.2.0+9 Release，验证左下角入口、面板与无封面占位。截图在本地 `app/build/corner-player.png` 和 `app/build/corner-panel.png`。未测量节拍同步误差。

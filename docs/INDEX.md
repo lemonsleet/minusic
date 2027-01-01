@@ -63,6 +63,8 @@
 | docs/eng/UI-LIBRARY.md | 项目内自建 UI 库：tokens 映射、组件 API、迁移规则（后续可见 UI 优先使用库中组件，禁止裸用 Material 默认视觉与 `Icons.*`） | approved |
 | docs/eng/RELEASE.md | 发布要求（含回滚约束修正） | approved |
 | docs/eng/SDK-UPGRADE-3.50.md | Flutter 3.50.4 / Dart 3.14.4 SDK 与依赖链升级方案及验证记录 | in-progress |
+| docs/eng/DEV-HOT-RELOAD.md | Android 真机热重载调试（release 同签名 debug 包 + flutter attach + 保存自动热重载，保留应用数据） | current |
+| scripts/dev_hot_reload.ps1 | 真机热重载脚本：同签名构建/按需覆盖安装（不自动卸载）/attach/单键透传/文件监听自动 `r` | current |
 | docs/release/RUNBOOK.md | 发布、签名、覆盖升级与安全回滚 Runbook | current |
 | docs/release/PRIVACY.md | 隐私政策（0.2.0，含合并 Manifest 无 INTERNET 核查） | current |
 | docs/release/LICENSES.md | 第三方许可说明（含 Media3/AndroidX 与 FFmpeg 边界） | current |
