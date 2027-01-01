@@ -232,7 +232,7 @@ final lrcTimestampPattern = RegExp(r'\[\d{1,2}:\d{2}(?:\.\d{1,3})?\]');
 
 bool isLrcLyrics(String text) => lrcTimestampPattern.hasMatch(text);
 
-String lyricsPreviewText(String text, {int maxLines = 4}) {
+String lyricsPreviewText(String text, {int? maxLines = 4}) {
   final output = <String>[];
   for (final rawLine in text.replaceAll('\r\n', '\n').split('\n')) {
     if (RegExp(r'^\s*\[(ti|ar|al|by|offset|length):', caseSensitive: false).hasMatch(rawLine)) {
@@ -240,7 +240,7 @@ String lyricsPreviewText(String text, {int maxLines = 4}) {
     }
     final line = rawLine.replaceAll(lrcTimestampPattern, '').trim();
     if (line.isNotEmpty) output.add(line);
-    if (output.length >= maxLines) break;
+    if (maxLines != null && output.length >= maxLines) break;
   }
   return output.join('\n');
 }

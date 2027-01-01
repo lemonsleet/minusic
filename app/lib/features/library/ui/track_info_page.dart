@@ -19,6 +19,7 @@ import 'package:minusic/shared/widgets/app_surface_card.dart';
 import 'package:minusic/shared/widgets/bottom_clearance.dart';
 import 'package:minusic/ui/buttons.dart';
 import 'package:minusic/ui/icons.dart';
+import 'package:minusic/ui/haptics.dart';
 
 class TrackInfoPage extends ConsumerStatefulWidget {
   const TrackInfoPage({super.key, required this.trackId});
@@ -32,6 +33,7 @@ class _TrackInfoPageState extends ConsumerState<TrackInfoPage> {
   String get trackId => widget.trackId;
 
   Future<void> _openEditor() async {
+    AppHaptics.selectionClick();
     final prefix = browseBranchPrefix(context);
     await context.push<bool>('$prefix/tracks/$trackId/edit');
     if (!mounted) return;
@@ -94,7 +96,10 @@ class _TrackInfoPageState extends ConsumerState<TrackInfoPage> {
                               icon: MinusicIcons.listPlus,
                               variant: UiButtonVariant.secondary,
                               padding: const EdgeInsets.all(10),
-                              onPressed: () => showPlaylistPicker(context, trackIds: [trackId]),
+                              onPressed: () {
+                                AppHaptics.selectionClick();
+                                showPlaylistPicker(context, trackIds: [trackId]);
+                              },
                             ),
                           ];
                           if (constraints.maxWidth < 300 ||
@@ -115,6 +120,7 @@ class _TrackInfoPageState extends ConsumerState<TrackInfoPage> {
                       _LyricsPreviewCard(
                         value: value,
                         onAdd: () async {
+                          AppHaptics.selectionClick();
                           final saved = await showAddLyrics(context, trackId, value);
                           if (mounted && saved == true) {
                             ref.invalidate(trackDetailProvider(trackId));
@@ -295,6 +301,7 @@ class _HeroCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).extension<AppColors>()!;
     final l10n = AppLocalizations.of(context)!;
+    final format = value.container ?? value.codec ?? value.mimeType?.split("/").last;
     final artist = value.artistName.trim().isEmpty ? l10n.unknownArtist : value.artistName;
     return Container(
       padding: const EdgeInsets.all(18),
@@ -372,9 +379,12 @@ class _HeroCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 12),
                     Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
+                      spacing: 6,
+                      runSpacing: 6,
                       children: [
+                        _InfoTag(_TrackInfoPageState._duration(value.durationMs)),
+                        if (format != null && format.trim().isNotEmpty)
+                          _InfoTag(format.toUpperCase()),
                         _StatusPill(
                           text: failed
                               ? l10n.trackUnplayable
@@ -409,6 +419,32 @@ class _CoverPlaceholder extends StatelessWidget {
     alignment: Alignment.center,
     child: MinusicIcon(MinusicIcons.disc, color: colors.accentFg, size: 44),
   );
+}
+
+class _InfoTag extends StatelessWidget {
+  const _InfoTag(this.text);
+  final String text;
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).extension<AppColors>()!;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: colors.line),
+      ),
+      child: Text(
+        text,
+        style: TextStyle(
+          color: colors.accentFg,
+          fontSize: 11,
+          height: 1.4,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+    );
+  }
 }
 
 class _StatusPill extends StatelessWidget {
@@ -484,7 +520,7 @@ class _LyricsPreviewCard extends StatelessWidget {
     final colors = Theme.of(context).extension<AppColors>()!;
     final l10n = AppLocalizations.of(context)!;
     final raw = value.lyricsText?.trim() ?? '';
-    final preview = raw.isEmpty ? '' : lyricsPreviewText(raw, maxLines: 4);
+    final preview = raw.isEmpty ? '' : lyricsPreviewText(raw, maxLines: null);
     return AppSurfaceCard(
       key: const Key('track-info-lyrics-card'),
       radius: 22,
@@ -492,59 +528,52 @@ class _LyricsPreviewCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 8,
+            runSpacing: 6,
             children: [
-              Container(
-                width: 36,
-                height: 36,
-                decoration: BoxDecoration(
-                  color: colors.accentSoft,
-                  borderRadius: BorderRadius.circular(11),
-                ),
-                alignment: Alignment.center,
-                child: ExcludeSemantics(
-                  child: MinusicIcon(MinusicIcons.lyrics, size: 20, color: colors.accentFg),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  l10n.lyricsSection,
-                  style: TextStyle(color: colors.text, fontSize: 16, fontWeight: FontWeight.w600),
-                ),
+              Text(
+                l10n.lyricsSection,
+                style: TextStyle(color: colors.text, fontSize: 15, fontWeight: FontWeight.w700),
               ),
               if (raw.isNotEmpty)
-                Text(
-                  isLrcLyrics(raw) ? l10n.lrcLyricsLabel : l10n.plainLyricsLabel,
-                  style: TextStyle(color: colors.accentFg, fontSize: 11.5),
+                _InfoTag(
+                  [
+                    isLrcLyrics(raw) ? l10n.lrcLyricsLabel : l10n.plainLyricsLabel,
+                    ?value.lyricsFileName,
+                  ].join(' · '),
                 ),
             ],
           ),
           const SizedBox(height: 12),
-          if (raw.isEmpty) ...[
-            Text(
-              l10n.lyricsEmptyPreview,
-              style: TextStyle(color: colors.muted, fontSize: 13.5, height: 1.5),
-            ),
-            const SizedBox(height: 10),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton.icon(
-                onPressed: onAdd,
-                style: TextButton.styleFrom(
-                  minimumSize: const Size(48, 48),
-                  foregroundColor: colors.accentFg,
-                ),
-                icon: MinusicIcon(MinusicIcons.plus, size: 18, color: colors.accentFg),
-                label: Text(l10n.addLyrics),
+          if (raw.isEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 18),
+              child: Column(
+                spacing: 8,
+                children: [
+                  MinusicIcon(MinusicIcons.file, color: colors.muted, size: 20),
+                  Text(
+                    l10n.lyricsEmptyPreview,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: colors.muted, fontSize: 13, height: 1.5),
+                  ),
+                  UiButton(variant: UiButtonVariant.text, onPressed: onAdd, label: l10n.addLyrics),
+                ],
               ),
-            ),
-          ] else
-            Text(
-              preview.isEmpty ? raw : preview,
-              maxLines: 5,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(color: colors.text, fontSize: 15, height: 1.65),
+            )
+          else
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxHeight: 188),
+              child: SingleChildScrollView(
+                primary: false,
+                child: Text(
+                  preview.isEmpty ? raw : preview,
+                  style: TextStyle(color: colors.text, fontSize: 14, height: 1.85),
+                ),
+              ),
             ),
         ],
       ),
