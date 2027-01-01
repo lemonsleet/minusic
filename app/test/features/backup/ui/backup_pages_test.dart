@@ -212,6 +212,8 @@ void main() {
 
       await tester.tap(find.text('先备份当前数据并继续'));
       await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, '备份并恢复'));
+      await tester.pumpAndSettle();
 
       expect(find.byType(SettingsPage), findsOneWidget);
       expect(find.byType(RestorePage), findsNothing);
@@ -308,12 +310,16 @@ void main() {
       gateway.cancelCreate = true;
       await tester.tap(find.text('先备份当前数据并继续'));
       await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, '备份并恢复'));
+      await tester.pumpAndSettle();
       expect(find.text('已取消安全备份，未修改任何数据'), findsOneWidget);
       expect(await db.favoriteDao.isFavorite('track-fab096379bd8eb3636966d5649a975de'), isTrue);
 
       gateway.cancelCreate = false;
       gateway.createError = const BackupDocumentFailure('picker_active', 'busy');
       await tester.tap(find.text('先备份当前数据并继续'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, '备份并恢复'));
       await tester.pumpAndSettle();
       expect(find.text('已有文件选择器打开，请先完成或关闭它；当前数据未改动'), findsOneWidget);
       expect(await db.favoriteDao.isFavorite('track-fab096379bd8eb3636966d5649a975de'), isTrue);
@@ -328,11 +334,43 @@ void main() {
       };
       await tester.tap(find.text('先备份当前数据并继续'));
       await tester.pumpAndSettle();
-      expect(find.text('恢复期间当前数据发生变化，已取消替换以保护新数据'), findsOneWidget);
+      await tester.tap(find.widgetWithText(FilledButton, '备份并恢复'));
+      await tester.pumpAndSettle();
+      expect(find.text('恢复未完成，已回滚'), findsOneWidget);
+      await tester.tap(find.widgetWithText(OutlinedButton, '查看详情'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('恢复期间当前数据发生变化'), findsOneWidget);
+      await tester.tap(find.widgetWithText(FilledButton, '知道了'));
+      await tester.pumpAndSettle();
+      expect(find.text('恢复未完成，已回滚'), findsNothing);
       expect(await db.favoriteDao.isFavorite('track-fab096379bd8eb3636966d5649a975de'), isTrue);
       expect(await db.select(db.playHistory).get(), hasLength(1));
     },
   );
+
+  testWidgets('D3 summary dialog cancel keeps preview and never starts restore', (tester) async {
+    await db.libraryDao.upsertAudio(scannedAudio());
+    final artifact = await dbIntoArtifact(db);
+    gateway.docs['good.json'] = artifact;
+    gateway.pickedUri = 'good.json';
+    await _pumpRoute(tester, db, gateway, '/mine/settings/restore');
+    await tester.tap(find.text('选择备份文件'));
+    await tester.pumpAndSettle();
+
+    final docsBefore = Map<String, String>.from(gateway.docs);
+    await tester.tap(find.text('先备份当前数据并继续'));
+    await tester.pumpAndSettle();
+    expect(find.text('用备份覆盖当前数据？'), findsOneWidget);
+    expect(find.textContaining('歌单：'), findsOneWidget);
+
+    await tester.tap(find.widgetWithText(OutlinedButton, '再想想'));
+    await tester.pumpAndSettle();
+    expect(find.text('用备份覆盖当前数据？'), findsNothing);
+    expect(find.byType(RestorePage), findsOneWidget);
+    expect(find.text('恢复预览'), findsOneWidget);
+    expect(gateway.docs.length, docsBefore.length);
+    expect(find.textContaining('已恢复'), findsNothing);
+  });
 
   testWidgets('keyboard Enter activates export and controls have 48dp targets at 2x text', (
     tester,
@@ -394,6 +432,8 @@ void main() {
       await tester.pumpAndSettle();
 
       await tester.tap(find.text('先备份当前数据并继续'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, '备份并恢复'));
       await tester.pump();
       await tester.runAsync(() => started.future);
 
@@ -444,6 +484,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('先备份当前数据并继续'));
     await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, '备份并恢复'));
+    await tester.pumpAndSettle();
     expect(find.byType(SettingsPage), findsOneWidget);
     expect(find.textContaining('已恢复，原数据已安全备份'), findsOneWidget);
 
@@ -458,6 +500,8 @@ void main() {
     await tester.pumpAndSettle();
     gateway.createError = const BackupDocumentFailure('backup_io_error', 'disk full');
     await tester.tap(find.text('先备份当前数据并继续'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, '备份并恢复'));
     await tester.pumpAndSettle();
     expect(find.byType(RestorePage), findsOneWidget);
     expect(find.text('备份读写失败，请检查存储空间与来源权限；当前数据未改动'), findsOneWidget);

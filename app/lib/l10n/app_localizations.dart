@@ -1461,6 +1461,72 @@ abstract class AppLocalizations {
   /// **'Restoring…'**
   String get restoreWorking;
 
+  /// No description provided for @restoreSummaryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Overwrite current data with this backup?'**
+  String get restoreSummaryTitle;
+
+  /// No description provided for @restoreSummaryTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup time'**
+  String get restoreSummaryTime;
+
+  /// No description provided for @restoreSummaryCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{label}: {current} → {backup}'**
+  String restoreSummaryCount(String label, int current, int backup);
+
+  /// No description provided for @restoreSummaryHistorySettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent plays and settings will also be replaced'**
+  String get restoreSummaryHistorySettings;
+
+  /// No description provided for @restoreSummarySafetyNote.
+  ///
+  /// In en, this message translates to:
+  /// **'A safety backup is exported before overwriting; replacement never starts if it fails.'**
+  String get restoreSummarySafetyNote;
+
+  /// No description provided for @restoreSummaryCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep current data'**
+  String get restoreSummaryCancel;
+
+  /// No description provided for @restoreSummaryConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Back up and restore'**
+  String get restoreSummaryConfirm;
+
+  /// No description provided for @restoreRollbackTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore not completed; rolled back'**
+  String get restoreRollbackTitle;
+
+  /// No description provided for @restoreRollbackBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Writing the new data failed. Your previous {playlists} playlists and {favorites} favorites were restored; nothing was lost.'**
+  String restoreRollbackBody(int playlists, int favorites);
+
+  /// No description provided for @restoreRollbackNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The safety backup of your current data is preserved. Check the reason and retry or export diagnostics.'**
+  String get restoreRollbackNote;
+
+  /// No description provided for @restoreGotIt.
+  ///
+  /// In en, this message translates to:
+  /// **'Got it'**
+  String get restoreGotIt;
+
   /// No description provided for @restoreSuccess.
   ///
   /// In en, this message translates to:

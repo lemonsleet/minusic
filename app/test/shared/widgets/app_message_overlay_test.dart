@@ -9,11 +9,16 @@ import 'package:minusic/shared/widgets/app_message_overlay.dart';
 import 'package:minusic/shared/widgets/inline_feedback.dart';
 import 'package:minusic/ui/icons.dart';
 import 'package:flutter/gestures.dart';
+import 'package:go_router/go_router.dart';
 
 Finder _closeIconFinder() =>
     find.byWidgetPredicate((widget) => widget is MinusicIcon && widget.icon == MinusicIcons.close);
 
-Widget _overlayApp(ProviderContainer container, {double topPadding = 24}) {
+Widget _overlayApp(
+  ProviderContainer container, {
+  double topPadding = 24,
+  bool disableAnimations = false,
+}) {
   return UncontrolledProviderScope(
     container: container,
     child: MaterialApp(
@@ -23,11 +28,52 @@ Widget _overlayApp(ProviderContainer container, {double topPadding = 24}) {
       supportedLocales: AppLocalizations.supportedLocales,
       home: Builder(
         builder: (context) => MediaQuery(
-          data: MediaQuery.of(context).copyWith(viewPadding: EdgeInsets.only(top: topPadding)),
-          child: const Scaffold(
-            body: Stack(fit: StackFit.expand, children: [Text('页面标题'), AppMessageOverlay()]),
+          data: MediaQuery.of(context).copyWith(
+            viewPadding: EdgeInsets.only(top: topPadding),
+            disableAnimations: disableAnimations,
+          ),
+          child: Scaffold(
+            body: Stack(
+              fit: StackFit.expand,
+              children: [
+                const Text('页面标题'),
+                AppMessageOverlay(
+                  routeInformationProvider: PlatformRouteInformationProvider(
+                    initialRouteInformation: RouteInformation(uri: Uri.parse('/')),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
+      ),
+    ),
+  );
+}
+
+Widget _routedOverlayApp(ProviderContainer container, String initialLocation) {
+  final router = GoRouter(
+    initialLocation: initialLocation,
+    routes: [
+      GoRoute(path: '/', builder: (context, state) => const Text('首页')),
+      GoRoute(path: '/mine/settings', builder: (context, state) => const Text('设置')),
+    ],
+  );
+  addTearDown(router.dispose);
+  return UncontrolledProviderScope(
+    container: container,
+    child: MaterialApp.router(
+      theme: AppTheme.light,
+      locale: const Locale('zh'),
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      routerConfig: router,
+      builder: (context, child) => Stack(
+        fit: StackFit.expand,
+        children: [
+          child ?? const SizedBox.shrink(),
+          AppMessageOverlay(routeInformationProvider: router.routeInformationProvider),
+        ],
       ),
     ),
   );
@@ -76,7 +122,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 4900));
       expect(find.text('扫描失败'), findsOneWidget);
       await tester.pump(const Duration(milliseconds: 200));
-      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
       expect(find.text('扫描失败'), findsNothing);
       expect(tester.takeException(), isNull);
     });
@@ -101,11 +147,12 @@ void main() {
           .read(undoControllerProvider.notifier)
           .push(UndoAction(message: '新警告', tone: UndoTone.warning, revert: () async {}));
       await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
       expect(find.text('带动作警告'), findsNothing);
       await tester.pump(const Duration(milliseconds: 5500));
       expect(find.text('新警告'), findsOneWidget);
       await tester.pump(const Duration(milliseconds: 600));
-      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
       expect(find.text('新警告'), findsNothing);
       expect(tester.takeException(), isNull);
     });
@@ -116,6 +163,7 @@ void main() {
       await tester.pumpWidget(_overlayApp(container));
       container.read(undoControllerProvider.notifier).pushMessage('长按暂停', tone: UndoTone.warning);
       await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
 
       final gesture = await tester.startGesture(tester.getCenter(find.text('长按暂停')));
       await tester.pump();
@@ -138,6 +186,7 @@ void main() {
       await tester.pumpWidget(_overlayApp(container));
       container.read(undoControllerProvider.notifier).pushMessage('悬停暂停', tone: UndoTone.warning);
       await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
 
       final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
       addTearDown(mouse.removePointer);
@@ -149,7 +198,7 @@ void main() {
       await mouse.moveTo(const Offset(1, 1));
       await tester.pump();
       await tester.pump(const Duration(seconds: 5, milliseconds: 200));
-      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
       expect(find.text('悬停暂停'), findsNothing);
       expect(tester.takeException(), isNull);
     });
@@ -162,14 +211,18 @@ void main() {
 
       notifier.pushMessage('左滑关闭', tone: UndoTone.warning);
       await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
       await tester.drag(find.text('左滑关闭'), const Offset(-90, 0));
       await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
       expect(find.text('左滑关闭'), findsNothing);
 
       notifier.pushMessage('右滑关闭', tone: UndoTone.warning);
       await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
       await tester.drag(find.text('右滑关闭'), const Offset(90, 0));
       await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
       expect(find.text('右滑关闭'), findsNothing);
       expect(tester.takeException(), isNull);
     });
@@ -180,6 +233,7 @@ void main() {
       await tester.pumpWidget(_overlayApp(container));
       container.read(undoControllerProvider.notifier).pushMessage('短滑回弹', tone: UndoTone.warning);
       await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
 
       final messageFinder = find.text('短滑回弹');
       final initialCenter = tester.getCenter(messageFinder);
@@ -204,17 +258,157 @@ void main() {
 
       notifier.pushMessage('点叉关闭', tone: UndoTone.warning);
       await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
       expect(_closeIconFinder(), findsOneWidget);
       await tester.tap(_closeIconFinder());
       await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
       expect(find.text('点叉关闭'), findsNothing);
 
       notifier.pushMessage('外部清除', tone: UndoTone.warning);
       await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
       notifier.clear();
       await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
       expect(find.text('外部清除'), findsNothing);
       await tester.pump(const Duration(seconds: 10));
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('fades in and out without vertical travel and pauses on hold', (tester) async {
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      await tester.pumpWidget(_overlayApp(container));
+      container.read(undoControllerProvider.notifier).pushMessage('底部淡入淡出', tone: UndoTone.success);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 60));
+      final restingTop = tester.getTopLeft(find.text('底部淡入淡出')).dy;
+      expect(restingTop, greaterThan(0));
+
+      final gesture = await tester.startGesture(tester.getCenter(find.text('底部淡入淡出')));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 10));
+      expect(find.text('底部淡入淡出'), findsOneWidget);
+      await gesture.up();
+      await tester.pump();
+
+      await tester.pump(const Duration(seconds: 2, milliseconds: 900));
+      expect(find.text('底部淡入淡出'), findsOneWidget);
+      expect(tester.getTopLeft(find.text('底部淡入淡出')).dy, closeTo(restingTop, 0.5));
+      await tester.pump(const Duration(milliseconds: 200));
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(find.text('底部淡入淡出'), findsNothing);
+    });
+
+    testWidgets('uses 32dp bottom offset on settings and 124dp on regular pages', (tester) async {
+      final settingsContainer = ProviderContainer();
+      addTearDown(settingsContainer.dispose);
+      await tester.pumpWidget(_routedOverlayApp(settingsContainer, '/mine/settings'));
+      settingsContainer
+          .read(undoControllerProvider.notifier)
+          .pushMessage('设置页消息', tone: UndoTone.success);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
+      final settingsPositioned = find
+          .ancestor(of: find.text('设置页消息'), matching: find.byType(Positioned))
+          .first;
+      expect(tester.widget<Positioned>(settingsPositioned).bottom, 32);
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump(const Duration(milliseconds: 200));
+
+      final homeContainer = ProviderContainer();
+      addTearDown(homeContainer.dispose);
+      await tester.pumpWidget(_routedOverlayApp(homeContainer, '/'));
+      homeContainer
+          .read(undoControllerProvider.notifier)
+          .pushMessage('普通页消息', tone: UndoTone.success);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
+      final homePositioned = find
+          .ancestor(of: find.text('普通页消息'), matching: find.byType(Positioned))
+          .first;
+      expect(tester.widget<Positioned>(homePositioned).bottom, 124);
+    });
+  });
+
+  group('AppMessageOverlay dual slots and transitions', () {
+    testWidgets('top warning and bottom message coexist independently', (tester) async {
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      await tester.pumpWidget(_overlayApp(container));
+      final notifier = container.read(undoControllerProvider.notifier);
+
+      notifier.pushMessage('底部已加入歌单', tone: UndoTone.success);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
+      notifier.pushMessage('顶部播放异常', tone: UndoTone.warning);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
+
+      expect(find.text('底部已加入歌单'), findsOneWidget);
+      expect(find.text('顶部播放异常'), findsOneWidget);
+
+      await tester.tap(_closeIconFinder());
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(find.text('顶部播放异常'), findsNothing);
+      expect(find.text('底部已加入歌单'), findsOneWidget);
+
+      notifier.pushMessage('另一条底部消息', tone: UndoTone.success);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(find.text('底部已加入歌单'), findsNothing);
+      expect(find.text('另一条底部消息'), findsOneWidget);
+      notifier.pushMessage('第二条顶部异常', tone: UndoTone.warning);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(find.text('第二条顶部异常'), findsOneWidget);
+      expect(find.text('另一条底部消息'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('top slides from offscreen and exits to top without circle icon', (tester) async {
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      await tester.pumpWidget(_overlayApp(container, topPadding: 28));
+      final notifier = container.read(undoControllerProvider.notifier);
+
+      notifier.pushMessage('顶部滑入', tone: UndoTone.warning);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 30));
+      final earlyTop = tester.getTopLeft(find.text('顶部滑入')).dy;
+      expect(earlyTop, lessThan(0));
+      expect(
+        find.byWidgetPredicate((w) => w is MinusicIcon && w.icon == MinusicIcons.circleAlert),
+        findsNothing,
+      );
+
+      await tester.pump(const Duration(milliseconds: 200));
+      final restingCenter = tester.getCenter(find.text('顶部滑入'));
+      expect(restingCenter.dy, greaterThan(90));
+
+      await tester.tap(_closeIconFinder());
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(tester.getCenter(find.text('顶部滑入')).dy, lessThan(restingCenter.dy - 10));
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(find.text('顶部滑入'), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('reduced motion uses pure fade for top card', (tester) async {
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      await tester.pumpWidget(_overlayApp(container, disableAnimations: true));
+      container.read(undoControllerProvider.notifier).pushMessage('减少动态', tone: UndoTone.warning);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 20));
+      final earlyCenter = tester.getCenter(find.text('减少动态'));
+      await tester.pump(const Duration(milliseconds: 120));
+      final finalCenter = tester.getCenter(find.text('减少动态'));
+      expect(earlyCenter.dy, closeTo(finalCenter.dy, 0.5));
       expect(tester.takeException(), isNull);
     });
   });
@@ -233,14 +427,18 @@ void main() {
         find.byWidgetPredicate((w) => w is MinusicIcon && w.icon == MinusicIcons.circleCheck),
       );
       expect(icon.size, 18);
+      await tester.pump(const Duration(milliseconds: 200));
       await tester.drag(find.text('已收藏'), const Offset(90, 0));
       await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
       expect(find.text('已收藏'), findsNothing);
 
       notifier.pushMessage('底部左滑', tone: UndoTone.success);
       await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
       await tester.drag(find.text('底部左滑'), const Offset(-90, 0));
       await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
       expect(find.text('底部左滑'), findsNothing);
       expect(tester.takeException(), isNull);
     });

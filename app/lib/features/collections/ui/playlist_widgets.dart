@@ -47,15 +47,18 @@ Future<T?> showPlaylistNameDialog<T>(
   String initialName = '',
   required Future<T> Function(String name) onSubmit,
 }) {
+  final busy = ValueNotifier<bool>(false);
   return showAppDialog<T>(
     context: context,
+    busyListenable: busy,
     builder: (dialogContext) => _PlaylistNameDialog<T>(
       title: title,
       confirmLabel: confirmLabel,
       initialName: initialName,
+      busyListenable: busy,
       onSubmit: onSubmit,
     ),
-  );
+  ).whenComplete(busy.dispose);
 }
 
 String _failureText(AppLocalizations l10n, CollectionsFailure failure) {
@@ -71,12 +74,14 @@ class _PlaylistNameDialog<T> extends StatefulWidget {
     required this.title,
     required this.confirmLabel,
     required this.initialName,
+    required this.busyListenable,
     required this.onSubmit,
   });
 
   final String title;
   final String confirmLabel;
   final String initialName;
+  final ValueNotifier<bool> busyListenable;
   final Future<T> Function(String name) onSubmit;
 
   @override
@@ -94,11 +99,12 @@ class _PlaylistNameDialogState<T> extends State<_PlaylistNameDialog<T>> {
     super.dispose();
   }
 
-  bool get _canSubmit => !_submitting && _controller.text.trim().isNotEmpty;
+  bool get _canSubmit => !_submitting && _errorText == null && _controller.text.trim().isNotEmpty;
 
   Future<void> _submit() async {
     if (!_canSubmit) return;
     final l10n = AppLocalizations.of(context)!;
+    widget.busyListenable.value = true;
     setState(() {
       _submitting = true;
       _errorText = null;
@@ -109,12 +115,14 @@ class _PlaylistNameDialogState<T> extends State<_PlaylistNameDialog<T>> {
       Navigator.of(context).pop(result);
     } on CollectionsFailure catch (failure) {
       if (!mounted) return;
+      widget.busyListenable.value = false;
       setState(() {
         _errorText = _failureText(l10n, failure);
         _submitting = false;
       });
     } catch (_) {
       if (!mounted) return;
+      widget.busyListenable.value = false;
       setState(() {
         _errorText = l10n.playlistLoadFailed;
         _submitting = false;
@@ -128,13 +136,14 @@ class _PlaylistNameDialogState<T> extends State<_PlaylistNameDialog<T>> {
     return PopScope(
       canPop: !_submitting,
       child: AppDialog(
+        busy: _submitting,
         title: widget.title,
         content: TextField(
           controller: _controller,
           autofocus: true,
           enabled: !_submitting,
           textInputAction: TextInputAction.done,
-          onChanged: (_) => setState(() {}),
+          onChanged: (_) => setState(() => _errorText = null),
           onSubmitted: (_) => _submit(),
           decoration: InputDecoration(
             labelText: l10n.playlistName,

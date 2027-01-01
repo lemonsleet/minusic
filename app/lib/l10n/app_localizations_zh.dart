@@ -773,6 +773,43 @@ class AppLocalizationsZh extends AppLocalizations {
   String get restoreWorking => '正在恢复…';
 
   @override
+  String get restoreSummaryTitle => '用备份覆盖当前数据？';
+
+  @override
+  String get restoreSummaryTime => '备份时间';
+
+  @override
+  String restoreSummaryCount(String label, int current, int backup) {
+    return '$label：$current → $backup';
+  }
+
+  @override
+  String get restoreSummaryHistorySettings => '最近播放与设置一并替换';
+
+  @override
+  String get restoreSummarySafetyNote => '覆盖前自动导出当前数据安全备份，备份失败则不开始替换。';
+
+  @override
+  String get restoreSummaryCancel => '再想想';
+
+  @override
+  String get restoreSummaryConfirm => '备份并恢复';
+
+  @override
+  String get restoreRollbackTitle => '恢复未完成，已回滚';
+
+  @override
+  String restoreRollbackBody(int playlists, int favorites) {
+    return '写入新数据时失败，已自动还原为操作前的 $playlists 个歌单、$favorites 首收藏，你的数据未丢失。';
+  }
+
+  @override
+  String get restoreRollbackNote => '当前数据的安全备份已保留。可查看具体原因后重试或导出诊断。';
+
+  @override
+  String get restoreGotIt => '知道了';
+
+  @override
   String get restoreSuccess => '已恢复，原数据已安全备份';
 
   @override

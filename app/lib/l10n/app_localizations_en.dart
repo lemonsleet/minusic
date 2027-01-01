@@ -782,6 +782,45 @@ class AppLocalizationsEn extends AppLocalizations {
   String get restoreWorking => 'Restoring…';
 
   @override
+  String get restoreSummaryTitle => 'Overwrite current data with this backup?';
+
+  @override
+  String get restoreSummaryTime => 'Backup time';
+
+  @override
+  String restoreSummaryCount(String label, int current, int backup) {
+    return '$label: $current → $backup';
+  }
+
+  @override
+  String get restoreSummaryHistorySettings => 'Recent plays and settings will also be replaced';
+
+  @override
+  String get restoreSummarySafetyNote =>
+      'A safety backup is exported before overwriting; replacement never starts if it fails.';
+
+  @override
+  String get restoreSummaryCancel => 'Keep current data';
+
+  @override
+  String get restoreSummaryConfirm => 'Back up and restore';
+
+  @override
+  String get restoreRollbackTitle => 'Restore not completed; rolled back';
+
+  @override
+  String restoreRollbackBody(int playlists, int favorites) {
+    return 'Writing the new data failed. Your previous $playlists playlists and $favorites favorites were restored; nothing was lost.';
+  }
+
+  @override
+  String get restoreRollbackNote =>
+      'The safety backup of your current data is preserved. Check the reason and retry or export diagnostics.';
+
+  @override
+  String get restoreGotIt => 'Got it';
+
+  @override
   String get restoreSuccess => 'Restored. Your previous data was safely backed up';
 
   @override

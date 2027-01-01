@@ -229,6 +229,30 @@
   "restorePreviewTitle": "恢复预览",
   "restoreConfirm": "先备份当前数据并继续",
   "restoreWorking": "正在恢复…",
+  "restoreSummaryTitle": "用备份覆盖当前数据？",
+  "restoreSummaryTime": "备份时间",
+  "restoreSummaryCount": "{label}：{current} → {backup}",
+  "@restoreSummaryCount": {
+    "placeholders": {
+      "label": { "type": "String" },
+      "current": { "type": "int" },
+      "backup": { "type": "int" }
+    }
+  },
+  "restoreSummaryHistorySettings": "最近播放与设置一并替换",
+  "restoreSummarySafetyNote": "覆盖前自动导出当前数据安全备份，备份失败则不开始替换。",
+  "restoreSummaryCancel": "再想想",
+  "restoreSummaryConfirm": "备份并恢复",
+  "restoreRollbackTitle": "恢复未完成，已回滚",
+  "restoreRollbackBody": "写入新数据时失败，已自动还原为操作前的 {playlists} 个歌单、{favorites} 首收藏，你的数据未丢失。",
+  "@restoreRollbackBody": {
+    "placeholders": {
+      "playlists": { "type": "int" },
+      "favorites": { "type": "int" }
+    }
+  },
+  "restoreRollbackNote": "当前数据的安全备份已保留。可查看具体原因后重试或导出诊断。",
+  "restoreGotIt": "知道了",
   "restoreSuccess": "已恢复，原数据已安全备份",
   "restoreFailed": "恢复失败，当前数据未改动",
   "restoreUnresolved": "备份引用了当前曲库没有的歌曲，请先扫描或重新连接来源。",

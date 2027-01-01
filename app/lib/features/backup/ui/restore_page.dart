@@ -3,10 +3,14 @@ import 'package:minusic/shared/widgets/app_surface_card.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:minusic/features/backup/data/method_channel_backup_file_gateway.dart';
+import 'package:minusic/features/backup/domain/backup_codec.dart';
 import 'package:minusic/features/backup/domain/backup_models.dart';
+import 'package:minusic/features/backup/domain/backup_service.dart';
 import 'package:minusic/features/backup/ui/backup_providers.dart';
 import 'package:minusic/l10n/app_localizations.dart';
 import 'package:minusic/shared/feedback/undo_controller.dart';
+import 'package:minusic/shared/widgets/app_dialog.dart';
 import 'package:minusic/shared/widgets/inline_feedback.dart';
 import 'package:minusic/ui/icons.dart';
 
@@ -85,12 +89,61 @@ class _RestorePageState extends ConsumerState<RestorePage> {
     if (_busy || preview == null || _previewUri == null || !preview.canReplace) return;
     final l10n = AppLocalizations.of(context)!;
     final container = ProviderScope.containerOf(context, listen: false);
+
+    final confirmed = await showAppDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AppDialog(
+        title: l10n.restoreSummaryTitle,
+        content: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text('${l10n.restoreSummaryTime}: ${_dateTime(preview.payload.createdAt)}'),
+            const SizedBox(height: 10),
+            Text(
+              l10n.restoreSummaryCount(
+                l10n.minePlaylists,
+                preview.currentCounts.playlists,
+                preview.backupCounts.playlists,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              l10n.restoreSummaryCount(
+                l10n.mineFavorites,
+                preview.currentCounts.favorites,
+                preview.backupCounts.favorites,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(l10n.restoreSummaryHistorySettings),
+            const SizedBox(height: 12),
+            Text(l10n.restoreSummarySafetyNote),
+          ],
+        ),
+        actions: [
+          AppDialogAction(
+            label: l10n.restoreSummaryCancel,
+            autofocus: true,
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+          ),
+          AppDialogAction(
+            label: l10n.restoreSummaryConfirm,
+            primary: true,
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
     container.read(lastRestoreResultProvider.notifier).clear();
     setState(() {
       _busy = true;
       _notice = null;
     });
-    RestoreResult result;
+    RestoreResult? result;
+    Object? failure;
     try {
       final stamp = DateTime.now().microsecondsSinceEpoch;
       result = await container
@@ -98,19 +151,40 @@ class _RestorePageState extends ConsumerState<RestorePage> {
           .replaceAll('restore-$stamp', preview.payload);
     } catch (error) {
       // Only pre-commit failures reach here; replaceAll never awaits after commit.
-      if (mounted) {
+      failure = error;
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+
+    final error = failure;
+    if (error != null) {
+      if (!mounted) return;
+      final dataUntouchedBeforeCommit =
+          error is SafetyBackupCancelled ||
+          error is SafetyBackupFailed ||
+          error is UnresolvedReferences ||
+          error is BackupDocumentFailure ||
+          error is BackupFormatException;
+      if (dataUntouchedBeforeCommit) {
         setState(() {
           _warning = true;
           _notice = backupErrorMessage(l10n, error);
         });
+      } else {
+        setState(() => _notice = null);
+        await showAppDialog<void>(
+          context: context,
+          barrierDismissible: false,
+          builder: (dialogContext) => _RollbackDialog(preview: preview, error: error),
+        );
       }
       return;
-    } finally {
-      if (mounted) setState(() => _busy = false);
     }
+
+    final committed = result!;
     // Committed from here on: always finish via container, never an unmounted ref.
     invalidateUserDataProviders(container);
-    container.read(lastRestoreResultProvider.notifier).show(result);
+    container.read(lastRestoreResultProvider.notifier).show(committed);
     if (!mounted) return;
     final router = GoRouter.maybeOf(context);
     if (router != null) {
@@ -118,13 +192,13 @@ class _RestorePageState extends ConsumerState<RestorePage> {
       router.go('$prefix/settings');
     } else {
       setState(() {
-        _warning = result.pendingSourceNames.isNotEmpty;
+        _warning = committed.pendingSourceNames.isNotEmpty;
         _preview = null;
         _notice = [
           l10n.restoreSuccess,
-          if (result.safetyBackupUri != null) l10n.restoreSafetyNote(result.safetyBackupUri!),
-          if (result.pendingSourceNames.isNotEmpty)
-            '${l10n.restorePendingSources}: ${result.pendingSourceNames.join('、')}',
+          if (committed.safetyBackupUri != null) l10n.restoreSafetyNote(committed.safetyBackupUri!),
+          if (committed.pendingSourceNames.isNotEmpty)
+            '${l10n.restorePendingSources}: ${committed.pendingSourceNames.join('、')}',
         ].join('\n');
       });
     }
@@ -277,10 +351,73 @@ class _RestorePageState extends ConsumerState<RestorePage> {
     return Text('$label: ${l10n.restoreBackupCount(backup, current)}');
   }
 
+  static String _dateTime(DateTime value) {
+    final local = value.toLocal();
+    final hh = local.hour.toString().padLeft(2, '0');
+    final mm = local.minute.toString().padLeft(2, '0');
+    return '${_date(value)} $hh:$mm';
+  }
+
   static String _date(DateTime value) {
     final y = value.year;
     final m = value.month.toString().padLeft(2, '0');
     final d = value.day.toString().padLeft(2, '0');
     return '$y-$m-$d';
+  }
+}
+
+class _RollbackDialog extends StatefulWidget {
+  const _RollbackDialog({required this.preview, required this.error});
+
+  final RestorePreview preview;
+  final Object error;
+
+  @override
+  State<_RollbackDialog> createState() => _RollbackDialogState();
+}
+
+class _RollbackDialogState extends State<_RollbackDialog> {
+  var _showDetails = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return AppDialog(
+      title: l10n.restoreRollbackTitle,
+      content: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            l10n.restoreRollbackBody(
+              widget.preview.currentCounts.playlists,
+              widget.preview.currentCounts.favorites,
+            ),
+          ),
+          const SizedBox(height: 10),
+          Text(l10n.restoreRollbackNote),
+          if (_showDetails) ...[
+            const SizedBox(height: 12),
+            SelectableText(
+              '${backupErrorMessage(l10n, widget.error)}\n${widget.error}',
+              style: TextStyle(color: Theme.of(context).colorScheme.error, fontSize: 13),
+            ),
+          ],
+        ],
+      ),
+      actions: [
+        if (!_showDetails)
+          AppDialogAction(
+            label: l10n.viewDetails,
+            onPressed: () => setState(() => _showDetails = true),
+          ),
+        AppDialogAction(
+          label: l10n.restoreGotIt,
+          primary: true,
+          autofocus: true,
+          onPressed: () => Navigator.of(context).pop(),
+        ),
+      ],
+    );
   }
 }

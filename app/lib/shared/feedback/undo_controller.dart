@@ -50,12 +50,17 @@ class UndoController extends Notifier<UndoAction?> {
   Future<bool> undo() async {
     final action = state;
     if (action == null) return false;
-    final serial = ++_serial;
-    state = null;
-    final revert = action.revert;
-    if (revert == null) return false;
+    return undoAction(action);
+  }
+
+  /// Undo a specific toast slot even when another slot currently occupies
+  /// [state]. Never clears or replaces an unrelated pending action.
+  Future<bool> undoAction(UndoAction action) async {
+    if (action.revert == null) return false;
+    dismiss(action);
+    final serial = _serial;
     try {
-      await revert();
+      await action.revert!();
     } catch (_) {
       if (serial == _serial) {
         state = UndoAction(message: action.message, revert: action.revert, tone: UndoTone.warning);
@@ -63,6 +68,14 @@ class UndoController extends Notifier<UndoAction?> {
       return false;
     }
     return true;
+  }
+
+  /// Dismiss [target] only if it is still the provider's current entry.
+  void dismiss(UndoAction target) {
+    if (identical(state, target)) {
+      _serial += 1;
+      state = null;
+    }
   }
 
   void clear() {
