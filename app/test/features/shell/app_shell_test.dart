@@ -572,10 +572,10 @@ void main() {
     final libraryShell = tester.getRect(find.byKey(navShellKey));
     final fade = find.byKey(navGradientKey);
     final gradient =
-        (tester.widget<DecoratedBox>(fade).decoration as BoxDecoration).gradient! as LinearGradient;
-    expect(gradient.stops, [0.0, 0.72]);
-    expect(gradient.colors.first.a, 0);
-    expect(gradient.colors.last, Theme.of(tester.element(fade)).extension<AppColors>()!.background);
+        (tester.widget<DecoratedBox>(fade).decoration as BoxDecoration).gradient! as RadialGradient;
+    expect(gradient.colors.first, const Color(0x24243A36));
+    expect(gradient.colors.last.a, 0);
+    expect(tester.getCenter(fade), libraryShell.center);
     expect(
       tester.getSize(fade).width,
       tester.view.physicalSize.width / tester.view.devicePixelRatio,
@@ -675,6 +675,8 @@ void main() {
     );
     await pumpShell(tester, engine: engine);
     final source = tester.getRect(find.byKey(navCenterKey));
+    final library = find.byKey(librarySearchKey);
+    final before = tester.getRect(library);
     final bar = tester.getRect(find.byKey(navShellKey));
 
     await tester.tap(find.byKey(navCenterKey));
@@ -684,6 +686,8 @@ void main() {
     await tester.pump(const Duration(milliseconds: 80));
 
     expect(find.byKey(navDiscFlightKey), findsOneWidget);
+    expect(tester.getRect(library), before);
+    final enteringTitle = tester.getTopLeft(find.byKey(playerTitleKey));
     final initial = tester.getRect(find.byKey(navDiscFlightKey));
     expect(initial.width, inExclusiveRange(source.width, 68));
     expect(initial.center.dy, lessThan(source.center.dy));
@@ -713,6 +717,9 @@ void main() {
     await tester.pump();
     expect(find.byKey(navDiscFlightKey), findsNothing);
     expect(find.byType(PlayerPage), findsOneWidget);
+    final landedTitle = tester.getTopLeft(find.byKey(playerTitleKey));
+    expect(enteringTitle.dy, greaterThan(landedTitle.dy));
+    expect(tester.getRect(library), before);
     final bigDisc = tester.getRect(find.byKey(vinylDiscKey));
     expect(mid.width, lessThan(bigDisc.width));
     final target = tester.getRect(find.byKey(navPlayerButtonKey));
@@ -729,6 +736,8 @@ void main() {
     expect(tester.getRect(find.byKey(navShellKey)).top, closeTo(pushed.top, 1));
     await tester.pump(const Duration(milliseconds: 184));
     expect(tester.getRect(find.byKey(navShellKey)), bar);
+    expect(tester.getTopLeft(find.byKey(playerTitleKey)).dy, greaterThan(landedTitle.dy));
+    expect(tester.getRect(library), before);
     final returning = tester.getRect(find.byKey(navDiscFlightKey));
     expect(returning.width, closeTo(early.width, .1));
     expect(returning.width, inExclusiveRange(56, 68));
@@ -757,6 +766,8 @@ void main() {
     await pull.moveBy(const Offset(0, 80));
     await pull.moveBy(const Offset(0, 80));
     await tester.pump();
+    expect(tester.getRect(library), before);
+    expect(ModalRoute.of(tester.element(find.byType(PlayerPage)))!.opaque, isFalse);
     final released = tester.getTopLeft(find.byKey(playerTitleKey));
     await pull.up();
     await tester.pump();

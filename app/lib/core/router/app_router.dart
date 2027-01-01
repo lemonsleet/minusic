@@ -25,7 +25,6 @@ import 'package:minusic/features/onboarding/ui/onboarding_page.dart';
 import 'package:minusic/features/backup/ui/backup_page.dart';
 import 'package:minusic/features/backup/ui/restore_page.dart';
 import 'package:minusic/features/player/ui/player_disc_flight.dart';
-import 'package:minusic/features/player/ui/player_page.dart';
 import 'package:minusic/features/settings/ui/about_page.dart';
 import 'package:minusic/features/settings/ui/appearance_page.dart';
 import 'package:minusic/features/settings/ui/playback_settings_page.dart';
@@ -66,13 +65,7 @@ GoRouter createAppRouter({required Ref ref, required Listenable refreshListenabl
         : standard
         ? playerStandardEnterDuration
         : playerEnterDuration;
-    return CustomTransitionPage<void>(
-      key: state.pageKey,
-      transitionDuration: duration,
-      reverseTransitionDuration: duration,
-      child: const PlayerPage(),
-      transitionsBuilder: (_, _, _, child) => child,
-    );
+    return PlayerRoutePage(key: state.pageKey, duration: duration);
   }
 
   GoRoute branchRoute(String rootPath, Widget rootPage) => GoRoute(

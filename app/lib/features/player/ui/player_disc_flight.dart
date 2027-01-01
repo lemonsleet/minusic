@@ -17,8 +17,8 @@ const playerButtonSize = 68.0;
 const playerButtonBottom = 73.0;
 
 /// Use the route clock for both layers. A pop during entry retraces the
-/// partial slide instead of jumping from above the viewport to below it.
-class PlayerEntrance extends StatefulWidget {
+/// partial slide without moving the underlying page.
+class PlayerEntrance extends StatelessWidget {
   const PlayerEntrance({
     super.key,
     required this.child,
@@ -33,15 +33,9 @@ class PlayerEntrance extends StatefulWidget {
   final double drag;
   final double progress;
   @override
-  State<PlayerEntrance> createState() => _PlayerEntranceState();
-}
-
-class _PlayerEntranceState extends State<PlayerEntrance> {
-  bool _landed = false;
-  @override
   Widget build(BuildContext context) {
     final route = ModalRoute.of(context)?.animation;
-    if (route == null || MediaQuery.disableAnimationsOf(context)) return widget.child;
+    if (route == null || MediaQuery.disableAnimationsOf(context)) return child;
     final colors = Theme.of(context).extension<AppColors>()!;
     final bottom = MediaQuery.viewPaddingOf(context).bottom;
     final height = MediaQuery.sizeOf(context).height;
@@ -50,7 +44,7 @@ class _PlayerEntranceState extends State<PlayerEntrance> {
     final discTopInset = tabTopInset - navDiscTop;
     final discCenterInset = discTopInset - navDiscSize / 2;
     final targetInset = bottom + playerButtonBottom + playerButtonSize / 2;
-    // The outgoing shell sits under the player sheet. Its center is painted
+    // The shell stays above the incoming player. Its center is painted
     // by the flight, and it cannot receive focus, taps or accessibility actions.
     final shell = origin is PlayerTabOrigin
         ? ExcludeFocus(
@@ -76,28 +70,26 @@ class _PlayerEntranceState extends State<PlayerEntrance> {
         : null;
     return AnimatedBuilder(
       animation: route,
-      child: widget.child,
-      builder: (context, child) {
-        if (route.isCompleted) _landed = true;
+      child: child,
+      builder: (context, content) {
         // The same route value always gives the same geometry, even on a partial pop.
         const contact = .625;
         final raw = route.value;
         final approach = (raw / contact).clamp(0.0, 1.0);
         final morph = Curves.easeInOut.transform(approach);
-        final travel = const Cubic(.32, 0, .42, .85).transform(approach);
+        final travel = const Cubic(.32, 0, .18, 1).transform(raw);
         final clearance = tabTopInset + 16;
         final push =
             clearance * const Interval(contact, 1, curve: Curves.easeOutQuad).transform(raw);
-        final remaining = height - (height - clearance) * travel - push;
         final size = navDiscSize + (playerButtonSize - navDiscSize) * morph;
-        final pulled = _landed && widget.drag > 0 && route.status == AnimationStatus.reverse;
-        final y = pulled ? (height - widget.drag) * (1 - raw) : -remaining;
+        // PlayerPage already translates by the live finger offset.
+        final y = (height - drag).clamp(0.0, height) * (1 - travel);
         return Stack(
           fit: StackFit.expand,
           children: [
             IgnorePointer(
               ignoring: !route.isCompleted,
-              child: Transform.translate(offset: Offset(0, y), child: child),
+              child: Transform.translate(offset: Offset(0, y), child: content),
             ),
             if (shell != null && !route.isCompleted)
               Transform.translate(offset: Offset(0, push), child: shell),
@@ -107,7 +99,7 @@ class _PlayerEntranceState extends State<PlayerEntrance> {
                     discCenterInset +
                     (targetInset - discCenterInset) * morph -
                     size / 2 -
-                    widget.drag * raw,
+                    drag * raw,
                 left: 0,
                 right: 0,
                 child: IgnorePointer(
@@ -129,14 +121,14 @@ class _PlayerEntranceState extends State<PlayerEntrance> {
                                   dimension: navDiscSize,
                                   child: CustomPaint(
                                     foregroundPainter: NavProgressRingPainter(
-                                      progress: widget.progress,
+                                      progress: progress,
                                       trackColor: colors.surface,
                                       progressColor: colors.accent,
                                       elevated: false,
                                     ),
                                     child: _MiniDiscLook(
                                       size: navDiscSize,
-                                      artworkPath: widget.artworkPath,
+                                      artworkPath: artworkPath,
                                       colors: colors,
                                     ),
                                   ),
@@ -151,7 +143,7 @@ class _PlayerEntranceState extends State<PlayerEntrance> {
                               ).transform(morph),
                               child: Center(
                                 child: MinusicIcon(
-                                  widget.playing ? MinusicIcons.pause : MinusicIcons.play,
+                                  playing ? MinusicIcons.pause : MinusicIcons.play,
                                   color: Colors.white,
                                   size: 24,
                                 ),

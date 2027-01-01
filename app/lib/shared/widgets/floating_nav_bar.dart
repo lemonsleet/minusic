@@ -184,17 +184,16 @@ class _FloatingNavBarState extends State<FloatingNavBar> with SingleTickerProvid
           Positioned(
             left: 0,
             right: 0,
-            bottom: 0,
-            height: 106 + MediaQuery.viewPaddingOf(context).bottom,
+            bottom:
+                navBottomGap + navShellHeight / 2 - 56 + MediaQuery.viewPaddingOf(context).bottom,
+            height: 112,
             child: IgnorePointer(
-              child: DecoratedBox(
-                key: navGradientKey,
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [colors.background.withValues(alpha: 0), colors.background],
-                    stops: const [0, .72],
+              child: Transform.scale(
+                scaleX: 2.4,
+                child: const DecoratedBox(
+                  key: navGradientKey,
+                  decoration: BoxDecoration(
+                    gradient: RadialGradient(colors: [Color(0x24243A36), Color(0x00243A36)]),
                   ),
                 ),
               ),

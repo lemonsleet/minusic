@@ -19,11 +19,28 @@ PageRoute<void> buildMiniDiscPlayerRoute({
       : standard
       ? playerStandardEnterDuration
       : playerEnterDuration;
-  return PageRouteBuilder<void>(
-    settings: RouteSettings(arguments: origin),
-    transitionDuration: duration,
-    reverseTransitionDuration: duration,
-    pageBuilder: (context, animation, secondaryAnimation) => const PlayerPage(),
-    transitionsBuilder: (_, _, _, child) => child,
-  );
+  return _PlayerRoute(RouteSettings(arguments: origin), duration);
+}
+
+class PlayerRoutePage extends Page<void> {
+  const PlayerRoutePage({required super.key, required this.duration});
+  final Duration duration;
+
+  @override
+  Route<void> createRoute(BuildContext context) => _PlayerRoute(this, duration);
+}
+
+class _PlayerRoute extends PageRouteBuilder<void> {
+  _PlayerRoute(RouteSettings settings, Duration duration)
+    : super(
+        settings: settings,
+        opaque: false,
+        transitionDuration: duration,
+        reverseTransitionDuration: duration,
+        pageBuilder: (context, animation, secondaryAnimation) => const PlayerPage(),
+      );
+
+  // Keep the previous route painted without driving its horizontal underlay.
+  @override
+  bool canTransitionFrom(TransitionRoute<dynamic> previousRoute) => false;
 }
