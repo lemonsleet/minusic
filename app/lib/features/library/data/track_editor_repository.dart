@@ -190,12 +190,33 @@ class DriftTrackEditorRepository implements TrackEditorRepository {
     return trimmed.isEmpty ? null : trimmed;
   }
 
+  Future<void> saveLyrics(String id, String text, String? fileName) async {
+    final lyrics = _cleanLyrics(text);
+    final updated = await (_database.update(_database.tracks)..where((t) => t.id.equals(id))).write(
+      TracksCompanion(
+        lyricsText: Value(lyrics),
+        lyricsSource: Value(
+          lyrics == null
+              ? null
+              : fileName == null
+              ? 'paste'
+              : 'file',
+        ),
+        lyricsFileName: Value(lyrics == null ? null : fileName),
+      ),
+    );
+    if (updated != 1) throw StateError('track_not_found');
+  }
+
   static String? _cleanLyrics(String? value) {
     final normalized = value?.replaceAll('\r\n', '\n').replaceAll('\r', '\n').trim() ?? '';
     return normalized.isEmpty ? null : normalized;
   }
 }
 
+final lyricsWriterProvider = Provider(
+  (ref) => DriftTrackEditorRepository(ref.watch(appDatabaseProvider)).saveLyrics,
+);
 final lyricsFilePickerProvider = Provider<LyricsFilePicker>(
   (ref) => MethodChannelLyricsFilePicker(),
 );

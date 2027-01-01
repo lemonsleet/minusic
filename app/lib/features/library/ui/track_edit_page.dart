@@ -580,6 +580,7 @@ class _LyricSheet extends StatefulWidget {
     required this.importing,
     required this.error,
     required this.saving,
+    this.onDone,
     required this.onPick,
     required this.onClear,
     required this.onChanged,
@@ -593,6 +594,7 @@ class _LyricSheet extends StatefulWidget {
   final bool importing;
   final String? error;
   final bool saving;
+  final VoidCallback? onDone;
   final VoidCallback onPick;
   final VoidCallback onClear;
   final VoidCallback onChanged;
@@ -630,7 +632,9 @@ class _LyricSheetState extends State<_LyricSheet> {
                     ),
                     TextButton(
                       key: const Key('track-edit-lyric-done'),
-                      onPressed: () => Navigator.of(context).maybePop(),
+                      onPressed: widget.saving || widget.importing
+                          ? null
+                          : widget.onDone ?? () => Navigator.of(context).maybePop(),
                       child: Text(l10n.confirm),
                     ),
                   ],
@@ -678,7 +682,7 @@ class _LyricSheetState extends State<_LyricSheet> {
                   children: [
                     TextButton(
                       key: const Key('track-edit-pick-lyrics'),
-                      onPressed: widget.importing ? null : widget.onPick,
+                      onPressed: widget.importing || widget.saving ? null : widget.onPick,
                       child: Text(widget.importing ? l10n.processing : l10n.pickLyricsFile),
                     ),
                     TextButton(
@@ -730,5 +734,78 @@ class _EditorUnavailable extends StatelessWidget {
         style: const TextStyle(color: Colors.white),
       ),
     ),
+  );
+}
+
+Future<bool?> showAddLyrics(BuildContext context, String id, TrackDetail detail) =>
+    showAppBottomSheet<bool>(context: context, builder: (_) => _AddLyrics(id, detail));
+
+class _AddLyrics extends ConsumerStatefulWidget {
+  const _AddLyrics(this.id, this.detail);
+  final String id;
+  final TrackDetail detail;
+  @override
+  ConsumerState<_AddLyrics> createState() => _AddLyricsState();
+}
+
+class _AddLyricsState extends ConsumerState<_AddLyrics> {
+  final _text = TextEditingController();
+  String? _file, _error;
+  bool _saving = false, _importing = false;
+  @override
+  void dispose() {
+    _text.dispose();
+    super.dispose();
+  }
+
+  Future<void> _run({required bool save}) async {
+    if (_saving || _importing) return;
+    final strings = AppLocalizations.of(context)!;
+    setState(() {
+      _saving = save;
+      _importing = !save;
+      _error = null;
+    });
+    try {
+      if (save) {
+        await ref.read(lyricsWriterProvider)(widget.id, _text.text, _file);
+        if (mounted) Navigator.pop(context, true);
+      } else {
+        final result = await ref.read(lyricsFilePickerProvider).pickLyricsFile();
+        if (mounted && result != null) {
+          _file = result.fileName;
+          _text.text = result.text;
+        }
+      }
+    } catch (_) {
+      _error = save ? strings.trackEditSaveFailed : strings.lyricsImportFailed;
+    } finally {
+      if (mounted)
+        setState(() {
+          _saving = false;
+          _importing = false;
+        });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => _LyricSheet(
+    title: widget.detail.title,
+    artist: widget.detail.artistName,
+    lyrics: _text,
+    source: _file == null ? 'paste' : 'file',
+    fileName: _file,
+    importing: _importing,
+    error: _error,
+    saving: _saving,
+    onPick: () => _run(save: false),
+    onDone: () => _run(save: true),
+    onClear: () => setState(() {
+      _text.clear();
+      _file = null;
+    }),
+    onChanged: () => setState(() {
+      _file = null;
+    }),
   );
 }

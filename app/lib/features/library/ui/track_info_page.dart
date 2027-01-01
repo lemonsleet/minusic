@@ -1,5 +1,7 @@
 import 'dart:io';
 
+import 'package:minusic/features/library/ui/track_edit_page.dart';
+
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -101,7 +103,14 @@ class _TrackInfoPageState extends ConsumerState<TrackInfoPage> {
                         ],
                       ),
                       const SizedBox(height: 22),
-                      _LyricsPreviewCard(value: value, onAdd: _openEditor),
+                      _LyricsPreviewCard(
+                        value: value,
+                        onAdd: () async {
+                          final saved = await showAddLyrics(context, trackId, value);
+                          if (mounted && saved == true)
+                            ref.invalidate(trackDetailProvider(trackId));
+                        },
+                      ),
                       const SizedBox(height: 22),
                       _SectionHeader(icon: MinusicIcons.listMusic, title: l10n.musicInfoSection),
                       const SizedBox(height: 10),
