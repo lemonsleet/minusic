@@ -15,6 +15,12 @@ void main() {
   tearDown(() async => database.close());
 
   test('standard haptics by default, user preference persists', () async {
+    expect((await repository.watch().first).motionLevel, MotionLevel.lively);
+    await repository.savePlayback(motionLevel: MotionLevel.reduced);
+    expect((await repository.watch().first).motionLevel, MotionLevel.reduced);
+    expect(customAccentColors.length, 36);
+    await repository.saveAccent(AccentChoice.custom, customIndex: 35);
+    expect((await repository.watch().first).accentColorValue, 0xFF414D57);
     expect((await repository.watch().first).hapticLevel, HapticLevel.standard);
     await repository.savePlayback(hapticLevel: HapticLevel.soft);
     expect((await repository.watch().first).hapticLevel, HapticLevel.soft);

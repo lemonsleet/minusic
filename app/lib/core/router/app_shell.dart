@@ -1,3 +1,5 @@
+import 'package:minusic/features/settings/data/app_settings_repository.dart';
+
 import 'dart:async';
 
 // ignore: deprecated_member_use — 待设计重做迁移 material_ui
@@ -62,7 +64,10 @@ class _AppShellState extends ConsumerState<AppShell> {
       return;
     }
     setState(() => _localPlayerRoutes += 1);
-    final route = buildMiniDiscPlayerRoute(reducedMotion: !animate);
+    final route = buildMiniDiscPlayerRoute(
+      reducedMotion: !animate,
+      standard: ref.read(appSettingsProvider).value?.motionLevel == MotionLevel.standard,
+    );
     branchNav.push(route);
     route.completed.whenComplete(() {
       if (!mounted) return;

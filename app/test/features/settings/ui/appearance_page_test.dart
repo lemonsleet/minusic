@@ -174,7 +174,7 @@ void main() {
     await tester.tap(find.text('自定义'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
-    expect(find.text('石绿'), findsOneWidget, reason: 'default custom segment name');
+    expect(find.text('秋香'), findsOneWidget, reason: 'default custom segment name');
     var settings = (await tester.runAsync(() => DriftAppSettingsRepository(db).watch().first))!;
     expect(settings.accent, AccentChoice.custom);
     expect(settings.customAccentIndex, 10);
@@ -283,7 +283,7 @@ void main() {
     );
     final l10n = lookupAppLocalizations(const Locale('en'));
     expect(find.text(l10n.customColor12), findsOneWidget);
-    expect(find.text('石绿'), findsNothing);
+    expect(find.text('秋香'), findsNothing);
   });
 
   testWidgets(

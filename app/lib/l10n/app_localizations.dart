@@ -2274,145 +2274,145 @@ abstract class AppLocalizations {
   /// P0 UX batch label: customColor0
   ///
   /// In en, this message translates to:
-  /// **'Carmine'**
+  /// **'Crimson'**
   String get customColor0;
 
   /// P0 UX batch label: customColor1
   ///
   /// In en, this message translates to:
-  /// **'Coral'**
+  /// **'Scarlet'**
   String get customColor1;
 
   /// P0 UX batch label: customColor2
   ///
   /// In en, this message translates to:
-  /// **'Sandal'**
+  /// **'Berry'**
   String get customColor2;
 
   /// P0 UX batch label: customColor3
   ///
   /// In en, this message translates to:
-  /// **'Apricot'**
+  /// **'Begonia'**
   String get customColor3;
 
   /// P0 UX batch label: customColor4
   ///
   /// In en, this message translates to:
-  /// **'Camel'**
+  /// **'Coral'**
   String get customColor4;
 
   /// P0 UX batch label: customColor5
   ///
   /// In en, this message translates to:
-  /// **'Gamboge'**
+  /// **'Ochre'**
   String get customColor5;
 
   /// P0 UX batch label: customColor6
   ///
   /// In en, this message translates to:
-  /// **'Tawny'**
+  /// **'Chestnut'**
   String get customColor6;
 
   /// P0 UX batch label: customColor7
   ///
   /// In en, this message translates to:
-  /// **'Bamboo'**
+  /// **'Terracotta'**
   String get customColor7;
 
   /// P0 UX batch label: customColor8
   ///
   /// In en, this message translates to:
-  /// **'Pine'**
+  /// **'Amber'**
   String get customColor8;
 
   /// P0 UX batch label: customColor9
   ///
   /// In en, this message translates to:
-  /// **'Mugwort'**
+  /// **'Russet'**
   String get customColor9;
 
   /// P0 UX batch label: customColor10
   ///
   /// In en, this message translates to:
-  /// **'Malachite'**
+  /// **'Autumn gold'**
   String get customColor10;
 
   /// P0 UX batch label: customColor11
   ///
   /// In en, this message translates to:
-  /// **'Teal'**
+  /// **'Golden tea'**
   String get customColor11;
 
   /// P0 UX batch label: customColor12
   ///
   /// In en, this message translates to:
-  /// **'Sky'**
+  /// **'Moss'**
   String get customColor12;
 
   /// P0 UX batch label: customColor13
   ///
   /// In en, this message translates to:
-  /// **'Indigo'**
+  /// **'Olive'**
   String get customColor13;
 
   /// P0 UX batch label: customColor14
   ///
   /// In en, this message translates to:
-  /// **'Navy'**
+  /// **'Pine'**
   String get customColor14;
 
   /// P0 UX batch label: customColor15
   ///
   /// In en, this message translates to:
-  /// **'DeepBlue'**
+  /// **'Bamboo'**
   String get customColor15;
 
   /// P0 UX batch label: customColor16
   ///
   /// In en, this message translates to:
-  /// **'Mauve'**
+  /// **'Verdant'**
   String get customColor16;
 
   /// P0 UX batch label: customColor17
   ///
   /// In en, this message translates to:
-  /// **'Lilac'**
+  /// **'Emerald pine'**
   String get customColor17;
 
   /// P0 UX batch label: customColor18
   ///
   /// In en, this message translates to:
-  /// **'Crimson'**
+  /// **'Jade'**
   String get customColor18;
 
   /// P0 UX batch label: customColor19
   ///
   /// In en, this message translates to:
-  /// **'Lotus'**
+  /// **'Lake green'**
   String get customColor19;
 
   /// P0 UX batch label: customColor20
   ///
   /// In en, this message translates to:
-  /// **'Rosewood'**
+  /// **'Aqua'**
   String get customColor20;
 
   /// P0 UX batch label: customColor21
   ///
   /// In en, this message translates to:
-  /// **'Ink'**
+  /// **'Peacock'**
   String get customColor21;
 
   /// P0 UX batch label: customColor22
   ///
   /// In en, this message translates to:
-  /// **'Graphite'**
+  /// **'Deep sea'**
   String get customColor22;
 
   /// P0 UX batch label: customColor23
   ///
   /// In en, this message translates to:
-  /// **'Sable'**
+  /// **'Azurite'**
   String get customColor23;
 
   /// Database version downgrade guard explanation
@@ -2492,6 +2492,102 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Unplayable'**
   String get trackUnplayable;
+
+  /// No description provided for @customColor24.
+  ///
+  /// In en, this message translates to:
+  /// **'Sky blue'**
+  String get customColor24;
+
+  /// No description provided for @customColor25.
+  ///
+  /// In en, this message translates to:
+  /// **'Indigo'**
+  String get customColor25;
+
+  /// No description provided for @customColor26.
+  ///
+  /// In en, this message translates to:
+  /// **'Deep indigo'**
+  String get customColor26;
+
+  /// No description provided for @customColor27.
+  ///
+  /// In en, this message translates to:
+  /// **'Ultramarine'**
+  String get customColor27;
+
+  /// No description provided for @customColor28.
+  ///
+  /// In en, this message translates to:
+  /// **'Blue violet'**
+  String get customColor28;
+
+  /// No description provided for @customColor29.
+  ///
+  /// In en, this message translates to:
+  /// **'Wisteria'**
+  String get customColor29;
+
+  /// No description provided for @customColor30.
+  ///
+  /// In en, this message translates to:
+  /// **'Violet'**
+  String get customColor30;
+
+  /// No description provided for @customColor31.
+  ///
+  /// In en, this message translates to:
+  /// **'Mulberry'**
+  String get customColor31;
+
+  /// No description provided for @customColor32.
+  ///
+  /// In en, this message translates to:
+  /// **'Plum'**
+  String get customColor32;
+
+  /// No description provided for @customColor33.
+  ///
+  /// In en, this message translates to:
+  /// **'Mauve'**
+  String get customColor33;
+
+  /// No description provided for @customColor34.
+  ///
+  /// In en, this message translates to:
+  /// **'Ink blue'**
+  String get customColor34;
+
+  /// No description provided for @customColor35.
+  ///
+  /// In en, this message translates to:
+  /// **'Graphite'**
+  String get customColor35;
+
+  /// No description provided for @motionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Motion'**
+  String get motionTitle;
+
+  /// No description provided for @motionReduced.
+  ///
+  /// In en, this message translates to:
+  /// **'Reduced'**
+  String get motionReduced;
+
+  /// No description provided for @motionStandard.
+  ///
+  /// In en, this message translates to:
+  /// **'Standard'**
+  String get motionStandard;
+
+  /// No description provided for @motionLively.
+  ///
+  /// In en, this message translates to:
+  /// **'Lively'**
+  String get motionLively;
 
   /// No description provided for @hapticLevelTitle.
   ///

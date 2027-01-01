@@ -1208,76 +1208,76 @@ class AppLocalizationsZh extends AppLocalizations {
   String get databaseDowngradeTitle => '曲库数据版本较新';
 
   @override
-  String get customColor0 => '胭脂';
+  String get customColor0 => '殷红';
 
   @override
-  String get customColor1 => '妃色';
+  String get customColor1 => '绯红';
 
   @override
-  String get customColor2 => '檀色';
+  String get customColor2 => '莓果';
 
   @override
-  String get customColor3 => '杏黄';
+  String get customColor3 => '海棠';
 
   @override
-  String get customColor4 => '驼色';
+  String get customColor4 => '珊瑚';
 
   @override
-  String get customColor5 => '藤黄';
+  String get customColor5 => '赭石';
 
   @override
-  String get customColor6 => '缃色';
+  String get customColor6 => '栗棕';
 
   @override
-  String get customColor7 => '竹青';
+  String get customColor7 => '赤陶';
 
   @override
-  String get customColor8 => '松花';
+  String get customColor8 => '琥珀';
 
   @override
-  String get customColor9 => '艾绿';
+  String get customColor9 => '橘褐';
 
   @override
-  String get customColor10 => '石绿';
+  String get customColor10 => '秋香';
 
   @override
-  String get customColor11 => '青碧';
+  String get customColor11 => '金茶';
 
   @override
-  String get customColor12 => '天青';
+  String get customColor12 => '苔黄';
 
   @override
-  String get customColor13 => '靛青';
+  String get customColor13 => '橄榄';
 
   @override
-  String get customColor14 => '靛蓝';
+  String get customColor14 => '松叶';
 
   @override
-  String get customColor15 => '藏青';
+  String get customColor15 => '竹青';
 
   @override
-  String get customColor16 => '黛紫';
+  String get customColor16 => '苍翠';
 
   @override
-  String get customColor17 => '丁香';
+  String get customColor17 => '碧松';
 
   @override
-  String get customColor18 => '绛紫';
+  String get customColor18 => '翡翠';
 
   @override
-  String get customColor19 => '藕荷';
+  String get customColor19 => '湖绿';
 
   @override
-  String get customColor20 => '紫檀';
+  String get customColor20 => '水碧';
 
   @override
-  String get customColor21 => '墨色';
+  String get customColor21 => '孔雀';
 
   @override
-  String get customColor22 => '石墨';
+  String get customColor22 => '深海';
 
   @override
-  String get customColor23 => '玄色';
+  String get customColor23 => '石青';
 
   @override
   String databaseDowngradeBody(int dbVersion, int appVersion) {
@@ -1319,6 +1319,54 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get trackUnplayable => '无法播放';
+
+  @override
+  String get customColor24 => '天青';
+
+  @override
+  String get customColor25 => '靛青';
+
+  @override
+  String get customColor26 => '靛蓝';
+
+  @override
+  String get customColor27 => '群青';
+
+  @override
+  String get customColor28 => '蓝紫';
+
+  @override
+  String get customColor29 => '藤紫';
+
+  @override
+  String get customColor30 => '堇色';
+
+  @override
+  String get customColor31 => '桑葚';
+
+  @override
+  String get customColor32 => '绛紫';
+
+  @override
+  String get customColor33 => '藕荷';
+
+  @override
+  String get customColor34 => '墨蓝';
+
+  @override
+  String get customColor35 => '石墨';
+
+  @override
+  String get motionTitle => '动画效果';
+
+  @override
+  String get motionReduced => '减弱';
+
+  @override
+  String get motionStandard => '标准';
+
+  @override
+  String get motionLively => '灵动';
 
   @override
   String get hapticLevelTitle => '触感反馈';

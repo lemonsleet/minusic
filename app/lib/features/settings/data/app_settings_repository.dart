@@ -163,34 +163,44 @@ enum AccentChoice {
   };
 }
 
-/// 24 custom segment colors (prototype CUSTOM_COLORS, 胭脂→玄色).
-/// Values are normalized with [normalizeAccentFill] so swatch color equals
-/// the applied theme accent and white foreground reaches >=4.5:1.
+/// V5 custom palette in strip order.
 const List<(String, int)> customAccentColors = [
-  ('胭脂', 0xFF9D2933),
-  ('妃色', 0xFFCF3817),
-  ('檀色', 0xFF9B564B),
-  ('杏黄', 0xFFA46612),
-  ('驼色', 0xFF8F6E4F),
-  ('藤黄', 0xFF996F11),
-  ('缃色', 0xFF81752F),
-  ('竹青', 0xFF5D804D),
-  ('松花', 0xFF627C44),
-  ('艾绿', 0xFF4D8162),
-  ('石绿', 0xFF206864),
-  ('青碧', 0xFF377E78),
-  ('天青', 0xFF4B779A),
-  ('靛青', 0xFF177CB0),
-  ('靛蓝', 0xFF0D5073),
-  ('藏青', 0xFF2E4E7E),
-  ('黛紫', 0xFF5F4B8B),
-  ('丁香', 0xFF735194),
-  ('绛紫', 0xFF8C4356),
-  ('藕荷', 0xFF905579),
-  ('紫檀', 0xFF5A3A34),
-  ('墨色', 0xFF476376),
-  ('石墨', 0xFF314052),
-  ('玄色', 0xFF622A1D),
+  ('殷红', 0xFF982336),
+  ('绯红', 0xFFB12D46),
+  ('莓果', 0xFF973052),
+  ('海棠', 0xFFA33F67),
+  ('珊瑚', 0xFFB0433B),
+  ('赭石', 0xFF94523C),
+  ('栗棕', 0xFF764030),
+  ('赤陶', 0xFFA34A26),
+  ('琥珀', 0xFF985A10),
+  ('橘褐', 0xFFA05A27),
+  ('秋香', 0xFF83620F),
+  ('金茶', 0xFF76611D),
+  ('苔黄', 0xFF6E691D),
+  ('橄榄', 0xFF61692F),
+  ('松叶', 0xFF466735),
+  ('竹青', 0xFF3B7042),
+  ('苍翠', 0xFF317552),
+  ('碧松', 0xFF15694C),
+  ('翡翠', 0xFF007057),
+  ('湖绿', 0xFF08746D),
+  ('水碧', 0xFF126D77),
+  ('孔雀', 0xFF00697D),
+  ('深海', 0xFF145975),
+  ('石青', 0xFF216487),
+  ('天青', 0xFF396691),
+  ('靛青', 0xFF215A99),
+  ('靛蓝', 0xFF384A91),
+  ('群青', 0xFF44439A),
+  ('蓝紫', 0xFF554595),
+  ('藤紫', 0xFF724D98),
+  ('堇色', 0xFF79448B),
+  ('桑葚', 0xFF854070),
+  ('绛紫', 0xFF843756),
+  ('藕荷', 0xFF80576A),
+  ('墨蓝', 0xFF395063),
+  ('石墨', 0xFF414D57),
 ];
 
 /// Song transition effect (PAGE-PLAYBACK). Rhythm fusion needs native DSP
@@ -216,6 +226,8 @@ enum TransitionChoice {
 /// User preferences in settings_entries, travelling with local backup
 /// except [lyricsToken], which is device-local and never exported
 /// (backup_codec internalBackupSettingKeys).
+enum MotionLevel { reduced, standard, lively }
+
 class AppSettings {
   const AppSettings({
     this.language = LanguageChoice.system,
@@ -231,6 +243,7 @@ class AppSettings {
     this.skipErrors = true,
     this.lockScreenPlayer = false,
     this.pauseWhenMuted = false,
+    this.motionLevel = MotionLevel.lively,
     this.hapticLevel = HapticLevel.standard,
     this.autoLyrics = false,
     this.lyricsServiceUrl = 'lyrics.lemonsleet.com',
@@ -256,6 +269,7 @@ class AppSettings {
   final bool skipErrors;
   final bool lockScreenPlayer;
   final bool pauseWhenMuted;
+  final MotionLevel motionLevel;
   final HapticLevel hapticLevel;
   final bool autoLyrics;
   final String lyricsServiceUrl;
@@ -274,7 +288,7 @@ class AppSettings {
   int get accentColorValue {
     if (followWallpaper && wallpaperAccentValue != null) return wallpaperAccentValue!;
     if (accent == AccentChoice.custom) {
-      return customAccentColors[customAccentIndex.clamp(0, 23)].$2;
+      return customAccentColors[customAccentIndex.clamp(0, customAccentColors.length - 1)].$2;
     }
     return accent.colorValue;
   }
@@ -295,6 +309,7 @@ class AppSettings {
       other.skipErrors == skipErrors &&
       other.lockScreenPlayer == lockScreenPlayer &&
       other.pauseWhenMuted == pauseWhenMuted &&
+      other.motionLevel == motionLevel &&
       other.hapticLevel == hapticLevel &&
       other.autoLyrics == autoLyrics &&
       other.lyricsServiceUrl == lyricsServiceUrl &&
@@ -319,6 +334,7 @@ class AppSettings {
     skipErrors,
     lockScreenPlayer,
     pauseWhenMuted,
+    motionLevel,
     hapticLevel,
     autoLyrics,
     lyricsServiceUrl,
@@ -343,6 +359,7 @@ abstract interface class AppSettingsRepository {
     bool? skipErrors,
     bool? lockScreenPlayer,
     bool? pauseWhenMuted,
+    MotionLevel? motionLevel,
     HapticLevel? hapticLevel,
     bool? autoLyrics,
     String? lyricsServiceUrl,
@@ -377,6 +394,7 @@ class DriftAppSettingsRepository implements AppSettingsRepository {
   static const skipErrorsKey = 'playback_skip_errors';
   static const lockScreenPlayerKey = 'lock_screen_player';
   static const pauseWhenMutedKey = 'pause_when_muted';
+  static const motionKey = 'motion_level';
   static const hapticLevelKey = 'haptic_level';
   static const autoLyricsKey = 'playback_auto_lyrics';
   static const lyricsServiceUrlKey = 'lyrics_service_url';
@@ -400,6 +418,7 @@ class DriftAppSettingsRepository implements AppSettingsRepository {
     skipErrorsKey,
     lockScreenPlayerKey,
     pauseWhenMutedKey,
+    motionKey,
     hapticLevelKey,
     autoLyricsKey,
     lyricsServiceUrlKey,
@@ -424,7 +443,10 @@ class DriftAppSettingsRepository implements AppSettingsRepository {
         themeMode: ThemeModeChoice.fromStorage(v[themeModeKey]),
         material: ThemeMaterialChoice.fromStorage(v[materialKey]),
         accent: AccentChoice.fromStorage(v[accentKey]),
-        customAccentIndex: (int.tryParse(v[customAccentIndexKey] ?? '') ?? 10).clamp(0, 23),
+        customAccentIndex: (int.tryParse(v[customAccentIndexKey] ?? '') ?? 10).clamp(
+          0,
+          customAccentColors.length - 1,
+        ),
         // Legacy accent_preset=wallpaper migrates to follow-wallpaper.
         followWallpaper:
             v[followWallpaperKey] == 'true' ||
@@ -434,6 +456,9 @@ class DriftAppSettingsRepository implements AppSettingsRepository {
         skipErrors: v[skipErrorsKey] != 'false',
         lockScreenPlayer: v[lockScreenPlayerKey] == 'true',
         pauseWhenMuted: v[pauseWhenMutedKey] == 'true',
+        motionLevel:
+            MotionLevel.values.where((e) => e.name == v[motionKey]).firstOrNull ??
+            MotionLevel.lively,
         hapticLevel:
             HapticLevel.values.where((e) => e.name == v[hapticLevelKey]).firstOrNull ??
             HapticLevel.standard,
@@ -475,7 +500,10 @@ class DriftAppSettingsRepository implements AppSettingsRepository {
       await _database.saveSetting(accentKey, choice.storageValue);
       await _database.saveSetting(followWallpaperKey, 'false');
       if (customIndex != null) {
-        await _database.saveSetting(customAccentIndexKey, customIndex.clamp(0, 23).toString());
+        await _database.saveSetting(
+          customAccentIndexKey,
+          customIndex.clamp(0, customAccentColors.length - 1).toString(),
+        );
       }
     });
   }
@@ -496,6 +524,7 @@ class DriftAppSettingsRepository implements AppSettingsRepository {
     bool? skipErrors,
     bool? lockScreenPlayer,
     bool? pauseWhenMuted,
+    MotionLevel? motionLevel,
     HapticLevel? hapticLevel,
     bool? autoLyrics,
     String? lyricsServiceUrl,
@@ -518,6 +547,7 @@ class DriftAppSettingsRepository implements AppSettingsRepository {
       if (pauseWhenMuted != null) {
         await _database.saveSetting(pauseWhenMutedKey, pauseWhenMuted.toString());
       }
+      if (motionLevel != null) await _database.saveSetting(motionKey, motionLevel.name);
       if (hapticLevel != null) await _database.saveSetting(hapticLevelKey, hapticLevel.name);
       if (autoLyrics != null) {
         await _database.saveSetting(autoLyricsKey, autoLyrics.toString());

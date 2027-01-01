@@ -1,3 +1,4 @@
+import 'package:minusic/features/settings/data/app_settings_repository.dart';
 // ignore: deprecated_member_use — 待设计重做迁移 material_ui
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -55,12 +56,23 @@ GoRouter createAppRouter({required Ref ref, required Listenable refreshListenabl
   }
 
   Page<void> buildPlayerPage(GoRouterState state) {
+    final level = ref.read(appSettingsProvider).value?.motionLevel;
+    final standard = level == MotionLevel.standard;
     final reduceMotion =
+        level == MotionLevel.reduced ||
         WidgetsBinding.instance.platformDispatcher.accessibilityFeatures.disableAnimations;
     return CustomTransitionPage<void>(
       key: state.pageKey,
-      transitionDuration: reduceMotion ? Duration.zero : playerEnterDuration,
-      reverseTransitionDuration: reduceMotion ? Duration.zero : playerExitDuration,
+      transitionDuration: reduceMotion
+          ? Duration.zero
+          : standard
+          ? const Duration(milliseconds: 220)
+          : playerEnterDuration,
+      reverseTransitionDuration: reduceMotion
+          ? Duration.zero
+          : standard
+          ? const Duration(milliseconds: 180)
+          : playerExitDuration,
       child: const PlayerPage(),
       transitionsBuilder: (_, _, _, child) => child,
     );

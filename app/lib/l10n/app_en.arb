@@ -770,99 +770,99 @@
   "@databaseDowngradeTitle": {
     "description": "P0 UX batch label: databaseDowngradeTitle"
   },
-  "customColor0": "Carmine",
+  "customColor0": "Crimson",
   "@customColor0": {
     "description": "P0 UX batch label: customColor0"
   },
-  "customColor1": "Coral",
+  "customColor1": "Scarlet",
   "@customColor1": {
     "description": "P0 UX batch label: customColor1"
   },
-  "customColor2": "Sandal",
+  "customColor2": "Berry",
   "@customColor2": {
     "description": "P0 UX batch label: customColor2"
   },
-  "customColor3": "Apricot",
+  "customColor3": "Begonia",
   "@customColor3": {
     "description": "P0 UX batch label: customColor3"
   },
-  "customColor4": "Camel",
+  "customColor4": "Coral",
   "@customColor4": {
     "description": "P0 UX batch label: customColor4"
   },
-  "customColor5": "Gamboge",
+  "customColor5": "Ochre",
   "@customColor5": {
     "description": "P0 UX batch label: customColor5"
   },
-  "customColor6": "Tawny",
+  "customColor6": "Chestnut",
   "@customColor6": {
     "description": "P0 UX batch label: customColor6"
   },
-  "customColor7": "Bamboo",
+  "customColor7": "Terracotta",
   "@customColor7": {
     "description": "P0 UX batch label: customColor7"
   },
-  "customColor8": "Pine",
+  "customColor8": "Amber",
   "@customColor8": {
     "description": "P0 UX batch label: customColor8"
   },
-  "customColor9": "Mugwort",
+  "customColor9": "Russet",
   "@customColor9": {
     "description": "P0 UX batch label: customColor9"
   },
-  "customColor10": "Malachite",
+  "customColor10": "Autumn gold",
   "@customColor10": {
     "description": "P0 UX batch label: customColor10"
   },
-  "customColor11": "Teal",
+  "customColor11": "Golden tea",
   "@customColor11": {
     "description": "P0 UX batch label: customColor11"
   },
-  "customColor12": "Sky",
+  "customColor12": "Moss",
   "@customColor12": {
     "description": "P0 UX batch label: customColor12"
   },
-  "customColor13": "Indigo",
+  "customColor13": "Olive",
   "@customColor13": {
     "description": "P0 UX batch label: customColor13"
   },
-  "customColor14": "Navy",
+  "customColor14": "Pine",
   "@customColor14": {
     "description": "P0 UX batch label: customColor14"
   },
-  "customColor15": "DeepBlue",
+  "customColor15": "Bamboo",
   "@customColor15": {
     "description": "P0 UX batch label: customColor15"
   },
-  "customColor16": "Mauve",
+  "customColor16": "Verdant",
   "@customColor16": {
     "description": "P0 UX batch label: customColor16"
   },
-  "customColor17": "Lilac",
+  "customColor17": "Emerald pine",
   "@customColor17": {
     "description": "P0 UX batch label: customColor17"
   },
-  "customColor18": "Crimson",
+  "customColor18": "Jade",
   "@customColor18": {
     "description": "P0 UX batch label: customColor18"
   },
-  "customColor19": "Lotus",
+  "customColor19": "Lake green",
   "@customColor19": {
     "description": "P0 UX batch label: customColor19"
   },
-  "customColor20": "Rosewood",
+  "customColor20": "Aqua",
   "@customColor20": {
     "description": "P0 UX batch label: customColor20"
   },
-  "customColor21": "Ink",
+  "customColor21": "Peacock",
   "@customColor21": {
     "description": "P0 UX batch label: customColor21"
   },
-  "customColor22": "Graphite",
+  "customColor22": "Deep sea",
   "@customColor22": {
     "description": "P0 UX batch label: customColor22"
   },
-  "customColor23": "Sable",
+  "customColor23": "Azurite",
   "@customColor23": {
     "description": "P0 UX batch label: customColor23"
   },
@@ -890,6 +890,22 @@
   "multiSelectTracks": "Select songs",
   "musicFileSize": "File size",
   "trackUnplayable": "Unplayable",
+  "customColor24": "Sky blue",
+  "customColor25": "Indigo",
+  "customColor26": "Deep indigo",
+  "customColor27": "Ultramarine",
+  "customColor28": "Blue violet",
+  "customColor29": "Wisteria",
+  "customColor30": "Violet",
+  "customColor31": "Mulberry",
+  "customColor32": "Plum",
+  "customColor33": "Mauve",
+  "customColor34": "Ink blue",
+  "customColor35": "Graphite",
+  "motionTitle": "Motion",
+  "motionReduced": "Reduced",
+  "motionStandard": "Standard",
+  "motionLively": "Lively",
   "hapticLevelTitle": "Haptic feedback",
   "hapticSoft": "Soft",
   "hapticStandard": "Standard",

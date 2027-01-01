@@ -9,10 +9,18 @@ import 'package:minusic/features/player/ui/player_disc_flight.dart';
 final libraryBranchNavigatorKey = GlobalKey<NavigatorState>();
 final mineBranchNavigatorKey = GlobalKey<NavigatorState>();
 
-PageRoute<void> buildMiniDiscPlayerRoute({required bool reducedMotion}) {
+PageRoute<void> buildMiniDiscPlayerRoute({required bool reducedMotion, bool standard = false}) {
   return PageRouteBuilder<void>(
-    transitionDuration: reducedMotion ? Duration.zero : playerEnterDuration,
-    reverseTransitionDuration: reducedMotion ? Duration.zero : playerExitDuration,
+    transitionDuration: reducedMotion
+        ? Duration.zero
+        : standard
+        ? const Duration(milliseconds: 220)
+        : playerEnterDuration,
+    reverseTransitionDuration: reducedMotion
+        ? Duration.zero
+        : standard
+        ? const Duration(milliseconds: 180)
+        : playerExitDuration,
     pageBuilder: (context, animation, secondaryAnimation) => const PlayerPage(),
     transitionsBuilder: (_, _, _, child) => child,
   );

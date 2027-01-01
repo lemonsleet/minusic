@@ -109,10 +109,17 @@ class _MinusicAppState extends ConsumerState<MinusicApp> with WidgetsBindingObse
       builder: (context, child) {
         final style = Theme.of(context).extension<AppMaterialStyle>();
         final gradient = style?.pageGradient;
-        final content = FailedTrackScope(
-          notifier: failedTracks,
-          child: LockPlayerHost(
-            child: Stack(children: [child ?? const SizedBox.shrink(), const AppMessageOverlay()]),
+        final media = MediaQuery.of(context);
+        final content = MediaQuery(
+          data: media.copyWith(
+            disableAnimations:
+                media.disableAnimations || settings.motionLevel == MotionLevel.reduced,
+          ),
+          child: FailedTrackScope(
+            notifier: failedTracks,
+            child: LockPlayerHost(
+              child: Stack(children: [child ?? const SizedBox.shrink(), const AppMessageOverlay()]),
+            ),
           ),
         );
         if (gradient != null) {

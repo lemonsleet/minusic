@@ -1226,76 +1226,76 @@ class AppLocalizationsEn extends AppLocalizations {
   String get databaseDowngradeTitle => 'Library database is from a newer version';
 
   @override
-  String get customColor0 => 'Carmine';
+  String get customColor0 => 'Crimson';
 
   @override
-  String get customColor1 => 'Coral';
+  String get customColor1 => 'Scarlet';
 
   @override
-  String get customColor2 => 'Sandal';
+  String get customColor2 => 'Berry';
 
   @override
-  String get customColor3 => 'Apricot';
+  String get customColor3 => 'Begonia';
 
   @override
-  String get customColor4 => 'Camel';
+  String get customColor4 => 'Coral';
 
   @override
-  String get customColor5 => 'Gamboge';
+  String get customColor5 => 'Ochre';
 
   @override
-  String get customColor6 => 'Tawny';
+  String get customColor6 => 'Chestnut';
 
   @override
-  String get customColor7 => 'Bamboo';
+  String get customColor7 => 'Terracotta';
 
   @override
-  String get customColor8 => 'Pine';
+  String get customColor8 => 'Amber';
 
   @override
-  String get customColor9 => 'Mugwort';
+  String get customColor9 => 'Russet';
 
   @override
-  String get customColor10 => 'Malachite';
+  String get customColor10 => 'Autumn gold';
 
   @override
-  String get customColor11 => 'Teal';
+  String get customColor11 => 'Golden tea';
 
   @override
-  String get customColor12 => 'Sky';
+  String get customColor12 => 'Moss';
 
   @override
-  String get customColor13 => 'Indigo';
+  String get customColor13 => 'Olive';
 
   @override
-  String get customColor14 => 'Navy';
+  String get customColor14 => 'Pine';
 
   @override
-  String get customColor15 => 'DeepBlue';
+  String get customColor15 => 'Bamboo';
 
   @override
-  String get customColor16 => 'Mauve';
+  String get customColor16 => 'Verdant';
 
   @override
-  String get customColor17 => 'Lilac';
+  String get customColor17 => 'Emerald pine';
 
   @override
-  String get customColor18 => 'Crimson';
+  String get customColor18 => 'Jade';
 
   @override
-  String get customColor19 => 'Lotus';
+  String get customColor19 => 'Lake green';
 
   @override
-  String get customColor20 => 'Rosewood';
+  String get customColor20 => 'Aqua';
 
   @override
-  String get customColor21 => 'Ink';
+  String get customColor21 => 'Peacock';
 
   @override
-  String get customColor22 => 'Graphite';
+  String get customColor22 => 'Deep sea';
 
   @override
-  String get customColor23 => 'Sable';
+  String get customColor23 => 'Azurite';
 
   @override
   String databaseDowngradeBody(int dbVersion, int appVersion) {
@@ -1338,6 +1338,54 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get trackUnplayable => 'Unplayable';
+
+  @override
+  String get customColor24 => 'Sky blue';
+
+  @override
+  String get customColor25 => 'Indigo';
+
+  @override
+  String get customColor26 => 'Deep indigo';
+
+  @override
+  String get customColor27 => 'Ultramarine';
+
+  @override
+  String get customColor28 => 'Blue violet';
+
+  @override
+  String get customColor29 => 'Wisteria';
+
+  @override
+  String get customColor30 => 'Violet';
+
+  @override
+  String get customColor31 => 'Mulberry';
+
+  @override
+  String get customColor32 => 'Plum';
+
+  @override
+  String get customColor33 => 'Mauve';
+
+  @override
+  String get customColor34 => 'Ink blue';
+
+  @override
+  String get customColor35 => 'Graphite';
+
+  @override
+  String get motionTitle => 'Motion';
+
+  @override
+  String get motionReduced => 'Reduced';
+
+  @override
+  String get motionStandard => 'Standard';
+
+  @override
+  String get motionLively => 'Lively';
 
   @override
   String get hapticLevelTitle => 'Haptic feedback';
