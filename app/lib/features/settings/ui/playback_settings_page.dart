@@ -15,11 +15,7 @@ import 'package:minusic/ui/icons.dart';
 import 'package:minusic/ui/haptics.dart';
 import 'package:minusic/ui/controls.dart';
 
-/// 播放体验子页（PAGE-PLAYBACK）：通用三项（自动歌词开关 + 本机服务地址/
-/// 令牌）→ 歌曲过渡五项 B 图标横排（全部可选中并持久化，非「关闭」展示
-/// 交叠时长滑杆）→ 音效两项（播放淡入淡出、唱片底噪及强度滑杆）。
-/// 开关关时滑杆不占高度；底层歌词获取/过渡引擎/底噪音频合成可延后接入，
-/// 但 UI 与偏好持久化完整可用。
+/// Playback preferences expose three transition modes and preserve legacy audio settings.
 class PlaybackSettingsPage extends ConsumerStatefulWidget {
   const PlaybackSettingsPage({super.key});
   @override
@@ -78,7 +74,7 @@ class _PlaybackSettingsPageState extends ConsumerState<PlaybackSettingsPage> {
     final l10n = AppLocalizations.of(context)!;
     final settings = ref.watch(appSettingsProvider).value ?? const AppSettings();
     final repository = ref.watch(appSettingsRepositoryProvider);
-    final inset = MediaQuery.sizeOf(context).width < 375 ? 16.0 : 18.0;
+    final inset = MediaQuery.sizeOf(context).width < 375 ? 16.0 : 22.0;
     String seconds(double v) =>
         l10n.secondsValue(v == v.roundToDouble() ? v.round().toString() : v.toStringAsFixed(1));
     return SafeArea(
@@ -101,11 +97,11 @@ class _PlaybackSettingsPageState extends ConsumerState<PlaybackSettingsPage> {
                 onDismiss: () => setState(() => _saveFailed = false),
               ),
             ),
-          SettingsGroupLabel(text: l10n.playbackGeneralGroup),
+          SettingsGroupLabel(first: true, text: l10n.playbackGeneralGroup),
           SettingsGroup(
             children: [
               SettingsSwitchRow(
-                icon: MinusicIcons.circlePlay,
+                icon: MinusicIcons.play,
                 title: l10n.autoPlayTitle,
                 note: l10n.autoPlayNote,
                 value: settings.autoPlayOnLaunch,
@@ -117,6 +113,20 @@ class _PlaybackSettingsPageState extends ConsumerState<PlaybackSettingsPage> {
                 note: l10n.skipErrorsNote,
                 value: settings.skipErrors,
                 onChanged: (v) => _persist(() => repository.savePlayback(skipErrors: v)),
+              ),
+              SettingsSwitchRow(
+                icon: MinusicIcons.volumeOff,
+                title: l10n.pauseWhenMuted,
+                note: l10n.pauseWhenMutedNote,
+                value: settings.pauseWhenMuted,
+                onChanged: (v) => _persist(() => repository.savePlayback(pauseWhenMuted: v)),
+              ),
+              SettingsSwitchRow(
+                icon: MinusicIcons.smartphone,
+                title: l10n.lockScreenPlayer,
+                note: l10n.lockScreenPlayerNote,
+                value: settings.lockScreenPlayer,
+                onChanged: (v) => _persist(() => repository.savePlayback(lockScreenPlayer: v)),
               ),
               SettingsSwitchRow(
                 icon: MinusicIcons.lyrics,
@@ -198,24 +208,6 @@ class _PlaybackSettingsPageState extends ConsumerState<PlaybackSettingsPage> {
               ),
             ],
           ),
-          SettingsGroup(
-            children: [
-              SettingsSwitchRow(
-                icon: MinusicIcons.volumeOff,
-                title: l10n.pauseWhenMuted,
-                note: l10n.pauseWhenMutedNote,
-                value: settings.pauseWhenMuted,
-                onChanged: (v) => _persist(() => repository.savePlayback(pauseWhenMuted: v)),
-              ),
-              SettingsSwitchRow(
-                icon: MinusicIcons.smartphone,
-                title: l10n.lockScreenPlayer,
-                note: l10n.lockScreenPlayerNote,
-                value: settings.lockScreenPlayer,
-                onChanged: (v) => _persist(() => repository.savePlayback(lockScreenPlayer: v)),
-              ),
-            ],
-          ),
           SettingsGroupLabel(text: l10n.hapticLevelTitle),
           UiSegmentedCapsule<HapticLevel>(
             semanticLabel: l10n.hapticLevelTitle,
@@ -262,6 +254,7 @@ class _TransitionPicker extends StatelessWidget {
       children: [
         Row(
           key: const Key('transition-trio'),
+          spacing: 8,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             for (final choice in TransitionChoice.available)
@@ -280,14 +273,15 @@ class _TransitionPicker extends StatelessWidget {
                       final active = settings.transition == choice;
                       final color = active ? colors.accentFg : colors.muted;
                       return Container(
-                        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 2),
+                        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
                         decoration: BoxDecoration(
                           color: active || pressed ? colors.accentSoft : null,
-                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(color: active ? colors.accent : colors.line),
+                          borderRadius: BorderRadius.circular(14),
                         ),
                         child: Column(
                           children: [
-                            MinusicIcon(_icons[choice]!, color: color, size: 20),
+                            MinusicIcon(_icons[choice]!, color: color, size: 24),
                             const SizedBox(height: 6),
                             Text(
                               transitionName(l10n, choice),
@@ -311,9 +305,7 @@ class _TransitionPicker extends StatelessWidget {
         Text(
           note,
           textAlign: TextAlign.center,
-          maxLines: 3,
-          overflow: TextOverflow.ellipsis,
-          style: TextStyle(color: colors.muted, fontSize: 13),
+          style: TextStyle(color: colors.muted, fontSize: 12.5, height: 1.5),
         ),
         ?slider,
       ],

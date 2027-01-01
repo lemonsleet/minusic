@@ -187,6 +187,10 @@ void main() {
     expect(settings.autoLyrics, isTrue);
     expect(find.byType(TextField), findsNWidgets(2));
     final tokenField = tester.widget<TextField>(find.byType(TextField).at(1));
+    expect(
+      (tokenField.decoration!.enabledBorder! as OutlineInputBorder).borderRadius,
+      BorderRadius.circular(24),
+    );
     expect(tokenField.obscureText, isTrue);
 
     final urlField = find.byType(TextField).at(0);
