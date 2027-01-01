@@ -1357,6 +1357,15 @@ class AppLocalizationsZh extends AppLocalizations {
   String get customColor35 => '石墨';
 
   @override
+  String get welcomeLocal => '让本地音乐重新开始';
+
+  @override
+  String get backupLocal => '把整理成果保存在本机';
+
+  @override
+  String get backupSafetyHint => '恢复前可预览差异。确认替换前，应用会先为当前数据生成安全备份。';
+
+  @override
   String get motionTitle => '动画效果';
 
   @override

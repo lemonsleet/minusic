@@ -2565,6 +2565,24 @@ abstract class AppLocalizations {
   /// **'Graphite'**
   String get customColor35;
 
+  /// No description provided for @welcomeLocal.
+  ///
+  /// In en, this message translates to:
+  /// **'Rediscover your music'**
+  String get welcomeLocal;
+
+  /// No description provided for @backupLocal.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep a local copy'**
+  String get backupLocal;
+
+  /// No description provided for @backupSafetyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview changes before restoring. The app backs up your current data before replacing it.'**
+  String get backupSafetyHint;
+
   /// No description provided for @motionTitle.
   ///
   /// In en, this message translates to:

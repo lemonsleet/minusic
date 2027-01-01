@@ -1,3 +1,5 @@
+import 'package:minusic/ui/buttons.dart';
+import 'package:minusic/shared/widgets/collection_art.dart';
 // ignore: deprecated_member_use — 待设计重做迁移 material_ui
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -29,34 +31,53 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(l10n.appName, style: Theme.of(context).textTheme.titleMedium),
+            Text(
+              l10n.welcomeLocal,
+              style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 24),
+            ),
+            const CollectionArt(),
             const SizedBox(height: 24),
-            Text(l10n.permissionTitle, style: Theme.of(context).textTheme.headlineSmall),
+            Text(
+              l10n.permissionTitle,
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 20),
+            ),
             const SizedBox(height: 12),
-            Text(l10n.permissionExplanation),
+            Text(
+              l10n.permissionExplanation,
+              textAlign: TextAlign.center,
+              style: const TextStyle(height: 1.7),
+            ),
             if (_deferred)
               Padding(
                 padding: const EdgeInsets.only(top: 12),
                 child: Semantics(liveRegion: true, child: Text(l10n.permissionDeferred)),
               ),
             const SizedBox(height: 24),
-            FilledButton(
+            UiButton(
               onPressed: snapshot.isResolving
                   ? null
                   : () => permanent
                         ? ref.read(permissionControllerProvider.notifier).openSettings()
                         : ref.read(permissionControllerProvider.notifier).requestAgain(),
-              child: Text(permanent ? l10n.openSystemSettings : l10n.allowAudio),
+              label: permanent ? l10n.openSystemSettings : l10n.allowAudio,
             ),
-            TextButton(onPressed: () => setState(() => _deferred = true), child: Text(l10n.later)),
-            const SizedBox(height: 16),
-            OutlinedButton(
+            const SizedBox(height: 10),
+            UiButton(
+              variant: UiButtonVariant.secondary,
+              label: l10n.manualPickFiles,
               onPressed: () => ref.read(libraryControllerProvider.notifier).importFiles(),
-              child: Text(l10n.manualPickFiles),
             ),
-            OutlinedButton(
+            const SizedBox(height: 8),
+            UiButton(
+              variant: UiButtonVariant.secondary,
+              label: l10n.manualPickDirectory,
               onPressed: () => ref.read(libraryControllerProvider.notifier).importDirectory(),
-              child: Text(l10n.manualPickDirectory),
+            ),
+            UiButton(
+              variant: UiButtonVariant.text,
+              label: l10n.later,
+              onPressed: () => setState(() => _deferred = true),
             ),
             if (library.error != null)
               Padding(

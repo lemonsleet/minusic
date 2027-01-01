@@ -1376,6 +1376,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get customColor35 => 'Graphite';
 
   @override
+  String get welcomeLocal => 'Rediscover your music';
+
+  @override
+  String get backupLocal => 'Keep a local copy';
+
+  @override
+  String get backupSafetyHint =>
+      'Preview changes before restoring. The app backs up your current data before replacing it.';
+
+  @override
   String get motionTitle => 'Motion';
 
   @override

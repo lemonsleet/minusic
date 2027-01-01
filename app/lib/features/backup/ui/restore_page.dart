@@ -1,3 +1,4 @@
+import 'package:minusic/shared/widgets/app_surface_card.dart';
 // ignore: deprecated_member_use — 待设计重做迁移 material_ui
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -180,35 +181,61 @@ class _RestorePageState extends ConsumerState<RestorePage> {
                       style: const TextStyle(fontWeight: FontWeight.w700),
                     ),
                     Text(l10n.restoreCounts),
-                    _count(
-                      l10n,
-                      l10n.mineFavorites,
-                      preview.backupCounts.favorites,
-                      preview.currentCounts.favorites,
-                    ),
-                    _count(
-                      l10n,
-                      l10n.minePlaylists,
-                      preview.backupCounts.playlists,
-                      preview.currentCounts.playlists,
-                    ),
-                    _count(
-                      l10n,
-                      l10n.playlistItemsLabel,
-                      preview.backupCounts.playlistItems,
-                      preview.currentCounts.playlistItems,
-                    ),
-                    _count(
-                      l10n,
-                      l10n.mineRecent,
-                      preview.backupCounts.playHistory,
-                      preview.currentCounts.playHistory,
-                    ),
-                    _count(
-                      l10n,
-                      l10n.settingsTitle,
-                      preview.backupCounts.settings,
-                      preview.currentCounts.settings,
+                    LayoutBuilder(
+                      builder: (context, box) {
+                        final split =
+                            box.maxWidth >= 285 && MediaQuery.textScalerOf(context).scale(1) < 1.4;
+                        final width = split ? (box.maxWidth - 10) / 2 : box.maxWidth;
+                        return Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 10),
+                          child: Wrap(
+                            spacing: 10,
+                            runSpacing: 10,
+                            children: [
+                              for (final item in [
+                                _count(
+                                  l10n,
+                                  l10n.mineFavorites,
+                                  preview.backupCounts.favorites,
+                                  preview.currentCounts.favorites,
+                                ),
+                                _count(
+                                  l10n,
+                                  l10n.minePlaylists,
+                                  preview.backupCounts.playlists,
+                                  preview.currentCounts.playlists,
+                                ),
+                                _count(
+                                  l10n,
+                                  l10n.playlistItemsLabel,
+                                  preview.backupCounts.playlistItems,
+                                  preview.currentCounts.playlistItems,
+                                ),
+                                _count(
+                                  l10n,
+                                  l10n.mineRecent,
+                                  preview.backupCounts.playHistory,
+                                  preview.currentCounts.playHistory,
+                                ),
+                                _count(
+                                  l10n,
+                                  l10n.settingsTitle,
+                                  preview.backupCounts.settings,
+                                  preview.currentCounts.settings,
+                                ),
+                              ])
+                                SizedBox(
+                                  width: width,
+                                  child: AppSurfaceCard(
+                                    radius: 18,
+                                    padding: const EdgeInsets.all(12),
+                                    child: item,
+                                  ),
+                                ),
+                            ],
+                          ),
+                        );
+                      },
                     ),
                     if (preview.earliestPlayedAt != null && preview.latestPlayedAt != null)
                       Text(
@@ -230,7 +257,9 @@ class _RestorePageState extends ConsumerState<RestorePage> {
                       Padding(
                         padding: const EdgeInsets.only(top: 12),
                         child: FilledButton(
-                          style: FilledButton.styleFrom(minimumSize: const Size(64, 48)),
+                          style: FilledButton.styleFrom(
+                            minimumSize: const Size(double.infinity, 48),
+                          ),
                           onPressed: _busy ? null : _confirm,
                           child: Text(_busy ? l10n.restoreWorking : l10n.restoreConfirm),
                         ),

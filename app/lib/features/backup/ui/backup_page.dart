@@ -1,3 +1,5 @@
+import 'package:minusic/shared/widgets/app_surface_card.dart';
+import 'package:minusic/shared/widgets/collection_art.dart';
 // ignore: deprecated_member_use — 待设计重做迁移 material_ui
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -71,7 +73,20 @@ class _BackupPageState extends ConsumerState<BackupPage> {
               ),
             ],
           ),
-          Padding(padding: const EdgeInsets.all(16), child: Text(l10n.backupIncludes)),
+          const CollectionArt(),
+          Text(
+            l10n.backupLocal,
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Text(
+              l10n.backupIncludes,
+              textAlign: TextAlign.center,
+              style: const TextStyle(height: 1.6),
+            ),
+          ),
           if (_notice != null)
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -104,6 +119,14 @@ class _BackupPageState extends ConsumerState<BackupPage> {
                     },
               icon: const MinusicIcon(MinusicIcons.download, size: 20),
               label: Text(l10n.restoreTitle),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: AppSurfaceCard(
+              radius: 18,
+              padding: const EdgeInsets.all(16),
+              child: Text(l10n.backupSafetyHint),
             ),
           ),
         ],
