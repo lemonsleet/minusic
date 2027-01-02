@@ -40,9 +40,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get rippleStreak => '金色光束';
 
   @override
-  String get rippleIdle => '暂停速度';
-
-  @override
   String get rippleScale => '圆环大小';
 
   @override

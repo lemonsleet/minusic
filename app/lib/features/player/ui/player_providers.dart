@@ -7,6 +7,7 @@ import 'package:minusic/features/library/data/library_models.dart';
 import 'package:minusic/features/player/data/playback_providers.dart';
 import 'package:minusic/features/player/domain/playback_engine.dart';
 import 'package:minusic/features/player/domain/playback_models.dart';
+import 'package:minusic/features/player/domain/queue_engine.dart';
 import 'package:minusic/ui/haptics.dart';
 
 enum PlayerActionFeedback { favorited, unfavorited, undone, playlistAdded }
@@ -154,6 +155,17 @@ class PlayerUiController extends Notifier<PlayerUiState> {
   Future<void> next() {
     AppHaptics.mediumImpact();
     return _engine.next(_request('next'));
+  }
+
+  Track? swipePreview({required bool previous}) {
+    // Navigate a copy so a cancelled drag cannot consume a manual queue entry.
+    final queue = QueueEngine.fromSnapshot(_engine.queueSnapshot);
+    final current = queue.current;
+    if (current == null) return null;
+    return queue
+        .advancePlayable({current.track.id}, backwardsFrom: previous ? 0 : null)
+        ?.entry
+        .track;
   }
 
   Future<void> swipeBack() {

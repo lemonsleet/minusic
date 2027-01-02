@@ -147,12 +147,6 @@ abstract class AppLocalizations {
   /// **'Gold streaks'**
   String get rippleStreak;
 
-  /// No description provided for @rippleIdle.
-  ///
-  /// In en, this message translates to:
-  /// **'Idle speed'**
-  String get rippleIdle;
-
   /// No description provided for @rippleScale.
   ///
   /// In en, this message translates to:

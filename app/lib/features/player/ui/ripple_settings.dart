@@ -15,12 +15,11 @@ enum RippleParam {
   refraction(1, 0, 3),
   speed(1, .1, 3),
   rhythm(1, 0, 1),
-  scale(1, .6, 1.15),
+  scale(1, .6, 1),
   glow(1, 0, 4),
   density(1, 0, 3),
   brightness(1, 0, 5),
-  streak(1, 0, 3),
-  idle(.32, 0, 1);
+  streak(1, 0, 3);
 
   const RippleParam(this.initial, this.min, this.max);
   final double initial;
@@ -37,7 +36,6 @@ enum RippleParam {
     density => l.rippleDensity,
     brightness => l.rippleBrightness,
     streak => l.rippleStreak,
-    idle => l.rippleIdle,
   };
 
   String format(double value) =>
