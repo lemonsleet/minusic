@@ -38,7 +38,7 @@ dependencies:
   go_router: ^18.2.1
   drift: ^2.36.0
   drift_flutter: ^0.3.1
-  holographic_ring: ^0.2.0
+  holographic_ring: ^0.2.1
   path_provider: ^2.1.7
   intl: any
   flutter_localizations:

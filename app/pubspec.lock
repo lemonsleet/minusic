@@ -387,10 +387,10 @@ packages:
     dependency: "direct main"
     description:
       name: holographic_ring
-      sha256: edf3644631c2d9b2b6b9e746e13bddd30b075191c292b0aa1949810ed1dc9ec8
+      sha256: "7164b9565db27583ba9e5492d889e33e928eee13b5d22f9fbf8334b3c05a62dc"
       url: "https://pub.dev"
     source: hosted
-    version: "0.2.0"
+    version: "0.2.1"
   hooks:
     dependency: transitive
     description:

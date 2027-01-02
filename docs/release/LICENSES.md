@@ -20,7 +20,7 @@ App 内 `我的 → 设置 → 关于 → 第三方许可` 通过 Flutter 内置
 ## 3. 主要第三方依赖（许可证类别）
 
 ### Flutter / Dart 包（`app/pubspec.yaml`）
-- 播放页水波与离线节拍分析：[holographic_ring 0.2.0](https://pub.dev/packages/holographic_ring/versions/0.2.0)（MIT，第三方归属见包内 NOTICE）
+- 播放页水波与离线节拍分析：[holographic_ring 0.2.1](https://pub.dev/packages/holographic_ring/versions/0.2.1)（MIT，第三方归属见包内 NOTICE）
 - 框架与基础：Flutter SDK、Dart SDK（BSD 3-Clause）
 - 状态与路由：`flutter_riverpod` 3.0.3、`riverpod` 3.0.3、`go_router` 17.2.3（MIT）
 - 数据库：`drift` 2.29.0、`drift_flutter` 0.2.7、`sqlite3` / `sqlite3_flutter_libs` 0.5.42（MIT；底层 SQLite 为 Public Domain）
