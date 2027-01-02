@@ -388,32 +388,13 @@ class UiInlineFeedback extends StatelessWidget {
               ),
             ),
             if (actionLabel != null)
-              GestureDetector(
-                onTap: onAction,
-                child: Padding(
-                  padding: const EdgeInsets.all(UiTokens.space2),
-                  child: Text(
-                    actionLabel!,
-                    style: UiTypography.secondary(context)
-                        .copyWith(color: colors.accentFg, fontWeight: FontWeight.w600),
-                  ),
-                ),
-              ),
+              UiButton(label: actionLabel!, variant: UiButtonVariant.text, onPressed: onAction),
             if (onDismiss != null)
-              UiPressable(
-                onTap: onDismiss,
+              UiIconButton(
+                icon: MinusicIcons.close,
+                iconSize: UiTokens.iconSizeSm,
                 semanticLabel: MaterialLocalizations.of(context).closeButtonTooltip,
-                builder: (context, pressed) => SizedBox(
-                  width: UiTokens.touchMin,
-                  height: UiTokens.touchMin,
-                  child: Center(
-                    child: MinusicIcon(
-                      MinusicIcons.close,
-                      size: UiTokens.iconSizeSm,
-                      color: pressed ? colors.text : colors.muted,
-                    ),
-                  ),
-                ),
+                onPressed: onDismiss,
               ),
           ],
         ),

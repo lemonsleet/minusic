@@ -340,7 +340,8 @@ class UiDialogAction {
 }
 
 /// Themed dialog surface (width min(320, screen-48), R24, 24dp padding).
-/// Buttons are 48dp equal-width; left button defaults to autofocus.
+/// Buttons are 42dp capsule visuals in 48dp equal-width touch targets; narrow
+/// or large-text layouts stack with the primary action at the bottom.
 class UiDialog extends StatelessWidget {
   const UiDialog({super.key, required this.title, this.content, this.actions = const []});
 
@@ -386,14 +387,54 @@ class UiDialog extends StatelessWidget {
                 ),
               ],
               if (actions.isNotEmpty) ...[
-                const SizedBox(height: UiTokens.space4 + 4),
-                Row(
-                  children: [
-                    for (var i = 0; i < actions.length; i++) ...[
-                      if (i > 0) const SizedBox(width: UiTokens.space3),
-                      Expanded(child: _actionButton(context, actions[i])),
-                    ],
-                  ],
+                const SizedBox(height: UiTokens.space3),
+                LayoutBuilder(
+                  builder: (context, constraints) {
+                    final slot =
+                        (constraints.maxWidth - UiTokens.space3 * (actions.length - 1)) /
+                        actions.length;
+                    final buttonStyle = UiTypography.body(context).copyWith(
+                      fontSize: UiTokens.buttonStandardFontSize,
+                      fontWeight: FontWeight.w600,
+                    );
+                    final textScale = MediaQuery.textScalerOf(context).scale(1);
+                    final stack =
+                        slot < 96 ||
+                        textScale >= 1.8 ||
+                        actions.any((action) {
+                          final painter = TextPainter(
+                            text: TextSpan(text: action.label, style: buttonStyle),
+                            textDirection: Directionality.of(context),
+                            textScaler: MediaQuery.textScalerOf(context),
+                          )..layout();
+                          final overflow = painter.width + 40 > slot;
+                          painter.dispose();
+                          return overflow;
+                        });
+                    final ordered = stack
+                        ? (List<UiDialogAction>.of(actions)..sort((a, b) {
+                            int rank(UiDialogAction item) => (item.primary || item.danger) ? 1 : 0;
+                            return rank(a).compareTo(rank(b));
+                          }))
+                        : actions;
+                    return Flex(
+                      direction: stack ? Axis.vertical : Axis.horizontal,
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: stack
+                          ? CrossAxisAlignment.stretch
+                          : CrossAxisAlignment.center,
+                      children: [
+                        for (var i = 0; i < ordered.length; i++) ...[
+                          if (i > 0)
+                            const SizedBox(width: UiTokens.space3, height: UiTokens.space3),
+                          if (stack)
+                            _actionButton(context, ordered[i])
+                          else
+                            Expanded(child: _actionButton(context, ordered[i])),
+                        ],
+                      ],
+                    );
+                  },
                 ),
               ],
             ],
@@ -404,18 +445,15 @@ class UiDialog extends StatelessWidget {
   }
 
   Widget _actionButton(BuildContext context, UiDialogAction action) {
-    final variant = action.primary || action.danger
-        ? UiButtonVariant.primary
-        : UiButtonVariant.secondary;
-    return Focus(
+    return UiButton(
+      label: action.label,
+      variant: action.primary || action.danger
+          ? UiButtonVariant.primary
+          : UiButtonVariant.secondary,
+      danger: action.danger,
       autofocus: action.autofocus,
-      child: UiButton(
-        label: action.label,
-        variant: variant,
-        danger: action.danger,
-        onPressed: action.onPressed,
-        expanded: true,
-      ),
+      onPressed: action.onPressed,
+      expanded: true,
     );
   }
 }

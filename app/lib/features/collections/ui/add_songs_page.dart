@@ -145,7 +145,6 @@ class _AddSongsPageState extends ConsumerState<AddSongsPage> {
                     label: _selected.isEmpty
                         ? l10n.addAction
                         : '${l10n.addAction} (${_selected.length})',
-                    padding: EdgeInsets.zero,
                     variant: UiButtonVariant.text,
                     onPressed: _selected.isEmpty || _saving ? null : _save,
                   ),

@@ -48,7 +48,34 @@ abstract final class UiTokens {
   static const double settingRowMinHeight = 52;
   static const double searchHeight = 52;
   static const double chipHeight = 40;
-  static const double buttonHeight = 48;
+  static const double buttonHeight = 42;
+  // Button-specific geometry (button-system.md). Shared card/input/nav radii stay unchanged.
+  static const double buttonStandardHeight = 42;
+  static const double buttonCompactHeight = 38;
+  static const double buttonTextHeight = 40;
+  static const double buttonIconVisualSize = 40;
+  static const double buttonStandardFontSize = 15;
+  static const double buttonStandardLineHeight = 22;
+  static const double buttonCompactFontSize = 14;
+  static const double buttonCompactLineHeight = 20;
+  static const double buttonTextFontSize = 14;
+  static const double buttonTextLineHeight = 20;
+  static const double buttonStandardPaddingH = 20;
+  static const double buttonCompactPaddingH = 16;
+  static const double buttonTextPaddingH = 8;
+  static const double buttonStandardIconSize = 20;
+  static const double buttonCompactIconSize = 18;
+  static const double buttonStandardIconGap = 8;
+  static const double buttonCompactIconGap = 6;
+  static const double buttonStandardHitInset = 3;
+  static const double buttonCompactHitInset = 5;
+  static const double buttonTextHitInset = 4;
+  static const double buttonIconHitInset = 4;
+  static const double buttonPlayAllWidth = 132;
+  static const double buttonGroupSpacing = 12;
+  static const double buttonMinSpacing = 8;
+  static const double focusRingWidth = 2;
+  static const double focusRingOffset = 2;
   static const double dialogMaxWidth = 320;
   static const double toastMaxWidth = 360;
   static const double toastBottomOffset = 124;
@@ -90,19 +117,31 @@ abstract final class UiColors {
 
   static bool isDark(BuildContext context) => Theme.of(context).brightness == Brightness.dark;
 
-  /// Foreground on solid [AppColors.accent] fill (white on accent when the
-  /// theme's onPrimary meets ≥4.5:1, otherwise the theme's primary text).
+  /// Foreground on solid [AppColors.accent] fill (used by segmented controls
+  /// whose selected segment keeps `accent` in both light and dark themes).
   static Color onAccent(BuildContext context) {
     final colors = of(context);
     final onPrimary = Theme.of(context).colorScheme.onPrimary;
     return colorContrastRatio(onPrimary, colors.accent) >= 4.5 ? onPrimary : colors.text;
   }
 
-  /// Foreground on solid [AppColors.danger] fill.
-  static Color onDanger(BuildContext context) {
+  /// Solid fill for primary buttons and filled icon buttons: `accent` in light
+  /// mode, brightened `accentFg` in dark mode (button-system.html `--accent`).
+  static Color accentButtonFill(BuildContext context) {
     final colors = of(context);
-    final onPrimary = Theme.of(context).colorScheme.onPrimary;
-    return colorContrastRatio(onPrimary, colors.danger) >= 4.5 ? onPrimary : colors.text;
+    return isDark(context) ? colors.accentFg : colors.accent;
+  }
+
+  /// Foreground paired with [accentButtonFill]: white in light mode and
+  /// `#12181C` deep ink in dark mode (button-system.html `--ink`), never mixed
+  /// within the same brightness.
+  static Color onAccentButton(BuildContext context) =>
+      isDark(context) ? AppColors.dark.background : Colors.white;
+
+  /// Foreground on solid [AppColors.danger] fill (button-system.html `--ink`:
+  /// white on light danger 5.34:1, `#12181C` on dark danger 5.71:1).
+  static Color onDanger(BuildContext context) {
+    return isDark(context) ? AppColors.dark.background : Colors.white;
   }
 
   /// Elevated surface for overlays (dark toast/sheet raises above the page).

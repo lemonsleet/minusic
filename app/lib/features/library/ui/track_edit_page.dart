@@ -17,11 +17,12 @@ import 'package:minusic/l10n/app_localizations.dart';
 import 'package:minusic/shared/widgets/app_bottom_sheet.dart';
 import 'package:minusic/ui/buttons.dart';
 import 'package:minusic/ui/icons.dart';
+import 'package:minusic/ui/tokens.dart';
 
 /// PAGE-TRACK-EDIT（深色详情式，2026-12-29 定版）：封面取色渐变融进近黑整屏、
 /// 左上返回纯图标，无标题、无路由标记；160dp 方形封面（圆角 8dp）居中 +
 /// 右下 20dp 相机小角标；深色半透明输入框；歌词只留入口行（底部抽屉）；
-/// 底部 40dp 扁胶囊「✓ 保存修改」吸底。
+/// 底部标准 42dp 胶囊「保存修改」吸底（外层 ≥48dp 热区）。
 class TrackEditPage extends ConsumerStatefulWidget {
   const TrackEditPage({super.key, required this.trackId});
 
@@ -401,26 +402,18 @@ class _TrackEditPageState extends ConsumerState<TrackEditPage> {
                                               _artist.text.trim() != _tagArtistName))
                                         Align(
                                           alignment: Alignment.centerLeft,
-                                          child: TextButton.icon(
+                                          child: UiButton(
                                             key: const Key('track-edit-restore-artist'),
+                                            variant: UiButtonVariant.text,
                                             onPressed: _saving
                                                 ? null
                                                 : () => setState(() {
                                                     _artist.text = _tagArtistName!;
                                                     _restoreArtist = true;
                                                   }),
-                                            style: TextButton.styleFrom(
-                                              minimumSize: const Size(48, 48),
-                                              foregroundColor: immersiveCurrentTitle,
-                                            ),
-                                            icon: const MinusicIcon(
-                                              MinusicIcons.rotateCcw,
-                                              size: 18,
-                                              color: immersiveCurrentTitle,
-                                            ),
-                                            label: Text(
-                                              '${l10n.restoreTagArtist}（$_tagArtistName）',
-                                            ),
+                                            foregroundColor: immersiveCurrentTitle,
+                                            icon: MinusicIcons.rotateCcw,
+                                            label: '${l10n.restoreTagArtist}（$_tagArtistName）',
                                           ),
                                         ),
                                       const SizedBox(height: 14),
@@ -469,44 +462,17 @@ class _TrackEditPageState extends ConsumerState<TrackEditPage> {
                                 ),
                                 Padding(
                                   padding: EdgeInsets.fromLTRB(22, 6, 22, 18 + bottomInset),
-                                  child: UiPressable(
-                                    enabled: !_saving && !_pickingCover,
-                                    onTap: () {
-                                      AppHaptics.lightImpact();
-                                      _save();
-                                    },
-                                    builder: (context, pressed) => Container(
-                                      key: const Key('track-edit-save'),
-                                      constraints: const BoxConstraints(minHeight: 40),
-                                      alignment: Alignment.center,
-                                      decoration: BoxDecoration(
-                                        color: immersiveAccent.withValues(
-                                          alpha: pressed || _saving ? 0.65 : 1,
-                                        ),
-                                        borderRadius: BorderRadius.circular(20),
-                                      ),
-                                      child: Row(
-                                        mainAxisAlignment: MainAxisAlignment.center,
-                                        children: [
-                                          MinusicIcon(
-                                            _saving ? MinusicIcons.hourglass : MinusicIcons.check,
-                                            size: 17,
-                                            color: immersiveAccentInk,
-                                          ),
-                                          const SizedBox(width: 7),
-                                          Flexible(
-                                            child: Text(
-                                              _saving ? l10n.processing : l10n.save,
-                                              style: const TextStyle(
-                                                color: immersiveAccentInk,
-                                                fontSize: 15,
-                                                fontWeight: FontWeight.w700,
-                                              ),
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
+                                  child: UiButton(
+                                    key: const Key('track-edit-save'),
+                                    expanded: true,
+                                    icon: _saving ? MinusicIcons.hourglass : MinusicIcons.check,
+                                    label: _saving ? l10n.processing : l10n.save,
+                                    onPressed: !_saving && !_pickingCover
+                                        ? () {
+                                            AppHaptics.lightImpact();
+                                            _save();
+                                          }
+                                        : null,
                                   ),
                                 ),
                               ],
@@ -746,12 +712,13 @@ class _LyricSheetState extends State<_LyricSheet> {
                             ?.copyWith(fontWeight: FontWeight.w800),
                       ),
                     ),
-                    TextButton(
+                    UiButton(
                       key: const Key('track-edit-lyric-done'),
+                      variant: UiButtonVariant.text,
                       onPressed: widget.saving || widget.importing
                           ? null
                           : widget.onDone ?? () => Navigator.of(context).maybePop(),
-                      child: Text(l10n.confirm),
+                      label: l10n.confirm,
                     ),
                   ],
                 ),
@@ -794,20 +761,24 @@ class _LyricSheetState extends State<_LyricSheet> {
                 ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(18, 12, 18, 12),
-                child: Row(
+                child: Wrap(
+                  spacing: UiTokens.space3,
+                  runSpacing: UiTokens.space2,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    TextButton(
+                    UiButton(
                       key: const Key('track-edit-pick-lyrics'),
+                      variant: UiButtonVariant.text,
                       onPressed: widget.importing || widget.saving ? null : widget.onPick,
-                      child: Text(widget.importing ? l10n.processing : l10n.pickLyricsFile),
+                      label: widget.importing ? l10n.processing : l10n.pickLyricsFile,
                     ),
-                    TextButton(
+                    UiButton(
+                      variant: UiButtonVariant.text,
                       onPressed: widget.lyrics.text.isEmpty || widget.saving
                           ? null
                           : widget.onClear,
-                      child: Text(l10n.clearLyrics),
+                      label: l10n.clearLyrics,
                     ),
-                    const Spacer(),
                     // Listen to the shared controller: importing a file updates
                     // the text from the parent page, which does not rebuild
                     // this sheet route on its own.

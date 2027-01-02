@@ -3,7 +3,7 @@ id: DOC-ENG-UI-LIBRARY
 title: 项目 UI 库
 status: approved
 owner: 项目维护者
-updated: 2026-12-30
+updated: 2027-01-02
 tags: [ui-library, design-system, flutter]
 ---
 
@@ -35,6 +35,7 @@ app/lib/ui/
 | 间距 | `UiTokens.space1..space8` (4/8/12/16/24/32dp) | `tokens.json spacing` |
 | 圆角 | `UiTokens.radiusCard/Dialog/Toast/Sheet/Input/Row/...` | `tokens.json radius` |
 | 触控 | `UiTokens.touchMin` (48dp) | DESIGN.md §4 |
+| 按钮 | `UiTokens.buttonStandardHeight` (42) / `buttonCompactHeight` (38) / `buttonTextHeight` (40) / `buttonIconVisualSize` (40) / `buttonPlayAllWidth` (132) / `buttonGroupSpacing` (12) / `buttonMinSpacing` (8) / `focusRingWidth` (2) / `focusRingOffset` (2) | [按钮系统](../design/button-system.md) |
 | 动效 | `UiTokens.short/medium/toast/sheet/reduced` | MOTION.md 140–180ms |
 | 颜色 | `UiColors.of(context)` → `AppColors` | `app_theme.dart` |
 | 字体 | `UiTypography.h1/h2/title/body/secondary/label` | `tokens.json font.style` |
@@ -58,30 +59,45 @@ MinusicIcon(MinusicIcons.heart, color: colors.accentFg, semanticLabel: '收藏')
 
 ### UiButton
 
+全应用普通按钮统一遵循 [按钮系统](../design/button-system.md)：全圆角胶囊（`StadiumBorder`）、无投影无渐变无常驻描边；标准视觉高 **42dp**（15sp/22/600、水平内边距 20），紧凑视觉高 **38dp**（14sp/20/600、内边距 16），文字按钮视觉高 **40dp**（14sp/20/600、内边距 8，忽略 `size`）；所有类型外层最小触控热区 **48×48dp**。
+
 ```dart
 UiButton(
-  label: '播放全部',
-  icon: MinusicIcons.play,
+  label: '保存',
+  icon: MinusicIcons.check,          // 可选
   variant: UiButtonVariant.primary,  // primary / secondary / text / icon
+  size: UiButtonSize.standard,       // standard (42dp) / compact (38dp)
   onPressed: () {},
-  danger: false,
-  expanded: false,
+  danger: false,                     // true 时实底 danger（覆盖 variant 底色）
+  selected: false,                   // true 时透明底切为 accentSoft 浅底
+  expanded: false,                   // true 时铺满可用宽度，图文整体居中
+  playAll: false,                    // 「播放全部」契约：默认 132×38 视觉、132×48 热区
 )
 ```
+
+- 角色配色：亮色主底 `accent`（`UiColors.accentButtonFill`）、暗色主底 `accentFg`，实底前景固定配对不随对比度摇摆（`UiColors.onAccentButton` / `UiColors.onDanger`：亮色统一 `#FFFFFF`，暗色统一 `#12181C`）；次按钮 `accentSoft` 浅底无描边 + `accentFg` 字，文字/`icon` variant 常态透明 + `accentFg`（按压叠浅底）。
+- 大字适配：文案可换行增高、禁止省略号/缩字；`2.0×` 字号下成组按钮应纵排等宽、主操作在下（`AppDialog`/`UiDialog` 已内置槽宽 <96dp、`textScale >= 1.8` 或文案超宽时自动纵排）。
+- 交互与无障碍：`UiPressable` 内置 90ms 按压叠色（减少动态立即切换，无缩放）、`Semantics(button)` 单次朗读标签、`Tab` 遍历与 `Enter`/`Space` 激活、`2dp` 线宽 + `2dp` 外偏移的焦点环（`autofocus`/`focusNode` 可配）。
+- 禁用（`onPressed: null`）：非文字类为中性浅底 `disabledSurface` + `muted` 字，文字/图标类为透明底 + `muted` 字；不可聚焦、不触发点击或触感。
+- `UiButton` 不提供 `fillColor`，实底按钮前景忽略 `foregroundColor`（`UiIconButton` `filled: true` 同理忽略 `color`），保证同主题所有实底按钮文字颜色一致；`foregroundColor` 仅供固定深色沉浸页上的文字按钮指定 `immersiveCurrentTitle`（`#5FC9B8`），确保合成对比 ≥4.5:1。
 
 ### UiIconButton
 
 ```dart
 UiIconButton(
   icon: MinusicIcons.heart,
-  semanticLabel: '收藏',  // 必填
+  semanticLabel: '收藏',  // 必填，作为唯一读屏标签
   onPressed: () {},
-  filled: false,
-  selected: false,
+  iconSize: 20,           // 视觉图形默认 20dp（页头可 24）
+  size: 48,               // 最小触控边长，强制 ≥48dp
+  filled: false,          // true 时实底圆（danger/主色）
+  selected: false,        // true 时 accentSoft 圆形底 + accentFg 图标
+  danger: false,
+  color: null,            // 可选自定义常态图标色（如沉浸深色页）
 )
 ```
 
-最小触控 48×48dp；disabled 自动降低透明度。
+固定 **40×40dp** 圆形视觉置于 **≥48×48dp** 触控热区中央，常态透明无边框；带圆形 `2dp/2dp` 焦点环、`tooltip` 可选。禁用（`onPressed: null`）为透明底 + 65% `muted` 图标色，不可点击。
 
 ### UiSwitch
 

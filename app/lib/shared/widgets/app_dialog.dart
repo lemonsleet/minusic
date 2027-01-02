@@ -5,6 +5,8 @@ import 'package:flutter/foundation.dart';
 // ignore: deprecated_member_use — 待设计重做迁移 material_ui
 import 'package:flutter/material.dart';
 import 'package:minusic/core/theme/app_theme.dart';
+import 'package:minusic/ui/buttons.dart';
+import 'package:minusic/ui/tokens.dart';
 
 /// Number of currently open [showAppDialog] routes. Overlays use this to
 /// suppress bottom ordinary toasts while a modal dialog is on screen.
@@ -140,10 +142,11 @@ class AppDialogAction {
   final bool autofocus;
 }
 
-/// Contract dialog (DESIGN.md v1.12 Dialog): width min(320, screen-48),
-/// R24, 24dp corners, 24dp padding, 48dp equal-width buttons.
-/// [actions] render as equal-width 48dp buttons; pass an
-/// empty list for content-only dialogs that provide their own controls.
+/// Contract dialog (DESIGN.md v1.12 Dialog + button-system.md): width
+/// min(320, screen-48), R24, 24dp corners, 24dp padding, 42dp capsule visual
+/// inside 48dp equal-width touch targets; cancel uses secondary (accentSoft).
+/// [actions] render as equal-width buttons (stacked on narrow/large text);
+/// pass an empty list for content-only dialogs that provide their own controls.
 class AppDialog extends StatelessWidget {
   const AppDialog({
     super.key,
@@ -196,24 +199,36 @@ class AppDialog extends StatelessWidget {
                   ),
                 ],
                 if (actions.isNotEmpty) ...[
-                  const SizedBox(height: 20),
+                  const SizedBox(height: 12),
                   LayoutBuilder(
                     builder: (context, constraints) {
                       final slot =
                           (constraints.maxWidth - 12 * (actions.length - 1)) / actions.length;
-                      final stack = actions.any((action) {
-                        final painter = TextPainter(
-                          text: TextSpan(
-                            text: action.label,
-                            style: Theme.of(context).textTheme.labelLarge,
-                          ),
-                          textDirection: Directionality.of(context),
-                          textScaler: MediaQuery.textScalerOf(context),
-                        )..layout();
-                        final overflow = painter.width + 48 > slot;
-                        painter.dispose();
-                        return overflow;
-                      });
+                      final buttonStyle = UiTypography.body(context).copyWith(
+                        fontSize: UiTokens.buttonStandardFontSize,
+                        fontWeight: FontWeight.w600,
+                      );
+                      final textScale = MediaQuery.textScalerOf(context).scale(1);
+                      final stack =
+                          actions.any((action) {
+                            final painter = TextPainter(
+                              text: TextSpan(text: action.label, style: buttonStyle),
+                              textDirection: Directionality.of(context),
+                              textScaler: MediaQuery.textScalerOf(context),
+                            )..layout();
+                            final overflow = painter.width + 40 > slot;
+                            painter.dispose();
+                            return overflow;
+                          }) ||
+                          slot < 96 ||
+                          textScale >= 1.8;
+                      final ordered = stack
+                          ? (List<AppDialogAction>.of(actions)..sort((a, b) {
+                              int rank(AppDialogAction action) =>
+                                  (action.primary || action.danger) ? 1 : 0;
+                              return rank(a).compareTo(rank(b));
+                            }))
+                          : actions;
                       return Flex(
                         direction: stack ? Axis.vertical : Axis.horizontal,
                         mainAxisSize: MainAxisSize.min,
@@ -221,12 +236,12 @@ class AppDialog extends StatelessWidget {
                             ? CrossAxisAlignment.stretch
                             : CrossAxisAlignment.center,
                         children: [
-                          for (var i = 0; i < actions.length; i++) ...[
+                          for (var i = 0; i < ordered.length; i++) ...[
                             if (i > 0) const SizedBox(width: 12, height: 12),
                             if (stack)
-                              _actionButton(context, colors, actions[i])
+                              _actionButton(ordered[i])
                             else
-                              Expanded(child: _actionButton(context, colors, actions[i])),
+                              Expanded(child: _actionButton(ordered[i])),
                           ],
                         ],
                       );
@@ -241,35 +256,16 @@ class AppDialog extends StatelessWidget {
     );
   }
 
-  Widget _actionButton(BuildContext context, AppColors colors, AppDialogAction action) {
-    final fill = action.danger ? colors.danger : colors.accent;
-    if (action.primary || action.danger) {
-      // White on light danger/accent; dark danger token is lighter, so pick
-      // whichever foreground keeps contrast (DESIGN danger white 5.34:1).
-      final fg = colorContrastRatio(Colors.white, fill) >= 4.5 ? Colors.white : colors.text;
-      return FilledButton(
-        autofocus: action.autofocus,
-        onPressed: busy ? null : action.onPressed,
-        style: FilledButton.styleFrom(
-          minimumSize: const Size(48, 48),
-          backgroundColor: fill,
-          foregroundColor: fg,
-          elevation: 0,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-        ),
-        child: Text(action.label, textAlign: TextAlign.center),
-      );
-    }
-    return OutlinedButton(
+  Widget _actionButton(AppDialogAction action) {
+    return UiButton(
+      label: action.label,
+      variant: action.primary || action.danger
+          ? UiButtonVariant.primary
+          : UiButtonVariant.secondary,
+      danger: action.danger,
       autofocus: action.autofocus,
       onPressed: busy ? null : action.onPressed,
-      style: OutlinedButton.styleFrom(
-        minimumSize: const Size(48, 48),
-        foregroundColor: colors.text,
-        side: BorderSide(color: colors.line),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-      ),
-      child: Text(action.label, textAlign: TextAlign.center),
+      expanded: true,
     );
   }
 }

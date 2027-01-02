@@ -343,17 +343,19 @@ class _AppMessageOverlayState extends ConsumerState<AppMessageOverlay>
                               ),
                             ),
                             if (topAction.viewLabel != null)
-                              TextButton(
+                              UiButton(
+                                label: topAction.viewLabel!,
+                                variant: UiButtonVariant.text,
                                 onPressed: () {
                                   _closeTop(topAction);
                                   topAction.onView?.call();
                                 },
-                                child: Text(topAction.viewLabel!),
                               ),
                             if (topAction.undoable)
-                              TextButton(
+                              UiButton(
+                                label: l10n.undo,
+                                variant: UiButtonVariant.text,
                                 onPressed: () => _undoSlot(topAction),
-                                child: Text(l10n.undo),
                               ),
                             UiIconButton(
                               icon: MinusicIcons.close,
@@ -447,18 +449,20 @@ class _AppMessageOverlayState extends ConsumerState<AppMessageOverlay>
                                         ),
                                         if (bottomAction.viewLabel != null) ...[
                                           const SizedBox(width: 8),
-                                          TextButton(
+                                          UiButton(
+                                            label: bottomAction.viewLabel!,
+                                            variant: UiButtonVariant.text,
                                             onPressed: () {
                                               _closeBottom(bottomAction);
                                               bottomAction.onView?.call();
                                             },
-                                            child: Text(bottomAction.viewLabel!),
                                           ),
                                         ] else if (bottomAction.undoable) ...[
                                           const SizedBox(width: 8),
-                                          TextButton(
+                                          UiButton(
+                                            label: l10n.undo,
+                                            variant: UiButtonVariant.text,
                                             onPressed: () => _undoSlot(bottomAction),
-                                            child: Text(l10n.undo),
                                           ),
                                         ],
                                       ],

@@ -1212,13 +1212,7 @@ class _InlineFeedback extends StatelessWidget {
             ),
           ),
           if (actionLabel != null)
-            UiButton(
-              label: actionLabel!,
-              variant: UiButtonVariant.text,
-              minHeight: 40,
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-              onPressed: onAction,
-            ),
+            UiButton(label: actionLabel!, variant: UiButtonVariant.text, onPressed: onAction),
         ],
       ),
     );
@@ -1387,7 +1381,6 @@ class _PlaylistPickerState extends ConsumerState<_PlaylistPicker> {
                     UiButton(
                       label: l10n.create,
                       expanded: true,
-                      minHeight: 48,
                       onPressed: _submitting ? null : _createAndAdd,
                     ),
                   ],

@@ -1,4 +1,5 @@
 import 'package:minusic/ui/buttons.dart';
+import 'package:minusic/ui/tokens.dart';
 import 'package:minusic/shared/widgets/collection_art.dart';
 // ignore: deprecated_member_use — 待设计重做迁移 material_ui
 import 'package:flutter/material.dart';
@@ -62,13 +63,13 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
                         : ref.read(permissionControllerProvider.notifier).requestAgain(),
               label: permanent ? l10n.openSystemSettings : l10n.allowAudio,
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: UiTokens.space3),
             UiButton(
               variant: UiButtonVariant.secondary,
               label: l10n.manualPickFiles,
               onPressed: () => ref.read(libraryControllerProvider.notifier).importFiles(),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: UiTokens.space2),
             UiButton(
               variant: UiButtonVariant.secondary,
               label: l10n.manualPickDirectory,

@@ -576,19 +576,6 @@ InputDecoration appInputDecoration({
   );
 }
 
-ButtonStyle appFilledButtonStyle(BuildContext context, {double minHeight = 52}) {
-  final colors = appColorsOf(context);
-  return FilledButton.styleFrom(
-    minimumSize: Size(48, minHeight),
-    backgroundColor: colors.accent,
-    foregroundColor: Theme.of(context).colorScheme.onPrimary,
-    disabledBackgroundColor: colors.muted.withValues(alpha: 0.28),
-    elevation: 0,
-    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-    padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-  );
-}
-
 Widget appSheetCheckboxTile({
   Key? key,
   required String label,

@@ -346,7 +346,6 @@ class _SearchPageState extends ConsumerState<SearchPage> with TrackSelection<Sea
                                           ),
                                           UiButton(
                                             variant: UiButtonVariant.text,
-                                            padding: const EdgeInsets.symmetric(horizontal: 6),
                                             label: checked ? l10n.selectAllClear : l10n.selectAll,
                                             onPressed: () => _toggleAll(trackParams, checked),
                                           ),
@@ -361,7 +360,6 @@ class _SearchPageState extends ConsumerState<SearchPage> with TrackSelection<Sea
                                           ),
                                           UiButton(
                                             variant: UiButtonVariant.text,
-                                            padding: EdgeInsets.zero,
                                             label: l10n.doneAction,
                                             onPressed: _exitSearch,
                                           ),
@@ -388,7 +386,6 @@ class _SearchPageState extends ConsumerState<SearchPage> with TrackSelection<Sea
                                           if (scope == SearchScope.tracks)
                                             UiButton(
                                               variant: UiButtonVariant.text,
-                                              padding: EdgeInsets.zero,
                                               label: l10n.selectAction,
                                               onPressed: tracks.isEmpty
                                                   ? null
@@ -515,7 +512,11 @@ class _SearchPageState extends ConsumerState<SearchPage> with TrackSelection<Sea
     if (tracks.length >= 60 && notifier.canLoadMore()) {
       rows.add(
         (context) => Center(
-          child: TextButton(onPressed: () => notifier.loadMore(), child: Text(l10n.loadMore)),
+          child: UiButton(
+            onPressed: () => notifier.loadMore(),
+            label: l10n.loadMore,
+            variant: UiButtonVariant.text,
+          ),
         ),
       );
     }
@@ -642,7 +643,7 @@ class _SearchNoResults extends StatelessWidget {
             style: TextStyle(color: colors.muted, fontSize: 12),
           ),
           const SizedBox(height: 16),
-          OutlinedButton(onPressed: onClear, child: Text(l10n.clearSearch)),
+          UiButton(label: l10n.clearSearch, onPressed: onClear),
         ],
       ),
     );
