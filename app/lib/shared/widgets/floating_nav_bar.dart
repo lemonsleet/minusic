@@ -355,14 +355,14 @@ class _FloatingNavBarState extends State<FloatingNavBar> with SingleTickerProvid
 }
 
 /// Paints the 204x58 plain capsule: fill, hairline stroke and the design
-/// shadow 0 16px 34px rgba(36,58,54,.22), 0 2px 8px rgba(36,58,54,.10).
+/// shadow 0 8px 20px rgba(36,58,54,.12), 0 2px 6px rgba(36,58,54,.06).
 class NavShellPainter extends CustomPainter {
   const NavShellPainter({
     required this.fillColor,
     required this.strokeColor,
-    this.shadowColor = const Color(0x38243A36),
-    this.shadowOffset = const Offset(0, 16),
-    this.shadowSigma = 17,
+    this.shadowColor = const Color(0x1F243A36),
+    this.shadowOffset = const Offset(0, 8),
+    this.shadowSigma = 10,
   });
 
   final Color fillColor;
@@ -392,8 +392,8 @@ class NavShellPainter extends CustomPainter {
     canvas.drawPath(
       path,
       Paint()
-        ..color = const Color(0x1A243A36)
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4),
+        ..color = const Color(0x0F243A36)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3),
     );
     canvas.restore();
     canvas.drawPath(

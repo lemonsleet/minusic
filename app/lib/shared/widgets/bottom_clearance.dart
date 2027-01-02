@@ -11,10 +11,8 @@ import 'package:flutter/material.dart';
 const double bottomClearanceWithDisc = 112;
 const double bottomClearanceWithoutDisc = 32;
 
-// Leave the last row fully above the tab bar's 52dp feather.
-const double tabFadeHeight = 140;
-double tabContentInset(BuildContext context) =>
-    tabFadeHeight + 10 + MediaQuery.viewPaddingOf(context).bottom;
+// Keep the final row clear of the tab bar regardless of the fade length.
+double tabContentInset(BuildContext context) => 150 + MediaQuery.viewPaddingOf(context).bottom;
 
 double bottomContentInset(BuildContext context, {bool discVisible = true}) {
   final base = discVisible ? bottomClearanceWithDisc : bottomClearanceWithoutDisc;

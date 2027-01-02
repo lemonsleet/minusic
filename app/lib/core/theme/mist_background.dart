@@ -1,7 +1,6 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:minusic/core/theme/app_theme.dart';
-import 'package:minusic/shared/widgets/bottom_clearance.dart';
 
 /// Anchored to the route bounds, independent of scroll extent.
 class MistBackground extends StatelessWidget {
@@ -56,6 +55,8 @@ class TabBarVeil extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    const fadeHeight = 100.0;
+    const bottomGap = 12.0;
     final inset = MediaQuery.viewPaddingOf(context).bottom;
     return IgnorePointer(
       child: LayoutBuilder(
@@ -64,7 +65,7 @@ class TabBarVeil extends StatelessWidget {
           return Align(
             alignment: Alignment.bottomCenter,
             child: SizedBox(
-              height: tabFadeHeight + inset,
+              height: fadeHeight + bottomGap + inset,
               width: double.infinity,
               child: ClipRect(
                 child: ShaderMask(
@@ -76,15 +77,17 @@ class TabBarVeil extends StatelessWidget {
                         colors: [
                           Colors.transparent,
                           Color(0x0A000000),
-                          Color(0x3D000000),
-                          Color(0x80000000),
-                          Color(0xC2000000),
-                          Color(0xF5000000),
-                          Colors.black,
+                          Color(0x4C000000),
+                          Color(0x52000000),
                         ],
-                        stops: [0, 8 / 52, 18 / 52, .5, 34 / 52, 44 / 52, 1],
+                        stops: [0, .25, .75, 1],
                       ).createShader(
-                        Rect.fromLTWH(0, rect.height - inset - tabFadeHeight, rect.width, 52),
+                        Rect.fromLTWH(
+                          0,
+                          rect.height - inset - bottomGap - fadeHeight,
+                          rect.width,
+                          fadeHeight,
+                        ),
                       ),
                   child: OverflowBox(
                     alignment: Alignment.bottomCenter,
