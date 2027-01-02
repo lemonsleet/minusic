@@ -410,13 +410,15 @@ class UiSegmentedCapsule<T> extends StatelessWidget {
                             MinusicIcon(segment.icon!, size: UiTokens.iconSizeSm, color: fg),
                             const SizedBox(width: UiTokens.space1 + 2),
                           ],
-                          Text(
-                            segment.label,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: UiTypography.body(context).copyWith(
-                              color: fg,
-                              fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                          Flexible(
+                            child: Text(
+                              segment.label,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: UiTypography.body(context).copyWith(
+                                color: fg,
+                                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                              ),
                             ),
                           ),
                         ],

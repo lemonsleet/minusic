@@ -312,6 +312,7 @@ void main() {
       tester,
     ) async {
       await _pump(tester, width: width, locale: const Locale('en'), useRoboto: true);
+      await _scrollTo(tester, find.byKey(const Key('transition-trio')));
       expect(find.byKey(const Key('transition-trio')), findsOneWidget);
       final l10n = lookupAppLocalizations(const Locale('en'));
       for (final label in [l10n.transitionCrossfade, l10n.transitionGapless, l10n.transitionOff]) {
