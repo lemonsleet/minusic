@@ -119,4 +119,18 @@ void main() {
     expect(audio.playCalls, playCount);
     expect(controller.snapshot.currentTrackId, 'a');
   });
+
+  test('errorMessageFormatter formats media session errors cleanly', () async {
+    bridge.errorMessageFormatter = (error) => error == 'unsupported_format' ? '格式暂不支持' : '音频暂时无法播放';
+    bridge.publish(
+      const PlaybackSnapshot(
+        currentTrackId: 'a',
+        status: PlaybackStatus.error,
+        error: 'unsupported_format',
+      ),
+      controller.queueSnapshot,
+    );
+    expect(bridge.playbackState.value.processingState, AudioProcessingState.error);
+    expect(bridge.playbackState.value.errorMessage, '格式暂不支持');
+  });
 }

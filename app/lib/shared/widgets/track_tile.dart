@@ -9,6 +9,7 @@ import 'package:minusic/features/collections/data/favorite_repository.dart';
 import 'package:minusic/features/collections/data/history_repository.dart';
 import 'package:minusic/features/collections/data/playlist_repository.dart';
 import 'package:minusic/features/library/data/library_models.dart';
+import 'package:minusic/features/player/domain/playback_models.dart';
 import 'package:minusic/l10n/app_localizations.dart';
 import 'package:minusic/shared/widgets/app_list_row.dart';
 import 'package:minusic/ui/buttons.dart';
@@ -23,6 +24,31 @@ class FailedTrackScope extends InheritedNotifier<ValueNotifier<Set<String>>> {
         id,
       ) ??
       false;
+}
+
+class TrackFailureDetailsScope
+    extends InheritedNotifier<ValueNotifier<Map<String, TrackFailureRecord>>> {
+  const TrackFailureDetailsScope({super.key, required super.notifier, required super.child});
+
+  static TrackFailureReason? reasonOf(BuildContext context, String id) => context
+      .dependOnInheritedWidgetOfExactType<TrackFailureDetailsScope>()
+      ?.notifier
+      ?.value[id]
+      ?.reason;
+}
+
+/// Returns a short localized failure label when [trackId] is currently marked failed.
+String? trackFailureLabel(BuildContext context, AppLocalizations l10n, String trackId) {
+  final reason = TrackFailureDetailsScope.reasonOf(context, trackId);
+  if (reason != null) {
+    return switch (reason) {
+      TrackFailureReason.unsupportedFormat => l10n.failureUnsupportedFormat,
+      TrackFailureReason.ioTemporary => l10n.failureIoTemporary,
+      TrackFailureReason.sourceOffline => l10n.failureSourceOffline,
+      TrackFailureReason.decodeFailed => l10n.trackUnplayable,
+    };
+  }
+  return FailedTrackScope.contains(context, trackId) ? l10n.trackUnplayable : null;
 }
 
 /// The shape every track list feeds into [TrackTile], so favorites, recent,
@@ -123,9 +149,7 @@ class TrackTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final colors = Theme.of(context).extension<AppColors>()!;
-    final subtitle = FailedTrackScope.contains(context, data.trackId)
-        ? l10n.trackUnplayable
-        : data.artistName;
+    final subtitle = trackFailureLabel(context, l10n, data.trackId) ?? data.artistName;
     final trailing = <Widget>[
       if (data.trailingText != null)
         ConstrainedBox(

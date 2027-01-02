@@ -14,11 +14,15 @@ import 'package:minusic/features/player/ui/player_providers.dart';
 import 'package:minusic/l10n/app_localizations.dart';
 import 'package:minusic/shared/feedback/undo_controller.dart';
 
-/// Maps a snapshot error code to user-facing toast text. Raw codes
-/// (decode_failed, source_offline, ...) must never reach the toast.
+/// Maps a snapshot error code to user-facing text. Raw codes
+/// (decode_failed, source_offline, ...) must never reach the UI.
 String playbackErrorMessage(AppLocalizations l10n, String? error) => switch (error) {
   'playback_failed_restored_paused' => l10n.playbackFailedRestoredPaused,
-  _ => l10n.playbackFailed,
+  'unsupported_format' => l10n.failureUnsupportedFormat,
+  'io_temporary' => l10n.failureIoTemporary,
+  'source_offline' => l10n.failureSourceOffline,
+  'queue_all_unplayable' => l10n.queueAllUnplayable,
+  _ => l10n.failureDecodeFailed,
 };
 
 Locale _locale(Object source) => source is BuildContext

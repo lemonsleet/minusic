@@ -15,6 +15,7 @@ import 'package:minusic/features/player/domain/playback_models.dart';
 class AudioServiceMediaControlBridge extends BaseAudioHandler implements MediaControlBridge {
   PlaybackEngine? _engine;
   var _requestSerial = 0;
+  String? Function(String? error)? errorMessageFormatter;
 
   /// Last display order published to `queue`, kept for `skipToQueueItem`.
   List<QueueEntry> _displayEntries = const [];
@@ -47,12 +48,24 @@ class AudioServiceMediaControlBridge extends BaseAudioHandler implements MediaCo
 
   @override
   Future<void> skipToNext() async {
-    await _engine?.next(_nextRequestId('next'));
+    final engine = _engine;
+    if (engine == null) return;
+    if (engine is SystemMediaNavigation) {
+      await (engine as SystemMediaNavigation).nextFromSystem(_nextRequestId('next'));
+      return;
+    }
+    await engine.next(_nextRequestId('next'));
   }
 
   @override
   Future<void> skipToPrevious() async {
-    await _engine?.previous(_nextRequestId('previous'));
+    final engine = _engine;
+    if (engine == null) return;
+    if (engine is SystemMediaNavigation) {
+      await (engine as SystemMediaNavigation).previousFromSystem(_nextRequestId('previous'));
+      return;
+    }
+    await engine.previous(_nextRequestId('previous'));
   }
 
   @override
@@ -160,7 +173,9 @@ class AudioServiceMediaControlBridge extends BaseAudioHandler implements MediaCo
         repeatMode: repeatMode,
         shuffleMode: shuffleMode,
         queueIndex: queueIndex >= 0 ? queueIndex : null,
-        errorMessage: snapshot.status == PlaybackStatus.error ? snapshot.error : null,
+        errorMessage: snapshot.status == PlaybackStatus.error
+            ? (errorMessageFormatter?.call(snapshot.error) ?? snapshot.error)
+            : null,
       ),
     );
   }

@@ -506,5 +506,16 @@
   "pauseWhenMutedNote": "媒体音量降为零时暂停，调高音量后手动继续。",
   "lockScreenPlayerNote": "在应用前台锁屏后显示当前歌曲和播放控制。",
   "pauseWhenMuted": "静音时暂停",
-  "lockScreenPlayer": "锁屏显示播放页"
+  "lockScreenPlayer": "锁屏显示播放页",
+  "failureUnsupportedFormat": "格式暂不支持",
+  "failureIoTemporary": "文件暂时无法读取",
+  "failureSourceOffline": "文件已失联或授权已撤销",
+  "failureDecodeFailed": "音频暂时无法播放",
+  "skippedUnplayableSingle": "已跳过《{title}》，无法播放",
+  "skippedUnplayableMultiple": "已跳过 {count} 首无法播放的歌曲",
+  "queueAllUnplayable": "当前队列没有可播放的歌曲",
+  "loopOneFailedStopped": "该歌曲无法播放，已停止循环",
+  "naturalTrackUnplayableStopped": "无法播放该歌曲，已停止播放",
+  "manualTrackUnplayableStopped": "该歌曲无法播放",
+  "retryTrack": "重试播放《{title}》"
 }

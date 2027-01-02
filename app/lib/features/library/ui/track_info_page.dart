@@ -44,7 +44,8 @@ class _TrackInfoPageState extends ConsumerState<TrackInfoPage> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final colors = Theme.of(context).extension<AppColors>()!;
-    final failed = FailedTrackScope.contains(context, trackId);
+    final failedLabel = trackFailureLabel(context, l10n, trackId);
+    final failed = failedLabel != null;
     final detail = ref.watch(trackDetailProvider(trackId));
     final prefix = browseBranchPrefix(context);
 
@@ -167,9 +168,7 @@ class _TrackInfoPageState extends ConsumerState<TrackInfoPage> {
                                 ? MinusicIcons.check
                                 : MinusicIcons.musicOff,
                             label: l10n.availability,
-                            value: failed
-                                ? l10n.trackUnplayable
-                                : browseAvailabilityLabel(l10n, value.availability),
+                            value: failedLabel ?? browseAvailabilityLabel(l10n, value.availability),
                           ),
                           _LabelValueRow(
                             icon: MinusicIcons.folderOpen,

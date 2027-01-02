@@ -1639,4 +1639,43 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get lockScreenPlayer => 'Show player on lock screen';
+
+  @override
+  String get failureUnsupportedFormat => 'Format not supported';
+
+  @override
+  String get failureIoTemporary => 'File temporarily unreadable';
+
+  @override
+  String get failureSourceOffline => 'File offline or permission revoked';
+
+  @override
+  String get failureDecodeFailed => 'This audio can\'t be played right now';
+
+  @override
+  String skippedUnplayableSingle(String title) {
+    return 'Skipped “$title” (can\'t play)';
+  }
+
+  @override
+  String skippedUnplayableMultiple(int count) {
+    return 'Skipped $count unplayable songs';
+  }
+
+  @override
+  String get queueAllUnplayable => 'No playable songs in this queue';
+
+  @override
+  String get loopOneFailedStopped => 'This song can\'t be played; repeat stopped';
+
+  @override
+  String get naturalTrackUnplayableStopped => 'Couldn\'t play this song; playback stopped';
+
+  @override
+  String get manualTrackUnplayableStopped => 'This song can\'t be played';
+
+  @override
+  String retryTrack(String title) {
+    return 'Retry $title';
+  }
 }

@@ -92,6 +92,40 @@ void main() {
     expect(container.read(undoControllerProvider)?.message, '授权已撤销');
   });
 
+  test('removed tracks are blocked without interrupting playback', () async {
+    final engine = _Engine();
+    final container = ProviderContainer(
+      overrides: [playbackEngineProvider.overrideWith((ref) async => engine)],
+    );
+    addTearDown(container.dispose);
+    await launchPlaybackFromTracks(
+      container,
+      tracks: [track('rem', availability: 'removed')],
+      trackId: 'rem',
+    );
+    expect(engine.calls, isEmpty);
+    expect(container.read(undoControllerProvider)?.message, '来源已移除');
+  });
+
+  test('classified error codes map to localized messages', () async {
+    final engine = _Engine()
+      ..result = const PlaybackSnapshot(
+        currentTrackId: 'b',
+        status: PlaybackStatus.error,
+        error: 'unsupported_format',
+      );
+    final container = ProviderContainer(
+      overrides: [playbackEngineProvider.overrideWith((ref) async => engine)],
+    );
+    addTearDown(container.dispose);
+    await launchPlaybackFromTracks(
+      container,
+      tracks: [track('b', availability: 'available')],
+      trackId: 'b',
+    );
+    expect(container.read(undoControllerProvider)?.message, '格式暂不支持');
+  });
+
   testWidgets('async playback feedback is safe after the source widget unmounts', (tester) async {
     final ready = Completer<PlaybackEngine>();
     late BuildContext source;
