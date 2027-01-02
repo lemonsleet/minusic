@@ -3,8 +3,10 @@ import 'dart:math' as math;
 
 // ignore: deprecated_member_use — 待设计重做迁移 material_ui
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:minusic/core/theme/app_theme.dart';
 import 'package:minusic/features/collections/data/favorite_repository.dart';
 import 'package:minusic/features/library/data/library_models.dart';
 import 'package:minusic/features/library/ui/browse_providers.dart';
@@ -373,115 +375,123 @@ class ImmersiveDetailPageState extends ConsumerState<ImmersiveDetailPage> {
       initialData: const [Color(0xFF2B4E5B), Color(0xFF1F3B47), immersiveBottomBlack],
       builder: (context, snapshot) {
         final stops = snapshot.data ?? const [immersiveBottomBlack, immersiveBottomBlack];
-        return PopScope(
-          canPop: !_searching && !_selecting,
-          onPopInvokedWithResult: (didPop, result) {
-            if (didPop) return;
-            if (_searching) {
-              _closeSearch();
-            } else if (_selecting) {
-              _exitSelection();
-            }
-          },
-          child: Material(
-            color: stops.last,
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                Positioned.fill(
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: stops,
+        return AnnotatedRegion<SystemUiOverlayStyle>(
+          value: statusBarStyleForBackground(stops.first),
+          child: PopScope(
+            canPop: !_searching && !_selecting,
+            onPopInvokedWithResult: (didPop, result) {
+              if (didPop) return;
+              if (_searching) {
+                _closeSearch();
+              } else if (_selecting) {
+                _exitSelection();
+              }
+            },
+            child: Material(
+              color: stops.last,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  Positioned.fill(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: stops,
+                        ),
                       ),
                     ),
                   ),
-                ),
-                if (_searching) ...[
-                  Positioned(top: topInset + 8, left: 16, right: 16, child: _buildSearchBar(l10n)),
-                  // Empty query: zero content below the search bar.
-                  if (_query.trim().isNotEmpty)
+                  if (_searching) ...[
                     Positioned(
-                      top: topInset + 80,
-                      left: 0,
-                      right: 0,
-                      bottom: 0,
-                      child: _buildSearchResults(l10n),
+                      top: topInset + 8,
+                      left: 16,
+                      right: 16,
+                      child: _buildSearchBar(l10n),
                     ),
-                ] else ...[
-                  Positioned.fill(top: topInset + 60, child: _buildDetailScroll(l10n)),
-                  Positioned(
-                    top: topInset + 8,
-                    left: 68,
-                    right: 68,
-                    height: 48,
-                    child: Center(
-                      child: AnimatedBuilder(
-                        animation: _scroll,
-                        builder: (context, _) {
-                          final fraction =
-                              ((_scroll.hasClients ? _scroll.offset : 0) - _heroHeight + 48) / 48;
-                          if (_heroHeight == 0 || fraction <= 0) return const SizedBox.shrink();
-                          return Opacity(
-                            opacity: fraction.clamp(0, 1),
-                            child: Text(
-                              widget.title,
-                              key: const Key('detail-pinned-title'),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontWeight: FontWeight.w800,
-                                fontSize: 18,
+                    // Empty query: zero content below the search bar.
+                    if (_query.trim().isNotEmpty)
+                      Positioned(
+                        top: topInset + 80,
+                        left: 0,
+                        right: 0,
+                        bottom: 0,
+                        child: _buildSearchResults(l10n),
+                      ),
+                  ] else ...[
+                    Positioned.fill(top: topInset + 60, child: _buildDetailScroll(l10n)),
+                    Positioned(
+                      top: topInset + 8,
+                      left: 68,
+                      right: 68,
+                      height: 48,
+                      child: Center(
+                        child: AnimatedBuilder(
+                          animation: _scroll,
+                          builder: (context, _) {
+                            final fraction =
+                                ((_scroll.hasClients ? _scroll.offset : 0) - _heroHeight + 48) / 48;
+                            if (_heroHeight == 0 || fraction <= 0) return const SizedBox.shrink();
+                            return Opacity(
+                              opacity: fraction.clamp(0, 1),
+                              child: Text(
+                                widget.title,
+                                key: const Key('detail-pinned-title'),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.w800,
+                                  fontSize: 18,
+                                ),
                               ),
-                            ),
-                          );
+                            );
+                          },
+                        ),
+                      ),
+                    ),
+                    Positioned(
+                      top: topInset + 8,
+                      left: 16,
+                      child: _BareIconButton(
+                        icon: MinusicIcons.back,
+                        tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+                        onPressed: () => Navigator.of(context).maybePop(),
+                      ),
+                    ),
+                    Positioned(
+                      top: topInset + 8,
+                      right: 16,
+                      child: _BareIconButton(
+                        focusNode: _searchButtonFocus,
+                        icon: MinusicIcons.search,
+                        tooltip: l10n.searchTitle,
+                        onPressed: () {
+                          if (_selecting) _exitSelection();
+                          setState(() => _searching = true);
                         },
                       ),
                     ),
-                  ),
-                  Positioned(
-                    top: topInset + 8,
-                    left: 16,
-                    child: _BareIconButton(
-                      icon: MinusicIcons.back,
-                      tooltip: MaterialLocalizations.of(context).backButtonTooltip,
-                      onPressed: () => Navigator.of(context).maybePop(),
+                  ],
+                  if (_selecting)
+                    Positioned(
+                      left: 16,
+                      right: 16,
+                      bottom: bottomInset + 24,
+                      child: TweenAnimationBuilder<double>(
+                        duration: MediaQuery.disableAnimationsOf(context)
+                            ? Duration.zero
+                            : const Duration(milliseconds: 300),
+                        curve: Curves.easeOutCubic,
+                        tween: Tween(begin: 0, end: 1),
+                        builder: (context, value, child) =>
+                            Transform.translate(offset: Offset(0, 108 * (1 - value)), child: child),
+                        child: _buildFloatBar(l10n),
+                      ),
                     ),
-                  ),
-                  Positioned(
-                    top: topInset + 8,
-                    right: 16,
-                    child: _BareIconButton(
-                      focusNode: _searchButtonFocus,
-                      icon: MinusicIcons.search,
-                      tooltip: l10n.searchTitle,
-                      onPressed: () {
-                        if (_selecting) _exitSelection();
-                        setState(() => _searching = true);
-                      },
-                    ),
-                  ),
                 ],
-                if (_selecting)
-                  Positioned(
-                    left: 16,
-                    right: 16,
-                    bottom: bottomInset + 24,
-                    child: TweenAnimationBuilder<double>(
-                      duration: MediaQuery.disableAnimationsOf(context)
-                          ? Duration.zero
-                          : const Duration(milliseconds: 300),
-                      curve: Curves.easeOutCubic,
-                      tween: Tween(begin: 0, end: 1),
-                      builder: (context, value, child) =>
-                          Transform.translate(offset: Offset(0, 108 * (1 - value)), child: child),
-                      child: _buildFloatBar(l10n),
-                    ),
-                  ),
-              ],
+              ),
             ),
           ),
         );

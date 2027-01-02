@@ -1,5 +1,6 @@
 // ignore: deprecated_member_use — project material import convention
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:minusic/core/database/app_database.dart';
@@ -8,6 +9,7 @@ import 'package:minusic/core/theme/app_theme.dart';
 import 'package:minusic/features/library/data/track_editor_repository.dart';
 import 'package:minusic/features/library/ui/track_edit_page.dart';
 import 'package:minusic/features/library/ui/browse_providers.dart';
+import 'package:minusic/features/library/ui/cover_palette.dart';
 import 'package:minusic/l10n/app_localizations.dart';
 import 'package:minusic/ui/icons.dart';
 
@@ -84,6 +86,20 @@ Future<AppDatabase> _pumpEditor(
 }
 
 void main() {
+  testWidgets('track editor uses status bar icons readable on its palette', (tester) async {
+    await _pumpEditor(tester, picker: _FakeLyricsPicker(null));
+
+    final region = tester.widget<AnnotatedRegion<SystemUiOverlayStyle>>(
+      find
+          .descendant(
+            of: find.byType(TrackEditPage),
+            matching: find.byType(AnnotatedRegion<SystemUiOverlayStyle>),
+          )
+          .first,
+    );
+    expect(region.value, statusBarStyleForBackground(defaultAlbumPalette.first));
+  });
+
   testWidgets('imports lyrics file, edits metadata and saves real database values', (tester) async {
     final picker = _FakeLyricsPicker(
       const LyricsImport(fileName: 'night.lrc', text: '[00:01.00]第一句\n第二句'),

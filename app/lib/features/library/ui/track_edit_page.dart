@@ -7,6 +7,7 @@ import 'package:path_provider/path_provider.dart';
 // ignore: deprecated_member_use — project material import convention
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:minusic/core/theme/app_theme.dart';
 import 'package:minusic/features/library/data/library_models.dart';
 import 'package:minusic/features/library/data/track_editor_repository.dart';
 import 'package:minusic/features/library/ui/browse_providers.dart';
@@ -261,249 +262,259 @@ class _TrackEditPageState extends ConsumerState<TrackEditPage> {
         initialData: defaultAlbumPalette,
         builder: (context, snapshot) {
           final stops = snapshot.data ?? defaultAlbumPalette;
-          return Material(
-            color: immersiveBottomBlack,
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                Positioned.fill(
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [...stops, immersiveBottomBlack],
+          return AnnotatedRegion<SystemUiOverlayStyle>(
+            value: statusBarStyleForBackground(stops.first),
+            child: Material(
+              color: immersiveBottomBlack,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  Positioned.fill(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [...stops, immersiveBottomBlack],
+                        ),
                       ),
                     ),
                   ),
-                ),
-                SafeArea(
-                  bottom: false,
-                  child: detailAsync.when(
-                    skipLoadingOnReload: true,
-                    loading: () => const Center(child: CircularProgressIndicator()),
-                    error: (_, _) => _EditorUnavailable(l10n: l10n),
-                    data: (detail) => detail == null && !_hydrated
-                        ? _EditorUnavailable(l10n: l10n)
-                        : Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              Expanded(
-                                child: ListView(
-                                  controller: _scroll,
-                                  keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-                                  padding: const EdgeInsets.fromLTRB(22, 8, 22, 12),
-                                  children: [
-                                    Align(
-                                      alignment: Alignment.centerLeft,
-                                      child: Tooltip(
-                                        message: MaterialLocalizations.of(context)
-                                            .backButtonTooltip,
-                                        excludeFromSemantics: true,
-                                        child: UiPressable(
-                                          onTap: _saving
-                                              ? null
-                                              : () => Navigator.of(context).maybePop(),
-                                          enabled: !_saving,
-                                          semanticLabel: MaterialLocalizations.of(context)
-                                              .backButtonTooltip,
-                                          builder: (context, pressed) => SizedBox(
-                                            width: 48,
-                                            height: 48,
-                                            child: Center(
-                                              child: MinusicIcon(
-                                                MinusicIcons.back,
-                                                color: pressed ? Colors.white70 : Colors.white,
-                                                size: 24,
-                                              ),
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                    const SizedBox(height: 10),
-                                    Center(
-                                      child: UiPressable(
-                                        semanticLabel: l10n.changeTrackCover,
-                                        enabled: !_saving && !_pickingCover,
-                                        onTap: _pickCover,
-                                        builder: (context, pressed) => DecoratedBox(
-                                          decoration: BoxDecoration(
-                                            borderRadius: BorderRadius.circular(8),
-                                            boxShadow: const [
-                                              BoxShadow(
-                                                color: Color(0x7a000000),
-                                                blurRadius: 38,
-                                                offset: Offset(0, 18),
-                                              ),
-                                            ],
-                                          ),
-                                          child: Opacity(
-                                            opacity: pressed ? 0.8 : 1,
-                                            child: _buildCover(),
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                    if (_coverError != null)
-                                      Text(
-                                        _coverError!,
-                                        style: const TextStyle(color: Color(0xFFE8837A)),
-                                      ),
-                                    const SizedBox(height: 22),
-                                    KeyedSubtree(
-                                      key: _titleKey,
-                                      child: _DarkField(
-                                        label: l10n.trackTitleLabel,
-                                        errorText: _titleError,
-                                        child: TextField(
-                                          key: const Key('track-edit-title-field'),
-                                          controller: _title,
-                                          readOnly: _saving,
-                                          focusNode: _titleFocus,
-                                          textInputAction: TextInputAction.next,
-                                          style: const TextStyle(color: Colors.white, fontSize: 15),
-                                          decoration: _darkInputDecoration(
-                                            invalid: _titleError != null,
-                                          ),
-                                          onChanged: (_) => setState(() {
-                                            if (_titleError != null &&
-                                                _title.text.trim().isNotEmpty) {
-                                              _titleError = null;
-                                            }
-                                          }),
-                                        ),
-                                      ),
-                                    ),
-                                    const SizedBox(height: 14),
-                                    _DarkField(
-                                      label: l10n.trackArtistLabel,
-                                      child: TextField(
-                                        key: const Key('track-edit-artist-field'),
-                                        controller: _artist,
-                                        readOnly: _saving,
-                                        textInputAction: TextInputAction.next,
-                                        style: const TextStyle(color: Colors.white, fontSize: 15),
-                                        decoration: _darkInputDecoration(),
-                                        onChanged: (_) => setState(() => _restoreArtist = false),
-                                      ),
-                                    ),
-                                    if (_tagArtistName != null &&
-                                        !_restoreArtist &&
-                                        (_artistIsManual || _artist.text.trim() != _tagArtistName))
+                  SafeArea(
+                    bottom: false,
+                    child: detailAsync.when(
+                      skipLoadingOnReload: true,
+                      loading: () => const Center(child: CircularProgressIndicator()),
+                      error: (_, _) => _EditorUnavailable(l10n: l10n),
+                      data: (detail) => detail == null && !_hydrated
+                          ? _EditorUnavailable(l10n: l10n)
+                          : Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                Expanded(
+                                  child: ListView(
+                                    controller: _scroll,
+                                    keyboardDismissBehavior:
+                                        ScrollViewKeyboardDismissBehavior.onDrag,
+                                    padding: const EdgeInsets.fromLTRB(22, 8, 22, 12),
+                                    children: [
                                       Align(
                                         alignment: Alignment.centerLeft,
-                                        child: TextButton.icon(
-                                          key: const Key('track-edit-restore-artist'),
-                                          onPressed: _saving
-                                              ? null
-                                              : () => setState(() {
-                                                  _artist.text = _tagArtistName!;
-                                                  _restoreArtist = true;
-                                                }),
-                                          style: TextButton.styleFrom(
-                                            minimumSize: const Size(48, 48),
-                                            foregroundColor: immersiveCurrentTitle,
-                                          ),
-                                          icon: const MinusicIcon(
-                                            MinusicIcons.rotateCcw,
-                                            size: 18,
-                                            color: immersiveCurrentTitle,
-                                          ),
-                                          label: Text('${l10n.restoreTagArtist}（$_tagArtistName）'),
-                                        ),
-                                      ),
-                                    const SizedBox(height: 14),
-                                    _DarkField(
-                                      label: l10n.trackAlbumLabel,
-                                      child: TextField(
-                                        key: const Key('track-edit-album-field'),
-                                        controller: _album,
-                                        readOnly: _saving,
-                                        textInputAction: TextInputAction.done,
-                                        style: const TextStyle(color: Colors.white, fontSize: 15),
-                                        decoration: _darkInputDecoration(),
-                                        onChanged: (_) => setState(() {}),
-                                      ),
-                                    ),
-                                    const SizedBox(height: 16),
-                                    _LyricEntry(summary: lyricSummary, onTap: _openLyricSheet),
-                                    if (_saveError != null)
-                                      Padding(
-                                        padding: const EdgeInsets.only(top: 12),
-                                        child: Semantics(
-                                          liveRegion: true,
-                                          child: Text(
-                                            _saveError!,
-                                            style: const TextStyle(
-                                              color: Color(0xFFE8837A),
-                                              fontSize: 12,
+                                        child: Tooltip(
+                                          message: MaterialLocalizations.of(context)
+                                              .backButtonTooltip,
+                                          excludeFromSemantics: true,
+                                          child: UiPressable(
+                                            onTap: _saving
+                                                ? null
+                                                : () => Navigator.of(context).maybePop(),
+                                            enabled: !_saving,
+                                            semanticLabel: MaterialLocalizations.of(context)
+                                                .backButtonTooltip,
+                                            builder: (context, pressed) => SizedBox(
+                                              width: 48,
+                                              height: 48,
+                                              child: Center(
+                                                child: MinusicIcon(
+                                                  MinusicIcons.back,
+                                                  color: pressed ? Colors.white70 : Colors.white,
+                                                  size: 24,
+                                                ),
+                                              ),
                                             ),
                                           ),
                                         ),
                                       ),
-                                    Padding(
-                                      padding: const EdgeInsets.only(top: 16, bottom: 4),
-                                      child: Text(
-                                        l10n.trackEditNote,
-                                        style: TextStyle(
-                                          color: Colors.white.withValues(alpha: 0.62),
-                                          fontSize: 12,
-                                          height: 1.6,
+                                      const SizedBox(height: 10),
+                                      Center(
+                                        child: UiPressable(
+                                          semanticLabel: l10n.changeTrackCover,
+                                          enabled: !_saving && !_pickingCover,
+                                          onTap: _pickCover,
+                                          builder: (context, pressed) => DecoratedBox(
+                                            decoration: BoxDecoration(
+                                              borderRadius: BorderRadius.circular(8),
+                                              boxShadow: const [
+                                                BoxShadow(
+                                                  color: Color(0x7a000000),
+                                                  blurRadius: 38,
+                                                  offset: Offset(0, 18),
+                                                ),
+                                              ],
+                                            ),
+                                            child: Opacity(
+                                              opacity: pressed ? 0.8 : 1,
+                                              child: _buildCover(),
+                                            ),
+                                          ),
                                         ),
                                       ),
-                                    ),
-                                    const SizedBox(height: 18),
-                                  ],
-                                ),
-                              ),
-                              Padding(
-                                padding: EdgeInsets.fromLTRB(22, 6, 22, 18 + bottomInset),
-                                child: UiPressable(
-                                  enabled: !_saving && !_pickingCover,
-                                  onTap: () {
-                                    AppHaptics.lightImpact();
-                                    _save();
-                                  },
-                                  builder: (context, pressed) => Container(
-                                    key: const Key('track-edit-save'),
-                                    constraints: const BoxConstraints(minHeight: 40),
-                                    alignment: Alignment.center,
-                                    decoration: BoxDecoration(
-                                      color: immersiveAccent.withValues(
-                                        alpha: pressed || _saving ? 0.65 : 1,
-                                      ),
-                                      borderRadius: BorderRadius.circular(20),
-                                    ),
-                                    child: Row(
-                                      mainAxisAlignment: MainAxisAlignment.center,
-                                      children: [
-                                        MinusicIcon(
-                                          _saving ? MinusicIcons.hourglass : MinusicIcons.check,
-                                          size: 17,
-                                          color: immersiveAccentInk,
+                                      if (_coverError != null)
+                                        Text(
+                                          _coverError!,
+                                          style: const TextStyle(color: Color(0xFFE8837A)),
                                         ),
-                                        const SizedBox(width: 7),
-                                        Flexible(
-                                          child: Text(
-                                            _saving ? l10n.processing : l10n.save,
+                                      const SizedBox(height: 22),
+                                      KeyedSubtree(
+                                        key: _titleKey,
+                                        child: _DarkField(
+                                          label: l10n.trackTitleLabel,
+                                          errorText: _titleError,
+                                          child: TextField(
+                                            key: const Key('track-edit-title-field'),
+                                            controller: _title,
+                                            readOnly: _saving,
+                                            focusNode: _titleFocus,
+                                            textInputAction: TextInputAction.next,
                                             style: const TextStyle(
-                                              color: immersiveAccentInk,
+                                              color: Colors.white,
                                               fontSize: 15,
-                                              fontWeight: FontWeight.w700,
+                                            ),
+                                            decoration: _darkInputDecoration(
+                                              invalid: _titleError != null,
+                                            ),
+                                            onChanged: (_) => setState(() {
+                                              if (_titleError != null &&
+                                                  _title.text.trim().isNotEmpty) {
+                                                _titleError = null;
+                                              }
+                                            }),
+                                          ),
+                                        ),
+                                      ),
+                                      const SizedBox(height: 14),
+                                      _DarkField(
+                                        label: l10n.trackArtistLabel,
+                                        child: TextField(
+                                          key: const Key('track-edit-artist-field'),
+                                          controller: _artist,
+                                          readOnly: _saving,
+                                          textInputAction: TextInputAction.next,
+                                          style: const TextStyle(color: Colors.white, fontSize: 15),
+                                          decoration: _darkInputDecoration(),
+                                          onChanged: (_) => setState(() => _restoreArtist = false),
+                                        ),
+                                      ),
+                                      if (_tagArtistName != null &&
+                                          !_restoreArtist &&
+                                          (_artistIsManual ||
+                                              _artist.text.trim() != _tagArtistName))
+                                        Align(
+                                          alignment: Alignment.centerLeft,
+                                          child: TextButton.icon(
+                                            key: const Key('track-edit-restore-artist'),
+                                            onPressed: _saving
+                                                ? null
+                                                : () => setState(() {
+                                                    _artist.text = _tagArtistName!;
+                                                    _restoreArtist = true;
+                                                  }),
+                                            style: TextButton.styleFrom(
+                                              minimumSize: const Size(48, 48),
+                                              foregroundColor: immersiveCurrentTitle,
+                                            ),
+                                            icon: const MinusicIcon(
+                                              MinusicIcons.rotateCcw,
+                                              size: 18,
+                                              color: immersiveCurrentTitle,
+                                            ),
+                                            label: Text(
+                                              '${l10n.restoreTagArtist}（$_tagArtistName）',
                                             ),
                                           ),
                                         ),
-                                      ],
+                                      const SizedBox(height: 14),
+                                      _DarkField(
+                                        label: l10n.trackAlbumLabel,
+                                        child: TextField(
+                                          key: const Key('track-edit-album-field'),
+                                          controller: _album,
+                                          readOnly: _saving,
+                                          textInputAction: TextInputAction.done,
+                                          style: const TextStyle(color: Colors.white, fontSize: 15),
+                                          decoration: _darkInputDecoration(),
+                                          onChanged: (_) => setState(() {}),
+                                        ),
+                                      ),
+                                      const SizedBox(height: 16),
+                                      _LyricEntry(summary: lyricSummary, onTap: _openLyricSheet),
+                                      if (_saveError != null)
+                                        Padding(
+                                          padding: const EdgeInsets.only(top: 12),
+                                          child: Semantics(
+                                            liveRegion: true,
+                                            child: Text(
+                                              _saveError!,
+                                              style: const TextStyle(
+                                                color: Color(0xFFE8837A),
+                                                fontSize: 12,
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      Padding(
+                                        padding: const EdgeInsets.only(top: 16, bottom: 4),
+                                        child: Text(
+                                          l10n.trackEditNote,
+                                          style: TextStyle(
+                                            color: Colors.white.withValues(alpha: 0.62),
+                                            fontSize: 12,
+                                            height: 1.6,
+                                          ),
+                                        ),
+                                      ),
+                                      const SizedBox(height: 18),
+                                    ],
+                                  ),
+                                ),
+                                Padding(
+                                  padding: EdgeInsets.fromLTRB(22, 6, 22, 18 + bottomInset),
+                                  child: UiPressable(
+                                    enabled: !_saving && !_pickingCover,
+                                    onTap: () {
+                                      AppHaptics.lightImpact();
+                                      _save();
+                                    },
+                                    builder: (context, pressed) => Container(
+                                      key: const Key('track-edit-save'),
+                                      constraints: const BoxConstraints(minHeight: 40),
+                                      alignment: Alignment.center,
+                                      decoration: BoxDecoration(
+                                        color: immersiveAccent.withValues(
+                                          alpha: pressed || _saving ? 0.65 : 1,
+                                        ),
+                                        borderRadius: BorderRadius.circular(20),
+                                      ),
+                                      child: Row(
+                                        mainAxisAlignment: MainAxisAlignment.center,
+                                        children: [
+                                          MinusicIcon(
+                                            _saving ? MinusicIcons.hourglass : MinusicIcons.check,
+                                            size: 17,
+                                            color: immersiveAccentInk,
+                                          ),
+                                          const SizedBox(width: 7),
+                                          Flexible(
+                                            child: Text(
+                                              _saving ? l10n.processing : l10n.save,
+                                              style: const TextStyle(
+                                                color: immersiveAccentInk,
+                                                fontSize: 15,
+                                                fontWeight: FontWeight.w700,
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
                                     ),
                                   ),
                                 ),
-                              ),
-                            ],
-                          ),
+                              ],
+                            ),
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           );
         },

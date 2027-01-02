@@ -1,6 +1,7 @@
 import 'package:minusic/features/player/ui/lock_player.dart';
 import 'package:flutter/services.dart';
 import 'package:minusic/features/settings/data/app_settings_repository.dart';
+import 'package:minusic/features/settings/ui/settings_page.dart';
 import 'package:minusic/features/player/data/media_mute.dart';
 
 import 'dart:async';
@@ -505,6 +506,35 @@ Future<void> platformEvent(
 }
 
 void main() {
+  testWidgets('status bar restores the page style after leaving immersive routes', (tester) async {
+    await pumpShell(tester, engine: FakePlaybackEngine(const PlaybackSnapshot()));
+    await goTo(tester, '/library/settings');
+
+    final settingsRegion = tester.widget<AnnotatedRegion<SystemUiOverlayStyle>>(
+      find
+          .ancestor(
+            of: find.byType(SettingsPage),
+            matching: find.byType(AnnotatedRegion<SystemUiOverlayStyle>),
+          )
+          .first,
+    );
+    expect(settingsRegion.value.statusBarIconBrightness, Brightness.dark);
+
+    await goTo(tester, '/library/player');
+    expect(find.byType(PlayerPage), findsOneWidget);
+    await goTo(tester, '/library/settings');
+
+    final restoredRegion = tester.widget<AnnotatedRegion<SystemUiOverlayStyle>>(
+      find
+          .ancestor(
+            of: find.byType(SettingsPage),
+            matching: find.byType(AnnotatedRegion<SystemUiOverlayStyle>),
+          )
+          .first,
+    );
+    expect(restoredRegion.value.statusBarIconBrightness, Brightness.dark);
+  });
+
   testWidgets('lock surface limits controls and restores previous route', (tester) async {
     final engine = FakePlaybackEngine(
       const PlaybackSnapshot(currentTrackId: 'track-1', status: PlaybackStatus.playing),

@@ -5,6 +5,39 @@ import 'package:minusic/core/theme/app_theme.dart';
 import 'package:minusic/features/settings/data/app_settings_repository.dart';
 
 void main() {
+  test('status bar style follows the effective background contrast', () {
+    final light = statusBarStyleForBackground(Colors.white);
+    expect(light.statusBarColor, Colors.transparent);
+    expect(light.statusBarIconBrightness, Brightness.dark);
+    expect(light.statusBarBrightness, Brightness.light);
+
+    final dark = statusBarStyleForBackground(Colors.black);
+    expect(dark.statusBarColor, Colors.transparent);
+    expect(dark.statusBarIconBrightness, Brightness.light);
+    expect(dark.statusBarBrightness, Brightness.dark);
+  });
+
+  test('all themes choose readable status bar icons from their actual top background', () {
+    for (final brightness in Brightness.values) {
+      for (final material in AppMaterial.values) {
+        final theme = AppTheme.build(brightness: brightness, material: material);
+        final colors = theme.extension<AppColors>()!;
+        final gradient = theme.extension<AppMaterialStyle>()!.pageGradient;
+        final topBackground = gradient?.first ?? colors.background;
+        final overlayStyle = statusBarStyleForBackground(topBackground);
+        final iconColor = overlayStyle.statusBarIconBrightness == Brightness.light
+            ? Colors.white
+            : Colors.black;
+
+        expect(
+          colorContrastRatio(iconColor, topBackground),
+          greaterThanOrEqualTo(4.5),
+          reason: '$brightness $material',
+        );
+      }
+    }
+  });
+
   test('light theme exposes approved semantic colors', () {
     final theme = AppTheme.light;
     final colors = theme.extension<AppColors>();

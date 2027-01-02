@@ -1,11 +1,13 @@
 import 'package:drift/native.dart';
 // ignore: deprecated_member_use — 待设计重做迁移 material_ui
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:minusic/app.dart';
 import 'package:minusic/core/database/app_database.dart';
 import 'package:minusic/core/di/providers.dart';
+import 'package:minusic/core/theme/app_theme.dart';
 import 'package:minusic/features/onboarding/data/permission_repository.dart';
 
 class DeniedPermissionRepository implements AudioPermissionRepository {
@@ -47,5 +49,13 @@ void main() {
 
     final container = ProviderScope.containerOf(tester.element(find.byType(Scaffold)));
     expect(container.read(appDatabaseProvider), same(database));
+
+    final overlayRegion = tester.widget<AnnotatedRegion<SystemUiOverlayStyle>>(
+      find.byKey(const Key('app-status-bar-style')),
+    );
+    final background = Theme.of(tester.element(find.byType(Scaffold)))
+        .extension<AppColors>()!
+        .background;
+    expect(overlayRegion.value, statusBarStyleForBackground(background));
   });
 }

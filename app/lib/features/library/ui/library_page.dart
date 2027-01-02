@@ -724,12 +724,9 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with TrackSelection<L
         if (!didPop && _selecting) _exitSelecting();
       },
       child: AnnotatedRegion<SystemUiOverlayStyle>(
-        value: SystemUiOverlayStyle(
-          statusBarColor: Colors.transparent,
-          statusBarIconBrightness: isDark ? Brightness.light : Brightness.dark,
-          statusBarBrightness: isDark ? Brightness.dark : Brightness.light,
-          systemNavigationBarColor: Colors.transparent,
-        ),
+        value: statusBarStyleForBackground(
+          Theme.of(context).extension<AppMaterialStyle>()?.pageGradient?.first ?? background,
+        ).copyWith(systemNavigationBarColor: Colors.transparent),
         child: ColoredBox(
           color: background,
           child: Stack(

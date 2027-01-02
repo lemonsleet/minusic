@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 // ignore: deprecated_member_use — 待设计重做迁移 material_ui
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:minusic/core/router/page_transitions.dart';
 
 double _srgbChannelToLinear(double value) =>
@@ -19,6 +20,16 @@ double colorContrastRatio(Color a, Color b) {
   final light = la > lb ? la : lb;
   final dark = la > lb ? lb : la;
   return (light + 0.05) / (dark + 0.05);
+}
+
+SystemUiOverlayStyle statusBarStyleForBackground(Color background) {
+  final darkBackground =
+      colorContrastRatio(background, Colors.white) >= colorContrastRatio(background, Colors.black);
+  return SystemUiOverlayStyle(
+    statusBarColor: Colors.transparent,
+    statusBarIconBrightness: darkBackground ? Brightness.light : Brightness.dark,
+    statusBarBrightness: darkBackground ? Brightness.dark : Brightness.light,
+  );
 }
 
 double _clampUnit(double value) => value < 0 ? 0 : (value > 1 ? 1 : value);

@@ -1,5 +1,6 @@
 // ignore: deprecated_member_use — 待设计重做迁移 material_ui
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:minusic/core/di/providers.dart';
 import 'package:minusic/core/startup/startup_controller.dart';
@@ -111,20 +112,24 @@ class _MinusicAppState extends ConsumerState<MinusicApp> with WidgetsBindingObse
         final style = Theme.of(context).extension<AppMaterialStyle>();
         final gradient = style?.pageGradient;
         final media = MediaQuery.of(context);
-        final content = MediaQuery(
-          data: media.copyWith(
-            disableAnimations:
-                media.disableAnimations || settings.motionLevel == MotionLevel.reduced,
-          ),
-          child: FailedTrackScope(
-            notifier: failedTracks,
-            child: LockPlayerHost(
-              child: Stack(
-                children: [
-                  child ?? const SizedBox.shrink(),
-                  const _PlaybackNoticeHost(),
-                  const AppMessageOverlay(),
-                ],
+        final content = AnnotatedRegion<SystemUiOverlayStyle>(
+          key: const Key('app-status-bar-style'),
+          value: statusBarStyleForBackground(gradient?.first ?? appColorsOf(context).background),
+          child: MediaQuery(
+            data: media.copyWith(
+              disableAnimations:
+                  media.disableAnimations || settings.motionLevel == MotionLevel.reduced,
+            ),
+            child: FailedTrackScope(
+              notifier: failedTracks,
+              child: LockPlayerHost(
+                child: Stack(
+                  children: [
+                    child ?? const SizedBox.shrink(),
+                    const _PlaybackNoticeHost(),
+                    const AppMessageOverlay(),
+                  ],
+                ),
               ),
             ),
           ),
