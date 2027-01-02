@@ -3,263 +3,466 @@ import 'dart:async';
 // ignore: deprecated_member_use — 待设计重做迁移 material_ui
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:minusic/core/di/providers.dart';
 import 'package:minusic/core/theme/app_theme.dart';
 import 'package:minusic/l10n/app_localizations.dart';
 import 'package:minusic/shared/feedback/undo_controller.dart';
+import 'package:minusic/shared/widgets/app_dialog.dart';
 import 'package:minusic/ui/buttons.dart';
 import 'package:minusic/ui/icons.dart';
 import 'package:minusic/ui/tokens.dart';
 
-/// Root-overlay feedback replacing the in-flow `UndoFeedback` banner
-/// (DESIGN.md v1.12: zero layout占位, CLS=0).
+/// Root-overlay feedback with independent top and bottom slots.
 ///
-/// Success/info renders as the bottom message capsule (124dp above the
-/// screen bottom, keyboard+8; 3s auto-dismiss, 4.5s with an action, swipe
-/// either way to dismiss). Warning renders as the top important card
-/// (viewPadding.top + [UiTokens.importantToastTopOffset], danger bar,
-/// 5s auto-close — 6s with an action, paused while held or hovered — plus
-/// left/right swipe and close X; never intercepts Back).
+/// Top important card: slides in from above the screen (180ms) and exits to
+/// the top (140ms); reduced motion uses a 100ms pure fade. Bottom capsule:
+/// pure fade in/out (180ms / 140ms; reduced 100ms), pauses while held or
+/// hovered, and sits 32dp above the bottom on pages without a mini disc and
+/// 124dp elsewhere (keyboard + 8dp when the keyboard is visible).
 ///
-/// Deviation kept deliberately: when the action is reversible the capsule
-/// still offers 撤销 so existing undoable operations (favorite, queue edit,
-/// playlist removal) do not silently lose their only recovery path.
+/// Reversible actions keep their undo affordance deliberately so existing
+/// recovery paths (favorites, playlist removal, failed undo retry) stay intact.
 class AppMessageOverlay extends ConsumerStatefulWidget {
-  const AppMessageOverlay({super.key});
+  const AppMessageOverlay({super.key, this.routeInformationProvider});
+
+  /// Optional route source for tests or custom router setups. Production falls
+  /// back to `appRouterProvider`'s route information provider.
+  final RouteInformationProvider? routeInformationProvider;
 
   @override
   ConsumerState<AppMessageOverlay> createState() => _AppMessageOverlayState();
 }
 
-class _AppMessageOverlayState extends ConsumerState<AppMessageOverlay> {
-  Timer? _bottomTimer;
-  final _warningCountdown = _PauseableCountdown();
-  UndoAction? _shownWarning;
-  UndoAction? _shownBottom;
-  var _warningPointerDown = false;
-  var _warningHovering = false;
+class _AppMessageOverlayState extends ConsumerState<AppMessageOverlay>
+    with TickerProviderStateMixin {
+  late final AnimationController _topAnim = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 180),
+    reverseDuration: const Duration(milliseconds: 140),
+  );
+  late final AnimationController _bottomAnim = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 180),
+    reverseDuration: const Duration(milliseconds: 140),
+  );
+
+  final _topCountdown = _PauseableCountdown();
+  final _bottomCountdown = _PauseableCountdown();
+
+  UndoAction? _topSlot;
+  UndoAction? _bottomSlot;
+  var _topActive = false;
+  var _bottomActive = false;
+  var _topPointerDown = false;
+  var _topHovering = false;
+  var _bottomPointerDown = false;
+  var _bottomHovering = false;
+
+  RouteInformationProvider? _routeInfo;
+  var _location = '';
+  var _routeInitialized = false;
 
   @override
   void initState() {
     super.initState();
-    // Initial sync outside build so mounting over an existing pending action
-    // still arms the auto-close countdown without build side effects.
+    _routeInfo = widget.routeInformationProvider;
+    _bindRouteInfo();
+    appDialogOpenCount.addListener(_onDialogOpenCountChanged);
+    _topAnim.addStatusListener(_onTopStatus);
+    _bottomAnim.addStatusListener(_onBottomStatus);
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _schedule(ref.read(undoControllerProvider));
+      if (mounted) _applyIncoming(ref.read(undoControllerProvider));
     });
+  }
+
+  void _bindRouteInfo() {
+    final info = _routeInfo;
+    if (info == null) return;
+    _location = info.value.uri.path;
+    info.addListener(_onRouteInfoChanged);
+    _routeInitialized = true;
+  }
+
+  void _onRouteInfoChanged() {
+    final info = _routeInfo;
+    if (info == null || !mounted) return;
+    final next = info.value.uri.path;
+    if (next != _location) setState(() => _location = next);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final reduced = MediaQuery.disableAnimationsOf(context);
+    _topAnim
+      ..duration = Duration(milliseconds: reduced ? 100 : 180)
+      ..reverseDuration = Duration(milliseconds: reduced ? 100 : 140);
+    _bottomAnim
+      ..duration = Duration(milliseconds: reduced ? 100 : 180)
+      ..reverseDuration = Duration(milliseconds: reduced ? 100 : 140);
+    if (!_routeInitialized && widget.routeInformationProvider == null) {
+      _routeInfo = ref.read(appRouterProvider).routeInformationProvider;
+      _bindRouteInfo();
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant AppMessageOverlay oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!identical(oldWidget.routeInformationProvider, widget.routeInformationProvider) &&
+        widget.routeInformationProvider != null) {
+      _routeInfo?.removeListener(_onRouteInfoChanged);
+      _routeInfo = widget.routeInformationProvider;
+      _bindRouteInfo();
+    }
   }
 
   @override
   void dispose() {
-    _bottomTimer?.cancel();
-    _warningCountdown.cancel();
+    appDialogOpenCount.removeListener(_onDialogOpenCountChanged);
+    _routeInfo?.removeListener(_onRouteInfoChanged);
+    _topCountdown.cancel();
+    _bottomCountdown.cancel();
+    _topAnim.dispose();
+    _bottomAnim.dispose();
     super.dispose();
   }
 
-  void _schedule(UndoAction? action) {
-    final isWarning = action != null && action.tone == UndoTone.warning;
-    if (!isWarning) {
-      _warningCountdown.cancel();
-      _shownWarning = null;
-    } else if (!identical(action, _shownWarning)) {
-      _shownWarning = action;
-      _warningCountdown.cancel();
-      final hasAction = action.viewLabel != null || action.undoable;
-      final target = action;
-      _warningCountdown.start(Duration(seconds: hasAction ? 6 : 5), () {
-        if (mounted && identical(ref.read(undoControllerProvider), target)) {
-          ref.read(undoControllerProvider.notifier).clear();
-        }
-      });
-      if (_warningPointerDown || _warningHovering) {
-        _warningCountdown.pause();
-      }
-    }
-
-    if (action == null || action.tone == UndoTone.warning) {
-      _bottomTimer?.cancel();
-      _shownBottom = null;
-    } else if (!identical(action, _shownBottom)) {
-      _shownBottom = action;
-      _bottomTimer?.cancel();
-      final hasAction = action.undoable || action.viewLabel != null;
-      final target = action;
-      _bottomTimer = Timer(Duration(milliseconds: hasAction ? 4500 : 3000), () {
-        if (mounted && identical(ref.read(undoControllerProvider), target)) {
-          ref.read(undoControllerProvider.notifier).clear();
-        }
-      });
+  void _onTopStatus(AnimationStatus status) {
+    if (status == AnimationStatus.dismissed && !_topActive && mounted && _topSlot != null) {
+      setState(() => _topSlot = null);
     }
   }
 
-  void _syncWarningPause() {
-    if (_warningPointerDown || _warningHovering) {
-      _warningCountdown.pause();
-    } else {
-      _warningCountdown.resume();
+  void _onBottomStatus(AnimationStatus status) {
+    if (status == AnimationStatus.dismissed && !_bottomActive && mounted && _bottomSlot != null) {
+      setState(() => _bottomSlot = null);
     }
+  }
+
+  void _handleProviderEvent(UndoAction? previous, UndoAction? next) {
+    if (next == null) {
+      if (previous != null) {
+        if (identical(_topSlot, previous)) _closeTop(previous);
+        if (identical(_bottomSlot, previous)) _closeBottom(previous);
+      }
+      return;
+    }
+    _applyIncoming(next);
+  }
+
+  void _applyIncoming(UndoAction? action) {
+    if (action == null || !mounted) return;
+    if (action.tone == UndoTone.warning) {
+      if (_topActive && identical(_topSlot, action)) return;
+      setState(() {
+        _topSlot = action;
+        _topActive = true;
+      });
+      final hasAction = action.viewLabel != null || action.undoable;
+      final target = action;
+      _topCountdown.start(Duration(seconds: hasAction ? 6 : 5), () => _closeTop(target));
+      _syncTopPause();
+      _topAnim.forward(from: 0);
+      return;
+    }
+
+    final dialogOpen = appDialogOpenCount.value > 0;
+    if (dialogOpen) {
+      // Suppressed messages are dropped, never queued for after the dialog.
+      _closeBottom(null, false);
+      _dismissFromProvider(action);
+      return;
+    }
+    if (_bottomActive && identical(_bottomSlot, action)) return;
+    setState(() {
+      _bottomSlot = action;
+      _bottomActive = true;
+    });
+    final hasAction = action.undoable || action.viewLabel != null;
+    final target = action;
+    _bottomCountdown.start(
+      Duration(milliseconds: hasAction ? 4500 : 3000),
+      () => _closeBottom(target),
+    );
+    _syncBottomPause();
+    _bottomAnim.forward(from: 0);
+  }
+
+  void _dismissFromProvider(UndoAction target) {
+    if (!identical(ref.read(undoControllerProvider), target)) return;
+    ref.read(undoControllerProvider.notifier).dismiss(target);
+  }
+
+  void _closeTop([UndoAction? target]) {
+    final current = _topSlot;
+    if (!_topActive || current == null) return;
+    if (target != null && !identical(current, target)) return;
+    setState(() => _topActive = false);
+    _topCountdown.cancel();
+    _topAnim.reverse();
+    _dismissFromProvider(current);
+  }
+
+  void _closeBottom([UndoAction? target, bool syncProvider = true]) {
+    final current = _bottomSlot;
+    if (!_bottomActive || current == null) return;
+    if (target != null && !identical(current, target)) return;
+    setState(() => _bottomActive = false);
+    _bottomCountdown.cancel();
+    _bottomAnim.reverse();
+    if (syncProvider) _dismissFromProvider(current);
+  }
+
+  void _undoSlot(UndoAction action) {
+    unawaited(ref.read(undoControllerProvider.notifier).undoAction(action));
+  }
+
+  void _syncTopPause() {
+    if (_topPointerDown || _topHovering) {
+      _topCountdown.pause();
+    } else {
+      _topCountdown.resume();
+    }
+  }
+
+  void _onDialogOpenCountChanged() {
+    if (!mounted) return;
+    if (appDialogOpenCount.value > 0) _closeBottom();
+  }
+
+  void _syncBottomPause() {
+    if (_bottomPointerDown || _bottomHovering) {
+      _bottomCountdown.pause();
+    } else {
+      _bottomCountdown.resume();
+    }
+  }
+
+  bool get _hasMiniDisc {
+    final path = _location;
+    if (RegExp(r'^/(library|mine)/settings(/|$)').hasMatch(path)) return false;
+    if (RegExp(r'^/(library|mine)/sources$').hasMatch(path) || path == '/sources') return false;
+    return true;
   }
 
   @override
   Widget build(BuildContext context) {
-    ref.listen<UndoAction?>(undoControllerProvider, (previous, next) => _schedule(next));
-    final action = ref.watch(undoControllerProvider);
-    if (action == null) return const SizedBox.shrink();
+    ref.listen<UndoAction?>(undoControllerProvider, _handleProviderEvent);
     final colors = appColorsOf(context);
     final dark = Theme.of(context).brightness == Brightness.dark;
     final l10n = AppLocalizations.of(context)!;
-    final notifier = ref.read(undoControllerProvider.notifier);
     final media = MediaQuery.of(context);
+    final reduced = media.disableAnimations;
 
-    if (action.tone == UndoTone.warning) {
-      return Positioned(
-        top: media.viewPadding.top + UiTokens.importantToastTopOffset,
-        left: 16,
-        right: 16,
-        child: Semantics(
-          liveRegion: true,
-          child: Material(
-            type: MaterialType.transparency,
-            child: _SwipeDismiss(
-              resetToken: action,
-              onDismiss: notifier.clear,
-              onHoldChanged: (holding) {
-                _warningPointerDown = holding;
-                _syncWarningPause();
-              },
-              onHoverChanged: (hovering) {
-                _warningHovering = hovering;
-                _syncWarningPause();
-              },
-              child: Container(
-                padding: const EdgeInsets.fromLTRB(14, 10, 6, 10),
-                decoration: BoxDecoration(
-                  color: UiColors.elevatedSurface(context),
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: UiColors.elevatedBorder(context)),
-                  boxShadow: const [
-                    BoxShadow(color: Color(0x2E192B33), blurRadius: 18, offset: Offset(0, 8)),
-                  ],
-                ),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 4,
-                      height: 36,
-                      decoration: BoxDecoration(
-                        color: colors.danger,
-                        borderRadius: BorderRadius.circular(2),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    MinusicIcon(MinusicIcons.circleAlert, size: 20, color: colors.danger),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        action.message,
-                        style: TextStyle(
-                          color: dark ? const Color(0xFFECF2F5) : colors.text,
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
+    final topAction = _topSlot;
+    final bottomAction = _bottomSlot;
+
+    final keyboard = media.viewInsets.bottom;
+    final bottomOffset = keyboard > 0
+        ? keyboard + 8
+        : (_hasMiniDisc ? 124.0 : 32.0) + media.viewPadding.bottom;
+    final topOffset = media.viewPadding.top + UiTokens.importantToastTopOffset;
+    // Travel far enough to stay partially offscreen early in the curve while
+    // keeping most of the 180ms slide visible on screen.
+    final slideDistance = topOffset + 320;
+
+    return Positioned.fill(
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          if (topAction != null)
+            Positioned(
+              top: topOffset,
+              left: 16,
+              right: 16,
+              child: AnimatedBuilder(
+                animation: _topAnim,
+                builder: (context, child) {
+                  final rawValue = _topAnim.value.clamp(0.0, 1.0);
+                  final value = _topAnim.status == AnimationStatus.reverse
+                      ? 1 - Curves.easeIn.transform(1 - rawValue)
+                      : const Cubic(0.23, 1, 0.32, 1).transform(rawValue);
+                  return Transform.translate(
+                    offset: reduced ? Offset.zero : Offset(0, -(1 - value) * slideDistance),
+                    child: Opacity(opacity: reduced ? value : 1, child: child),
+                  );
+                },
+                child: Semantics(
+                  liveRegion: true,
+                  child: Material(
+                    type: MaterialType.transparency,
+                    child: _SwipeDismiss(
+                      resetToken: topAction,
+                      onDismiss: () => _closeTop(topAction),
+                      onHoldChanged: (holding) {
+                        _topPointerDown = holding;
+                        _syncTopPause();
+                      },
+                      onHoverChanged: (hovering) {
+                        _topHovering = hovering;
+                        _syncTopPause();
+                      },
+                      child: Container(
+                        padding: const EdgeInsets.fromLTRB(14, 10, 6, 10),
+                        decoration: BoxDecoration(
+                          color: UiColors.elevatedSurface(context),
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(color: UiColors.elevatedBorder(context)),
+                          boxShadow: const [
+                            BoxShadow(
+                              color: Color(0x2E192B33),
+                              blurRadius: 18,
+                              offset: Offset(0, 8),
+                            ),
+                          ],
+                        ),
+                        child: Row(
+                          children: [
+                            Container(
+                              width: 4,
+                              height: 36,
+                              decoration: BoxDecoration(
+                                color: colors.danger,
+                                borderRadius: BorderRadius.circular(2),
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Text(
+                                topAction.message,
+                                style: TextStyle(
+                                  color: dark ? const Color(0xFFECF2F5) : colors.text,
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                            if (topAction.viewLabel != null)
+                              TextButton(
+                                onPressed: () {
+                                  _closeTop(topAction);
+                                  topAction.onView?.call();
+                                },
+                                child: Text(topAction.viewLabel!),
+                              ),
+                            if (topAction.undoable)
+                              TextButton(
+                                onPressed: () => _undoSlot(topAction),
+                                child: Text(l10n.undo),
+                              ),
+                            UiIconButton(
+                              icon: MinusicIcons.close,
+                              plain: true,
+                              iconSize: 20,
+                              size: 48,
+                              semanticLabel: l10n.close,
+                              onPressed: () => _closeTop(topAction),
+                            ),
+                          ],
                         ),
                       ),
                     ),
-                    if (action.viewLabel != null)
-                      TextButton(
-                        onPressed: () {
-                          notifier.clear();
-                          action.onView?.call();
-                        },
-                        child: Text(action.viewLabel!),
-                      ),
-                    // A failed undo is re-queued as a warning; it must keep
-                    // its retry affordance or the recovery path is lost.
-                    if (action.undoable)
-                      TextButton(onPressed: () => notifier.undo(), child: Text(l10n.undo)),
-                    // No tooltip: this overlay sits beside the Navigator,
-                    // so there is no Overlay ancestor for RawTooltip.
-                    UiIconButton(
-                      icon: MinusicIcons.close,
-                      plain: true,
-                      iconSize: 20,
-                      size: 48,
-                      semanticLabel: l10n.close,
-                      onPressed: notifier.clear,
-                    ),
-                  ],
+                  ),
                 ),
               ),
             ),
-          ),
-        ),
-      );
-    }
-
-    final keyboard = media.viewInsets.bottom;
-    // Settings has no mini disc; other pages keep the capsule above it.
-    final bottom = keyboard > 0 ? keyboard + 8 : 124.0;
-    return Positioned(
-      left: 16,
-      right: 16,
-      bottom: bottom,
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 360),
-          child: Semantics(
-            liveRegion: true,
-            child: Material(
-              type: MaterialType.transparency,
-              child: _SwipeDismiss(
-                resetToken: action,
-                onDismiss: notifier.clear,
-                child: Container(
-                  constraints: const BoxConstraints(minHeight: 48),
-                  padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 11),
-                  decoration: BoxDecoration(
-                    color: colors.opaqueSurface,
-                    borderRadius: BorderRadius.circular(24),
-                    border: Border.all(color: colors.line),
-                    boxShadow: const [
-                      BoxShadow(color: Color(0x2E192B33), blurRadius: 18, offset: Offset(0, 8)),
-                    ],
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      MinusicIcon(
-                        MinusicIcons.circleCheck,
-                        size: 18,
-                        color: dark ? colors.accentFg : colors.accent,
-                      ),
-                      const SizedBox(width: 8),
-                      Flexible(
-                        child: Text(
-                          action.message,
-                          style: TextStyle(
-                            color: dark ? const Color(0xFFECF2F5) : colors.text,
-                            fontSize: 14,
+          if (bottomAction != null)
+            ValueListenableBuilder<int>(
+              valueListenable: appDialogOpenCount,
+              builder: (context, dialogCount, _) => dialogCount > 0
+                  ? const SizedBox.shrink()
+                  : Positioned(
+                      bottom: bottomOffset,
+                      left: 16,
+                      right: 16,
+                      child: Center(
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 360),
+                          child: Semantics(
+                            liveRegion: true,
+                            child: Material(
+                              type: MaterialType.transparency,
+                              child: FadeTransition(
+                                opacity: CurvedAnimation(
+                                  parent: _bottomAnim,
+                                  curve: Curves.easeOut,
+                                ),
+                                child: _SwipeDismiss(
+                                  resetToken: bottomAction,
+                                  onDismiss: () => _closeBottom(bottomAction),
+                                  onHoldChanged: (holding) {
+                                    _bottomPointerDown = holding;
+                                    _syncBottomPause();
+                                  },
+                                  onHoverChanged: (hovering) {
+                                    _bottomHovering = hovering;
+                                    _syncBottomPause();
+                                  },
+                                  child: Container(
+                                    constraints: const BoxConstraints(minHeight: 48),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 18,
+                                      vertical: 11,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: colors.opaqueSurface,
+                                      borderRadius: BorderRadius.circular(24),
+                                      border: Border.all(color: colors.line),
+                                      boxShadow: const [
+                                        BoxShadow(
+                                          color: Color(0x2E192B33),
+                                          blurRadius: 18,
+                                          offset: Offset(0, 8),
+                                        ),
+                                      ],
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        MinusicIcon(
+                                          MinusicIcons.circleCheck,
+                                          size: 18,
+                                          color: dark ? colors.accentFg : colors.accent,
+                                        ),
+                                        const SizedBox(width: 8),
+                                        Flexible(
+                                          child: Text(
+                                            bottomAction.message,
+                                            style: TextStyle(
+                                              color: dark ? const Color(0xFFECF2F5) : colors.text,
+                                              fontSize: 14,
+                                            ),
+                                          ),
+                                        ),
+                                        if (bottomAction.viewLabel != null) ...[
+                                          const SizedBox(width: 8),
+                                          TextButton(
+                                            onPressed: () {
+                                              _closeBottom(bottomAction);
+                                              bottomAction.onView?.call();
+                                            },
+                                            child: Text(bottomAction.viewLabel!),
+                                          ),
+                                        ] else if (bottomAction.undoable) ...[
+                                          const SizedBox(width: 8),
+                                          TextButton(
+                                            onPressed: () => _undoSlot(bottomAction),
+                                            child: Text(l10n.undo),
+                                          ),
+                                        ],
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
                           ),
                         ),
                       ),
-                      if (action.viewLabel != null) ...[
-                        const SizedBox(width: 8),
-                        TextButton(
-                          onPressed: () {
-                            notifier.clear();
-                            action.onView?.call();
-                          },
-                          child: Text(action.viewLabel!),
-                        ),
-                      ] else if (action.undoable) ...[
-                        const SizedBox(width: 8),
-                        TextButton(onPressed: () => notifier.undo(), child: Text(l10n.undo)),
-                      ],
-                    ],
-                  ),
-                ),
-              ),
+                    ),
             ),
-          ),
-        ),
+        ],
       ),
     );
   }

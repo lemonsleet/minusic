@@ -549,6 +549,30 @@
   "restorePreviewTitle": "Restore preview",
   "restoreConfirm": "Back up current data and continue",
   "restoreWorking": "Restoring…",
+  "restoreSummaryTitle": "Overwrite current data with this backup?",
+  "restoreSummaryTime": "Backup time",
+  "restoreSummaryCount": "{label}: {current} → {backup}",
+  "@restoreSummaryCount": {
+    "placeholders": {
+      "label": { "type": "String" },
+      "current": { "type": "int" },
+      "backup": { "type": "int" }
+    }
+  },
+  "restoreSummaryHistorySettings": "Recent plays and settings will also be replaced",
+  "restoreSummarySafetyNote": "A safety backup is exported before overwriting; replacement never starts if it fails.",
+  "restoreSummaryCancel": "Keep current data",
+  "restoreSummaryConfirm": "Back up and restore",
+  "restoreRollbackTitle": "Restore not completed; rolled back",
+  "restoreRollbackBody": "Writing the new data failed. Your previous {playlists} playlists and {favorites} favorites were restored; nothing was lost.",
+  "@restoreRollbackBody": {
+    "placeholders": {
+      "playlists": { "type": "int" },
+      "favorites": { "type": "int" }
+    }
+  },
+  "restoreRollbackNote": "The safety backup of your current data is preserved. Check the reason and retry or export diagnostics.",
+  "restoreGotIt": "Got it",
   "restoreSuccess": "Restored. Your previous data was safely backed up",
   "restoreFailed": "Restore failed. Current data is unchanged",
   "restoreUnresolved": "The backup references songs not in your current library. Scan or reconnect sources first.",

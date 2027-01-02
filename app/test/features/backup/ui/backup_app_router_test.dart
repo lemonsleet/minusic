@@ -204,6 +204,8 @@ void main() {
     expect(find.text('恢复预览'), findsOneWidget);
     await tester.tap(find.text('先备份当前数据并继续'));
     await _settle(tester);
+    await tester.tap(find.text('备份并恢复'));
+    await _settle(tester);
   }
 
   testWidgets(
