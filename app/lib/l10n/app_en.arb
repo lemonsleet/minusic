@@ -10,7 +10,6 @@
   "rippleDensity": "Spark density",
   "rippleBrightness": "Spark light",
   "rippleStreak": "Gold streaks",
-  "rippleIdle": "Idle speed",
   "rippleScale": "Ring size",
   "rippleError": "Could not access settings. Try again.",
   "appName": "minusic",

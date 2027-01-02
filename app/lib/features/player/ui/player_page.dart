@@ -62,7 +62,10 @@ class _PlayerPageState extends ConsumerState<PlayerPage> with SingleTickerProvid
   String? _dragEntryId;
   Future<void> _armChain = Future.value();
 
+  final _rippleKey = GlobalKey<PlayerRippleState>();
   double _swipe = 0;
+  bool _slideRight = false;
+  bool _swipeWasPlaying = false;
   double _pullOffset = 0;
   late final AnimationController _pullController = AnimationController(vsync: this);
   double _pullBegin = 0;
@@ -206,20 +209,32 @@ class _PlayerPageState extends ConsumerState<PlayerPage> with SingleTickerProvid
                     ..dragStartBehavior = DragStartBehavior.down
                     ..onStart = (_) {
                       _swipe = 0;
+                      _swipeWasPlaying = state.snapshot.status == PlaybackStatus.playing;
                     }
                     ..onUpdate = (details) {
                       _swipe += details.delta.dx;
+                      _rippleKey.currentState?.dragBy(details.delta.dx);
                     }
                     ..onEnd = (details) {
                       final speed = details.primaryVelocity ?? 0;
-                      if (_closing ||
+                      if (recognizer.cancelled ||
+                          _closing ||
                           _dragPosition != null ||
                           (_swipe.abs() < 64 && speed.abs() < 600)) {
+                        _rippleKey.currentState?.returnToCenter();
                         return;
                       }
                       final controls = ref.read(playerUiControllerProvider.notifier);
+                      _slideRight = (_swipe == 0 ? speed : _swipe) > 0;
+                      final change = _slideRight ? controls.swipeBack() : controls.next();
                       unawaited(
-                        (_swipe == 0 ? speed : _swipe) < 0 ? controls.next() : controls.swipeBack(),
+                        change.whenComplete(() {
+                          // At a queue boundary there may be no track change to settle the drag.
+                          if (mounted &&
+                              ref.read(playerUiControllerProvider).track?.id == track.id) {
+                            _rippleKey.currentState?.returnToCenter();
+                          }
+                        }),
                       );
                     };
                 },
@@ -284,9 +299,9 @@ class _PlayerPageState extends ConsumerState<PlayerPage> with SingleTickerProvid
                     bottom: false,
                     child: LayoutBuilder(
                       builder: (context, constraints) {
-                        final textScale = MediaQuery.textScalerOf(context).scale(1);
-                        final needsScroll = textScale > 1.3 || constraints.maxHeight < 600;
-                        final discSize = _discSize(context, constraints);
+                        final needsScroll =
+                            MediaQuery.textScalerOf(context).scale(1) > 1.3 ||
+                            constraints.maxHeight < 600;
                         final bottomPad =
                             playerButtonBottom + MediaQuery.viewPaddingOf(context).bottom;
                         final innerH = math.max(240.0, constraints.maxHeight - 10 - bottomPad);
@@ -326,184 +341,193 @@ class _PlayerPageState extends ConsumerState<PlayerPage> with SingleTickerProvid
                                     ),
                                   ),
                                 Expanded(
-                                  child: SingleChildScrollView(
-                                    physics: needsScroll
-                                        ? const ClampingScrollPhysics()
-                                        : const NeverScrollableScrollPhysics(),
-                                    child: Column(
-                                      mainAxisAlignment: MainAxisAlignment.center,
-                                      crossAxisAlignment: CrossAxisAlignment.center,
+                                  child: LayoutBuilder(
+                                    builder: (context, region) => Column(
+                                      crossAxisAlignment: CrossAxisAlignment.stretch,
                                       children: [
-                                        Center(
-                                          child: KeyedSubtree(
-                                            key: _discKey,
-                                            child: !legacy
-                                                ? PlayerRipple(
-                                                    size: discSize,
-                                                    playing: isPlaying,
-                                                    path: track?.artworkRef,
-                                                    label: playLabel,
-                                                    onTap: track == null ? null : _onMainPlayButton,
-                                                  )
-                                                : VinylDisc(
-                                                    size: discSize,
-                                                    playing:
-                                                        state.snapshot.status ==
-                                                        PlaybackStatus.playing,
-                                                    artworkPath: track?.artworkRef,
-                                                    semanticsLabel: track == null
-                                                        ? l10n.openPlayerEmpty
-                                                        : (isPlaying
-                                                              ? l10n.pauseTrack(track.title)
-                                                              : l10n.playTrack(track.title)),
-                                                    onTap: track == null
-                                                        ? null
-                                                        : () => ref
-                                                              .read(
-                                                                playerUiControllerProvider.notifier,
-                                                              )
-                                                              .togglePlay(),
-                                                    progress: durationMs == 0
-                                                        ? 0
-                                                        : (positionMs / durationMs)
-                                                              .clamp(0.0, 1.0)
-                                                              .toDouble(),
-                                                    onArmDragStart: () {
-                                                      _dragEntryId = state.snapshot.currentEntryId;
-                                                    },
-                                                    onArmCancel: () {
-                                                      _dragEntryId = null;
-                                                    },
-                                                    onArmRelease: track == null
-                                                        ? null
-                                                        : (ratio) => _onArmRelease(ratio),
+                                        Expanded(
+                                          child: legacy
+                                              ? SingleChildScrollView(
+                                                  physics: needsScroll
+                                                      ? const ClampingScrollPhysics()
+                                                      : const NeverScrollableScrollPhysics(),
+                                                  child: Center(
+                                                    child: VinylDisc(
+                                                      key: _discKey,
+                                                      size: _discSize(context, constraints),
+                                                      playing:
+                                                          state.snapshot.status ==
+                                                          PlaybackStatus.playing,
+                                                      artworkPath: track?.artworkRef,
+                                                      semanticsLabel: track == null
+                                                          ? l10n.openPlayerEmpty
+                                                          : (isPlaying
+                                                                ? l10n.pauseTrack(track.title)
+                                                                : l10n.playTrack(track.title)),
+                                                      progress: durationMs == 0
+                                                          ? 0
+                                                          : (positionMs / durationMs)
+                                                                .clamp(0.0, 1.0)
+                                                                .toDouble(),
+                                                      onArmDragStart: () {
+                                                        _dragEntryId =
+                                                            state.snapshot.currentEntryId;
+                                                      },
+                                                      onArmCancel: () {
+                                                        _dragEntryId = null;
+                                                      },
+                                                      onArmRelease: track == null
+                                                          ? null
+                                                          : (ratio) => _onArmRelease(ratio),
+                                                    ),
                                                   ),
-                                          ),
+                                                )
+                                              : PlayerRipple(
+                                                  key: _rippleKey,
+                                                  regionHeight: region.maxHeight,
+                                                  playing:
+                                                      track != null &&
+                                                      (state.snapshot.status ==
+                                                              PlaybackStatus.playing ||
+                                                          (state.snapshot.status ==
+                                                                  PlaybackStatus.loading &&
+                                                              _swipeWasPlaying)),
+                                                  track: track,
+                                                  slideRight: _slideRight,
+                                                ),
                                         ),
                                         if (state.actionFeedback != null ||
                                             state.snapshot.error != null ||
                                             state.snapshot.status == PlaybackStatus.deviceLost)
-                                          Padding(
-                                            padding: const EdgeInsets.only(top: 10),
-                                            child: _PlayerTopFeedbackColumn(
-                                              feedback: state.actionFeedback != null
-                                                  ? Semantics(
-                                                      key: playerFeedbackKey,
-                                                      liveRegion: true,
-                                                      child: _InlineFeedback(
-                                                        text: _feedbackText(
-                                                          l10n,
-                                                          state,
-                                                          title: track?.title ?? '',
-                                                        ),
-                                                        actionLabel: state.canUndo
-                                                            ? l10n.undo
-                                                            : null,
-                                                        onAction: state.canUndo
-                                                            ? () => ref
-                                                                  .read(
-                                                                    playerUiControllerProvider
-                                                                        .notifier,
-                                                                  )
-                                                                  .undo()
-                                                            : null,
-                                                      ),
-                                                    )
-                                                  : null,
-                                              errorText:
-                                                  (state.snapshot.error != null ||
-                                                      state.snapshot.status ==
-                                                          PlaybackStatus.deviceLost)
-                                                  ? (state.snapshot.status ==
-                                                            PlaybackStatus.deviceLost
-                                                        ? l10n.deviceLost
-                                                        : playbackErrorMessage(
+                                          ConstrainedBox(
+                                            constraints: BoxConstraints(
+                                              maxHeight: region.maxHeight * .45,
+                                            ),
+                                            child: SingleChildScrollView(
+                                              child: _PlayerTopFeedbackColumn(
+                                                feedback: state.actionFeedback != null
+                                                    ? Semantics(
+                                                        key: playerFeedbackKey,
+                                                        liveRegion: true,
+                                                        child: _InlineFeedback(
+                                                          text: _feedbackText(
                                                             l10n,
-                                                            state.snapshot.error,
-                                                          ))
-                                                  : null,
-                                              errorActionLabel:
-                                                  state.snapshot.status == PlaybackStatus.deviceLost
-                                                  ? l10n.resume
-                                                  : l10n.retry,
-                                              onErrorAction:
-                                                  state.snapshot.status == PlaybackStatus.deviceLost
-                                                  ? () => ref
-                                                        .read(playerUiControllerProvider.notifier)
-                                                        .togglePlay()
-                                                  : () => ref
-                                                        .read(playerUiControllerProvider.notifier)
-                                                        .retry(),
+                                                            state,
+                                                            title: track?.title ?? '',
+                                                          ),
+                                                          actionLabel: state.canUndo
+                                                              ? l10n.undo
+                                                              : null,
+                                                          onAction: state.canUndo
+                                                              ? () => ref
+                                                                    .read(
+                                                                      playerUiControllerProvider
+                                                                          .notifier,
+                                                                    )
+                                                                    .undo()
+                                                              : null,
+                                                        ),
+                                                      )
+                                                    : null,
+                                                errorText:
+                                                    (state.snapshot.error != null ||
+                                                        state.snapshot.status ==
+                                                            PlaybackStatus.deviceLost)
+                                                    ? (state.snapshot.status ==
+                                                              PlaybackStatus.deviceLost
+                                                          ? l10n.deviceLost
+                                                          : playbackErrorMessage(
+                                                              l10n,
+                                                              state.snapshot.error,
+                                                            ))
+                                                    : null,
+                                                errorActionLabel:
+                                                    state.snapshot.status ==
+                                                        PlaybackStatus.deviceLost
+                                                    ? l10n.resume
+                                                    : l10n.retry,
+                                                onErrorAction:
+                                                    state.snapshot.status ==
+                                                        PlaybackStatus.deviceLost
+                                                    ? () => ref
+                                                          .read(playerUiControllerProvider.notifier)
+                                                          .togglePlay()
+                                                    : () => ref
+                                                          .read(playerUiControllerProvider.notifier)
+                                                          .retry(),
+                                              ),
                                             ),
                                           ),
+                                        pad(
+                                          Row(
+                                            crossAxisAlignment: CrossAxisAlignment.center,
+                                            children: [
+                                              Expanded(
+                                                child: Column(
+                                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                                  children: [
+                                                    Text(
+                                                      track?.title ?? l10n.openPlayerEmpty,
+                                                      key: playerTitleKey,
+                                                      maxLines: 1,
+                                                      overflow: TextOverflow.ellipsis,
+                                                      textAlign: TextAlign.left,
+                                                      style: TextStyle(
+                                                        color: Colors.white,
+                                                        fontSize: 28,
+                                                        fontWeight: FontWeight.w600,
+                                                        height: 1.35,
+                                                      ),
+                                                    ),
+                                                    const SizedBox(height: 4),
+                                                    Text(
+                                                      track == null
+                                                          ? ''
+                                                          : track.artistName.trim().isEmpty
+                                                          ? l10n.unknownArtist
+                                                          : track.artistName,
+                                                      key: playerArtistKey,
+                                                      maxLines: 1,
+                                                      overflow: TextOverflow.ellipsis,
+                                                      textAlign: TextAlign.left,
+                                                      style: TextStyle(
+                                                        color: Colors.white70,
+                                                        fontSize: 15,
+                                                        fontWeight: FontWeight.w400,
+                                                        height: 1.4,
+                                                      ),
+                                                    ),
+                                                  ],
+                                                ),
+                                              ),
+                                              if (!widget.locked)
+                                                _PlayerIconButton(
+                                                  key: playerFavoriteKey,
+                                                  icon: state.isFavorite
+                                                      ? MinusicIcons.heartFilled
+                                                      : MinusicIcons.heart,
+                                                  iconSize: 22,
+                                                  label: state.isFavorite
+                                                      ? l10n.favoriteStateOn(track?.title ?? '')
+                                                      : l10n.favoriteStateOff(track?.title ?? ''),
+                                                  selected: state.isFavorite,
+                                                  favorite: true,
+                                                  onTap: track == null
+                                                      ? null
+                                                      : () => ref
+                                                            .read(
+                                                              playerUiControllerProvider.notifier,
+                                                            )
+                                                            .toggleFavorite(),
+                                                ),
+                                            ],
+                                          ),
+                                        ),
+                                        const SizedBox(height: 10),
                                       ],
                                     ),
                                   ),
                                 ),
-                                pad(
-                                  Row(
-                                    crossAxisAlignment: CrossAxisAlignment.center,
-                                    children: [
-                                      Expanded(
-                                        child: Column(
-                                          crossAxisAlignment: CrossAxisAlignment.start,
-                                          children: [
-                                            Text(
-                                              track?.title ?? l10n.openPlayerEmpty,
-                                              key: playerTitleKey,
-                                              maxLines: 1,
-                                              overflow: TextOverflow.ellipsis,
-                                              textAlign: TextAlign.left,
-                                              style: TextStyle(
-                                                color: Colors.white,
-                                                fontSize: 28,
-                                                fontWeight: FontWeight.w600,
-                                                height: 1.35,
-                                              ),
-                                            ),
-                                            const SizedBox(height: 4),
-                                            Text(
-                                              track == null
-                                                  ? ''
-                                                  : track.artistName.trim().isEmpty
-                                                  ? l10n.unknownArtist
-                                                  : track.artistName,
-                                              key: playerArtistKey,
-                                              maxLines: 1,
-                                              overflow: TextOverflow.ellipsis,
-                                              textAlign: TextAlign.left,
-                                              style: TextStyle(
-                                                color: Colors.white70,
-                                                fontSize: 15,
-                                                fontWeight: FontWeight.w400,
-                                                height: 1.4,
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                      if (!widget.locked)
-                                        _PlayerIconButton(
-                                          key: playerFavoriteKey,
-                                          icon: state.isFavorite
-                                              ? MinusicIcons.heartFilled
-                                              : MinusicIcons.heart,
-                                          iconSize: 22,
-                                          label: state.isFavorite
-                                              ? l10n.favoriteStateOn(track?.title ?? '')
-                                              : l10n.favoriteStateOff(track?.title ?? ''),
-                                          selected: state.isFavorite,
-                                          favorite: true,
-                                          onTap: track == null
-                                              ? null
-                                              : () => ref
-                                                    .read(playerUiControllerProvider.notifier)
-                                                    .toggleFavorite(),
-                                        ),
-                                    ],
-                                  ),
-                                ),
-                                const SizedBox(height: 10),
                                 pad(
                                   KeyedSubtree(
                                     key: _progressKey,
@@ -604,9 +628,12 @@ class _PlayerPageState extends ConsumerState<PlayerPage> with SingleTickerProvid
                                         label: l10n.previousTrack,
                                         onTap: track == null
                                             ? null
-                                            : () => ref
-                                                  .read(playerUiControllerProvider.notifier)
-                                                  .previous(),
+                                            : () {
+                                                _slideRight = true;
+                                                ref
+                                                    .read(playerUiControllerProvider.notifier)
+                                                    .previous();
+                                              },
                                       ),
                                       Semantics(
                                         key: navCenterKey,
@@ -635,9 +662,12 @@ class _PlayerPageState extends ConsumerState<PlayerPage> with SingleTickerProvid
                                         label: l10n.nextTrack,
                                         onTap: track == null
                                             ? null
-                                            : () => ref
-                                                  .read(playerUiControllerProvider.notifier)
-                                                  .next(),
+                                            : () {
+                                                _slideRight = false;
+                                                ref
+                                                    .read(playerUiControllerProvider.notifier)
+                                                    .next();
+                                              },
                                       ),
                                       if (widget.locked)
                                         const SizedBox(width: 32)
@@ -1556,6 +1586,15 @@ class _PullDownRecognizer extends OneSequenceGestureRecognizer {
 class _SongSwipeRecognizer extends HorizontalDragGestureRecognizer {
   _SongSwipeRecognizer(this.canStart);
   final bool Function(Offset) canStart;
+  bool cancelled = false;
+
+  // Flutter reports an accepted drag as onEnd even on pointer cancellation.
+  @override
+  void handleEvent(PointerEvent event) {
+    cancelled = event is PointerCancelEvent;
+    super.handleEvent(event);
+  }
+
   @override
   bool isPointerAllowed(PointerEvent event) =>
       canStart(event.position) && super.isPointerAllowed(event);

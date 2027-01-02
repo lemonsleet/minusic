@@ -1,5 +1,18 @@
 # 项目跨会话交接
 
+> **2027-01-02 · 水波纹与封面分层复验通过**　水波纹作为固定底层持续运行，当前封面和相邻封面在其上方独立跟手滑动。向左拖动展示下一首封面，向右拖动展示上一首封面；未达阈值或取消时平滑回位，达到阈值后更新封面、曲名及关联信息。切歌加载期间，播放中的水波纹保持连续，暂停状态不会误显示。
+>
+> - 最终门禁：`flutter test --no-pub --concurrency=3 -r expanded` 输出 `02:11 +820: All tests passed!`；`flutter analyze --no-pub` 输出 `No issues found! (ran in 88.9s)`；`:app:testDebugUnitTest` 输出 `BUILD SUCCESSFUL in 43s`，XML 汇总 31 项；独立 debug APK 输出 `BUILD SUCCESSFUL in 2m 24s`。日志分别为 `app/build/ripple-layered-suite.log`、`ripple-layered-analyze.log`、`ripple-layered-native.log`、`ripple-layered-apk.log`。
+> - 真机 Xiaomi 2201122C（`ae7b51b1`，Android 15），独立包 `com.lemonsleet.minusic.ripplecheck`。`app/build/ripple-layered-confirm.mp4` 及 `app/build/ripple-layered-confirm-frames/` 连续帧确认：约 2.5–4.0 秒右拖上一首封面从左侧进入并切到 `NO COPYRIGHT ASIAN MUSIC`；约 7.5–9.5 秒短拖回弹且曲名不变；约 12.5–14 秒左拖切到 `Old City`。手势中波纹固定、纹理持续变化，点按封面后媒体会话仍为 `PLAYING(3)`。测试曲目无内嵌封面，故显示相同占位图。旧录屏 `ripple-layered-final-check.mp4` 与 `ripple-layered-focused-gestures.mp4` 不作为通过证据。
+> - 正式包 `com.lemonsleet.minusic` 未覆盖、未清数据。独立包数据库备份 `app/build/ripple-layered-original.sqlite` 为 356352 字节，`integrity_check` 为 `ok`，SHA-256 为 `4060cfda0571a525c4269f6ed7633bbd08df4ad340ed27ea90418b155be64b1b`。已通过 `run-as ... cat > files/minusic.sqlite` 恢复，手机端 `sha256sum` 与备份一致，WAL、SHM、Journal 文件均已删除。
+
+> **2027-01-02 · 播放页水波与横滑切歌**　独立分支 `t3/adaptive-ripple-swipe-cover`。保留二级播放页原有进入与下拉退出转场，横滑切歌仍触发一次中等触感。水波按宽高适配，缩放上限 1×，移除待机波速。仅播放时显示波纹，淡入、淡出各 1 秒。横拖时从队列副本取相邻封面，两张封面跟手移动。松手后按剩余距离缓出 320–560ms，短拖或取消时 320ms 回位。减少动态时直接切换并停用波动。
+
+- `dart format --output=none --set-exit-if-changed` 检查本轮四个手写 Dart 文件，输出 `Formatted 4 files (0 changed)`。`flutter analyze --no-pub` 输出 `No issues found! (ran in 117.2s)`。
+- `flutter test --no-pub --concurrency=3 -r expanded` 输出 `02:36 +819: All tests passed!`，覆盖 320×800、430×932、390×630 的居中与边距、点按、显隐中间帧、拖动停留、反向回拖、取消、短拖、双向换图与减少动态。
+- `app/android` 下 `./gradlew.bat :app:testDebugUnitTest --offline --max-workers=2` 输出 `BUILD SUCCESSFUL in 40s`，XML 汇总 31 项。独立调试包构建输出 `BUILD SUCCESSFUL in 1m 9s`，`adb install -r -t` 输出 `Success`。
+- Xiaomi 2201122C，Android 15，0.2.0+9，独立包 `com.lemonsleet.minusic.ripplecheck`。两首静音样本实测显隐、短滑回位、慢速左滑下一首和右滑上一首，录屏在本地 `app/build/ripple-swipe-demo.mp4`。测试后移除样本并恢复独立包曲库，SHA-256 校验一致，原应用未覆盖。
+
 > **底栏遮挡调整**　响应曲库截图反馈，一级底栏的渐隐从安全区底边上方 112dp 开始，12dp 处达到 32%，之后保持半透明。胶囊主投影由 22% 降到 12%，保留按钮热区、触感、转场、减少动态与 150dp 留白。按新视觉要求更新像素与阴影测试，先复现旧版两项失败，再验证通过。Flutter 测试渲染中，明暗模式的末行底部均比小唱片顶部高 63dp。真机未测，待检查滑动时的歌名、封面及菜单可见性。
 
 - `dart format --output=none --set-exit-if-changed $files` 输出 `Formatted 5 files (0 changed)`，`flutter analyze --no-pub` 输出 `No issues found! (ran in 87.5s)`。

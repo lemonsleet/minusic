@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 // ignore: deprecated_member_use — project material import convention
@@ -7,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:holographic_ring/holographic_ring.dart';
 import 'package:minusic/core/theme/app_theme.dart';
+import 'package:minusic/features/library/data/library_models.dart';
 import 'package:minusic/features/library/ui/cover_palette.dart';
 import 'package:minusic/features/player/domain/playback_models.dart';
 import 'package:minusic/features/player/ui/player_providers.dart';
@@ -70,20 +72,133 @@ final playerRhythmProvider = Provider.autoDispose<RhythmController>((ref) {
   return controller;
 });
 
-class PlayerRipple extends ConsumerWidget {
+class PlayerRipple extends ConsumerStatefulWidget {
   const PlayerRipple({
     super.key,
-    required this.size,
-    required this.path,
+    required this.regionHeight,
+    required this.track,
     required this.playing,
-    required this.label,
-    required this.onTap,
+    required this.slideRight,
   });
-  final double size;
-  final String? path;
+
+  final double regionHeight;
+  final Track? track;
   final bool playing;
-  final String label;
-  final VoidCallback? onTap;
+  final bool slideRight;
+
+  @override
+  ConsumerState<PlayerRipple> createState() => PlayerRippleState();
+}
+
+class PlayerRippleState extends ConsumerState<PlayerRipple> with SingleTickerProviderStateMixin {
+  // Offset in page widths. The current and adjacent covers share this position.
+  late final _offset = AnimationController(vsync: this, lowerBound: -1, value: 0);
+  Track? _neighbor;
+
+  void dragBy(double dx) {
+    if (MediaQuery.disableAnimationsOf(context)) return;
+    final next = _offset.value + dx / context.size!.width;
+    if (next.sign != _offset.value.sign) {
+      final controls = ref.read(playerUiControllerProvider.notifier);
+      setState(() => _neighbor = next == 0 ? null : controls.swipePreview(previous: next > 0));
+    }
+    _offset.value = next;
+  }
+
+  @override
+  void didUpdateWidget(PlayerRipple oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.track?.id == widget.track?.id) return;
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _offset.value = 0;
+      _neighbor = null;
+      return;
+    }
+    // Swap the roles without moving either cover on the commit frame.
+    _neighbor = oldWidget.track;
+    _offset.value += widget.slideRight ? -1 : 1;
+    returnToCenter(committed: true);
+  }
+
+  void returnToCenter({bool committed = false}) {
+    final duration = committed ? 320 + (240 * _offset.value.abs()).round() : 320;
+    _offset
+        .animateTo(
+          0,
+          duration: Duration(milliseconds: duration),
+          curve: Curves.easeOut,
+        )
+        .then((_) {
+          if (mounted) setState(() => _neighbor = null);
+        });
+  }
+
+  @override
+  void dispose() {
+    _offset.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final reduced = MediaQuery.disableAnimationsOf(context);
+    final scale = ref.watch(rippleSettingsProvider).value?[RippleParam.scale] ?? 1;
+    return LayoutBuilder(
+      builder: (context, bounds) {
+        // Mirror the space used by the metadata above the slider. On very short
+        // screens keep at least half the available height for the artwork.
+        final inset = math.min(widget.regionHeight - bounds.maxHeight, bounds.maxHeight / 2);
+        final side =
+            math.max(0.0, math.min(bounds.maxWidth, bounds.maxHeight - inset) - 20) * scale;
+        Widget cover(Track? track, {required bool current}) {
+          return AnimatedBuilder(
+            key: ValueKey(track?.id),
+            animation: _offset,
+            child: _TrackArtwork(
+              key: ValueKey('cover-${track?.id}'),
+              size: side,
+              path: track?.artworkRef,
+            ),
+            builder: (context, child) {
+              final x = reduced ? 0.0 : _offset.value;
+              final page = current ? x : x - x.sign;
+              return Transform.translate(offset: Offset(page * bounds.maxWidth, 0), child: child);
+            },
+          );
+        }
+
+        return Padding(
+          padding: EdgeInsets.only(top: inset),
+          child: ClipRect(
+            child: Center(
+              child: ExcludeSemantics(
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    _RippleBackground(
+                      size: side,
+                      playing: widget.playing,
+                      path: widget.track?.artworkRef,
+                    ),
+                    if (!reduced && _neighbor != null) cover(_neighbor, current: false),
+                    cover(widget.track, current: true),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _RippleBackground extends ConsumerWidget {
+  const _RippleBackground({required this.size, required this.playing, required this.path});
+
+  final double size;
+  final bool playing;
+  final String? path;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -91,56 +206,75 @@ class PlayerRipple extends ConsumerWidget {
     double param(RippleParam p) => settings?[p] ?? p.initial;
     final reduced = MediaQuery.disableAnimationsOf(context);
     final cover = ref.watch(playerCoverProvider(path)).value;
-    final rhythm = reduced ? null : ref.watch(playerRhythmProvider);
-    final colors = Theme.of(context).extension<AppColors>()!;
+    final rhythm = reduced || !playing ? null : ref.watch(playerRhythmProvider);
     return TweenAnimationBuilder<double>(
-      tween: Tween(begin: reduced ? 1 : .96, end: 1),
-      duration: Duration(milliseconds: reduced ? 0 : 220),
-      curve: const Cubic(.23, 1, .32, 1),
-      builder: (context, value, child) =>
-          Transform.scale(scale: value * param(RippleParam.scale), child: child),
+      tween: Tween(begin: 0, end: playing ? 1 : 0),
+      duration: reduced ? Duration.zero : const Duration(seconds: 1),
+      curve: Curves.easeInOut,
+      builder: (context, opacity, child) =>
+          opacity == 0 ? const SizedBox.shrink() : Opacity(opacity: opacity, child: child),
+      child: HolographicRing(
+        style: HolographicRingStyle.waterRipple,
+        size: size,
+        backgroundImage: cover,
+        introDuration: Duration.zero,
+        isAnimating: playing && !reduced,
+        rhythmAmount: param(RippleParam.rhythm),
+        glowStrength: param(RippleParam.glow),
+        waterRipple: WaterRippleConfig(
+          edgeRange: param(RippleParam.edge),
+          refractionStrength: param(RippleParam.refraction),
+          waveSpeed: param(RippleParam.speed),
+          particleDensity: param(RippleParam.density),
+          particleBrightness: param(RippleParam.brightness),
+          streakIntensity: param(RippleParam.streak),
+        ),
+        rhythm: rhythm,
+        rhythmMode: HolographicRhythmMode.beatWave,
+      ),
+    );
+  }
+}
+
+class _TrackArtwork extends ConsumerWidget {
+  const _TrackArtwork({super.key, required this.size, required this.path});
+
+  final double size;
+  final String? path;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final cover = ref.watch(playerCoverProvider(path)).value;
+    final colors = Theme.of(context).extension<AppColors>()!;
+    // Match the shader's circular crop so the artwork stays still during fades.
+    final diameter = size * 298 / 541;
+    return SizedBox.square(
+      dimension: size,
       child: Stack(
         alignment: Alignment.center,
         children: [
-          if (cover == null)
-            ExcludeSemantics(
-              child: Container(
-                width: size * .55,
-                height: size * .55,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [colors.accentSoft, colors.surface],
+          SizedBox.square(
+            dimension: diameter,
+            child: cover != null
+                ? ClipOval(
+                    child: RawImage(image: cover, fit: BoxFit.cover),
+                  )
+                : Container(
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      gradient: LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [colors.accentSoft, colors.surface],
+                      ),
+                    ),
+                    alignment: Alignment.center,
+                    child: MinusicIcon(
+                      MinusicIcons.music,
+                      size: size * .19,
+                      color: colors.accentFg,
+                    ),
                   ),
-                ),
-                alignment: Alignment.center,
-                child: MinusicIcon(MinusicIcons.music, size: size * .19, color: colors.accentFg),
-              ),
-            ),
-          HolographicRing(
-            style: HolographicRingStyle.waterRipple,
-            size: size,
-            backgroundImage: cover,
-            introDuration: const Duration(milliseconds: 220),
-            isAnimating: !reduced,
-            animationSpeed: playing ? 1 : param(RippleParam.idle),
-            rhythmAmount: param(RippleParam.rhythm),
-            glowStrength: param(RippleParam.glow),
-            waterRipple: WaterRippleConfig(
-              edgeRange: param(RippleParam.edge),
-              refractionStrength: param(RippleParam.refraction),
-              waveSpeed: param(RippleParam.speed),
-              particleDensity: param(RippleParam.density),
-              particleBrightness: param(RippleParam.brightness),
-              streakIntensity: param(RippleParam.streak),
-            ),
-            rhythm: playing ? rhythm : null,
-            rhythmMode: HolographicRhythmMode.beatWave,
-            semanticsLabel: label,
-            // Playback commands already trigger the project haptic.
-            onTap: onTap,
           ),
         ],
       ),

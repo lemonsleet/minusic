@@ -6,6 +6,7 @@ import 'package:minusic/features/player/data/media_mute.dart';
 
 import 'dart:async';
 import 'dart:math' as math;
+import 'dart:ui' as ui show Image;
 import 'dart:ui' show Tristate;
 
 import 'package:drift/native.dart';
@@ -23,6 +24,7 @@ import 'package:minusic/features/collections/data/favorite_repository.dart';
 import 'package:minusic/features/collections/data/playlist_repository.dart';
 import 'package:minusic/features/library/data/library_models.dart';
 import 'package:minusic/features/library/data/library_repository.dart';
+import 'package:minusic/features/library/ui/cover_palette.dart';
 import 'package:minusic/features/library/ui/library_controller.dart';
 import 'package:minusic/features/library/ui/library_page.dart';
 import 'package:minusic/features/onboarding/data/permission_repository.dart';
@@ -420,12 +422,13 @@ class FakePlaybackEngine implements PlaybackEngine {
   Future<void> dispose() => _events.close();
 }
 
-Track testTrack({String id = 'track-1', String title = '测试歌曲'}) {
+Track testTrack({String id = 'track-1', String title = '测试歌曲', String? artworkRef}) {
   return Track(
     id: id,
     title: title,
     artistName: '测试歌手',
     uri: 'content://audio/$id',
+    artworkRef: artworkRef,
     availability: 'available',
     durationMs: 297000,
   );
@@ -440,6 +443,7 @@ Future<ProviderContainer> pumpShell(
   AppSettings? settings,
   bool reducedMotion = false,
   bool legacyVinyl = false,
+  Map<String, ui.Image>? covers,
 }) async {
   final database = AppDatabase.forTest(NativeDatabase.memory());
   addTearDown(database.close);
@@ -456,6 +460,10 @@ Future<ProviderContainer> pumpShell(
     overrides: [
       if (settings != null) appSettingsProvider.overrideWith((ref) => Stream.value(settings)),
       if (legacyVinyl) legacyVinylProvider.overrideWithValue(true),
+      if (covers != null) ...[
+        playerCoverProvider.overrideWith((ref, path) async => covers[path]),
+        playerPaletteProvider.overrideWith((ref, path) async => defaultAlbumPalette),
+      ],
       appDatabaseProvider.overrideWithValue(database),
       audioPermissionRepositoryProvider.overrideWithValue(FakePermissionRepository()),
       libraryRepositoryProvider.overrideWithValue(FakeLibraryRepository(tracks ?? [testTrack()])),
@@ -698,7 +706,9 @@ void main() {
     expect(engine.commands, isEmpty);
   });
 
-  testWidgets('mini disc opens a beat-driven ripple, then idles after a tap', (tester) async {
+  testWidgets('only the play button toggles playback and the ripple fades both ways', (
+    tester,
+  ) async {
     final engine = FakePlaybackEngine(
       PlaybackSnapshot(currentTrackId: 'track-1', status: PlaybackStatus.playing),
       currentTrack: testTrack(),
@@ -715,13 +725,252 @@ void main() {
     expect(ring().rhythmMode, HolographicRhythmMode.beatWave);
     expect(ring().rhythm, isNotNull);
     expect(ring().isAnimating, isTrue);
-    await tester.tap(find.byKey(holographicRingKey));
+    expect(ring().onTap, isNull);
+    final stage = find.byType(PlayerRipple);
+    final cover = find.byKey(const ValueKey('cover-track-1'));
+    await tester.tapAt(tester.getCenter(stage));
     await settle(tester);
-    expect(engine.commands.any((c) => c.startsWith('toggle:')), isTrue);
-    engine.emit(engine.snapshot.copyWith(status: PlaybackStatus.paused));
+    expect(engine.commands, isEmpty);
+    expect(ring().isAnimating, isTrue);
+
+    double opacity() => tester
+        .widget<Opacity>(find.descendant(of: stage, matching: find.byType(Opacity)).first)
+        .opacity;
+    for (final playing in [false, true]) {
+      await tester.tap(find.byKey(playerPlayKey));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(opacity(), inExclusiveRange(0, 1));
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(opacity(), closeTo(.5, .02));
+      await tester.pump(const Duration(milliseconds: 450));
+      expect(opacity(), inExclusiveRange(0, 1));
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(find.byType(HolographicRing), playing ? findsOneWidget : findsNothing);
+      if (playing) expect(opacity(), 1);
+      await settle(tester);
+      expect(find.byType(HolographicRing), playing ? findsOneWidget : findsNothing);
+      expect(cover, findsOneWidget);
+      await tester.tapAt(tester.getCenter(stage));
+      await settle(tester);
+      expect(engine.snapshot.status, playing ? PlaybackStatus.playing : PlaybackStatus.paused);
+    }
+    expect(engine.commands.where((c) => c.startsWith('toggle:')), hasLength(2));
+  });
+
+  testWidgets('ripple fits the width and centers between header and slider', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await pumpShell(
+      tester,
+      engine: FakePlaybackEngine(
+        PlaybackSnapshot(currentTrackId: 'track-1', status: PlaybackStatus.playing),
+        currentTrack: testTrack(),
+      ),
+    );
+    await goTo(tester, '/library/player');
+    for (final size in [const Size(320, 800), const Size(430, 932), const Size(390, 630)]) {
+      tester.view.physicalSize = size;
+      await settle(tester);
+      final ring = tester.getRect(find.byKey(holographicRingKey));
+      final top = tester.getBottomLeft(find.byKey(playerBackKey)).dy;
+      final bottom = tester.getTopLeft(find.byType(Slider)).dy;
+      expect(ring.center.dy, closeTo((top + bottom) / 2, 1));
+      expect(ring.center.dx, closeTo(size.width / 2, .1));
+      expect(ring.bottom, lessThanOrEqualTo(tester.getTopLeft(find.byKey(playerTitleKey)).dy - 9));
+      expect(ring.left, greaterThanOrEqualTo(10));
+      if (size.height >= 800) expect(ring.width, closeTo(size.width - 20, .1));
+    }
+  });
+
+  testWidgets('swiping the paused cover slides both tracks in the gesture direction', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final one = testTrack(artworkRef: 'track-1');
+    final two = testTrack(id: 'track-2', artworkRef: 'track-2');
+    final engine = FakePlaybackEngine(
+      PlaybackSnapshot(currentTrackId: one.id, currentEntryId: 'a', status: PlaybackStatus.paused),
+      currentTrack: one,
+    );
+    engine.queueEntries.addAll([
+      QueueEntry(entryId: 'a', track: one),
+      QueueEntry(entryId: 'b', track: two),
+    ]);
+    final covers = {
+      'track-1': (await tester.runAsync(() => createTestImage(width: 20, height: 30)))!,
+      'track-2': (await tester.runAsync(() => createTestImage(width: 40, height: 20)))!,
+    };
+    addTearDown(() {
+      for (final image in covers.values) {
+        image.dispose();
+      }
+    });
+    await pumpShell(tester, engine: engine, covers: covers, tracks: [engine.currentTrack!]);
+    await goTo(tester, '/library/player');
+    final center = tester.getCenter(find.byKey(const ValueKey('cover-track-1')));
+    final first = find.byKey(const ValueKey('cover-track-1'));
+    for (final cancel in [false, true]) {
+      final gesture = await tester.startGesture(center);
+      await gesture.moveBy(Offset(cancel ? -140 : -45, 0));
+      await tester.pump();
+      expect(tester.getCenter(first).dx, lessThan(center.dx));
+      if (cancel) {
+        await gesture.cancel();
+      } else {
+        await gesture.up();
+      }
+      await settle(tester);
+      expect(engine.commands, isEmpty);
+      expect(tester.getCenter(first), center);
+    }
+    for (final dx in [-120.0, 120.0]) {
+      final before = engine.currentTrack!.id;
+      final after = dx < 0 ? 'track-2' : 'track-1';
+      final oldCover = find.byKey(ValueKey('cover-$before'));
+      final newCover = find.byKey(ValueKey('cover-$after'));
+      final count = engine.commands.length;
+      final gesture = await tester.startGesture(center);
+      await gesture.moveBy(Offset(dx, 0));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 600));
+      expect(tester.getCenter(oldCover).dx, closeTo(center.dx + dx, .1));
+      expect(tester.getCenter(newCover).dx, closeTo(center.dx + dx - dx.sign * 390, .1));
+      await gesture.moveBy(Offset(-dx / 4, 0));
+      await tester.pump();
+      expect(tester.getCenter(oldCover).dx, closeTo(center.dx + dx * .75, .1));
+      expect(engine.commands, hasLength(count));
+      await gesture.up();
+      expect(engine.commands.last, startsWith(dx < 0 ? 'next:' : 'previous:'));
+      engine.currentTrack = dx < 0 ? two : one;
+      engine.emit(
+        engine.snapshot.copyWith(
+          currentTrackId: after,
+          currentEntryId: dx < 0 ? 'b' : 'a',
+          status: PlaybackStatus.loading,
+        ),
+      );
+      await tester.pump();
+      expect(tester.getCenter(oldCover).dx, closeTo(center.dx + dx * .75, .1));
+      await tester.pump(const Duration(milliseconds: 320));
+      ui.Image? imageOf(Finder cover) => tester
+          .widget<RawImage>(find.descendant(of: cover, matching: find.byType(RawImage)))
+          .image;
+      expect(imageOf(oldCover), same(covers[before]));
+      expect(imageOf(newCover), same(covers[after]));
+      expect((tester.getCenter(oldCover).dx - center.dx) * dx.sign, greaterThan(0));
+      expect((tester.getCenter(newCover).dx - center.dx) * dx.sign, lessThan(0));
+      expect(find.byType(HolographicRing), findsNothing);
+      engine.emit(engine.snapshot.copyWith(status: PlaybackStatus.paused));
+      await settle(tester);
+      expect(oldCover, findsNothing);
+      expect(tester.getCenter(newCover), center);
+    }
+    expect(engine.commands, hasLength(2));
+  });
+
+  testWidgets('playing ripple stays fixed and continuous while covers follow swipes', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final one = testTrack(artworkRef: 'track-1');
+    final two = testTrack(id: 'track-2', title: '第二首', artworkRef: 'track-2');
+    final engine = FakePlaybackEngine(
+      PlaybackSnapshot(currentTrackId: one.id, currentEntryId: 'a', status: PlaybackStatus.playing),
+      currentTrack: one,
+    );
+    engine.queueEntries.addAll([
+      QueueEntry(entryId: 'a', track: one),
+      QueueEntry(entryId: 'b', track: two),
+    ]);
+    final covers = {
+      'track-1': (await tester.runAsync(() => createTestImage(width: 20, height: 30)))!,
+      'track-2': (await tester.runAsync(() => createTestImage(width: 40, height: 20)))!,
+    };
+    addTearDown(() {
+      for (final image in covers.values) {
+        image.dispose();
+      }
+    });
+    await pumpShell(tester, engine: engine, covers: covers, tracks: [one, two]);
+    await goTo(tester, '/library/player');
+    final ringFinder = find.byType(HolographicRing);
+    final ringElement = ringFinder.evaluate().single;
+    final ringState = tester.state(ringFinder);
+    final ringRect = tester.getRect(ringFinder);
+    final center = tester.getCenter(find.byKey(const ValueKey('cover-track-1')));
+
+    void expectFixedRunningRing() {
+      expect(ringFinder, findsOneWidget);
+      expect(ringFinder.evaluate().single, same(ringElement));
+      expect(tester.state(ringFinder), same(ringState));
+      expect(tester.getRect(ringFinder), ringRect);
+      expect(tester.widget<HolographicRing>(ringFinder).isAnimating, isTrue);
+    }
+
+    for (final cancel in [false, true]) {
+      final gesture = await tester.startGesture(center);
+      await gesture.moveBy(Offset(cancel ? -140 : -45, 0));
+      await tester.pump();
+      expect(
+        tester.getCenter(find.byKey(const ValueKey('cover-track-1'))).dx,
+        closeTo(center.dx + (cancel ? -140 : -45), .1),
+      );
+      expect(
+        tester.getCenter(find.byKey(const ValueKey('cover-track-2'))).dx,
+        closeTo(center.dx + 390 + (cancel ? -140 : -45), .1),
+      );
+      expectFixedRunningRing();
+      if (cancel) {
+        await gesture.cancel();
+      } else {
+        await gesture.up();
+      }
+      await tester.pump(const Duration(milliseconds: 160));
+      expectFixedRunningRing();
+      await settle(tester);
+      expect(engine.commands, isEmpty);
+      expect(tester.getCenter(find.byKey(const ValueKey('cover-track-1'))), center);
+      expectFixedRunningRing();
+    }
+
+    final gesture = await tester.startGesture(center);
+    await gesture.moveBy(const Offset(-120, 0));
+    await tester.pump();
+    expect(
+      tester.getCenter(find.byKey(const ValueKey('cover-track-1'))).dx,
+      closeTo(center.dx - 120, .1),
+    );
+    expect(
+      tester.getCenter(find.byKey(const ValueKey('cover-track-2'))).dx,
+      closeTo(center.dx + 270, .1),
+    );
+    expectFixedRunningRing();
+    await gesture.up();
+    engine.currentTrack = two;
+    engine.emit(
+      engine.snapshot.copyWith(
+        currentTrackId: two.id,
+        currentEntryId: 'b',
+        status: PlaybackStatus.loading,
+      ),
+    );
+    await tester.pump();
+    expectFixedRunningRing();
+    expect(tester.widget<Text>(find.byKey(playerTitleKey)).data, '第二首');
+    await tester.pump(const Duration(milliseconds: 320));
+    expectFixedRunningRing();
+    expect(tester.widget<HolographicRing>(ringFinder).backgroundImage, same(covers['track-2']));
+    engine.emit(engine.snapshot.copyWith(status: PlaybackStatus.playing));
+    await tester.pump();
+    expectFixedRunningRing();
     await settle(tester);
-    expect(ring().rhythm, isNull);
-    expect(ring().animationSpeed, lessThan(1));
+    expect(tester.getCenter(find.byKey(const ValueKey('cover-track-2'))), center);
+    expectFixedRunningRing();
   });
 
   testWidgets('ripple sliders preview, persist across reload and reset', (tester) async {
@@ -775,7 +1024,11 @@ void main() {
     expect(ring.isAnimating, isFalse);
     expect(ring.rhythm, isNull);
     expect(ring.backgroundImage, isNull);
-    expect(ring.onTap, isNotNull);
+    expect(ring.onTap, isNull);
+    await tester.tap(find.byKey(playerPlayKey));
+    await tester.pump();
+    expect(find.byType(HolographicRing), findsNothing);
+    expect(find.byKey(const ValueKey('cover-track-1')), findsOneWidget);
   });
 
   testWidgets('tapping a playing mini disc morphs into the player button and back', (tester) async {

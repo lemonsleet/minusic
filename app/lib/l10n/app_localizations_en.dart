@@ -40,9 +40,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get rippleStreak => 'Gold streaks';
 
   @override
-  String get rippleIdle => 'Idle speed';
-
-  @override
   String get rippleScale => 'Ring size';
 
   @override

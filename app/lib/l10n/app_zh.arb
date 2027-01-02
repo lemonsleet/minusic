@@ -10,7 +10,6 @@
   "rippleDensity": "粒子密度",
   "rippleBrightness": "粒子亮度",
   "rippleStreak": "金色光束",
-  "rippleIdle": "暂停速度",
   "rippleScale": "圆环大小",
   "rippleError": "设置读写失败，请重试",
   "appName": "minusic",
