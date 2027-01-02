@@ -154,7 +154,9 @@ class _SourcesPageState extends ConsumerState<SourcesPage> {
     if (!mounted) return;
     final l10n = AppLocalizations.of(context)!;
     if (failures.isEmpty) {
-      ref.read(undoControllerProvider.notifier).pushMessage(l10n.noFailures);
+      ref
+          .read(undoControllerProvider.notifier)
+          .pushMessage(l10n.noFailures, tone: UndoTone.success);
       return;
     }
     await showUiSheet<void>(
