@@ -1104,11 +1104,9 @@ class _LibrarySongRowState extends State<_LibrarySongRow> {
     final l10n = AppLocalizations.of(context)!;
     final colors = Theme.of(context).extension<AppColors>()!;
     final track = widget.track;
-    final artist = FailedTrackScope.contains(context, track.id)
-        ? l10n.trackUnplayable
-        : track.artistName.isEmpty
-        ? l10n.unknownArtist
-        : track.artistName;
+    final artist =
+        trackFailureLabel(context, l10n, track.id) ??
+        (track.artistName.isEmpty ? l10n.unknownArtist : track.artistName);
     final content = ConstrainedBox(
       constraints: const BoxConstraints(minHeight: 78),
       child: Row(

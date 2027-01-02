@@ -166,10 +166,11 @@ class _PlayerPageState extends ConsumerState<PlayerPage> with SingleTickerProvid
     final legacy = ref.watch(legacyVinylProvider);
     final palette = legacy ? null : ref.watch(playerPaletteProvider(track?.artworkRef)).value;
     final displayingIncoming = state.snapshot.displayTrack != null;
+    final isError = state.snapshot.status == PlaybackStatus.error;
     final durationMs = displayingIncoming
         ? (track?.durationMs ?? 0)
         : (state.snapshot.durationMs > 0 ? state.snapshot.durationMs : (track?.durationMs ?? 0));
-    final positionMs = displayingIncoming
+    final positionMs = displayingIncoming || isError
         ? 0.0
         : (_dragPosition ?? state.snapshot.positionMs.toDouble()).clamp(
             0.0,
@@ -416,7 +417,10 @@ class _PlayerPageState extends ConsumerState<PlayerPage> with SingleTickerProvid
                                                   ? (state.snapshot.status ==
                                                             PlaybackStatus.deviceLost
                                                         ? l10n.deviceLost
-                                                        : l10n.playbackFailed)
+                                                        : playbackErrorMessage(
+                                                            l10n,
+                                                            state.snapshot.error,
+                                                          ))
                                                   : null,
                                               errorActionLabel:
                                                   state.snapshot.status == PlaybackStatus.deviceLost
@@ -523,10 +527,12 @@ class _PlayerPageState extends ConsumerState<PlayerPage> with SingleTickerProvid
                                         child: Slider(
                                           value: durationMs == 0 ? 0 : positionMs,
                                           max: math.max(1, durationMs).toDouble(),
-                                          onChanged: durationMs == 0 || displayingIncoming
+                                          onChanged:
+                                              durationMs == 0 || displayingIncoming || isError
                                               ? null
                                               : (value) => setState(() => _dragPosition = value),
-                                          onChangeEnd: durationMs == 0 || displayingIncoming
+                                          onChangeEnd:
+                                              durationMs == 0 || displayingIncoming || isError
                                               ? null
                                               : (value) async {
                                                   try {
@@ -608,9 +614,7 @@ class _PlayerPageState extends ConsumerState<PlayerPage> with SingleTickerProvid
                                         enabled: true,
                                         label: track == null
                                             ? l10n.openPlayerEmpty
-                                            : (state.snapshot.status == PlaybackStatus.error
-                                                  ? l10n.retry
-                                                  : playLabel),
+                                            : (isError ? l10n.retryTrack(track.title) : playLabel),
                                         onTap: _onMainPlayButton,
                                         child: ExcludeSemantics(
                                           child: _ButtonDuringFlight(
@@ -1059,7 +1063,9 @@ class _PlayerPlayButton extends StatelessWidget {
         ),
         child: Center(
           child: MinusicIcon(
-            isError || !isPlaying ? MinusicIcons.play : MinusicIcons.pause,
+            isError
+                ? MinusicIcons.rotateCcw
+                : (!isPlaying ? MinusicIcons.play : MinusicIcons.pause),
             color: Colors.white,
             size: 24,
           ),

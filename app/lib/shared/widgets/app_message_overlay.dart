@@ -182,7 +182,7 @@ class _AppMessageOverlayState extends ConsumerState<AppMessageOverlay>
       _bottomActive = true;
     });
     final hasAction = action.undoable || action.viewLabel != null;
-    final durationMs = action.tone == UndoTone.info ? 2500 : (hasAction ? 4500 : 3000);
+    final durationMs = action.tone == UndoTone.info ? 3000 : (hasAction ? 4500 : 3000);
     final target = action;
     _bottomCountdown.start(Duration(milliseconds: durationMs), () => _closeBottom(target));
     _syncBottomPause();

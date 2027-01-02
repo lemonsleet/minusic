@@ -1610,4 +1610,43 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get lockScreenPlayer => '锁屏显示播放页';
+
+  @override
+  String get failureUnsupportedFormat => '格式暂不支持';
+
+  @override
+  String get failureIoTemporary => '文件暂时无法读取';
+
+  @override
+  String get failureSourceOffline => '文件已失联或授权已撤销';
+
+  @override
+  String get failureDecodeFailed => '音频暂时无法播放';
+
+  @override
+  String skippedUnplayableSingle(String title) {
+    return '已跳过《$title》，无法播放';
+  }
+
+  @override
+  String skippedUnplayableMultiple(int count) {
+    return '已跳过 $count 首无法播放的歌曲';
+  }
+
+  @override
+  String get queueAllUnplayable => '当前队列没有可播放的歌曲';
+
+  @override
+  String get loopOneFailedStopped => '该歌曲无法播放，已停止循环';
+
+  @override
+  String get naturalTrackUnplayableStopped => '无法播放该歌曲，已停止播放';
+
+  @override
+  String get manualTrackUnplayableStopped => '该歌曲无法播放';
+
+  @override
+  String retryTrack(String title) {
+    return '重试播放《$title》';
+  }
 }

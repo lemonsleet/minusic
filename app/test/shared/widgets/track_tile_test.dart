@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:minusic/core/theme/app_theme.dart';
+import 'package:minusic/features/player/domain/playback_models.dart';
 import 'package:minusic/l10n/app_localizations.dart';
 import 'package:minusic/shared/widgets/track_tile.dart';
 import 'package:minusic/ui/buttons.dart';
@@ -173,5 +174,59 @@ void main() {
     final decoration = tester.widget<Container>(fallbackBox).decoration! as BoxDecoration;
     expect(decoration.borderRadius, BorderRadius.circular(UiTokens.radiusCover));
     expect(find.byType(Icon), findsNothing);
+  });
+
+  testWidgets('TrackTile displays classified failure reason from TrackFailureDetailsScope', (
+    tester,
+  ) async {
+    final details = ValueNotifier<Map<String, TrackFailureRecord>>({
+      'k1': const TrackFailureRecord(
+        reason: TrackFailureReason.unsupportedFormat,
+        scope: TrackFailureScope.persistent,
+        recordedAtMs: 1,
+      ),
+      'io1': const TrackFailureRecord(
+        reason: TrackFailureReason.ioTemporary,
+        scope: TrackFailureScope.session,
+        recordedAtMs: 2,
+      ),
+    });
+    addTearDown(details.dispose);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        locale: const Locale('zh'),
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: TrackFailureDetailsScope(
+            notifier: details,
+            child: Column(
+              children: [
+                TrackTile(
+                  data: const TrackTileData(
+                    trackId: 'k1',
+                    title: '加密歌曲',
+                    artistName: '歌手',
+                    availability: 'available',
+                  ),
+                ),
+                TrackTile(
+                  data: const TrackTileData(
+                    trackId: 'io1',
+                    title: '临时失败',
+                    artistName: '歌手',
+                    availability: 'available',
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    expect(find.text('格式暂不支持'), findsOneWidget);
+    expect(find.text('文件暂时无法读取'), findsOneWidget);
   });
 }

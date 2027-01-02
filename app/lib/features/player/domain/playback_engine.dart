@@ -62,3 +62,10 @@ abstract interface class PlaybackEngine {
 abstract interface class SwipeNavigation {
   Future<PlaybackSnapshot> skipBack(String requestId);
 }
+
+/// External/blind media controls (headset, lock screen, notification).
+/// When `skipErrors` is enabled these keep music flowing past unplayable tracks.
+abstract interface class SystemMediaNavigation {
+  Future<PlaybackSnapshot> nextFromSystem(String requestId);
+  Future<PlaybackSnapshot> previousFromSystem(String requestId);
+}

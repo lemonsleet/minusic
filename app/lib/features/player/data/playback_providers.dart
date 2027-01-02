@@ -8,6 +8,7 @@ import 'package:minusic/features/library/ui/library_controller.dart';
 import 'package:minusic/features/collections/data/history_repository.dart';
 import 'package:minusic/features/player/data/just_audio_playback_gateway.dart';
 import 'package:minusic/features/player/data/library_playback_track_resolver.dart';
+import 'package:minusic/features/player/data/media_control_bridge.dart';
 import 'package:minusic/features/player/data/notification_permission_repository.dart';
 import 'package:minusic/features/player/data/playback_bootstrap.dart';
 import 'package:minusic/features/player/data/playback_snapshot_repository.dart';
@@ -63,23 +64,74 @@ final failedTracksProvider = Provider<ValueNotifier<Set<String>>>((ref) {
   return notifier;
 });
 
+final failedTrackRecordsProvider = Provider<ValueNotifier<Map<String, TrackFailureRecord>>>((ref) {
+  final notifier = ValueNotifier<Map<String, TrackFailureRecord>>(const {});
+  ref.onDispose(notifier.dispose);
+  return notifier;
+});
+
+String? _formatMediaSessionError(String? error) => switch (error) {
+  null => null,
+  'unsupported_format' => '格式暂不支持',
+  'io_temporary' => '文件暂时无法读取',
+  'source_offline' => '文件已失联或授权已撤销',
+  'queue_all_unplayable' => '当前队列没有可播放的歌曲',
+  _ => '音频暂时无法播放',
+};
+
 final playbackEngineProvider = FutureProvider<PlaybackEngine>((ref) async {
   final snapshots = ref.watch(playbackSnapshotRepositoryProvider);
   final failed = ref.watch(failedTracksProvider);
+  final failedRecords = ref.watch(failedTrackRecordsProvider);
   final store = snapshots is DriftPlaybackSnapshotRepository ? snapshots : null;
-  final ids = await store?.readFailed() ?? <String>{};
+  final libraryRepository = store == null ? null : ref.watch(libraryRepositoryProvider);
+  final loadedRecords = await store?.readFailedRecords() ?? <String, TrackFailureRecord>{};
   if (!ref.mounted) throw StateError('disposed');
-  failed.value = ids;
-  final controller = PlaybackController(
-    failedTracks: ids,
+  failedRecords.value = Map.unmodifiable(loadedRecords);
+  failed.value = Set.unmodifiable(loadedRecords.keys.toSet());
+  if (playbackMediaControlBridge case final AudioServiceMediaControlBridge bridge) {
+    bridge.errorMessageFormatter = _formatMediaSessionError;
+  }
+  late final PlaybackController controller;
+  var enrichingFingerprints = false;
+  void syncFingerprints(Map<String, TrackFailureRecord> records) {
+    if (store == null || enrichingFingerprints) return;
+    final missing = [
+      for (final entry in records.entries)
+        if (entry.value.scope == TrackFailureScope.persistent && entry.value.sizeBytes == null)
+          entry.key,
+    ];
+    if (missing.isEmpty) return;
+    enrichingFingerprints = true;
+    unawaited(
+      store
+          .readTrackFingerprints(missing)
+          .then((fingerprints) {
+            if (!ref.mounted || fingerprints.isEmpty) return;
+            controller.attachFailureFingerprints(fingerprints);
+          })
+          .catchError((Object error) {
+            debugPrint('Could not read track fingerprints: $error');
+          })
+          .whenComplete(() => enrichingFingerprints = false),
+    );
+  }
+
+  controller = PlaybackController(
+    failedTrackRecords: loadedRecords,
     onFailedTracksChanged: (ids) {
       if (!ref.mounted) return;
       failed.value = ids;
+    },
+    onFailedTrackRecordsChanged: (records) {
+      if (!ref.mounted) return;
+      failedRecords.value = records;
       unawaited(
-        store?.saveFailed(ids).catchError((Object error) {
+        store?.saveFailedRecords(records).catchError((Object error) {
           debugPrint('Could not persist failed tracks: $error');
         }),
       );
+      syncFingerprints(records);
     },
     trackResolver: ref.watch(playbackTrackResolverProvider),
     audioGateway: await ref.watch(playbackAudioGatewayProvider.future),
@@ -92,6 +144,26 @@ final playbackEngineProvider = FutureProvider<PlaybackEngine>((ref) async {
     ),
   );
   ref.onDispose(controller.dispose);
+  final scanSub = libraryRepository?.onScanCompleted.listen((_) {
+    unawaited(
+      () async {
+        final records = controller.failedTrackRecords;
+        if (records.isEmpty) return;
+        final persistentIds = [
+          for (final entry in records.entries)
+            if (entry.value.scope == TrackFailureScope.persistent) entry.key,
+        ];
+        final fingerprints = store == null || persistentIds.isEmpty
+            ? const <String, TrackFileFingerprint>{}
+            : await store.readTrackFingerprints(persistentIds);
+        if (!ref.mounted) return;
+        controller.reconcileFailedTracks(fingerprints);
+      }().catchError((Object error) {
+        debugPrint('Could not reconcile failed tracks: $error');
+      }),
+    );
+  });
+  if (scanSub != null) ref.onDispose(scanSub.cancel);
   void applySettings(AppSettings? settings) {
     if (settings == null) return;
     controller.skipErrors = settings.skipErrors;
@@ -118,7 +190,7 @@ final playbackEngineProvider = FutureProvider<PlaybackEngine>((ref) async {
     sub.close();
   }
   if (settings?.autoPlayOnLaunch == true && controller.currentTrack != null) {
-    if (controller.isFailed(controller.currentTrack!.id)) {
+    if (controller.isFailed(controller.currentTrack!.id) && controller.skipErrors) {
       await controller.next('autoplay-skip', naturalEnd: true);
     } else {
       await controller.togglePlayPause('autoplay-on-launch');

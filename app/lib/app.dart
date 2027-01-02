@@ -9,6 +9,7 @@ import 'package:minusic/features/settings/data/app_settings_repository.dart';
 import 'package:minusic/l10n/app_localizations.dart';
 import 'package:minusic/shared/widgets/app_message_overlay.dart';
 import 'package:minusic/shared/feedback/undo_controller.dart';
+import 'package:minusic/shared/playback/queue_launcher.dart';
 import 'package:minusic/ui/scroll_behavior.dart';
 import 'package:minusic/ui/haptics.dart';
 import 'package:minusic/shared/widgets/track_tile.dart';
@@ -64,6 +65,7 @@ class _MinusicAppState extends ConsumerState<MinusicApp> with WidgetsBindingObse
   Widget build(BuildContext context) {
     ref.watch(mediaMuteProvider);
     final failedTracks = ref.watch(failedTracksProvider);
+    final failedTrackRecords = ref.watch(failedTrackRecordsProvider);
     final router = ref.watch(appRouterProvider);
     final settings = ref.watch(appSettingsProvider).value ?? const AppSettings();
     final language = settings.language;
@@ -122,13 +124,16 @@ class _MinusicAppState extends ConsumerState<MinusicApp> with WidgetsBindingObse
             ),
             child: FailedTrackScope(
               notifier: failedTracks,
-              child: LockPlayerHost(
-                child: Stack(
-                  children: [
-                    child ?? const SizedBox.shrink(),
-                    const _PlaybackNoticeHost(),
-                    const AppMessageOverlay(),
-                  ],
+              child: TrackFailureDetailsScope(
+                notifier: failedTrackRecords,
+                child: LockPlayerHost(
+                  child: Stack(
+                    children: [
+                      child ?? const SizedBox.shrink(),
+                      const _PlaybackNoticeHost(),
+                      const AppMessageOverlay(),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -166,12 +171,27 @@ class _PlaybackNoticeHost extends ConsumerWidget {
       }
       final l10n = AppLocalizations.of(context);
       if (l10n == null) return;
-      final message = switch (snapshot.notice) {
-        'manual_track_unplayable_paused' => l10n.manualTrackUnplayablePaused,
+      final notice = switch (snapshot.notice) {
+        'skipped_single' => (
+          l10n.skippedUnplayableSingle(snapshot.noticeTrackTitle ?? ''),
+          UndoTone.info,
+        ),
+        'skipped_multiple' => (l10n.skippedUnplayableMultiple(snapshot.noticeCount), UndoTone.info),
+        'manual_track_unplayable_stopped' => (
+          playbackErrorMessage(l10n, snapshot.error),
+          UndoTone.info,
+        ),
+        'manual_track_unplayable_paused' => (l10n.manualTrackUnplayablePaused, UndoTone.info),
+        'queue_all_unplayable' => (l10n.queueAllUnplayable, UndoTone.warning),
+        'loop_one_failed_stopped' => (l10n.loopOneFailedStopped, UndoTone.warning),
+        'natural_track_unplayable_stopped' => (
+          l10n.naturalTrackUnplayableStopped,
+          UndoTone.warning,
+        ),
         _ => null,
       };
-      if (message == null) return;
-      ref.read(undoControllerProvider.notifier).pushMessage(message, tone: UndoTone.info);
+      if (notice == null) return;
+      ref.read(undoControllerProvider.notifier).pushMessage(notice.$1, tone: notice.$2);
     });
     return const SizedBox.shrink();
   }

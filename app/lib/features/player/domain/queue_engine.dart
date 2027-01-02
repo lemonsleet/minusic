@@ -346,16 +346,32 @@ class QueueEngine {
     Set<String> failed, {
     bool naturalEnd = false,
     int? backwardsFrom,
+  }) => advancePlayableWithSkipped(
+    failed,
+    naturalEnd: naturalEnd,
+    backwardsFrom: backwardsFrom,
+  ).navigation;
+
+  /// Advances past entries whose track id is in [failed], returning both the
+  /// chosen [navigation] target and the [skipped] entries bypassed along the way.
+  ({QueueNavigation? navigation, List<QueueEntry> skipped}) advancePlayableWithSkipped(
+    Set<String> failed, {
+    bool naturalEnd = false,
+    int? backwardsFrom,
   }) {
+    final skipped = <QueueEntry>[];
     final count = _source.length + _manual.length + 1;
     for (var i = 0; i < count; i++) {
       final nav = backwardsFrom == null
           ? next(naturalEnd: naturalEnd && (i == 0 && !failed.contains(_current?.track.id)))
           : previous(i == 0 ? backwardsFrom : 0);
-      if (nav == null || !failed.contains(nav.entry.track.id)) return nav;
-      if (nav.restart) return null;
+      if (nav == null || !failed.contains(nav.entry.track.id)) {
+        return (navigation: nav, skipped: skipped);
+      }
+      if (nav.restart) return (navigation: null, skipped: skipped);
+      skipped.add(nav.entry);
     }
-    return null;
+    return (navigation: null, skipped: skipped);
   }
 
   QueueEntry? get naturalSuccessor {

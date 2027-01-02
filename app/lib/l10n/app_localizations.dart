@@ -3038,6 +3038,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Show player on lock screen'**
   String get lockScreenPlayer;
+
+  /// No description provided for @failureUnsupportedFormat.
+  ///
+  /// In en, this message translates to:
+  /// **'Format not supported'**
+  String get failureUnsupportedFormat;
+
+  /// No description provided for @failureIoTemporary.
+  ///
+  /// In en, this message translates to:
+  /// **'File temporarily unreadable'**
+  String get failureIoTemporary;
+
+  /// No description provided for @failureSourceOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'File offline or permission revoked'**
+  String get failureSourceOffline;
+
+  /// No description provided for @failureDecodeFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'This audio can\'t be played right now'**
+  String get failureDecodeFailed;
+
+  /// No description provided for @skippedUnplayableSingle.
+  ///
+  /// In en, this message translates to:
+  /// **'Skipped “{title}” (can\'t play)'**
+  String skippedUnplayableSingle(String title);
+
+  /// No description provided for @skippedUnplayableMultiple.
+  ///
+  /// In en, this message translates to:
+  /// **'Skipped {count} unplayable songs'**
+  String skippedUnplayableMultiple(int count);
+
+  /// No description provided for @queueAllUnplayable.
+  ///
+  /// In en, this message translates to:
+  /// **'No playable songs in this queue'**
+  String get queueAllUnplayable;
+
+  /// No description provided for @loopOneFailedStopped.
+  ///
+  /// In en, this message translates to:
+  /// **'This song can\'t be played; repeat stopped'**
+  String get loopOneFailedStopped;
+
+  /// No description provided for @naturalTrackUnplayableStopped.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t play this song; playback stopped'**
+  String get naturalTrackUnplayableStopped;
+
+  /// No description provided for @manualTrackUnplayableStopped.
+  ///
+  /// In en, this message translates to:
+  /// **'This song can\'t be played'**
+  String get manualTrackUnplayableStopped;
+
+  /// No description provided for @retryTrack.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry {title}'**
+  String retryTrack(String title);
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

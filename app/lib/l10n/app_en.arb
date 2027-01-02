@@ -1023,5 +1023,37 @@
   "pauseWhenMutedNote": "Pause at zero media volume. Resume manually.",
   "lockScreenPlayerNote": "Show the current track and controls when locking with Minusic open.",
   "pauseWhenMuted": "Pause when muted",
-  "lockScreenPlayer": "Show player on lock screen"
+  "lockScreenPlayer": "Show player on lock screen",
+  "failureUnsupportedFormat": "Format not supported",
+  "failureIoTemporary": "File temporarily unreadable",
+  "failureSourceOffline": "File offline or permission revoked",
+  "failureDecodeFailed": "This audio can't be played right now",
+  "skippedUnplayableSingle": "Skipped “{title}” (can't play)",
+  "@skippedUnplayableSingle": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "skippedUnplayableMultiple": "Skipped {count} unplayable songs",
+  "@skippedUnplayableMultiple": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "queueAllUnplayable": "No playable songs in this queue",
+  "loopOneFailedStopped": "This song can't be played; repeat stopped",
+  "naturalTrackUnplayableStopped": "Couldn't play this song; playback stopped",
+  "manualTrackUnplayableStopped": "This song can't be played",
+  "retryTrack": "Retry {title}",
+  "@retryTrack": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  }
 }

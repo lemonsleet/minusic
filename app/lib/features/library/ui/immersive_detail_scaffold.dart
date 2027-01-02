@@ -1070,9 +1070,8 @@ class _TrackRow extends StatelessWidget {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        FailedTrackScope.contains(context, track.id)
-                            ? AppLocalizations.of(context)!.trackUnplayable
-                            : track.artistName,
+                        trackFailureLabel(context, AppLocalizations.of(context)!, track.id) ??
+                            track.artistName,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(color: Colors.white.withValues(alpha: 0.66), fontSize: 13),

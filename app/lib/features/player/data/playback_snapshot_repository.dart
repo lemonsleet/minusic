@@ -10,20 +10,89 @@ class DriftPlaybackSnapshotRepository implements PlaybackSnapshotRepository {
 
   final AppDatabase _database;
   static const _failedKey = 'playback.failedTrackIds';
-  Future<Set<String>> readFailed() async {
-    final value = await _database.readSetting(_failedKey);
-    if (value == null) return {};
+  static const _failedRecordsKey = 'playback.failedTracks.v2';
+
+  Future<Set<String>> readFailed() async => (await readFailedRecords()).keys.toSet();
+
+  Future<Map<String, TrackFailureRecord>> readFailedRecords() async {
+    final v2 = await _database.readSetting(_failedRecordsKey);
+    if (v2 != null) {
+      try {
+        final decoded = jsonDecode(v2);
+        if (decoded is Map) {
+          final records = <String, TrackFailureRecord>{};
+          decoded.forEach((key, value) {
+            if (key is String && value is Map) {
+              records[key] = TrackFailureRecord.fromJson(value.cast<String, Object?>());
+            }
+          });
+          return records;
+        }
+      } on FormatException {
+        return {};
+      }
+    }
+    final legacy = await _database.readSetting(_failedKey);
+    if (legacy == null) return {};
     try {
-      final list = jsonDecode(value);
-      if (list is List) return list.whereType<String>().toSet();
+      final list = jsonDecode(legacy);
+      if (list is List) {
+        return {
+          for (final id in list.whereType<String>())
+            id: const TrackFailureRecord(
+              reason: TrackFailureReason.decodeFailed,
+              scope: TrackFailureScope.persistent,
+              recordedAtMs: 0,
+            ),
+        };
+      }
     } on FormatException {
       return {};
     }
     return {};
   }
 
-  Future<void> saveFailed(Set<String> ids) =>
-      _database.saveSetting(_failedKey, jsonEncode(ids.toList()));
+  Future<void> saveFailed(Set<String> ids) => saveFailedRecords({
+    for (final id in ids)
+      id: const TrackFailureRecord(
+        reason: TrackFailureReason.decodeFailed,
+        scope: TrackFailureScope.persistent,
+        recordedAtMs: 0,
+      ),
+  });
+
+  /// Persists only [TrackFailureScope.persistent] records while keeping the
+  /// legacy ID list synced for backward compatibility.
+  Future<void> saveFailedRecords(Map<String, TrackFailureRecord> records) async {
+    final persistent = <String, Map<String, Object?>>{
+      for (final entry in records.entries)
+        if (entry.value.scope == TrackFailureScope.persistent) entry.key: entry.value.toJson(),
+    };
+    await _database.saveSetting(_failedRecordsKey, jsonEncode(persistent));
+    await _database.saveSetting(_failedKey, jsonEncode(persistent.keys.toList()));
+  }
+
+  /// Loads current file fingerprints for [trackIds] via their primary audio file.
+  Future<Map<String, TrackFileFingerprint>> readTrackFingerprints(Iterable<String> trackIds) async {
+    final ids = trackIds.toSet().toList(growable: false);
+    if (ids.isEmpty) return const {};
+    final query = _database.select(_database.tracks).join([
+      innerJoin(
+        _database.audioFiles,
+        _database.audioFiles.id.equalsExp(_database.tracks.primaryFileId),
+      ),
+    ])..where(_database.tracks.id.isIn(ids));
+    final rows = await query.get();
+    return {
+      for (final row in rows)
+        row.readTable(_database.tracks).id: TrackFileFingerprint(
+          availability: row.readTable(_database.audioFiles).availability,
+          sizeBytes: row.readTable(_database.audioFiles).sizeBytes,
+          mtimeMs: row.readTable(_database.audioFiles).mtimeMs,
+        ),
+    };
+  }
+
   final DateTime Function() _clock;
 
   @override

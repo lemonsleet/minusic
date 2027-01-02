@@ -60,6 +60,37 @@ void main() {
     expect(await repository.readFailed(), isEmpty);
   });
 
+  test('saveFailedRecords persists only persistent records and drops session errors', () async {
+    await repository.saveFailedRecords({
+      'perm': const TrackFailureRecord(
+        reason: TrackFailureReason.unsupportedFormat,
+        scope: TrackFailureScope.persistent,
+        recordedAtMs: 123,
+        sizeBytes: 4096,
+        mtimeMs: 999,
+      ),
+      'temp': const TrackFailureRecord(
+        reason: TrackFailureReason.ioTemporary,
+        scope: TrackFailureScope.session,
+        recordedAtMs: 456,
+      ),
+    });
+    final reopened = DriftPlaybackSnapshotRepository(database);
+    final loaded = await reopened.readFailedRecords();
+    expect(loaded.keys, {'perm'});
+    expect(loaded['perm']!.reason, TrackFailureReason.unsupportedFormat);
+    expect(loaded['perm']!.scope, TrackFailureScope.persistent);
+    expect(loaded['perm']!.sizeBytes, 4096);
+    expect(loaded['perm']!.mtimeMs, 999);
+    expect(await reopened.readFailed(), {'perm'});
+  });
+
+  test('readTrackFingerprints returns availability and file metadata', () async {
+    final trackA = stableTrackIdForFile('media-store:a');
+    final fingerprints = await repository.readTrackFingerprints([trackA]);
+    expect(fingerprints[trackA]?.availability, 'available');
+  });
+
   test('schema v10 persists a paused snapshot and restores its queue', () async {
     final queue = QueueEngine()
       ..replaceSource([track('a'), track('b')], stableTrackIdForFile('media-store:b'));

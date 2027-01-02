@@ -34,29 +34,108 @@ class _Intent {
   final bool explicit;
 }
 
-class PlaybackController implements PlaybackEngine, SwipeNavigation {
+class PlaybackController implements PlaybackEngine, SwipeNavigation, SystemMediaNavigation {
   PlaybackController({
     required this._trackResolver,
     required this._audioGateway,
     required this._snapshotRepository,
     required this._notificationPermission,
     Set<String> failedTracks = const {},
+    Map<String, TrackFailureRecord> failedTrackRecords = const {},
     this.onFailedTracksChanged,
+    this.onFailedTrackRecordsChanged,
     this.history,
     this.mediaControlBridge,
   }) {
-    _failed.addAll(failedTracks);
+    for (final id in failedTracks) {
+      _failures[id] = const TrackFailureRecord(
+        reason: TrackFailureReason.decodeFailed,
+        scope: TrackFailureScope.persistent,
+        recordedAtMs: 0,
+      );
+    }
+    _failures.addAll(failedTrackRecords);
     mediaControlBridge?.attach(this);
     _eventSubscription = _audioGateway.events.listen(_onAudioEvent);
   }
 
-  final _failed = <String>{};
+  final _failures = <String, TrackFailureRecord>{};
   final void Function(Set<String>)? onFailedTracksChanged;
-  bool isFailed(String id) => _failed.contains(id);
-  void _mark(String id, bool failed) {
-    if (failed ? _failed.add(id) : _failed.remove(id)) {
-      onFailedTracksChanged?.call(Set.unmodifiable(_failed));
+  final void Function(Map<String, TrackFailureRecord>)? onFailedTrackRecordsChanged;
+
+  Set<String> get _failedIds => _failures.keys.toSet();
+  Map<String, TrackFailureRecord> get failedTrackRecords => Map.unmodifiable(_failures);
+  bool isFailed(String id) => _failures.containsKey(id);
+  TrackFailureReason? failureReasonOf(String id) => _failures[id]?.reason;
+
+  void _notifyFailures() {
+    onFailedTracksChanged?.call(Set.unmodifiable(_failures.keys.toSet()));
+    onFailedTrackRecordsChanged?.call(Map.unmodifiable(_failures));
+  }
+
+  TrackFailureRecord _markFailed(Track track, Object? error) {
+    final record = classifyPlaybackFailure(error, track: track);
+    final existing = _failures[track.id];
+    // Preserve an existing persistent fingerprint if already recorded for the same reason.
+    final next =
+        existing != null &&
+            existing.reason == record.reason &&
+            existing.scope == record.scope &&
+            existing.sizeBytes != null
+        ? existing
+        : record;
+    if (existing == null || existing.reason != next.reason || existing.scope != next.scope) {
+      _failures[track.id] = next;
+      _notifyFailures();
     }
+    return next;
+  }
+
+  void _clearFailed(String id) {
+    if (_failures.remove(id) != null) {
+      _notifyFailures();
+    }
+  }
+
+  /// Attaches file fingerprints to recorded persistent failures (best-effort async enrichment).
+  void attachFailureFingerprints(Map<String, TrackFileFingerprint> fingerprints) {
+    var changed = false;
+    for (final entry in fingerprints.entries) {
+      final existing = _failures[entry.key];
+      if (existing == null || existing.scope != TrackFailureScope.persistent) continue;
+      final fp = entry.value;
+      if (existing.sizeBytes != fp.sizeBytes || existing.mtimeMs != fp.mtimeMs) {
+        _failures[entry.key] = existing.copyWith(sizeBytes: fp.sizeBytes, mtimeMs: fp.mtimeMs);
+        changed = true;
+      }
+    }
+    if (changed) _notifyFailures();
+  }
+
+  /// Clears session failures and persistent failures whose underlying file changed on rescan.
+  void reconcileFailedTracks(Map<String, TrackFileFingerprint> fingerprints) {
+    final toRemove = <String>[];
+    for (final entry in _failures.entries) {
+      final record = entry.value;
+      if (record.scope == TrackFailureScope.session) {
+        toRemove.add(entry.key);
+        continue;
+      }
+      final fp = fingerprints[entry.key];
+      if (fp == null || fp.availability != 'available') continue;
+      final sizeChanged =
+          record.sizeBytes != null && fp.sizeBytes != null && fp.sizeBytes != record.sizeBytes;
+      final mtimeChanged =
+          record.mtimeMs != null && fp.mtimeMs != null && fp.mtimeMs != record.mtimeMs;
+      if (sizeChanged || mtimeChanged) {
+        toRemove.add(entry.key);
+      }
+    }
+    if (toRemove.isEmpty) return;
+    for (final id in toRemove) {
+      _failures.remove(id);
+    }
+    _notifyFailures();
   }
 
   final PlaybackTrackResolver _trackResolver;
@@ -143,11 +222,54 @@ class PlaybackController implements PlaybackEngine, SwipeNavigation {
   Object? _persistenceError;
   final _naturalAttempted = <String>{};
   final _manualSkipAttempted = <String>{};
+  final _skipBurstEntryIds = <String>{};
+  var _skipBurstCount = 0;
+  String? _lastSkippedTitle;
+  var _skipBurstHadLoadFailure = false;
   var _noticeSerial = 0;
   var _durationWhileLoadingMs = 0;
 
-  /// Retained for settings binding; natural-end failures always skip.
+  /// Controls automatic skipping past unplayable tracks on natural end,
+  /// mid-playback decode errors, and blind system media controls.
   var skipErrors = true;
+
+  void _resetSkipBurst() {
+    _skipBurstEntryIds.clear();
+    _skipBurstCount = 0;
+    _lastSkippedTitle = null;
+    _skipBurstHadLoadFailure = false;
+  }
+
+  void _recordSkippedEntry(QueueEntry entry, {bool loadFailed = false}) {
+    if (loadFailed) _skipBurstHadLoadFailure = true;
+    if (_skipBurstEntryIds.add(entry.entryId)) {
+      _skipBurstCount += 1;
+      _lastSkippedTitle = entry.track.title;
+    }
+  }
+
+  PlaybackSnapshot _applyBurstNotice(PlaybackSnapshot base) {
+    final count = _skipBurstCount;
+    final title = _lastSkippedTitle;
+    _resetSkipBurst();
+    if (count == 1) {
+      return base.copyWith(
+        notice: 'skipped_single',
+        noticeSerial: ++_noticeSerial,
+        noticeTrackTitle: title,
+        noticeCount: 1,
+      );
+    }
+    if (count >= 2) {
+      return base.copyWith(
+        notice: 'skipped_multiple',
+        noticeSerial: ++_noticeSerial,
+        noticeTrackTitle: null,
+        noticeCount: count,
+      );
+    }
+    return base;
+  }
 
   @override
   PlaybackSnapshot get snapshot => _snapshot;
@@ -219,13 +341,13 @@ class PlaybackController implements PlaybackEngine, SwipeNavigation {
           durationMs: durationMs > 0 ? durationMs : _snapshot.durationMs,
         ),
       );
-    } catch (_) {
+    } catch (error) {
       if (_disposed || _intentSerial != intentSerialAtStart) return;
-      _mark(current.track.id, true);
+      final failure = _markFailed(current.track, error);
       // Keep _needsAudioLoad so the first resume retries the load and
       // surfaces the failure then; restore itself stays paused.
       _needsAudioLoad = true;
-      _emit(_snapshot.copyWith(status: PlaybackStatus.paused, error: 'decode_failed'));
+      _emit(_snapshot.copyWith(status: PlaybackStatus.paused, error: failure.reason.code));
     }
   }
 
@@ -233,6 +355,7 @@ class PlaybackController implements PlaybackEngine, SwipeNavigation {
   Future<PlaybackSnapshot> play(String requestId, String trackId, TrackQuery sourceQuery) async {
     final intent = _beginIntent(requestId);
     _naturalAttempted.clear();
+    _resetSkipBurst();
     final notificationGranted = await _notificationPermission.ensureForPlayback();
     final tracks = await _trackResolver.loadQueue(sourceQuery);
     if (!_isLatest(intent)) return _snapshot;
@@ -256,6 +379,7 @@ class PlaybackController implements PlaybackEngine, SwipeNavigation {
   }) async {
     final intent = _beginIntent(requestId);
     _naturalAttempted.clear();
+    _resetSkipBurst();
     final notificationGranted = await _notificationPermission.ensureForPlayback();
     if (!_isLatest(intent)) return _snapshot;
     _emit(_snapshot.copyWith(notificationDenied: !notificationGranted), persist: false);
@@ -426,6 +550,7 @@ class PlaybackController implements PlaybackEngine, SwipeNavigation {
         if (base.current?.entryId == entryId && identical(base, _queue)) {
           final intent = _beginIntent(requestId);
           _naturalAttempted.clear();
+          _resetSkipBurst();
           return _restart(intent);
         }
         final candidate = QueueEngine.fromSnapshot(base.snapshot);
@@ -433,6 +558,7 @@ class PlaybackController implements PlaybackEngine, SwipeNavigation {
         if (navigation == null) return _snapshot;
         final intent = _beginIntent(requestId);
         _naturalAttempted.clear();
+        _resetSkipBurst();
         // A restart derived from the pending candidate is still the
         // uncommitted successor load: keep its captured autoplay /
         // remove-current semantics instead of restarting the live
@@ -463,7 +589,7 @@ class PlaybackController implements PlaybackEngine, SwipeNavigation {
         final pauseAfterLoadArmed = wasLoading && _pauseAfterLoadSerial == _loadingIntentSerial;
         final intentSerialAtStart = _intentSerial;
         final candidate = QueueEngine.fromSnapshot(_queue.snapshot);
-        final result = candidate.removeEntry(entryId, failed: _failed);
+        final result = candidate.removeEntry(entryId, failed: skipErrors ? _failedIds : const {});
         if (!result.removed) {
           return QueueRemoveResult(removed: false, removedCurrent: false, snapshot: _snapshot);
         }
@@ -547,6 +673,7 @@ class PlaybackController implements PlaybackEngine, SwipeNavigation {
         }
         final intent = _beginIntent(requestId, keepTransportDesired: true);
         _naturalAttempted.clear();
+        _resetSkipBurst();
         final snapshot = await _loadCandidate(
           intent,
           candidate,
@@ -565,6 +692,8 @@ class PlaybackController implements PlaybackEngine, SwipeNavigation {
     String requestId, {
     bool naturalEnd = false,
     bool pauseAfterLoad = false,
+    bool fromSystemControl = false,
+    bool continuingSkipBurst = false,
   }) async {
     final derivedFromPending =
         _pendingCandidateSerial == _intentSerial && _pendingCandidate != null;
@@ -572,57 +701,79 @@ class PlaybackController implements PlaybackEngine, SwipeNavigation {
     final capturedAutoplay = _pendingAutoplay;
     final intent = _beginIntent(requestId, explicit: !naturalEnd);
     if (pauseAfterLoad) _pauseAfterLoadSerial = intent.serial;
-    if (naturalEnd) {
-      final current = _pendingCandidate?.current ?? _queue.current;
-      if (current != null) _naturalAttempted.add(current.entryId);
-    } else {
-      _naturalAttempted.clear();
-      _manualSkipAttempted.clear();
-    }
     // Derive from the pending candidate while a load is uncommitted:
     // the live queue still contains entries the candidate deleted.
     final candidate = QueueEngine.fromSnapshot(
       (derivedFromPending ? _pendingCandidate! : _queue).snapshot,
     );
+    final isModeOne = candidate.snapshot.mode == PlaybackMode.one;
+    final autoSkip = (naturalEnd || fromSystemControl) && skipErrors && !isModeOne;
+    if (!continuingSkipBurst) {
+      _resetSkipBurst();
+    }
+    if (naturalEnd) {
+      final current = _pendingCandidate?.current ?? _queue.current;
+      if (current != null) _naturalAttempted.add(current.entryId);
+    } else {
+      _naturalAttempted.clear();
+      if (!continuingSkipBurst) _manualSkipAttempted.clear();
+    }
     if (!naturalEnd && candidate.current != null) {
       _manualSkipAttempted.add(candidate.current!.track.id);
     }
     QueueNavigation? navigation;
     if (naturalEnd) {
-      navigation = candidate.advancePlayable(_failed, naturalEnd: true);
-    } else {
-      // A manual track change tries the adjacent entry itself so an
-      // unplayable neighbor can be shown instead of silently jumping
-      // over it from the persisted failed set. Only entries already
-      // tried in this manual-skip burst are skipped.
-      for (
-        var i = 0;
-        i < candidate.snapshot.source.length + candidate.snapshot.manual.length + 1;
-        i++
-      ) {
-        final nav = candidate.next();
-        if (nav == null || !_manualSkipAttempted.contains(nav.entry.track.id)) {
-          navigation = nav;
-          break;
+      if (autoSkip) {
+        final detailed = candidate.advancePlayableWithSkipped(_failedIds, naturalEnd: true);
+        navigation = detailed.navigation;
+        for (final skipped in detailed.skipped) {
+          _recordSkippedEntry(skipped);
         }
+      } else {
+        navigation = candidate.next(naturalEnd: true);
+      }
+    } else {
+      final total = candidate.snapshot.source.length + candidate.snapshot.manual.length + 1;
+      for (var i = 0; i < total; i++) {
+        final nav = candidate.next();
+        if (nav == null) break;
+        if (_manualSkipAttempted.contains(nav.entry.track.id)) continue;
+        if (autoSkip && _failures.containsKey(nav.entry.track.id)) {
+          _manualSkipAttempted.add(nav.entry.track.id);
+          _recordSkippedEntry(nav.entry);
+          continue;
+        }
+        navigation = nav;
+        break;
       }
     }
     if (navigation == null) {
       // Empty queue (e.g. delete-empty pause still in flight): align
       // with the empty snapshot instead of pausing a deleted track.
       if (candidate.current == null) return _snapshot;
+      if (fromSystemControl && autoSkip && _skipBurstCount > 0) {
+        return _stopQueueAllUnplayable(intent);
+      }
+      if (naturalEnd && _skipBurstCount > 0) {
+        if (candidate.snapshot.mode == PlaybackMode.list || _skipBurstHadLoadFailure) {
+          return _stopQueueAllUnplayable(intent);
+        }
+        return _pauseCurrentWithBurstNotice(intent);
+      }
       return _pauseCurrent(intent, clearError: true);
     }
     if (naturalEnd &&
         !derivedFromPending &&
         navigation.entry.entryId == _queue.current?.entryId &&
         _naturalAttempted.length == 1 &&
-        _queue.previewPlayable(_failed)?.entryId == navigation.entry.entryId &&
+        (isModeOne ||
+            !skipErrors ||
+            _queue.previewPlayable(_failedIds)?.entryId == navigation.entry.entryId) &&
         !pauseAfterLoad) {
       if (_audioGateway case SongTransitionGateway(handoffPending: true)) {
         return _loadCandidate(intent, candidate, navigation.entry, 0, naturalEnd: true);
       }
-      if (navigation.restart) return _restart(intent);
+      if (navigation.restart) return _restart(intent, naturalEnd: true);
     }
     if (navigation.restart) {
       // A restart derived from the pending candidate must load that
@@ -639,9 +790,10 @@ class PlaybackController implements PlaybackEngine, SwipeNavigation {
           removeCurrent: capturedRemoveCurrent,
         );
       }
-      return _restart(intent);
+      return _restart(intent, naturalEnd: naturalEnd);
     }
     if (naturalEnd && _naturalAttempted.contains(navigation.entry.entryId)) {
+      if (_skipBurstCount > 0) return _stopQueueAllUnplayable(intent);
       return _pauseCurrent(intent, clearError: true);
     }
     if (naturalEnd) _naturalAttempted.add(navigation.entry.entryId);
@@ -652,9 +804,18 @@ class PlaybackController implements PlaybackEngine, SwipeNavigation {
       0,
       naturalEnd: naturalEnd,
       manualSkipDirection: !naturalEnd ? 1 : 0,
+      fromSystemControl: fromSystemControl,
       removeCurrent: capturedRemoveCurrent,
     );
   }
+
+  @override
+  Future<PlaybackSnapshot> nextFromSystem(String requestId) =>
+      next(requestId, fromSystemControl: true);
+
+  @override
+  Future<PlaybackSnapshot> previousFromSystem(String requestId) =>
+      _previous(requestId, _snapshot.positionMs, fromSystemControl: true);
 
   @override
   Future<PlaybackSnapshot> previous(String requestId) => _previous(requestId, _snapshot.positionMs);
@@ -662,35 +823,59 @@ class PlaybackController implements PlaybackEngine, SwipeNavigation {
   @override
   Future<PlaybackSnapshot> skipBack(String requestId) => _previous(requestId, 0);
 
-  Future<PlaybackSnapshot> _previous(String requestId, int positionMs) async {
+  Future<PlaybackSnapshot> _previous(
+    String requestId,
+    int positionMs, {
+    bool fromSystemControl = false,
+    bool continuingSkipBurst = false,
+  }) async {
     final derivedFromPending =
         _pendingCandidateSerial == _intentSerial && _pendingCandidate != null;
     final capturedRemoveCurrent = derivedFromPending && _pendingRemoveCurrent;
     final capturedAutoplay = _pendingAutoplay;
     final intent = _beginIntent(requestId);
     _naturalAttempted.clear();
-    _manualSkipAttempted.clear();
+    if (!continuingSkipBurst) {
+      _manualSkipAttempted.clear();
+      _resetSkipBurst();
+    }
     // Derive from the pending candidate while a load is uncommitted:
     // the live queue still contains entries the candidate deleted.
     final candidate = QueueEngine.fromSnapshot(
       (derivedFromPending ? _pendingCandidate! : _queue).snapshot,
     );
+    final autoSkip = fromSystemControl && skipErrors && candidate.snapshot.mode != PlaybackMode.one;
     if (candidate.current != null) {
       _manualSkipAttempted.add(candidate.current!.track.id);
     }
     QueueNavigation? navigation;
-    for (
-      var i = 0;
-      i < candidate.snapshot.source.length + candidate.snapshot.manual.length + 1;
-      i++
-    ) {
+    final total = candidate.snapshot.source.length + candidate.snapshot.manual.length + 1;
+    for (var i = 0; i < total; i++) {
       final nav = candidate.previous(i == 0 ? positionMs : 0);
-      if (nav == null || nav.restart || !_manualSkipAttempted.contains(nav.entry.track.id)) {
+      if (nav == null) break;
+      if (nav.restart) {
+        if (continuingSkipBurst) {
+          navigation = null;
+          break;
+        }
         navigation = nav;
         break;
       }
+      if (_manualSkipAttempted.contains(nav.entry.track.id)) continue;
+      if (autoSkip && _failures.containsKey(nav.entry.track.id)) {
+        _manualSkipAttempted.add(nav.entry.track.id);
+        _recordSkippedEntry(nav.entry);
+        continue;
+      }
+      navigation = nav;
+      break;
     }
-    if (navigation == null) return _snapshot;
+    if (navigation == null) {
+      if (fromSystemControl && autoSkip && _skipBurstCount > 0) {
+        return _stopQueueAllUnplayable(intent);
+      }
+      return _snapshot;
+    }
     if (navigation.restart) {
       // Restarting the pending candidate entry (first entry, or
       // position past the restart threshold) goes through the
@@ -715,6 +900,7 @@ class PlaybackController implements PlaybackEngine, SwipeNavigation {
       navigation.entry,
       0,
       manualSkipDirection: -1,
+      fromSystemControl: fromSystemControl,
       removeCurrent: capturedRemoveCurrent,
     );
   }
@@ -791,6 +977,7 @@ class PlaybackController implements PlaybackEngine, SwipeNavigation {
     final entry = _queue.current;
     if (entry == null) return _snapshot;
     final intent = _beginIntent(requestId);
+    _resetSkipBurst();
     return _loadCandidate(
       intent,
       QueueEngine.fromSnapshot(_queue.snapshot),
@@ -910,6 +1097,7 @@ class PlaybackController implements PlaybackEngine, SwipeNavigation {
     int initialPositionMs, {
     bool naturalEnd = false,
     int manualSkipDirection = 0,
+    bool fromSystemControl = false,
     bool autoplay = true,
     bool removeCurrent = false,
   }) async {
@@ -926,6 +1114,7 @@ class PlaybackController implements PlaybackEngine, SwipeNavigation {
         initialPositionMs,
         naturalEnd: naturalEnd,
         manualSkipDirection: manualSkipDirection,
+        fromSystemControl: fromSystemControl,
         autoplay: autoplay,
         removeCurrent: removeCurrent,
       );
@@ -965,6 +1154,7 @@ class PlaybackController implements PlaybackEngine, SwipeNavigation {
     int initialPositionMs, {
     bool naturalEnd = false,
     int manualSkipDirection = 0,
+    bool fromSystemControl = false,
     bool autoplay = true,
     bool removeCurrent = false,
   }) async {
@@ -1014,24 +1204,29 @@ class PlaybackController implements PlaybackEngine, SwipeNavigation {
           restoreFailed: error is PlaybackSourceInvalidatedException,
         );
       }
-      if (!_blockedByInterruption(intent)) _mark(entry.track.id, true);
+      final failure = _blockedByInterruption(intent)
+          ? classifyPlaybackFailure(error, track: entry.track)
+          : _markFailed(entry.track, error);
       if (removeCurrent) {
-        return _commitRemoveFailure(intent, candidate, entry, baseVersion);
+        return _commitRemoveFailure(intent, candidate, entry, baseVersion, failure: failure);
       }
       if (manualSkipDirection != 0) {
         return _handleManualNavigationFailure(
           intent,
+          candidate,
           entry,
-          restoredByGateway:
-              error is! PlaybackSourceInvalidatedException && !invalidatedWhileLoading,
+          baseVersion,
+          failure: failure,
+          direction: manualSkipDirection,
+          fromSystemControl: fromSystemControl,
         );
       }
       if (naturalEnd) {
-        return _commitNaturalFailure(intent, candidate, entry, baseVersion);
+        return _commitNaturalFailure(intent, candidate, entry, baseVersion, failure: failure);
       }
       // Double failure (load + restore both failed, source
       // invalidated): nothing was restored paused, so report a plain
-      // decode failure and require a reload on retry instead of the
+      // failure and require a reload on retry instead of the
       // restored-paused toast.
       // An invalidation marked during loading (old or incoming
       // source) means nothing was restored paused either, even when
@@ -1058,7 +1253,10 @@ class PlaybackController implements PlaybackEngine, SwipeNavigation {
           // The gateway restored the previous source paused (confirmed
           // behaviour, no auto-resume); say so in status and error code
           // so the UI can toast exactly that.
-          status: _snapshot.currentTrackId == null || restoreFailed
+          status:
+              _snapshot.currentTrackId == null ||
+                  restoreFailed ||
+                  _snapshot.currentTrackId == entry.track.id
               ? PlaybackStatus.error
               : _blockedByInterruption(intent)
               ? _interruptionStatus()
@@ -1072,7 +1270,7 @@ class PlaybackController implements PlaybackEngine, SwipeNavigation {
               restoreFailed ||
                   _snapshot.currentTrackId == null ||
                   _snapshot.currentTrackId == entry.track.id
-              ? 'decode_failed'
+              ? failure.reason.code
               : 'playback_failed_restored_paused',
         ),
       );
@@ -1098,14 +1296,16 @@ class PlaybackController implements PlaybackEngine, SwipeNavigation {
     if (_failureWhileLoadingTrackId == entry.track.id) {
       _failureWhileLoadingTrackId = null;
       _clearLoading(intent);
-      _mark(entry.track.id, true);
+      final failure = _markFailed(entry.track, null);
       return _failInvalidatedLoad(
         intent,
         candidate,
         entry,
         baseVersion,
+        failure: failure,
         naturalEnd: naturalEnd,
         manualSkipDirection: manualSkipDirection,
+        fromSystemControl: fromSystemControl,
         removeCurrent: removeCurrent,
       );
     }
@@ -1121,6 +1321,7 @@ class PlaybackController implements PlaybackEngine, SwipeNavigation {
         baseVersion,
         naturalEnd: naturalEnd,
         manualSkipDirection: manualSkipDirection,
+        fromSystemControl: fromSystemControl,
         removeCurrent: removeCurrent,
       );
     }
@@ -1181,7 +1382,7 @@ class PlaybackController implements PlaybackEngine, SwipeNavigation {
     _playAfterLoadSerial = null;
     try {
       await _audioGateway.play(intent.requestId, candidate.snapshot.version);
-    } catch (_) {
+    } catch (error) {
       final removedWhileLoading = _loadingEntryRemovedSerial == intent.serial;
       _clearLoading(intent);
       if (!_isLatest(intent)) {
@@ -1221,17 +1422,17 @@ class PlaybackController implements PlaybackEngine, SwipeNavigation {
               _pauseAfterLoadSerial != intent.serial,
         );
       }
-      _mark(entry.track.id, true);
+      final failure = _markFailed(entry.track, error);
       if (removeCurrent) {
         // Successor failed to start: commit it as current/error.
         // Discarding would restore the deleted track's source.
-        return _commitRemoveFailure(intent, candidate, entry, baseVersion);
+        return _commitRemoveFailure(intent, candidate, entry, baseVersion, failure: failure);
       }
       // Explicit start failure: put the previous source back and report it
       // instead of claiming the new track is playing. Only a discard
       // that really restored the previous source may say so; a double
       // failure (restore also failed), a superseded discard and a
-      // cleared source all report decode_failed and need a reload.
+      // cleared source all report failure and need a reload.
       final discardOutcome = await _discardAndRetag(intent.requestId);
       if (!_isLatest(intent)) {
         // A newer intent (play/pause) owns the snapshot now; this
@@ -1244,12 +1445,16 @@ class PlaybackController implements PlaybackEngine, SwipeNavigation {
       if (manualSkipDirection != 0) {
         return _handleManualNavigationFailure(
           intent,
+          candidate,
           entry,
-          restoredByGateway: discardOutcome == _DiscardOutcome.restored,
+          baseVersion,
+          failure: failure,
+          direction: manualSkipDirection,
+          fromSystemControl: fromSystemControl,
         );
       }
       if (naturalEnd) {
-        return _commitNaturalFailure(intent, candidate, entry, baseVersion);
+        return _commitNaturalFailure(intent, candidate, entry, baseVersion, failure: failure);
       }
       final restored = discardOutcome == _DiscardOutcome.restored;
       final restoredPrevious =
@@ -1269,7 +1474,7 @@ class PlaybackController implements PlaybackEngine, SwipeNavigation {
           queueVersion: _queue.snapshot.version,
           mode: _queue.snapshot.mode,
           displayTrack: null,
-          error: restoredPrevious ? 'playback_failed_restored_paused' : 'decode_failed',
+          error: restoredPrevious ? 'playback_failed_restored_paused' : failure.reason.code,
         ),
       );
       return _snapshot;
@@ -1304,6 +1509,7 @@ class PlaybackController implements PlaybackEngine, SwipeNavigation {
           baseVersion,
           naturalEnd: naturalEnd,
           manualSkipDirection: manualSkipDirection,
+          fromSystemControl: fromSystemControl,
           removeCurrent: removeCurrent,
         );
       }
@@ -1314,14 +1520,16 @@ class PlaybackController implements PlaybackEngine, SwipeNavigation {
           await _discardAndRetag(intent.requestId);
           return _snapshot;
         }
-        _mark(entry.track.id, true);
+        final failure = _markFailed(entry.track, null);
         return _failInvalidatedLoad(
           intent,
           candidate,
           entry,
           baseVersion,
+          failure: failure,
           naturalEnd: naturalEnd,
           manualSkipDirection: manualSkipDirection,
+          fromSystemControl: fromSystemControl,
           removeCurrent: removeCurrent,
         );
       }
@@ -1391,30 +1599,32 @@ class PlaybackController implements PlaybackEngine, SwipeNavigation {
     _activeRequestId = intent.requestId;
     _naturalAttempted.clear();
     _manualSkipAttempted.clear();
-    _mark(entry.track.id, false);
+    _clearFailed(entry.track.id);
     // Only a successful start clears the need to (re)load the source.
     _needsAudioLoad = false;
     _completedWhileLoading = false;
     history?.beginTrack(entryId: entry.entryId, trackId: entry.track.id);
     _emit(
-      _snapshot.copyWith(
-        requestId: intent.requestId,
-        currentTrackId: entry.track.id,
-        currentEntryId: entry.entryId,
-        status: PlaybackStatus.playing,
-        positionMs: positionMs,
-        durationMs: durationMs,
-        queueVersion: candidate.snapshot.version,
-        mode: candidate.snapshot.mode,
-        error: null,
-        displayTrack: null,
+      _applyBurstNotice(
+        _snapshot.copyWith(
+          requestId: intent.requestId,
+          currentTrackId: entry.track.id,
+          currentEntryId: entry.entryId,
+          status: PlaybackStatus.playing,
+          positionMs: positionMs,
+          durationMs: durationMs,
+          queueVersion: candidate.snapshot.version,
+          mode: candidate.snapshot.mode,
+          error: null,
+          displayTrack: null,
+        ),
       ),
     );
     return _snapshot;
   }
 
   /// Unified outcome for a load whose incoming source was invalidated
-  /// mid-flight: discard whatever remains, then report decode_failed
+  /// mid-flight: discard whatever remains, then report failure
   /// (never restored-paused) and require a reload on toggle, unless a
   /// newer intent took over during the discard.
   Future<PlaybackSnapshot> _failInvalidatedLoad(
@@ -1422,27 +1632,34 @@ class PlaybackController implements PlaybackEngine, SwipeNavigation {
     QueueEngine candidate,
     QueueEntry entry,
     int baseVersion, {
+    TrackFailureRecord? failure,
     required bool naturalEnd,
     int manualSkipDirection = 0,
+    bool fromSystemControl = false,
     bool removeCurrent = false,
   }) async {
-    final discardOutcome = await _discardAndRetag(intent.requestId);
+    await _discardAndRetag(intent.requestId);
     if (!_isLatest(intent)) {
       _needsAudioLoad = _snapshot.currentTrackId != null;
       return _snapshot;
     }
+    final resolvedFailure = failure ?? classifyPlaybackFailure(null, track: entry.track);
     if (removeCurrent) {
-      return _commitRemoveFailure(intent, candidate, entry, baseVersion);
+      return _commitRemoveFailure(intent, candidate, entry, baseVersion, failure: resolvedFailure);
     }
     if (manualSkipDirection != 0) {
       return _handleManualNavigationFailure(
         intent,
+        candidate,
         entry,
-        restoredByGateway: discardOutcome == _DiscardOutcome.restored,
+        baseVersion,
+        failure: resolvedFailure,
+        direction: manualSkipDirection,
+        fromSystemControl: fromSystemControl,
       );
     }
     if (naturalEnd) {
-      return _commitNaturalFailure(intent, candidate, entry, baseVersion);
+      return _commitNaturalFailure(intent, candidate, entry, baseVersion, failure: resolvedFailure);
     }
     _needsAudioLoad = _snapshot.currentTrackId != null;
     _pendingSeekMs = null;
@@ -1455,7 +1672,7 @@ class PlaybackController implements PlaybackEngine, SwipeNavigation {
         queueVersion: _queue.snapshot.version,
         mode: _queue.snapshot.mode,
         displayTrack: null,
-        error: 'decode_failed',
+        error: resolvedFailure.reason.code,
       ),
     );
     return _snapshot;
@@ -1501,8 +1718,9 @@ class PlaybackController implements PlaybackEngine, SwipeNavigation {
     _Intent intent,
     QueueEngine candidate,
     QueueEntry entry,
-    int baseVersion,
-  ) {
+    int baseVersion, {
+    TrackFailureRecord? failure,
+  }) {
     _rebaseCandidate(candidate, baseVersion);
     _queue = candidate;
     _activeRequestId = intent.requestId;
@@ -1521,7 +1739,7 @@ class PlaybackController implements PlaybackEngine, SwipeNavigation {
         queueVersion: candidate.snapshot.version,
         mode: candidate.snapshot.mode,
         displayTrack: null,
-        error: 'decode_failed',
+        error: (failure ?? classifyPlaybackFailure(null, track: entry.track)).reason.code,
       ),
     );
     return _snapshot;
@@ -1551,17 +1769,19 @@ class PlaybackController implements PlaybackEngine, SwipeNavigation {
     // history session.
     history?.beginTrack(entryId: entry.entryId, trackId: entry.track.id);
     _emit(
-      _snapshot.copyWith(
-        requestId: intent.requestId,
-        currentTrackId: entry.track.id,
-        currentEntryId: entry.entryId,
-        status: PlaybackStatus.paused,
-        positionMs: positionMs,
-        durationMs: durationMs,
-        queueVersion: candidate.snapshot.version,
-        mode: candidate.snapshot.mode,
-        error: null,
-        displayTrack: null,
+      _applyBurstNotice(
+        _snapshot.copyWith(
+          requestId: intent.requestId,
+          currentTrackId: entry.track.id,
+          currentEntryId: entry.entryId,
+          status: PlaybackStatus.paused,
+          positionMs: positionMs,
+          durationMs: durationMs,
+          queueVersion: candidate.snapshot.version,
+          mode: candidate.snapshot.mode,
+          error: null,
+          displayTrack: null,
+        ),
       ),
     );
     return _snapshot;
@@ -1588,17 +1808,19 @@ class PlaybackController implements PlaybackEngine, SwipeNavigation {
     // must not survive a blocked commit that should not auto-resume.
     _resumeOnFocusGain = resumeOnFocusGain && _focusLostOrder > intent.order;
     _emit(
-      _snapshot.copyWith(
-        requestId: intent.requestId,
-        currentTrackId: entry.track.id,
-        currentEntryId: entry.entryId,
-        status: _interruptionStatus(),
-        positionMs: positionMs,
-        durationMs: durationMs,
-        queueVersion: candidate.snapshot.version,
-        mode: candidate.snapshot.mode,
-        error: null,
-        displayTrack: null,
+      _applyBurstNotice(
+        _snapshot.copyWith(
+          requestId: intent.requestId,
+          currentTrackId: entry.track.id,
+          currentEntryId: entry.entryId,
+          status: _interruptionStatus(),
+          positionMs: positionMs,
+          durationMs: durationMs,
+          queueVersion: candidate.snapshot.version,
+          mode: candidate.snapshot.mode,
+          error: null,
+          displayTrack: null,
+        ),
       ),
     );
     return _snapshot;
@@ -1608,82 +1830,198 @@ class PlaybackController implements PlaybackEngine, SwipeNavigation {
     _Intent intent,
     QueueEngine candidate,
     QueueEntry entry,
-    int baseVersion,
-  ) async {
+    int baseVersion, {
+    TrackFailureRecord? failure,
+  }) async {
     _rebaseCandidate(candidate, baseVersion);
     _queue = candidate;
-    _needsAudioLoad = false;
+    _needsAudioLoad = true;
     _pendingSeekMs = null;
     _optimisticSeekActive = false;
     _completedWhileLoading = false;
+    final resolvedFailure = failure ?? classifyPlaybackFailure(null, track: entry.track);
+    if (candidate.snapshot.mode == PlaybackMode.one) {
+      return _stopOnFailedEntry(
+        intent,
+        entry,
+        reasonCode: resolvedFailure.reason.code,
+        notice: 'loop_one_failed_stopped',
+      );
+    }
+    if (!skipErrors) {
+      return _stopOnFailedEntry(
+        intent,
+        entry,
+        reasonCode: resolvedFailure.reason.code,
+        notice: 'natural_track_unplayable_stopped',
+      );
+    }
+    _needsAudioLoad = false;
     final pauseArmed = _pauseAfterLoadSerial == intent.serial;
-    // The failed track never played: keep the restored outgoing track's
-    // identity/status (no error flash, no pause) and skip straight to the
-    // next playable entry regardless of skipErrors.
-    return next(_internalRequest('natural-failure'), naturalEnd: true, pauseAfterLoad: pauseArmed);
+    _recordSkippedEntry(entry, loadFailed: true);
+    return next(
+      _internalRequest('natural-failure'),
+      naturalEnd: true,
+      pauseAfterLoad: pauseArmed,
+      continuingSkipBurst: true,
+    );
   }
 
-  /// Manual next/previous onto an unplayable track pauses playback, keeps
-  /// the unplayable track on screen and shows a toast regardless of skipErrors.
-  /// Only a double failure (previous source also unrestorable) reports an error.
-  Future<PlaybackSnapshot> _handleManualNavigationFailure(
+  Future<PlaybackSnapshot> _stopOnFailedEntry(
     _Intent intent,
     QueueEntry entry, {
-    required bool restoredByGateway,
+    required String reasonCode,
+    required String notice,
   }) async {
-    _manualSkipAttempted.add(entry.track.id);
-    final restoredPrevious =
-        restoredByGateway &&
-        _snapshot.currentTrackId != null &&
-        _snapshot.currentTrackId != entry.track.id;
-    _pendingSeekMs = null;
-    _optimisticSeekActive = false;
-    _completedWhileLoading = false;
-    if (!restoredPrevious) {
-      _needsAudioLoad = _snapshot.currentTrackId != null;
-      _emit(
-        _snapshot.copyWith(
-          positionMs: _snapshot.currentTrackId == null ? 0 : _outgoingPositionMs,
-          requestId: _activeRequestId,
-          status: PlaybackStatus.error,
-          queueVersion: _queue.snapshot.version,
-          mode: _queue.snapshot.mode,
-          displayTrack: null,
-          error: 'decode_failed',
-        ),
-      );
-      return _snapshot;
-    }
-
-    _needsAudioLoad = false;
+    _activeRequestId = intent.requestId;
+    _needsAudioLoad = true;
     _resumeOnFocusGain = false;
+    _resetSkipBurst();
     try {
       await _audioGateway.pause(_activeRequestId, _queue.snapshot.version, immediate: true);
     } catch (_) {
-      // Gateway already paused the restored outgoing source on load failure.
+      // Gateway may already be paused/invalidated after load failure.
     }
     if (!_isLatest(intent)) return _snapshot;
     _emit(
       _snapshot.copyWith(
-        displayTrack: entry.track,
-        positionMs: _outgoingPositionMs,
-        requestId: _activeRequestId,
-        status: PlaybackStatus.paused,
+        requestId: intent.requestId,
+        currentTrackId: entry.track.id,
+        currentEntryId: entry.entryId,
+        positionMs: 0,
+        durationMs: entry.track.durationMs ?? 0,
+        status: PlaybackStatus.error,
         queueVersion: _queue.snapshot.version,
         mode: _queue.snapshot.mode,
-        error: null,
-        notice: 'manual_track_unplayable_paused',
+        displayTrack: null,
+        error: reasonCode,
+        notice: notice,
         noticeSerial: ++_noticeSerial,
+        noticeTrackTitle: entry.track.title,
+        noticeCount: 1,
       ),
     );
     return _snapshot;
   }
 
-  Future<PlaybackSnapshot> _restart(_Intent intent) async {
+  Future<PlaybackSnapshot> _stopQueueAllUnplayable(_Intent intent) async {
+    _activeRequestId = intent.requestId;
+    _needsAudioLoad = true;
+    _resumeOnFocusGain = false;
+    _resetSkipBurst();
+    try {
+      await _audioGateway.pause(_activeRequestId, _queue.snapshot.version, immediate: true);
+    } catch (_) {
+      // Best-effort silence when no playable tracks remain.
+    }
+    if (!_isLatest(intent)) return _snapshot;
+    final current = _queue.current;
+    _emit(
+      _snapshot.copyWith(
+        requestId: intent.requestId,
+        currentTrackId: current?.track.id,
+        currentEntryId: current?.entryId,
+        positionMs: 0,
+        durationMs: current?.track.durationMs ?? 0,
+        status: PlaybackStatus.error,
+        queueVersion: _queue.snapshot.version,
+        mode: _queue.snapshot.mode,
+        displayTrack: null,
+        error: 'queue_all_unplayable',
+        notice: 'queue_all_unplayable',
+        noticeSerial: ++_noticeSerial,
+        noticeTrackTitle: null,
+        noticeCount: 0,
+      ),
+    );
+    return _snapshot;
+  }
+
+  Future<PlaybackSnapshot> _pauseCurrentWithBurstNotice(_Intent intent) async {
+    final previousActive = _activeRequestId;
+    _activeRequestId = intent.requestId;
+    try {
+      await _audioGateway.pause(intent.requestId, _snapshot.queueVersion);
+    } catch (_) {
+      await _rollbackActive(intent.requestId, previousActive);
+      if (_isLatest(intent)) {
+        _emit(
+          _applyBurstNotice(
+            _snapshot.copyWith(requestId: _activeRequestId, error: 'decode_failed'),
+          ),
+        );
+      }
+      return _snapshot;
+    }
+    if (!_isLatest(intent)) return _snapshot;
+    _resumeOnFocusGain = false;
+    _emit(
+      _applyBurstNotice(
+        _snapshot.copyWith(
+          requestId: intent.requestId,
+          status: PlaybackStatus.paused,
+          displayTrack: null,
+          error: null,
+        ),
+      ),
+    );
+    return _snapshot;
+  }
+
+  /// Manual navigation onto an unplayable track truthfully advances the queue
+  /// cursor to that track and stops in [PlaybackStatus.error] so retry targets
+  /// the visible track (never silently jumping back to the previous track).
+  /// Blind external controls skip along [direction] when [skipErrors] is on.
+  Future<PlaybackSnapshot> _handleManualNavigationFailure(
+    _Intent intent,
+    QueueEngine candidate,
+    QueueEntry entry,
+    int baseVersion, {
+    required TrackFailureRecord failure,
+    required int direction,
+    required bool fromSystemControl,
+  }) async {
+    _manualSkipAttempted.add(entry.track.id);
+    _rebaseCandidate(candidate, baseVersion);
+    _queue = candidate;
+    _pendingSeekMs = null;
+    _optimisticSeekActive = false;
+    _completedWhileLoading = false;
+    if (fromSystemControl && skipErrors && candidate.snapshot.mode != PlaybackMode.one) {
+      _recordSkippedEntry(entry, loadFailed: true);
+      if (direction < 0) {
+        return _previous(
+          _internalRequest('system-skip-prev'),
+          0,
+          fromSystemControl: true,
+          continuingSkipBurst: true,
+        );
+      }
+      return next(
+        _internalRequest('system-skip-next'),
+        fromSystemControl: true,
+        continuingSkipBurst: true,
+      );
+    }
+    return _stopOnFailedEntry(
+      intent,
+      entry,
+      reasonCode: failure.reason.code,
+      notice: 'manual_track_unplayable_stopped',
+    );
+  }
+
+  Future<PlaybackSnapshot> _restart(_Intent intent, {bool naturalEnd = false}) async {
     final current = _queue.current;
     if (current == null) return _snapshot;
     if (_needsAudioLoad) {
-      return _loadCandidate(intent, QueueEngine.fromSnapshot(_queue.snapshot), current, 0);
+      return _loadCandidate(
+        intent,
+        QueueEngine.fromSnapshot(_queue.snapshot),
+        current,
+        0,
+        naturalEnd: naturalEnd,
+      );
     }
     if (_blockedByInterruption(intent)) {
       _emit(_snapshot.copyWith(status: _interruptionStatus()));
@@ -1694,16 +2032,36 @@ class PlaybackController implements PlaybackEngine, SwipeNavigation {
     try {
       await _audioGateway.seek(intent.requestId, _snapshot.queueVersion, 0);
       await _audioGateway.play(intent.requestId, _snapshot.queueVersion);
-    } catch (_) {
+    } catch (error) {
       await _rollbackActive(intent.requestId, previousActive);
       if (_isLatest(intent)) {
-        _emit(
-          _snapshot.copyWith(
-            requestId: _activeRequestId,
-            status: _blockedByInterruption(intent) ? _interruptionStatus() : PlaybackStatus.paused,
-            error: _blockedByInterruption(intent) ? null : 'decode_failed',
-          ),
-        );
+        if (_blockedByInterruption(intent)) {
+          _emit(
+            _snapshot.copyWith(
+              requestId: _activeRequestId,
+              status: _interruptionStatus(),
+              error: null,
+            ),
+          );
+        } else {
+          final failure = _markFailed(current.track, error);
+          if (naturalEnd && _queue.snapshot.mode == PlaybackMode.one) {
+            return _stopOnFailedEntry(
+              intent,
+              current,
+              reasonCode: failure.reason.code,
+              notice: 'loop_one_failed_stopped',
+            );
+          }
+          _needsAudioLoad = true;
+          _emit(
+            _snapshot.copyWith(
+              requestId: _activeRequestId,
+              status: PlaybackStatus.error,
+              error: failure.reason.code,
+            ),
+          );
+        }
       }
       return _snapshot;
     }
@@ -1969,14 +2327,44 @@ class PlaybackController implements PlaybackEngine, SwipeNavigation {
         unawaited(next(_internalRequest('completed'), naturalEnd: true));
       case PlaybackAudioEventType.failure:
         if (_loadingIntentSerial == null || _loadingIntentSerial != _intentSerial) {
-          final id = _snapshot.currentTrackId;
+          final current = _queue.current;
           final wasPlaying = _snapshot.status == PlaybackStatus.playing;
-          if (id != null) _mark(id, true);
-          if (wasPlaying) {
-            unawaited(next(_internalRequest('decode-error'), naturalEnd: true));
-          } else {
-            _needsAudioLoad = true;
-            _emit(_snapshot.copyWith(status: PlaybackStatus.error, error: 'decode_failed'));
+          if (current != null) {
+            final failure = _markFailed(current.track, event.error);
+            if (wasPlaying) {
+              if (_queue.snapshot.mode == PlaybackMode.one) {
+                unawaited(
+                  _stopOnFailedEntry(
+                    _beginIntent(_internalRequest('decode-error-loop-one'), explicit: false),
+                    current,
+                    reasonCode: failure.reason.code,
+                    notice: 'loop_one_failed_stopped',
+                  ),
+                );
+              } else if (!skipErrors) {
+                unawaited(
+                  _stopOnFailedEntry(
+                    _beginIntent(_internalRequest('decode-error-stop'), explicit: false),
+                    current,
+                    reasonCode: failure.reason.code,
+                    notice: 'natural_track_unplayable_stopped',
+                  ),
+                );
+              } else {
+                _resetSkipBurst();
+                _recordSkippedEntry(current, loadFailed: true);
+                unawaited(
+                  next(
+                    _internalRequest('decode-error'),
+                    naturalEnd: true,
+                    continuingSkipBurst: true,
+                  ),
+                );
+              }
+            } else {
+              _needsAudioLoad = true;
+              _emit(_snapshot.copyWith(status: PlaybackStatus.error, error: failure.reason.code));
+            }
           }
         }
       case PlaybackAudioEventType.deviceLost:
@@ -2028,7 +2416,9 @@ class PlaybackController implements PlaybackEngine, SwipeNavigation {
     _snapshot = value;
     if (value.status == PlaybackStatus.playing) {
       if (_audioGateway case final SongTransitionGateway gateway) {
-        gateway.previewNext(_queue.previewPlayable(_failed)?.track);
+        gateway.previewNext(
+          skipErrors ? _queue.previewPlayable(_failedIds)?.track : _queue.naturalSuccessor?.track,
+        );
       }
     }
     if (persist) _lastPersistedPositionMs = value.positionMs;

@@ -35,6 +35,7 @@ abstract class LibraryRepository {
   Future<bool> hasTracks();
   Future<bool> hasMediaIndex() => hasTracks();
   Stream<String> watchChanges();
+  Stream<void> get onScanCompleted => const Stream.empty();
 
   Stream<ScanProgress> retryFailures(String requestId, List<String> uris) =>
       importSaf(requestId, uris);
@@ -66,7 +67,11 @@ class DriftLibraryRepository implements LibraryRepository {
   final LibraryPlatformGateway _gateway;
   final _cancelled = <String>{};
   final _latestProgress = <String, ScanProgress>{};
+  final _scanCompleted = StreamController<void>.broadcast(sync: true);
   Future<void> _writeQueue = Future.value();
+
+  @override
+  Stream<void> get onScanCompleted => _scanCompleted.stream;
 
   @override
   Stream<ScanProgress> scanAll(String requestId) async* {
@@ -240,6 +245,11 @@ class DriftLibraryRepository implements LibraryRepository {
                 result.isSuccessful &&
                 !_cancelled.contains(requestId)) {
               await _database.saveSetting(_indexed, 'true');
+            }
+            if (result.isSuccessful &&
+                !_cancelled.contains(requestId) &&
+                !_scanCompleted.isClosed) {
+              _scanCompleted.add(null);
             }
             yield result;
         }
