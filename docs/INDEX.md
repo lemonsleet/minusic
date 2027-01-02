@@ -19,6 +19,7 @@
 | docs/product/FUTURE-PAGES.md | 剩余后置候选（歌词/歌手头像等；外观/语言/专辑已移入 P0 的历史说明见文内） | proposed(剩余项不影响P0) |
 | docs/adr/ | 决策记录 | accepted |
 | docs/design/DESIGN.md | 设计系统/组件/适配 | approved(2026-12-29 四份定版设计已同步原型与文档，Flutter 未实现；进度见 STATUS.md) |
+| [按钮系统](design/button-system.md) · [交互对照稿](design/button-system.html) | 按钮选用、尺寸、圆角、明暗状态与页面示例 | review（待确认） |
 | docs/design/PAGES.md | P0 页面/路由/状态矩阵 | approved(2026-12-29 四份定版设计已同步原型与文档，Flutter 未实现；进度见 STATUS.md) |
 | docs/design/FLOWS.md | 五条主流程与异常分支 | approved(2026-12-29 四份定版设计已同步原型与文档，Flutter 未实现；进度见 STATUS.md) |
 | docs/design/UX.md | Android 跨页交互契约 | approved(2026-12-29 四份定版设计已同步原型与文档，Flutter 未实现；进度见 STATUS.md) |
