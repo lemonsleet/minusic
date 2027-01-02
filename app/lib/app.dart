@@ -16,6 +16,7 @@ import 'package:minusic/shared/widgets/track_tile.dart';
 import 'package:minusic/features/player/data/playback_providers.dart';
 import 'package:minusic/features/player/data/media_mute.dart';
 import 'package:minusic/features/player/ui/lock_player.dart';
+import 'package:minusic/features/player/ui/player_providers.dart';
 
 /// Resolves supported app locales: any zh (incl. zh-TW/HK/MO) maps to
 /// Simplified Chinese (no Traditional option, 2026-12-29 定版), en maps to
@@ -171,16 +172,25 @@ class _PlaybackNoticeHost extends ConsumerWidget {
       }
       final l10n = AppLocalizations.of(context);
       if (l10n == null) return;
+      if (snapshot.notice == 'manual_track_unplayable_stopped') {
+        ref
+            .read(undoControllerProvider.notifier)
+            .push(
+              UndoAction(
+                message: playbackErrorMessage(l10n, snapshot.error),
+                tone: UndoTone.info,
+                viewLabel: l10n.retry,
+                onView: () => ref.read(playerUiControllerProvider.notifier).retry(),
+              ),
+            );
+        return;
+      }
       final notice = switch (snapshot.notice) {
         'skipped_single' => (
           l10n.skippedUnplayableSingle(snapshot.noticeTrackTitle ?? ''),
           UndoTone.info,
         ),
         'skipped_multiple' => (l10n.skippedUnplayableMultiple(snapshot.noticeCount), UndoTone.info),
-        'manual_track_unplayable_stopped' => (
-          playbackErrorMessage(l10n, snapshot.error),
-          UndoTone.info,
-        ),
         'manual_track_unplayable_paused' => (l10n.manualTrackUnplayablePaused, UndoTone.info),
         'queue_all_unplayable' => (l10n.queueAllUnplayable, UndoTone.warning),
         'loop_one_failed_stopped' => (l10n.loopOneFailedStopped, UndoTone.warning),

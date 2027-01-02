@@ -498,6 +498,41 @@ void main() {
       expect(find.text('底部左滑'), findsNothing);
       expect(tester.takeException(), isNull);
     });
+
+    testWidgets('action button does not inflate bottom toast height', (tester) async {
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      await tester.pumpWidget(_overlayApp(container));
+      final notifier = container.read(undoControllerProvider.notifier);
+      var retried = false;
+
+      notifier.push(
+        UndoAction(
+          message: '文件暂时无法读取',
+          tone: UndoTone.info,
+          viewLabel: '重试',
+          onView: () => retried = true,
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
+
+      final toastBox = find.ancestor(
+        of: find.text('文件暂时无法读取'),
+        matching: find.byWidgetPredicate(
+          (w) =>
+              w is Container &&
+              w.decoration is BoxDecoration &&
+              (w.decoration! as BoxDecoration).borderRadius == BorderRadius.circular(24),
+        ),
+      );
+      expect(tester.getSize(toastBox).height, lessThanOrEqualTo(52));
+
+      await tester.tap(find.text('重试'));
+      await tester.pump();
+      expect(retried, isTrue);
+      expect(tester.takeException(), isNull);
+    });
   });
 
   group('InlineFeedbackBanner auto close and swipe', () {

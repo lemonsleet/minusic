@@ -279,7 +279,7 @@ void main() {
     expect(controller.snapshot.currentTrackId, 'x');
   });
 
-  test('manual next tries adjacent historically failed track and stops truthfully on it', () async {
+  test('manual next skips adjacent historically failed track when skipErrors is on', () async {
     resolver.queueTracks = [track('a'), track('x'), track('b')];
     await controller.play('r1', 'a', const TrackQuery());
     audio.failingTracks.add('x');
@@ -289,13 +289,13 @@ void main() {
 
     final result = await controller.next('r4');
 
-    expect(audio.loadCalls.last.track.id, 'x');
-    expect(result.currentTrackId, 'x');
+    expect(audio.loadCalls.last.track.id, 'b');
+    expect(result.currentTrackId, 'b');
     expect(result.displayTrack, isNull);
-    expect(result.status, PlaybackStatus.error);
-    expect(result.error, 'decode_failed');
-    expect(result.notice, 'manual_track_unplayable_stopped');
-    expect(audio.pauseCalls, greaterThan(0));
+    expect(result.status, PlaybackStatus.playing);
+    expect(result.error, isNull);
+    expect(result.notice, 'skipped_single');
+    expect(result.noticeTrackTitle, 'Track x');
   });
 
   test('native advance follows queue-next then returns to the source', () async {
@@ -635,7 +635,8 @@ void main() {
     expect(audio.loadCalls.map((call) => call.track.id), ['a', 'x', 'y']);
   });
 
-  test('failure event during load window stops truthfully on incoming track', () async {
+  test('failure event during load window stops truthfully when skipErrors is off', () async {
+    controller.skipErrors = false;
     resolver.queueTracks = [track('a'), track('x'), track('b')];
     await controller.play('r1', 'a', const TrackQuery());
     audio.deferLoads = true;
@@ -692,34 +693,73 @@ void main() {
     expect(audio.loadCalls.length, 2);
   });
 
-  test('manual next stops truthfully on unplayable track when skipErrors is on', () async {
-    resolver.queueTracks = [track('a'), track('x'), track('b')];
+  test('manual next skips consecutive unplayable tracks when skipErrors is on', () async {
+    resolver.queueTracks = [track('a'), track('x1'), track('x2'), track('b')];
     await controller.play('r1', 'a', const TrackQuery());
-    audio.failingTracks.add('x');
+    audio.failingTracks.addAll(['x1', 'x2']);
 
     final result = await controller.next('r2');
 
-    expect(result.currentTrackId, 'x');
+    expect(result.currentTrackId, 'b');
+    expect(result.status, PlaybackStatus.playing);
+    expect(result.error, isNull);
+    expect(result.notice, 'skipped_multiple');
+    expect(result.noticeCount, 2);
+    expect(result.displayTrack, isNull);
+    expect(controller.isFailed('x1'), isTrue);
+    expect(controller.isFailed('x2'), isTrue);
+    expect(audio.loadCalls.map((call) => call.track.id), ['a', 'x1', 'x2', 'b']);
+  });
+
+  test('manual previous skips consecutive unplayable tracks when skipErrors is on', () async {
+    resolver.queueTracks = [track('a'), track('x1'), track('x2'), track('b')];
+    await controller.play('r1', 'b', const TrackQuery());
+    audio.failingTracks.addAll(['x1', 'x2']);
+
+    final result = await controller.skipBack('r2');
+
+    expect(result.currentTrackId, 'a');
+    expect(result.status, PlaybackStatus.playing);
+    expect(result.error, isNull);
+    expect(result.notice, 'skipped_multiple');
+    expect(result.noticeCount, 2);
+    expect(controller.isFailed('x1'), isTrue);
+    expect(controller.isFailed('x2'), isTrue);
+    expect(audio.loadCalls.map((call) => call.track.id), ['b', 'x2', 'x1', 'a']);
+  });
+
+  test('manual next stops with queue_all_unplayable when all remaining tracks fail', () async {
+    resolver.queueTracks = [track('a'), track('x1'), track('x2')];
+    await controller.play('r1', 'a', const TrackQuery());
+    audio.failingTracks.addAll(['x1', 'x2']);
+
+    final result = await controller.next('r2');
+
     expect(result.status, PlaybackStatus.error);
-    expect(result.error, 'decode_failed');
-    expect(result.notice, 'manual_track_unplayable_stopped');
+    expect(result.error, 'queue_all_unplayable');
+    expect(result.notice, 'queue_all_unplayable');
+    expect(controller.isFailed('x1'), isTrue);
+    expect(controller.isFailed('x2'), isTrue);
+  });
+
+  test('manual next start failure skips to next playable track when skipErrors is on', () async {
+    resolver.queueTracks = [track('a'), track('x'), track('b')];
+    await controller.play('r1', 'a', const TrackQuery());
+    audio.failingPlayTracks.add('x');
+
+    final result = await controller.next('r2');
+
+    expect(result.currentTrackId, 'b');
+    expect(result.status, PlaybackStatus.playing);
+    expect(result.error, isNull);
+    expect(result.notice, 'skipped_single');
+    expect(result.noticeTrackTitle, 'Track x');
     expect(result.displayTrack, isNull);
     expect(controller.isFailed('x'), isTrue);
-    expect(audio.loadCalls.map((call) => call.track.id), ['a', 'x']);
-
-    await Future<void>.delayed(const Duration(milliseconds: 50));
-    expect(controller.snapshot.currentTrackId, 'x');
-    expect(controller.snapshot.status, PlaybackStatus.error);
-    expect(controller.snapshot.displayTrack, isNull);
-    expect(audio.loadCalls.map((call) => call.track.id), ['a', 'x']);
-
-    // Next advances past x to b; previous from x returns to a.
-    final nextResult = await controller.next('r3');
-    expect(nextResult.currentTrackId, 'b');
-    expect(nextResult.status, PlaybackStatus.playing);
   });
 
   test('manual next start failure also stops truthfully on unplayable track', () async {
+    controller.skipErrors = false;
     resolver.queueTracks = [track('a'), track('x'), track('b')];
     await controller.play('r1', 'a', const TrackQuery());
     audio.failingPlayTracks.add('x');
@@ -782,6 +822,7 @@ void main() {
   });
 
   test('double failure on manual next still reports decode_failed', () async {
+    controller.skipErrors = false;
     resolver.queueTracks = [track('a'), track('x'), track('b')];
     await controller.play('r1', 'a', const TrackQuery());
     audio.failingTracks.add('x');

@@ -411,9 +411,17 @@ class _AppMessageOverlayState extends ConsumerState<AppMessageOverlay>
                                   },
                                   child: Container(
                                     constraints: const BoxConstraints(minHeight: 48),
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 18,
-                                      vertical: 11,
+                                    padding: EdgeInsets.fromLTRB(
+                                      18,
+                                      (bottomAction.viewLabel != null || bottomAction.undoable)
+                                          ? 0
+                                          : 11,
+                                      (bottomAction.viewLabel != null || bottomAction.undoable)
+                                          ? 8
+                                          : 18,
+                                      (bottomAction.viewLabel != null || bottomAction.undoable)
+                                          ? 0
+                                          : 11,
                                     ),
                                     decoration: BoxDecoration(
                                       color: colors.opaqueSurface,
@@ -439,11 +447,20 @@ class _AppMessageOverlayState extends ConsumerState<AppMessageOverlay>
                                         ),
                                         const SizedBox(width: 8),
                                         Flexible(
-                                          child: Text(
-                                            bottomAction.message,
-                                            style: TextStyle(
-                                              color: dark ? const Color(0xFFECF2F5) : colors.text,
-                                              fontSize: 14,
+                                          child: Padding(
+                                            padding: EdgeInsets.symmetric(
+                                              vertical:
+                                                  (bottomAction.viewLabel != null ||
+                                                      bottomAction.undoable)
+                                                  ? 8
+                                                  : 0,
+                                            ),
+                                            child: Text(
+                                              bottomAction.message,
+                                              style: TextStyle(
+                                                color: dark ? const Color(0xFFECF2F5) : colors.text,
+                                                fontSize: 14,
+                                              ),
                                             ),
                                           ),
                                         ),

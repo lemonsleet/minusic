@@ -1109,7 +1109,7 @@ void main() {
     expect(engine.commands, isEmpty);
   });
 
-  testWidgets('playback errors and device loss use inline recovery instead of a toast', (
+  testWidgets('playback errors use a single bottom toast with retry and device loss stays inline', (
     tester,
   ) async {
     final engine = FakePlaybackEngine(
@@ -1117,13 +1117,27 @@ void main() {
         currentTrackId: 'track-1',
         status: PlaybackStatus.error,
         error: 'decode_failed',
+        notice: 'manual_track_unplayable_stopped',
+        noticeSerial: 1,
       ),
       currentTrack: testTrack(),
     );
     await pumpShell(tester, engine: engine);
     await goTo(tester, '/library/player');
 
+    // Trigger a fresh notice while the listener is mounted.
+    engine.emit(
+      engine.snapshot.copyWith(
+        status: PlaybackStatus.error,
+        error: 'decode_failed',
+        notice: 'manual_track_unplayable_stopped',
+        noticeSerial: 2,
+      ),
+    );
+    await settle(tester);
+
     expect(find.text('音频暂时无法播放'), findsOneWidget);
+    expect(find.byKey(playerFeedbackKey), findsNothing);
     expect(find.byType(SnackBar), findsNothing);
     await tester.tap(find.text('重试'));
     await settle(tester);
@@ -1330,7 +1344,7 @@ void main() {
     await tester.tap(find.byKey(playerFavoriteKey));
     await settle(tester);
     expect(find.text('已收藏《测试歌曲》'), findsOneWidget);
-    expect(find.text('音频暂时无法播放'), findsOneWidget);
+    expect(find.text('音频暂时无法播放'), findsNothing);
     await tester.ensureVisible(find.byKey(playerTimeRowKey));
     await settle(tester);
     expect(find.byKey(playerTimeRowKey), findsOneWidget);

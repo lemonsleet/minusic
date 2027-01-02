@@ -1,5 +1,7 @@
 # 状态板
 
+> **2027-01-02 · 坏歌处理统一与底部 Toast 重试（`16808ab` / `bcfb844` / `fb2d6f0`，含手动切歌连跳跟进）**　统一无法播放曲目的错误状态与提示策略，取代 BUG-059 的「暂停上一首 A + `displayTrack` 保留展示」与播放页居中错误横幅方案。开启「自动跳过错误音乐」（`skipErrors` 且非单曲循环）时，自然播完、系统媒体控制及 App 内手动切歌（`next`/`previous`/`skipBack`）遇到已知失败或加载/起播失败曲目均沿方向持续跳过直到可播曲目，并合并提示单首/多首跳过，该方向全不可播时停止并提示 `queue_all_unplayable`；关闭 `skipErrors` 或单曲循环时，队列游标如实停在失败曲目并进入 `PlaybackStatus.error`，播放页不显示居中错误 toast（仅保留收藏撤销等 `actionFeedback` 与 `deviceLost` 行内恢复），统一由底部 `_PlaybackNoticeHost` 胶囊 toast 展示具体原因并携带「重试」按钮（`manual_track_unplayable_stopped`），同时收紧有操作按钮时的上下内边距以防止 48dp 热区撑高胶囊。提示文案与编码：`manual_track_unplayable_paused`（「该歌曲无法播放，已暂停播放」）、`skipped_single`（「已跳过《{title}》，无法播放」）、`skipped_multiple`（「已跳过 {count} 首无法播放的歌曲」）、`queue_all_unplayable`（「当前队列没有可播放的歌曲」）、`loop_one_failed_stopped`（「该歌曲无法播放，已停止循环」）、`natural_track_unplayable_stopped`（「无法播放该歌曲，已停止播放」）。门禁：`16808ab` 全量 `flutter test --no-pub` 799/799；`fb2d6f0` 含定向测试 `app_shell_test.dart` + `app_message_overlay_test.dart` 74/74；本次手动切歌连跳改动已通过 `dart format` 0 changed、`flutter analyze --no-pub` 0 issues 及 `playback_controller_test.dart` 112/112。`scripts/dev_hot_reload.ps1` 保持本地未提交。
+
 > **一级底栏遮挡调整**　`feat/minusic-mist` 中将整幅底栏遮罩上限从 100% 降至 32%，减轻胶囊投影，保持末行留白。明暗曲库渲染、Flutter 817 项和原生 31 项测试通过。真机未测，待真机验收。
 
 > **2027-01-02 · C 方案雾色背景**　C 方案与统一按钮系统合并，接入七套配色的明暗渐变、柔光、卡片和按钮分层，以及一级底栏渐隐。静态分析无问题，Flutter 测试 817 项、Android 原生单测 31 项通过。独立分支合并前调试构建成功。Android 15 独立测试包安装被系统拒绝，真机未测，待真机验收。

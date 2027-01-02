@@ -230,7 +230,7 @@ class PlaybackController implements PlaybackEngine, SwipeNavigation, SystemMedia
   var _durationWhileLoadingMs = 0;
 
   /// Controls automatic skipping past unplayable tracks on natural end,
-  /// mid-playback decode errors, and blind system media controls.
+  /// mid-playback decode errors, manual skips, and system media controls.
   var skipErrors = true;
 
   void _resetSkipBurst() {
@@ -707,7 +707,7 @@ class PlaybackController implements PlaybackEngine, SwipeNavigation, SystemMedia
       (derivedFromPending ? _pendingCandidate! : _queue).snapshot,
     );
     final isModeOne = candidate.snapshot.mode == PlaybackMode.one;
-    final autoSkip = (naturalEnd || fromSystemControl) && skipErrors && !isModeOne;
+    final autoSkip = skipErrors && !isModeOne;
     if (!continuingSkipBurst) {
       _resetSkipBurst();
     }
@@ -751,7 +751,7 @@ class PlaybackController implements PlaybackEngine, SwipeNavigation, SystemMedia
       // Empty queue (e.g. delete-empty pause still in flight): align
       // with the empty snapshot instead of pausing a deleted track.
       if (candidate.current == null) return _snapshot;
-      if (fromSystemControl && autoSkip && _skipBurstCount > 0) {
+      if (!naturalEnd && autoSkip && _skipBurstCount > 0) {
         return _stopQueueAllUnplayable(intent);
       }
       if (naturalEnd && _skipBurstCount > 0) {
@@ -844,7 +844,7 @@ class PlaybackController implements PlaybackEngine, SwipeNavigation, SystemMedia
     final candidate = QueueEngine.fromSnapshot(
       (derivedFromPending ? _pendingCandidate! : _queue).snapshot,
     );
-    final autoSkip = fromSystemControl && skipErrors && candidate.snapshot.mode != PlaybackMode.one;
+    final autoSkip = skipErrors && candidate.snapshot.mode != PlaybackMode.one;
     if (candidate.current != null) {
       _manualSkipAttempted.add(candidate.current!.track.id);
     }
@@ -871,7 +871,7 @@ class PlaybackController implements PlaybackEngine, SwipeNavigation, SystemMedia
       break;
     }
     if (navigation == null) {
-      if (fromSystemControl && autoSkip && _skipBurstCount > 0) {
+      if (autoSkip && _skipBurstCount > 0) {
         return _stopQueueAllUnplayable(intent);
       }
       return _snapshot;
@@ -1968,10 +1968,10 @@ class PlaybackController implements PlaybackEngine, SwipeNavigation, SystemMedia
     return _snapshot;
   }
 
-  /// Manual navigation onto an unplayable track truthfully advances the queue
-  /// cursor to that track and stops in [PlaybackStatus.error] so retry targets
-  /// the visible track (never silently jumping back to the previous track).
-  /// Blind external controls skip along [direction] when [skipErrors] is on.
+  /// When [skipErrors] is on (outside repeat-one), navigation continues along
+  /// [direction] past unplayable tracks until a playable track or exhaustion.
+  /// Otherwise the cursor truthfully stops on the failed track in
+  /// [PlaybackStatus.error] so retry targets the visible track.
   Future<PlaybackSnapshot> _handleManualNavigationFailure(
     _Intent intent,
     QueueEngine candidate,
@@ -1987,19 +1987,19 @@ class PlaybackController implements PlaybackEngine, SwipeNavigation, SystemMedia
     _pendingSeekMs = null;
     _optimisticSeekActive = false;
     _completedWhileLoading = false;
-    if (fromSystemControl && skipErrors && candidate.snapshot.mode != PlaybackMode.one) {
+    if (skipErrors && candidate.snapshot.mode != PlaybackMode.one) {
       _recordSkippedEntry(entry, loadFailed: true);
       if (direction < 0) {
         return _previous(
-          _internalRequest('system-skip-prev'),
+          _internalRequest(fromSystemControl ? 'system-skip-prev' : 'manual-skip-prev'),
           0,
-          fromSystemControl: true,
+          fromSystemControl: fromSystemControl,
           continuingSkipBurst: true,
         );
       }
       return next(
-        _internalRequest('system-skip-next'),
-        fromSystemControl: true,
+        _internalRequest(fromSystemControl ? 'system-skip-next' : 'manual-skip-next'),
+        fromSystemControl: fromSystemControl,
         continuingSkipBurst: true,
       );
     }
