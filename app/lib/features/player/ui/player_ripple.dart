@@ -168,6 +168,14 @@ class PlayerRippleState extends ConsumerState<PlayerRipple> with SingleTickerPro
           );
         }
 
+        // Keep the shader above idle artwork for refraction, below sliding covers.
+        final sliding = !reduced && (_neighbor != null || _offset.value != 0);
+        final ripple = _RippleBackground(
+          key: const ValueKey('player-ripple-background'),
+          size: side,
+          playing: widget.playing,
+          path: widget.track?.artworkRef,
+        );
         return Padding(
           padding: EdgeInsets.only(top: inset),
           child: ClipRect(
@@ -176,13 +184,10 @@ class PlayerRippleState extends ConsumerState<PlayerRipple> with SingleTickerPro
                 child: Stack(
                   alignment: Alignment.center,
                   children: [
-                    _RippleBackground(
-                      size: side,
-                      playing: widget.playing,
-                      path: widget.track?.artworkRef,
-                    ),
+                    if (sliding) ripple,
                     if (!reduced && _neighbor != null) cover(_neighbor, current: false),
                     cover(widget.track, current: true),
+                    if (!sliding) ripple,
                   ],
                 ),
               ),
@@ -195,7 +200,12 @@ class PlayerRippleState extends ConsumerState<PlayerRipple> with SingleTickerPro
 }
 
 class _RippleBackground extends ConsumerWidget {
-  const _RippleBackground({required this.size, required this.playing, required this.path});
+  const _RippleBackground({
+    super.key,
+    required this.size,
+    required this.playing,
+    required this.path,
+  });
 
   final double size;
   final bool playing;
@@ -223,6 +233,7 @@ class _RippleBackground extends ConsumerWidget {
         rhythmAmount: param(RippleParam.rhythm),
         glowStrength: param(RippleParam.glow),
         waterRipple: WaterRippleConfig(
+          tapRipple: true,
           edgeRange: param(RippleParam.edge),
           refractionStrength: param(RippleParam.refraction),
           waveSpeed: param(RippleParam.speed),

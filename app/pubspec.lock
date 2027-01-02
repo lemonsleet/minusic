@@ -386,11 +386,12 @@ packages:
   holographic_ring:
     dependency: "direct main"
     description:
-      name: holographic_ring
-      sha256: "7164b9565db27583ba9e5492d889e33e928eee13b5d22f9fbf8334b3c05a62dc"
-      url: "https://pub.dev"
-    source: hosted
-    version: "0.2.1"
+      path: "."
+      ref: "8c301dfef5a6b3520eef4e7a06a81b1f2b3278be"
+      resolved-ref: "8c301dfef5a6b3520eef4e7a06a81b1f2b3278be"
+      url: "https://github.com/lemonsleet/holographic_ring.git"
+    source: git
+    version: "0.2.2"
   hooks:
     dependency: transitive
     description:

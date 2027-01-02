@@ -727,6 +727,8 @@ void main() {
     expect(ring().rhythm, isNotNull);
     expect(ring().isAnimating, isTrue);
     expect(ring().onTap, isNull);
+    expect(ring().waterRipple.tapRipple, isTrue);
+    expect(find.byKey(holographicRingPaintKey).hitTestable(), findsOneWidget);
     final stage = find.byType(PlayerRipple);
     final cover = find.byKey(const ValueKey('cover-track-1'));
     await tester.tapAt(tester.getCenter(stage));
@@ -1026,6 +1028,10 @@ void main() {
     expect(ring.rhythm, isNull);
     expect(ring.backgroundImage, isNull);
     expect(ring.onTap, isNull);
+    expect(
+      find.descendant(of: find.byType(HolographicRing), matching: find.byType(GestureDetector)),
+      findsNothing,
+    );
     await tester.tap(find.byKey(playerPlayKey));
     await tester.pump();
     expect(find.byType(HolographicRing), findsNothing);
