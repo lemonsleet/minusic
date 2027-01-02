@@ -163,6 +163,7 @@ class _PlayerPageState extends ConsumerState<PlayerPage> with SingleTickerProvid
     final baseTrack = state.track;
     final liveTrack = baseTrack == null ? null : ref.watch(liveTrackProvider(baseTrack.id)).value;
     final track = liveTrack ?? baseTrack;
+    final showDeviceLostFeedback = state.snapshot.status == PlaybackStatus.deviceLost;
     final legacy = ref.watch(legacyVinylProvider);
     final palette = legacy ? null : ref.watch(playerPaletteProvider(track?.artworkRef)).value;
     final displayingIncoming = state.snapshot.displayTrack != null;
@@ -380,9 +381,7 @@ class _PlayerPageState extends ConsumerState<PlayerPage> with SingleTickerProvid
                                                   ),
                                           ),
                                         ),
-                                        if (state.actionFeedback != null ||
-                                            state.snapshot.error != null ||
-                                            state.snapshot.status == PlaybackStatus.deviceLost)
+                                        if (state.actionFeedback != null || showDeviceLostFeedback)
                                           Padding(
                                             padding: const EdgeInsets.only(top: 10),
                                             child: _PlayerTopFeedbackColumn(
@@ -410,30 +409,13 @@ class _PlayerPageState extends ConsumerState<PlayerPage> with SingleTickerProvid
                                                       ),
                                                     )
                                                   : null,
-                                              errorText:
-                                                  (state.snapshot.error != null ||
-                                                      state.snapshot.status ==
-                                                          PlaybackStatus.deviceLost)
-                                                  ? (state.snapshot.status ==
-                                                            PlaybackStatus.deviceLost
-                                                        ? l10n.deviceLost
-                                                        : playbackErrorMessage(
-                                                            l10n,
-                                                            state.snapshot.error,
-                                                          ))
+                                              errorText: showDeviceLostFeedback
+                                                  ? l10n.deviceLost
                                                   : null,
-                                              errorActionLabel:
-                                                  state.snapshot.status == PlaybackStatus.deviceLost
-                                                  ? l10n.resume
-                                                  : l10n.retry,
-                                              onErrorAction:
-                                                  state.snapshot.status == PlaybackStatus.deviceLost
-                                                  ? () => ref
-                                                        .read(playerUiControllerProvider.notifier)
-                                                        .togglePlay()
-                                                  : () => ref
-                                                        .read(playerUiControllerProvider.notifier)
-                                                        .retry(),
+                                              errorActionLabel: l10n.resume,
+                                              onErrorAction: () => ref
+                                                  .read(playerUiControllerProvider.notifier)
+                                                  .togglePlay(),
                                             ),
                                           ),
                                       ],
@@ -1192,27 +1174,35 @@ class _InlineFeedback extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).extension<AppColors>()!;
+    final dark = Theme.of(context).brightness == Brightness.dark;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      constraints: const BoxConstraints(minHeight: 48),
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 11),
       decoration: BoxDecoration(
         color: colors.opaqueSurface,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: colors.accent.withValues(alpha: 0.3)),
-        boxShadow: const [BoxShadow(color: Color(0x1A000000), blurRadius: 10)],
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: colors.line),
+        boxShadow: const [
+          BoxShadow(color: Color(0x2E192B33), blurRadius: 18, offset: Offset(0, 8)),
+        ],
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
+          MinusicIcon(MinusicIcons.info, size: 18, color: dark ? colors.accentFg : colors.accent),
+          const SizedBox(width: 8),
           Flexible(
             child: Text(
               text,
               textAlign: TextAlign.center,
-              style: TextStyle(color: colors.text, fontSize: 12.5),
+              style: TextStyle(color: dark ? const Color(0xFFECF2F5) : colors.text, fontSize: 14),
             ),
           ),
-          if (actionLabel != null)
+          if (actionLabel != null) ...[
+            const SizedBox(width: 8),
             UiButton(label: actionLabel!, variant: UiButtonVariant.text, onPressed: onAction),
+          ],
         ],
       ),
     );
