@@ -13,7 +13,6 @@ import 'package:minusic/l10n/app_localizations.dart';
 import 'package:minusic/shared/widgets/app_dialog.dart';
 import 'package:minusic/shared/widgets/app_surface_card.dart';
 import 'package:minusic/ui/icons.dart';
-import 'package:minusic/ui/tokens.dart';
 
 /// Formats [PlaylistSummary.lastUsedAt] for the `playlistLastUsed` copy.
 /// [localeTag] comes from `Localizations.localeOf(context).toLanguageTag()` at
@@ -218,15 +217,12 @@ class MinePlaylistSection extends ConsumerWidget {
               const SizedBox(width: 8),
             ],
             const Spacer(),
-            TextButton.icon(
+            UiButton(
               key: const Key('mine-playlist-new'),
+              variant: UiButtonVariant.text,
               onPressed: () => createPlaylistFlow(context, ref),
-              icon: MinusicIcon(MinusicIcons.plus, size: 18, color: colors.accentFg),
-              label: Text(l10n.playlistNew),
-              style: TextButton.styleFrom(
-                minimumSize: const Size(48, 48),
-                foregroundColor: colors.accentFg,
-              ),
+              icon: MinusicIcons.plus,
+              label: l10n.playlistNew,
             ),
           ],
         ),
@@ -237,9 +233,10 @@ class MinePlaylistSection extends ConsumerWidget {
             child: Row(
               children: [
                 Expanded(child: Text(l10n.playlistLoadFailed)),
-                TextButton(
+                UiButton(
+                  variant: UiButtonVariant.text,
                   onPressed: () => ref.invalidate(playlistsProvider),
-                  child: Text(l10n.retry),
+                  label: l10n.retry,
                 ),
               ],
             ),
@@ -374,12 +371,11 @@ class _EmptyPlaylists extends StatelessWidget {
               style: TextStyle(color: colors.muted, fontSize: 13),
             ),
             const SizedBox(height: 16),
-            FilledButton.icon(
+            UiButton(
               key: const Key('mine-playlist-create-first'),
               onPressed: onCreate,
-              icon: MinusicIcon(MinusicIcons.plus, size: 18, color: UiColors.onAccent(context)),
-              label: Text(l10n.playlistCreateFirst),
-              style: FilledButton.styleFrom(minimumSize: const Size(48, 48)),
+              icon: MinusicIcons.plus,
+              label: l10n.playlistCreateFirst,
             ),
           ],
         ),

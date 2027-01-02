@@ -1,9 +1,9 @@
 ---
 id: DOC-DESIGN-BUTTONS
 title: Minusic 按钮系统
-status: review
+status: approved
 owner: 项目维护者
-version: 0.3.0
+version: 1.0.0
 updated: 2027-01-02
 supersedes: null
 tags: [design, flutter, buttons]
@@ -13,9 +13,9 @@ tags: [design, flutter, buttons]
 
 [打开明暗与圆角对照稿](button-system.html) · [V5 基线](v5/README.md) · [UI 库](../eng/UI-LIBRARY.md)
 
-**待确认**。建议把带底的文字按钮统一为胶囊，纯图标用圆形热区。用填色区分动作的重要程度，按钮的形状不随所在页面、弹窗或底部面板改变。预览里的 12 dp 圆角只用于比较，最终全应用只保留一种规则。
+带底的文字按钮统一为胶囊，纯图标用 40 dp 圆形视觉加圆形热区。用填色区分动作的重要程度，按钮的形状不随所在页面、弹窗或底部面板改变。全应用普通按钮只保留这一种规则；预览里的 12 dp 圆角与旧 48 / 40 dp 对照高仅用于评审比较，不进入应用。
 
-当前 `UiButton` 使用 14 dp 圆角，歌单选择面板的 `appFilledButtonStyle` 使用 16 dp 圆角和 52 dp 高度，V5 播放全部使用胶囊，另有页面直接用 Material 按钮。下述方案保留 V5 播放全部的胶囊轮廓、宽度和触控范围，将视觉高度从 40 dp 调至 38 dp，提议替换普通按钮的局部圆角、次按钮描边和图标按钮常驻边框。对话框保留原有布局，取消改用与页面一致的浅底。批准前现行设计仍有效。
+本规范已在 Flutter 实施：`app/lib/ui/tokens.dart` 集中按钮专用尺寸，`UiButton` / `UiIconButton` / `UiPressable` 统一角色、尺寸、触控热区、键盘焦点与读屏语义，`AppDialog` / `UiDialog`、底部面板与反馈组件以及各业务页面已迁移，不再使用 Material `FilledButton` / `OutlinedButton` / `ElevatedButton` / `TextButton` 视觉。
 
 ## 先选动作，再选尺寸
 
@@ -58,7 +58,7 @@ tags: [design, flutter, buttons]
 
 ## 颜色与状态
 
-从 [颜色令牌](tokens.json) 和当前 `AppColors` 取值。青玉案例色只用于预览。亮色主底 `accent`，暗色主底用提亮的 `accentFg`，次底 `accentSoft`，次按钮及文字按钮前景 `accentFg`，危险底 `danger`。实底按对比度选择深色或白色前景。无按钮投影、渐变或常驻描边。七套配色、自定义色、壁纸和沉浸背景均检查合成后文字 ≥4.5:1、必要图形 ≥3:1，必要时调整语义前景或底色。
+从 [颜色令牌](tokens.json) 和当前 `AppColors` 取值。青玉案例色只用于预览。亮色主底 `accent`，暗色主底用提亮的 `accentFg`，次底 `accentSoft`，次按钮及文字按钮前景 `accentFg`，危险底 `danger`。实底按钮前景与底色固定配对，同一明暗主题下全局统一：亮色主/危险实底统一 #FFFFFF 白字，暗色主实底（accentFg）与危险实底（danger）统一 #12181C 深墨字（对应设计稿 --ink 配对，暗色 #D97568 危险底配白字仅 3.14:1 不达标）；同一主题下不得黑白混用，页面不得覆盖实底按钮的底色或前景。固定深色沉浸页上的文字按钮统一用 immersiveCurrentTitle（#5FC9B8），普通页文字/次按钮仍用 accentFg。无按钮投影、渐变或常驻描边。七套配色、自定义色、壁纸和沉浸背景均检查合成后文字 ≥4.5:1、必要图形 ≥3:1，必要时调整语义前景或底色。
 
 | 状态 | 规则 |
 | --- | --- |
@@ -74,4 +74,4 @@ tags: [design, flutter, buttons]
 1. 确认轮廓后同步设计令牌、[设计规范](DESIGN.md)、[交接](IMPLEMENTATION-HANDOFF.md)、[弹窗契约](../superpowers/specs/2026-12-27-toast-dialog-system-design.md) 与 UI 库。按钮专用尺寸集中在 `app/lib/ui/tokens.dart`，不修改共用卡片、输入框或导航圆角。
 2. 在 `app/lib/ui/buttons.dart` 复用 `UiButton` 和 `UiIconButton`，按角色、标准或紧凑尺寸和是否铺满选择。页面不再自定圆角、内边距和高度。先覆盖通用组件、对话框与底部面板，再按上表核对页面和旧 Material 调用。保留回调、键、焦点、禁用条件和既有测试断言。
 3. 对照 [无障碍规范](A11Y.md) 验证 360 / 390 dp、中英文、1.0× / 2.0×、亮暗、按下、禁用和读屏。组件测试实测视觉尺寸、热区边缘点击、相邻间距、重复提交和焦点。检查授权、空态、失联、播放、编辑、删除取消及备份恢复。
-4. 应用改动后执行格式、静态分析、全量 Flutter 测试、相关原生测试，补 Android 真机截图与触感、减少动态记录。HTML 只供评审，未运行应用或真机测试。
+4. 应用改动后执行格式、静态分析、全量 Flutter 测试、相关原生测试，并补 Android 真机截图与减少动态记录。HTML 只供评审，不作为应用或真机验收证据。

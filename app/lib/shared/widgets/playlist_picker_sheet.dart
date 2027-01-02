@@ -7,6 +7,7 @@ import 'package:minusic/features/collections/data/playlist_repository.dart';
 import 'package:minusic/l10n/app_localizations.dart';
 import 'package:minusic/shared/feedback/undo_controller.dart';
 import 'package:minusic/shared/widgets/app_bottom_sheet.dart';
+import 'package:minusic/ui/buttons.dart';
 import 'package:minusic/ui/haptics.dart';
 import 'package:minusic/ui/icons.dart';
 
@@ -120,10 +121,10 @@ class _PlaylistPickerSheetState extends ConsumerState<_PlaylistPickerSheet> {
                       ),
                     ),
                     const SizedBox(height: 8),
-                    FilledButton(
-                      style: appFilledButtonStyle(context),
+                    UiButton(
+                      label: l10n.create,
+                      expanded: true,
                       onPressed: _busy ? null : _createAndAdd,
-                      child: Text(l10n.create),
                     ),
                   ],
                 ),
@@ -150,7 +151,11 @@ class _PlaylistPickerSheetState extends ConsumerState<_PlaylistPickerSheet> {
         child: Row(
           children: [
             Expanded(child: Text(l10n.playlistLoadFailed)),
-            TextButton(onPressed: () => ref.invalidate(playlistsProvider), child: Text(l10n.retry)),
+            UiButton(
+              label: l10n.retry,
+              variant: UiButtonVariant.text,
+              onPressed: () => ref.invalidate(playlistsProvider),
+            ),
           ],
         ),
       ),

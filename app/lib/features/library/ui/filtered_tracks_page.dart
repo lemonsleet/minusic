@@ -16,7 +16,6 @@ import 'package:minusic/shared/widgets/track_tile.dart';
 import 'package:minusic/shared/widgets/bottom_clearance.dart';
 import 'package:minusic/ui/buttons.dart';
 import 'package:minusic/ui/icons.dart';
-import 'package:minusic/ui/tokens.dart';
 
 /// Shared paged track surface for artist details. Filtering, stable
 /// order and playback source all use the same [TrackListParams]. Sorting and
@@ -91,11 +90,12 @@ class _FilteredTracksPageState extends ConsumerState<FilteredTracksPage> {
                       ),
                     ),
                     if (_selecting)
-                      TextButton(
+                      UiButton(
+                        variant: UiButtonVariant.text,
                         onPressed: () => setState(() {
                           _selected.addAll((tracks ?? const <Track>[]).map((t) => t.id));
                         }),
-                        child: Text(l10n.selectAll),
+                        label: l10n.selectAll,
                       )
                     else
                       const SizedBox(width: 48),
@@ -189,7 +189,8 @@ class _FilteredTracksPageState extends ConsumerState<FilteredTracksPage> {
                     spacing: 8,
                     runSpacing: 8,
                     children: [
-                      FilledButton.icon(
+                      UiButton(
+                        size: UiButtonSize.compact,
                         onPressed: _busy
                             ? null
                             : () async {
@@ -205,21 +206,15 @@ class _FilteredTracksPageState extends ConsumerState<FilteredTracksPage> {
                                   });
                                 }
                               },
-                        icon: MinusicIcon(
-                          MinusicIcons.listPlus,
-                          size: 18,
-                          color: UiColors.onAccent(context),
-                        ),
-                        label: Text(l10n.batchAddToPlaylist),
+                        icon: MinusicIcons.listPlus,
+                        label: l10n.batchAddToPlaylist,
                       ),
-                      OutlinedButton.icon(
+                      UiButton(
+                        size: UiButtonSize.compact,
+                        variant: UiButtonVariant.secondary,
                         onPressed: _busy ? null : () => _addToQueue(),
-                        icon: MinusicIcon(
-                          MinusicIcons.listMusic,
-                          size: 18,
-                          color: UiColors.of(context).accentFg,
-                        ),
-                        label: Text(l10n.batchAddQueue),
+                        icon: MinusicIcons.listMusic,
+                        label: l10n.batchAddQueue,
                       ),
                       UiIconButton(
                         semanticLabel: l10n.batchDelete,

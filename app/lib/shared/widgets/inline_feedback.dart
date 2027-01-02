@@ -205,7 +205,11 @@ class _InlineFeedbackBannerState extends State<InlineFeedbackBanner> {
                       child: Text(widget.text, style: TextStyle(color: colors.text, fontSize: 12)),
                     ),
                     if (widget.actionLabel != null)
-                      TextButton(onPressed: widget.onAction, child: Text(widget.actionLabel!)),
+                      UiButton(
+                        label: widget.actionLabel!,
+                        variant: UiButtonVariant.text,
+                        onPressed: widget.onAction,
+                      ),
                     if (widget.onDismiss != null)
                       UiIconButton(
                         icon: MinusicIcons.close,

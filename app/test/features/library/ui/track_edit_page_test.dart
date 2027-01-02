@@ -12,6 +12,7 @@ import 'package:minusic/features/library/ui/browse_providers.dart';
 import 'package:minusic/features/library/ui/cover_palette.dart';
 import 'package:minusic/l10n/app_localizations.dart';
 import 'package:minusic/ui/icons.dart';
+import 'package:minusic/ui/tokens.dart';
 
 import '../../../helpers/task5_page_harness.dart';
 import '../../library/fixtures.dart';
@@ -204,7 +205,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('dark editor: 160dp cover, 20dp badge, 40dp flat save, no route marker', (
+  testWidgets('dark editor: 160dp cover, 20dp badge, 42dp save capsule, no route marker', (
     tester,
   ) async {
     await _pumpEditor(tester, picker: _FakeLyricsPicker(null));
@@ -220,7 +221,14 @@ void main() {
     expect(badge.width, 20);
     expect(badge.height, 20);
     final save = tester.getSize(find.byKey(const Key('track-edit-save')));
-    expect(save.height, 40);
+    expect(save.height, greaterThanOrEqualTo(UiTokens.touchMin));
+    final saveVisual = tester.getSize(
+      find.descendant(
+        of: find.byKey(const Key('track-edit-save')),
+        matching: find.byType(AnimatedContainer),
+      ),
+    );
+    expect(saveVisual.height, UiTokens.buttonStandardHeight);
     expect(find.text('/tracks/'), findsNothing);
     expect(find.text('编辑歌曲'), findsNothing);
   });

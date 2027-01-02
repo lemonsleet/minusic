@@ -255,8 +255,7 @@ class _SourcesPageState extends ConsumerState<SourcesPage> {
                   UiButton(
                     label: l10n.chooseFolder,
                     variant: UiButtonVariant.primary,
-                    minHeight: 48,
-                    padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+                    size: UiButtonSize.compact,
                     onPressed: running
                         ? null
                         : () => _importDirectory(settings.importMinDurationSeconds),
@@ -421,7 +420,7 @@ class _SourcesPageState extends ConsumerState<SourcesPage> {
               children: [
                 UiButton(
                   label: l10n.reconnect,
-                  variant: UiButtonVariant.primary,
+                  variant: mediaConnected ? UiButtonVariant.secondary : UiButtonVariant.primary,
                   onPressed: running ? null : () => _reconcile(),
                 ),
                 const SizedBox(width: 12),

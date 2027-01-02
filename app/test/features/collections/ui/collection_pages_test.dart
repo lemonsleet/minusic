@@ -109,6 +109,9 @@ void main() {
     );
     await pumpTask5Page(tester, database: db, path: '/mine/recent', page: const RecentPage());
     expect(find.text('夜航'), findsOneWidget);
+    expect(tester.widget(find.byKey(const Key('recent-select'))), isA<UiIconButton>());
+    expect(find.widgetWithText(UiButton, '播放全部'), findsOneWidget);
+    expect(find.byWidgetPredicate((w) => w is UiIconButton && w.tooltip == '更多歌曲操作'), findsWidgets);
 
     expect(find.text('清空最近播放'), findsNothing);
     await tester.tap(find.byKey(const Key('recent-select')));
@@ -128,7 +131,7 @@ void main() {
     await tester.tap(
       find.descendant(
         of: find.byType(AppDialog),
-        matching: find.widgetWithText(FilledButton, '清空最近播放'),
+        matching: find.widgetWithText(UiButton, '清空最近播放'),
       ),
     );
     await tester.pump();

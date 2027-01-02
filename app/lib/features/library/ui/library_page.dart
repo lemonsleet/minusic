@@ -31,7 +31,6 @@ import 'package:minusic/shared/widgets/track_tile.dart';
 import 'package:minusic/ui/buttons.dart';
 import 'package:minusic/ui/haptics.dart';
 import 'package:minusic/ui/icons.dart';
-import 'package:minusic/ui/tokens.dart';
 
 const librarySearchKey = Key('library-search');
 const libraryArtistsKey = Key('library-artists');
@@ -500,8 +499,6 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with TrackSelection<L
                 UiButton(
                   label: l10n.cancelScan,
                   variant: UiButtonVariant.text,
-                  minHeight: 40,
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                   onPressed: () => ref.read(libraryControllerProvider.notifier).cancel(),
                 ),
               ],
@@ -528,8 +525,6 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with TrackSelection<L
                 UiButton(
                   label: l10n.viewDetails,
                   variant: UiButtonVariant.text,
-                  minHeight: 40,
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                   onPressed: () => _showFailures(context, progress.failures, prefix),
                 ),
               ],
@@ -958,29 +953,7 @@ class _PickHeader extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     final colors = Theme.of(context).extension<AppColors>()!;
     Widget textButton(String label, VoidCallback? onTap) {
-      return UiPressable(
-        onTap: onTap,
-        semanticLabel: label,
-        builder: (context, pressed) => ConstrainedBox(
-          constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8),
-            child: Center(
-              widthFactor: 1,
-              child: Text(
-                label,
-                maxLines: 1,
-                style: TextStyle(
-                  color: colors.accentFg,
-                  fontSize: 16,
-                  fontWeight: FontWeight.w500,
-                  decoration: TextDecoration.none,
-                ),
-              ),
-            ),
-          ),
-        ),
-      );
+      return UiButton(label: label, variant: UiButtonVariant.text, onPressed: onTap);
     }
 
     return Padding(
@@ -1181,19 +1154,12 @@ class _LibrarySongRowState extends State<_LibrarySongRow> {
             ),
           ),
           if (!widget.selecting && widget.onMenu != null)
-            Tooltip(
-              message: l10n.moreTrackActions,
-              child: UiPressable(
-                onTap: widget.onMenu,
-                semanticLabel: l10n.moreTrackActions,
-                builder: (context, pressed) => SizedBox(
-                  width: 48,
-                  height: 48,
-                  child: Center(
-                    child: MinusicIcon(MinusicIcons.more, size: 20, color: colors.muted),
-                  ),
-                ),
-              ),
+            UiIconButton(
+              plain: true,
+              icon: MinusicIcons.more,
+              semanticLabel: l10n.moreTrackActions,
+              tooltip: l10n.moreTrackActions,
+              onPressed: widget.onMenu,
             ),
         ],
       ),
@@ -1424,29 +1390,7 @@ class _HomeStateView extends StatelessWidget {
           ),
           if (actionLabel != null) ...[
             const SizedBox(height: 18),
-            UiPressable(
-              onTap: onAction,
-              semanticLabel: actionLabel,
-              builder: (context, pressed) => Container(
-                height: 48,
-                constraints: const BoxConstraints(minWidth: 48),
-                padding: const EdgeInsets.symmetric(horizontal: 24),
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: pressed ? UiColors.pressed(context, colors.accent) : colors.accent,
-                  borderRadius: BorderRadius.circular(999),
-                ),
-                child: Text(
-                  actionLabel!,
-                  maxLines: 1,
-                  style: TextStyle(
-                    color: UiColors.onAccent(context),
-                    fontSize: 15,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-            ),
+            UiButton(label: actionLabel!, onPressed: onAction),
           ],
           if (secondaryLabel != null)
             UiButton(label: secondaryLabel!, variant: UiButtonVariant.text, onPressed: onSecondary),
@@ -1694,7 +1638,8 @@ class _RecentTracksState extends ConsumerState<RecentTracks> with TrackSelection
                       child: UiButton(
                         label: l10n.playlistPlayAll,
                         icon: MinusicIcons.play,
-                        padding: EdgeInsets.zero,
+                        size: UiButtonSize.compact,
+                        playAll: true,
                         onPressed: tracks.isEmpty
                             ? null
                             : () => launchPlaybackFromTracks(

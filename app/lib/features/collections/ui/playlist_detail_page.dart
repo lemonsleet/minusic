@@ -189,12 +189,9 @@ class _PlaylistDetailPageState extends ConsumerState<PlaylistDetailPage>
                                 SizedBox(
                                   width: 132,
                                   height: 48,
-                                  child: FilledButton.icon(
-                                    style: FilledButton.styleFrom(
-                                      padding: EdgeInsets.zero,
-                                      minimumSize: const Size(132, 40),
-                                      shape: const StadiumBorder(),
-                                    ),
+                                  child: UiButton(
+                                    size: UiButtonSize.compact,
+                                    playAll: true,
                                     onPressed: tracks.isEmpty
                                         ? null
                                         : () => launchPlaybackFromTracks(
@@ -206,12 +203,8 @@ class _PlaylistDetailPageState extends ConsumerState<PlaylistDetailPage>
                                             selectedEntryId: items.first.itemId,
                                             reason: 'playlist',
                                           ),
-                                    icon: MinusicIcon(
-                                      MinusicIcons.play,
-                                      size: 20,
-                                      color: UiColors.onAccent(context),
-                                    ),
-                                    label: Text(l10n.playlistPlayAll),
+                                    icon: MinusicIcons.play,
+                                    label: l10n.playlistPlayAll,
                                   ),
                                 ),
                                 const Spacer(),
@@ -244,16 +237,12 @@ class _PlaylistDetailPageState extends ConsumerState<PlaylistDetailPage>
                                     Text(l10n.playlistDetailEmpty, textAlign: TextAlign.center),
                                     const SizedBox(height: 16),
                                     Center(
-                                      child: FilledButton.icon(
+                                      child: UiButton(
                                         onPressed: summary == null
                                             ? null
                                             : () => _addSongs(summary),
-                                        icon: MinusicIcon(
-                                          MinusicIcons.plus,
-                                          size: 20,
-                                          color: UiColors.onAccent(context),
-                                        ),
-                                        label: Text(l10n.playlistAddSongs),
+                                        icon: MinusicIcons.plus,
+                                        label: l10n.playlistAddSongs,
                                       ),
                                     ),
                                   ],

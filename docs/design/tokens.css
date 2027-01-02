@@ -25,6 +25,16 @@
   --radius-alert: 20px;
   --radius-sheet: 28px;
   --radius-action: 14px;
+  --button-standard-height: 42px;
+  --button-compact-height: 38px;
+  --button-text-height: 40px;
+  --button-icon-visual-size: 40px;
+  --button-touch-min: 48px;
+  --button-play-all-width: 132px;
+  --button-group-spacing: 12px;
+  --button-min-spacing: 8px;
+  --button-focus-ring-width: 2px;
+  --button-focus-ring-offset: 2px;
   --radius-cover-lg: 20px;
   --accent-soft: rgba(32, 104, 100, .11);
   --accent-fg: #206864;
