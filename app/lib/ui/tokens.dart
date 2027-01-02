@@ -81,6 +81,17 @@ abstract final class UiTokens {
       MediaQuery.disableAnimationsOf(context) ? Duration.zero : press;
 }
 
+/// Secondary buttons on a translucent card need a different reference color.
+class UiCardScope extends InheritedWidget {
+  const UiCardScope({super.key, required super.child});
+
+  static bool contains(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<UiCardScope>() != null;
+
+  @override
+  bool updateShouldNotify(UiCardScope oldWidget) => false;
+}
+
 /// Semantic color helpers built strictly on [AppColors] and [ThemeData].
 abstract final class UiColors {
   static AppColors of(BuildContext context) => appColorsOf(context);
@@ -89,6 +100,33 @@ abstract final class UiColors {
       Theme.of(context).extension<AppMaterialStyle>();
 
   static bool isDark(BuildContext context) => Theme.of(context).brightness == Brightness.dark;
+
+  static Color cardFill(BuildContext context) {
+    final style = materialOf(context);
+    return style == null || !style.hasBorder ? of(context).surface : style.mist.card;
+  }
+
+  static Color cardLine(BuildContext context) =>
+      of(context).text.withValues(alpha: isDark(context) ? .18 : .15);
+
+  static Color primaryFill(BuildContext context) =>
+      isDark(context) ? of(context).accentFg : of(context).accent;
+
+  static Color primaryText(BuildContext context) =>
+      isDark(context) ? AppColors.dark.background : onAccent(context);
+
+  static Color secondaryFill(BuildContext context) {
+    final style = materialOf(context);
+    return style?.mist.secondaryFill(
+          of(context),
+          insideCard: style.hasBorder && UiCardScope.contains(context),
+          dark: isDark(context),
+        ) ??
+        of(context).surface;
+  }
+
+  static Color secondaryText(BuildContext context, Color fill) =>
+      ensureAccentContrast(of(context).accentFg, fill, 4.55);
 
   /// Foreground on solid [AppColors.accent] fill (white on accent when the
   /// theme's onPrimary meets ≥4.5:1, otherwise the theme's primary text).

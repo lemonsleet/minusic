@@ -43,161 +43,151 @@ class _TrackInfoPageState extends ConsumerState<TrackInfoPage> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final colors = Theme.of(context).extension<AppColors>()!;
     final failedLabel = trackFailureLabel(context, l10n, trackId);
     final failed = failedLabel != null;
     final detail = ref.watch(trackDetailProvider(trackId));
     final prefix = browseBranchPrefix(context);
 
-    return Container(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [Color.lerp(colors.background, colors.accentSoft, 0.5)!, colors.background],
+    return SafeArea(
+      bottom: false,
+      child: detail.when(
+        loading: () => const Center(child: CircularProgressIndicator()),
+        error: (_, _) => BrowseMessage(
+          icon: MinusicIcons.circleAlert,
+          message: l10n.trackInfoUnavailable,
+          actionLabel: l10n.retry,
+          onAction: () => ref.invalidate(trackDetailProvider(trackId)),
         ),
-      ),
-      child: SafeArea(
-        bottom: false,
-        child: detail.when(
-          loading: () => const Center(child: CircularProgressIndicator()),
-          error: (_, _) => BrowseMessage(
-            icon: MinusicIcons.circleAlert,
-            message: l10n.trackInfoUnavailable,
-            actionLabel: l10n.retry,
-            onAction: () => ref.invalidate(trackDetailProvider(trackId)),
-          ),
-          data: (value) => value == null
-              ? BrowseMessage(icon: MinusicIcons.musicOff, message: l10n.trackInfoUnavailable)
-              : SingleChildScrollView(
-                  padding: EdgeInsets.fromLTRB(
-                    18,
-                    10,
-                    18,
-                    bottomContentInset(context, discVisible: true),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      _TopBar(onBack: () => Navigator.of(context).maybePop(), onEdit: _openEditor),
-                      const SizedBox(height: 18),
-                      _HeroCard(value: value, failed: failed),
-                      const SizedBox(height: 14),
-                      LayoutBuilder(
-                        builder: (context, constraints) {
-                          final actions = [
-                            UiButton(
-                              label: l10n.editTrack,
-                              icon: MinusicIcons.edit,
-                              onPressed: _openEditor,
-                              padding: const EdgeInsets.all(10),
-                            ),
-                            UiButton(
-                              label: l10n.addToPlaylist,
-                              icon: MinusicIcons.listPlus,
-                              variant: UiButtonVariant.secondary,
-                              padding: const EdgeInsets.all(10),
-                              onPressed: () {
-                                AppHaptics.selectionClick();
-                                showPlaylistPicker(context, trackIds: [trackId]);
-                              },
-                            ),
-                          ];
-                          if (constraints.maxWidth < 300 ||
-                              MediaQuery.textScalerOf(context).scale(14) > 17) {
-                            return Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              spacing: 10,
-                              children: actions,
-                            );
-                          }
-                          return Row(
-                            spacing: 10,
-                            children: [for (final action in actions) Expanded(child: action)],
-                          );
-                        },
-                      ),
-                      const SizedBox(height: 16),
-                      _LyricsPreviewCard(
-                        value: value,
-                        onAdd: () async {
-                          AppHaptics.selectionClick();
-                          final saved = await showAddLyrics(context, trackId, value);
-                          if (mounted && saved == true) {
-                            ref.invalidate(trackDetailProvider(trackId));
-                          }
-                        },
-                      ),
-                      const SizedBox(height: 12),
-                      _InfoCard(
-                        title: l10n.musicInfoSection,
-                        rows: [
-                          _LabelValueRow(
-                            icon: MinusicIcons.music,
-                            label: l10n.trackArtistLabel,
-                            value: value.artistName.trim().isEmpty
-                                ? l10n.unknownArtist
-                                : value.artistName,
-                          ),
-                          _LabelValueRow(
-                            icon: MinusicIcons.disc,
-                            label: l10n.album,
-                            value: value.albumName?.trim().isNotEmpty == true
-                                ? value.albumName!
-                                : '--',
-                          ),
-                          if ((value.durationMs ?? 0) > 0)
-                            _LabelValueRow(
-                              icon: MinusicIcons.clock,
-                              label: l10n.duration,
-                              value: _duration(value.durationMs!),
-                            ),
-                          _LabelValueRow(
-                            icon: MinusicIcons.disc,
-                            label: l10n.format,
-                            value: _format(l10n, value),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 12),
-                      _InfoCard(
-                        title: l10n.fileAndSourceSection,
-                        rows: [
-                          _LabelValueRow(
-                            icon: !failed && value.availability == 'available'
-                                ? MinusicIcons.check
-                                : MinusicIcons.musicOff,
-                            label: l10n.availability,
-                            value: failedLabel ?? browseAvailabilityLabel(l10n, value.availability),
-                          ),
-                          _LabelValueRow(
-                            icon: MinusicIcons.folderOpen,
-                            label: l10n.musicFileSize,
-                            value: _fileSize(value.sizeBytes),
-                          ),
-                          _LabelValueRow(
-                            icon: MinusicIcons.folderOpen,
-                            label: l10n.trackSourceLabel,
-                            value: '${value.sourceName} · ${value.sourceStatus}',
-                          ),
-                          _LabelValueRow(
-                            icon: MinusicIcons.forward,
-                            label: l10n.trackPathLabel,
-                            value: value.relativePath,
-                            selectable: true,
-                          ),
-                        ],
-                        footer: UiButton(
-                          label: l10n.trackViewSources,
-                          variant: UiButtonVariant.secondary,
-                          icon: MinusicIcons.linkIcon,
-                          onPressed: () => context.push('$prefix/sources'),
-                        ),
-                      ),
-                    ],
-                  ),
+        data: (value) => value == null
+            ? BrowseMessage(icon: MinusicIcons.musicOff, message: l10n.trackInfoUnavailable)
+            : SingleChildScrollView(
+                padding: EdgeInsets.fromLTRB(
+                  18,
+                  10,
+                  18,
+                  bottomContentInset(context, discVisible: true),
                 ),
-        ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _TopBar(onBack: () => Navigator.of(context).maybePop(), onEdit: _openEditor),
+                    const SizedBox(height: 18),
+                    _HeroCard(value: value, failed: failed),
+                    const SizedBox(height: 14),
+                    LayoutBuilder(
+                      builder: (context, constraints) {
+                        final actions = [
+                          UiButton(
+                            label: l10n.editTrack,
+                            icon: MinusicIcons.edit,
+                            onPressed: _openEditor,
+                            padding: const EdgeInsets.all(10),
+                          ),
+                          UiButton(
+                            label: l10n.addToPlaylist,
+                            icon: MinusicIcons.listPlus,
+                            variant: UiButtonVariant.secondary,
+                            padding: const EdgeInsets.all(10),
+                            onPressed: () {
+                              AppHaptics.selectionClick();
+                              showPlaylistPicker(context, trackIds: [trackId]);
+                            },
+                          ),
+                        ];
+                        if (constraints.maxWidth < 300 ||
+                            MediaQuery.textScalerOf(context).scale(14) > 17) {
+                          return Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            spacing: 10,
+                            children: actions,
+                          );
+                        }
+                        return Row(
+                          spacing: 10,
+                          children: [for (final action in actions) Expanded(child: action)],
+                        );
+                      },
+                    ),
+                    const SizedBox(height: 16),
+                    _LyricsPreviewCard(
+                      value: value,
+                      onAdd: () async {
+                        AppHaptics.selectionClick();
+                        final saved = await showAddLyrics(context, trackId, value);
+                        if (mounted && saved == true) {
+                          ref.invalidate(trackDetailProvider(trackId));
+                        }
+                      },
+                    ),
+                    const SizedBox(height: 12),
+                    _InfoCard(
+                      title: l10n.musicInfoSection,
+                      rows: [
+                        _LabelValueRow(
+                          icon: MinusicIcons.music,
+                          label: l10n.trackArtistLabel,
+                          value: value.artistName.trim().isEmpty
+                              ? l10n.unknownArtist
+                              : value.artistName,
+                        ),
+                        _LabelValueRow(
+                          icon: MinusicIcons.disc,
+                          label: l10n.album,
+                          value: value.albumName?.trim().isNotEmpty == true
+                              ? value.albumName!
+                              : '--',
+                        ),
+                        if ((value.durationMs ?? 0) > 0)
+                          _LabelValueRow(
+                            icon: MinusicIcons.clock,
+                            label: l10n.duration,
+                            value: _duration(value.durationMs!),
+                          ),
+                        _LabelValueRow(
+                          icon: MinusicIcons.disc,
+                          label: l10n.format,
+                          value: _format(l10n, value),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    _InfoCard(
+                      title: l10n.fileAndSourceSection,
+                      rows: [
+                        _LabelValueRow(
+                          icon: !failed && value.availability == 'available'
+                              ? MinusicIcons.check
+                              : MinusicIcons.musicOff,
+                          label: l10n.availability,
+                          value: failedLabel ?? browseAvailabilityLabel(l10n, value.availability),
+                        ),
+                        _LabelValueRow(
+                          icon: MinusicIcons.folderOpen,
+                          label: l10n.musicFileSize,
+                          value: _fileSize(value.sizeBytes),
+                        ),
+                        _LabelValueRow(
+                          icon: MinusicIcons.folderOpen,
+                          label: l10n.trackSourceLabel,
+                          value: '${value.sourceName} · ${value.sourceStatus}',
+                        ),
+                        _LabelValueRow(
+                          icon: MinusicIcons.forward,
+                          label: l10n.trackPathLabel,
+                          value: value.relativePath,
+                          selectable: true,
+                        ),
+                      ],
+                      footer: UiButton(
+                        label: l10n.trackViewSources,
+                        variant: UiButtonVariant.secondary,
+                        icon: MinusicIcons.linkIcon,
+                        onPressed: () => context.push('$prefix/sources'),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
       ),
     );
   }

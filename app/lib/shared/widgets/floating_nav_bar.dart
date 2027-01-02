@@ -451,7 +451,7 @@ class _NavTabButtonState extends State<_NavTabButton> {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).extension<AppColors>()!;
     final enabled = widget.onTap != null;
-    final foreground = widget.active ? colors.accentFg : colors.muted;
+    final foreground = widget.active ? colors.accentOnSoft : colors.muted;
     return FocusableActionDetector(
       enabled: enabled,
       onShowFocusHighlight: (value) {

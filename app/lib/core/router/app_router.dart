@@ -114,8 +114,10 @@ GoRouter createAppRouter({required Ref ref, required Listenable refreshListenabl
         path: 'search',
         pageBuilder: (context, state) => NoTransitionPage<void>(
           key: state.pageKey,
-          child: SearchPage(
-            initialScrollOffset: state.extra is double ? state.extra! as double : 0,
+          child: PageBackdrop(
+            child: SearchPage(
+              initialScrollOffset: state.extra is double ? state.extra! as double : 0,
+            ),
           ),
         ),
       ),

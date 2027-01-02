@@ -449,7 +449,6 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with TrackSelection<L
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final colors = Theme.of(context).extension<AppColors>()!;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     final prefix = browseBranchPrefix(context);
     final state = ref.watch(libraryControllerProvider);
     // Fixed default order (title): sort feature removed by contract.
@@ -473,11 +472,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with TrackSelection<L
     final largeText = MediaQuery.textScalerOf(context).scale(15) >= 26;
     final boxHeight = largeText ? 76.0 : 52.0;
     final showMulti = items != null && items.isNotEmpty;
-    final background = Color.lerp(
-      colors.accent,
-      isDark ? const Color(0xFF0F1317) : const Color(0xFFFFFFFF),
-      isDark ? 0.83 : 0.945,
-    )!;
+    final background = colors.background;
 
     final headerExtras = <Widget>[
       if (state.isScanning && progress != null && ref.watch(mediaIndexProvider).value == false)
@@ -712,9 +707,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with TrackSelection<L
           ),
         ),
       SliverToBoxAdapter(
-        child: SizedBox(
-          height: _selecting ? 132 + bottomSafe : bottomContentInset(context, discVisible: true),
-        ),
+        child: SizedBox(height: _selecting ? 132 + bottomSafe : tabContentInset(context)),
       ),
     ];
 
@@ -727,42 +720,39 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with TrackSelection<L
         value: statusBarStyleForBackground(
           Theme.of(context).extension<AppMaterialStyle>()?.pageGradient?.first ?? background,
         ).copyWith(systemNavigationBarColor: Colors.transparent),
-        child: ColoredBox(
-          color: background,
-          child: Stack(
-            children: [
-              NotificationListener<ScrollNotification>(
-                onNotification: _onScroll,
-                child: CustomScrollView(controller: _scrollController, slivers: slivers),
-              ),
-              if (topInset > 0)
-                Positioned(
-                  top: 0,
-                  left: 0,
-                  right: 0,
-                  height: topInset + 4,
-                  child: IgnorePointer(
-                    child: ClipRect(
-                      child: ShaderMask(
-                        blendMode: BlendMode.dstIn,
-                        shaderCallback: (rect) => const LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          stops: [0, 0.55, 1],
-                          colors: [Colors.black, Colors.black, Colors.transparent],
-                        ).createShader(rect),
-                        child: BackdropFilter(
-                          filter: ImageFilter.blur(sigmaX: 9, sigmaY: 9),
-                          child: DecoratedBox(
-                            decoration: BoxDecoration(
-                              gradient: LinearGradient(
-                                begin: Alignment.topCenter,
-                                end: Alignment.bottomCenter,
-                                colors: [
-                                  background.withValues(alpha: 0.76),
-                                  background.withValues(alpha: 0.38),
-                                ],
-                              ),
+        child: Stack(
+          children: [
+            NotificationListener<ScrollNotification>(
+              onNotification: _onScroll,
+              child: CustomScrollView(controller: _scrollController, slivers: slivers),
+            ),
+            if (topInset > 0)
+              Positioned(
+                top: 0,
+                left: 0,
+                right: 0,
+                height: topInset + 4,
+                child: IgnorePointer(
+                  child: ClipRect(
+                    child: ShaderMask(
+                      blendMode: BlendMode.dstIn,
+                      shaderCallback: (rect) => const LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        stops: [0, 0.55, 1],
+                        colors: [Colors.black, Colors.black, Colors.transparent],
+                      ).createShader(rect),
+                      child: BackdropFilter(
+                        filter: ImageFilter.blur(sigmaX: 9, sigmaY: 9),
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              colors: [
+                                background.withValues(alpha: 0.76),
+                                background.withValues(alpha: 0.38),
+                              ],
                             ),
                           ),
                         ),
@@ -770,41 +760,41 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with TrackSelection<L
                     ),
                   ),
                 ),
-              if (!_selecting)
-                Positioned(
-                  left: 22,
-                  right: 22,
-                  top: 0,
-                  child: AnimatedBuilder(
-                    animation: _scrollController,
-                    child: searchEntry,
-                    builder: (context, child) {
-                      final offset = _scrollController.hasClients
-                          ? _scrollController.offset.clamp(0.0, double.infinity)
-                          : 0.0;
-                      final naturalTop = topInset + 79.0;
-                      final stickyTop = topInset + 10.0;
-                      final y = (naturalTop - offset).clamp(stickyTop, naturalTop);
-                      return Transform.translate(offset: Offset(0, y), child: child);
-                    },
-                  ),
+              ),
+            if (!_selecting)
+              Positioned(
+                left: 22,
+                right: 22,
+                top: 0,
+                child: AnimatedBuilder(
+                  animation: _scrollController,
+                  child: searchEntry,
+                  builder: (context, child) {
+                    final offset = _scrollController.hasClients
+                        ? _scrollController.offset.clamp(0.0, double.infinity)
+                        : 0.0;
+                    final naturalTop = topInset + 79.0;
+                    final stickyTop = topInset + 10.0;
+                    final y = (naturalTop - offset).clamp(stickyTop, naturalTop);
+                    return Transform.translate(offset: Offset(0, y), child: child);
+                  },
                 ),
-              if (_selecting)
-                Positioned(
-                  left: 16,
-                  right: 16,
-                  bottom: 24 + bottomSafe,
-                  child: _SelectionFabBar(
-                    key: libraryMultiSelectBarKey,
-                    enabled: selectedIds.isNotEmpty && !_batchBusy,
-                    onAddQueue: () => _batchQueueAction(selectedIds, next: false),
-                    onAddPlaylist: () => _batchAddToPlaylist(selectedIds),
-                    onFavorite: () => _batchFavorite(selectedIds),
-                    onDelete: () => _batchDelete(selectedIds),
-                  ),
+              ),
+            if (_selecting)
+              Positioned(
+                left: 16,
+                right: 16,
+                bottom: 24 + bottomSafe,
+                child: _SelectionFabBar(
+                  key: libraryMultiSelectBarKey,
+                  enabled: selectedIds.isNotEmpty && !_batchBusy,
+                  onAddQueue: () => _batchQueueAction(selectedIds, next: false),
+                  onAddPlaylist: () => _batchAddToPlaylist(selectedIds),
+                  onFavorite: () => _batchFavorite(selectedIds),
+                  onDelete: () => _batchDelete(selectedIds),
                 ),
-            ],
-          ),
+              ),
+          ],
         ),
       ),
     );
@@ -1174,7 +1164,7 @@ class _LibrarySongRowState extends State<_LibrarySongRow> {
                     browseAvailabilityLabel(l10n, track.availability),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(color: colors.accent, fontSize: 12),
+                    style: TextStyle(color: colors.accentFg, fontSize: 12),
                   ),
                 ],
               ],
@@ -1433,14 +1423,16 @@ class _HomeStateView extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 24),
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: pressed ? UiColors.pressed(context, colors.accent) : colors.accent,
+                  color: pressed
+                      ? UiColors.pressed(context, UiColors.primaryFill(context))
+                      : UiColors.primaryFill(context),
                   borderRadius: BorderRadius.circular(999),
                 ),
                 child: Text(
                   actionLabel!,
                   maxLines: 1,
                   style: TextStyle(
-                    color: UiColors.onAccent(context),
+                    color: UiColors.primaryText(context),
                     fontSize: 15,
                     fontWeight: FontWeight.w600,
                   ),

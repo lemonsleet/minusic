@@ -117,12 +117,7 @@ class MinePage extends ConsumerWidget {
     return SafeArea(
       bottom: false,
       child: ListView(
-        padding: EdgeInsets.fromLTRB(
-          inset,
-          21,
-          inset,
-          bottomContentInset(context, discVisible: true),
-        ),
+        padding: EdgeInsets.fromLTRB(inset, 21, inset, tabContentInset(context)),
         children: [
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,

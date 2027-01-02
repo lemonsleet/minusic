@@ -1,7 +1,7 @@
 // ignore: deprecated_member_use — 待设计重做迁移 material_ui
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:minusic/core/theme/app_theme.dart';
+import 'package:minusic/core/theme/mist_background.dart';
 
 /// Layered page transition timing (MOTION.md 页面层级转场).
 const Duration layeredEnterDuration = Duration(milliseconds: 280);
@@ -36,20 +36,7 @@ class PageBackdrop extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final gradient = theme.extension<AppMaterialStyle>()?.pageGradient;
-    final Widget background = gradient == null
-        ? DecoratedBox(decoration: BoxDecoration(color: theme.scaffoldBackgroundColor))
-        : DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: gradient,
-              ),
-            ),
-          );
-    return Stack(fit: StackFit.expand, children: [background, child]);
+    return Stack(fit: StackFit.expand, children: [const MistBackground(), child]);
   }
 }
 

@@ -377,9 +377,13 @@ class _EmptyPlaylists extends StatelessWidget {
             FilledButton.icon(
               key: const Key('mine-playlist-create-first'),
               onPressed: onCreate,
-              icon: MinusicIcon(MinusicIcons.plus, size: 18, color: UiColors.onAccent(context)),
+              icon: MinusicIcon(MinusicIcons.plus, size: 18, color: UiColors.primaryText(context)),
               label: Text(l10n.playlistCreateFirst),
-              style: FilledButton.styleFrom(minimumSize: const Size(48, 48)),
+              style: FilledButton.styleFrom(
+                minimumSize: const Size(48, 48),
+                backgroundColor: UiColors.primaryFill(context),
+                foregroundColor: UiColors.primaryText(context),
+              ),
             ),
           ],
         ),

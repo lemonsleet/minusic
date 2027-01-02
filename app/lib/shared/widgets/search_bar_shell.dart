@@ -6,6 +6,7 @@ import 'package:minusic/core/theme/app_theme.dart';
 import 'package:minusic/l10n/app_localizations.dart';
 import 'package:minusic/ui/buttons.dart';
 import 'package:minusic/ui/icons.dart';
+import 'package:minusic/ui/tokens.dart';
 
 const Key sharedSearchFieldKey = Key('shared-search-field');
 const Key searchShellKey = Key('search-bar-shell-box');
@@ -104,7 +105,8 @@ class _SearchBarShellState extends State<SearchBarShell> {
         key: searchShellKey,
         height: boxHeight,
         decoration: BoxDecoration(
-          color: colors.surface.withValues(alpha: 0.47),
+          color: UiColors.cardFill(context),
+          border: Border.all(color: UiColors.cardLine(context)),
           borderRadius: BorderRadius.circular(24),
         ),
         clipBehavior: Clip.antiAlias,
@@ -170,7 +172,7 @@ class _SearchBarShellState extends State<SearchBarShell> {
     final borderColor =
         widget.focusedOverride == true || (widget.focusedOverride == null && _focused)
         ? colors.accent
-        : colors.line;
+        : UiColors.cardLine(context);
 
     Widget lead;
     if (widget.inSearchMode) {
@@ -241,7 +243,7 @@ class _SearchBarShellState extends State<SearchBarShell> {
       key: searchShellKey,
       height: boxHeight,
       decoration: BoxDecoration(
-        color: colors.surface,
+        color: UiColors.cardFill(context),
         borderRadius: BorderRadius.circular(24),
         border: Border.all(color: borderColor),
       ),

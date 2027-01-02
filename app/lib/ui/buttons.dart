@@ -152,9 +152,9 @@ class UiButton extends StatelessWidget {
         : danger
         ? colors.danger
         : variant == UiButtonVariant.primary
-        ? colors.accent
+        ? UiColors.primaryFill(context)
         : variant == UiButtonVariant.secondary
-        ? colors.surface
+        ? UiColors.secondaryFill(context)
         : variant == UiButtonVariant.text && selected
         ? colors.accentSoft
         : Colors.transparent;
@@ -164,15 +164,17 @@ class UiButton extends StatelessWidget {
         : variant == UiButtonVariant.primary || danger
         ? danger
               ? UiColors.onDanger(context)
-              : UiColors.onAccent(context)
+              : UiColors.primaryText(context)
         : variant == UiButtonVariant.text
         ? colors.accentFg
+        : variant == UiButtonVariant.secondary
+        ? UiColors.secondaryText(context, fill)
         : colors.text;
 
     final border = !enabled
         ? Border.all(color: colors.line.withValues(alpha: 0.5))
-        : variant == UiButtonVariant.secondary
-        ? Border.all(color: selected ? colors.accentFg : colors.line)
+        : variant == UiButtonVariant.secondary && selected
+        ? Border.all(color: colors.accentFg)
         : null;
 
     return UiPressable(
