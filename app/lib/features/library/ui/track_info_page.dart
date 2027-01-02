@@ -8,11 +8,13 @@ import 'package:minusic/features/library/ui/track_edit_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:minusic/core/router/page_transitions.dart';
 import 'package:minusic/core/theme/app_theme.dart';
 import 'package:minusic/features/library/data/library_models.dart';
 import 'package:minusic/features/library/data/track_editor_repository.dart';
 import 'package:minusic/features/library/ui/browse_providers.dart';
 import 'package:minusic/features/library/ui/library_page.dart';
+import 'package:minusic/features/library/ui/sources_page.dart';
 import 'package:minusic/l10n/app_localizations.dart';
 import 'package:minusic/shared/widgets/track_tile.dart';
 import 'package:minusic/shared/widgets/app_surface_card.dart';
@@ -35,8 +37,13 @@ class _TrackInfoPageState extends ConsumerState<TrackInfoPage> {
 
   Future<void> _openEditor() async {
     AppHaptics.selectionClick();
-    final prefix = browseBranchPrefix(context);
-    await context.push<bool>('$prefix/tracks/$trackId/edit');
+    if (isGoRouterPage(context)) {
+      final prefix = browseBranchPrefix(context);
+      await context.push<bool>('$prefix/tracks/$trackId/edit');
+    } else {
+      await Navigator.of(context)
+          .push<bool>(buildLayeredRoute<bool>(builder: (_) => TrackEditPage(trackId: trackId)));
+    }
     if (!mounted) return;
     ref.invalidate(trackDetailProvider(trackId));
   }
@@ -181,7 +188,14 @@ class _TrackInfoPageState extends ConsumerState<TrackInfoPage> {
                         label: l10n.trackViewSources,
                         variant: UiButtonVariant.secondary,
                         icon: MinusicIcons.linkIcon,
-                        onPressed: () => context.push('$prefix/sources'),
+                        onPressed: () {
+                          if (isGoRouterPage(context)) {
+                            context.push('$prefix/sources');
+                          } else {
+                            Navigator.of(context)
+                                .push(buildLayeredRoute<void>(builder: (_) => const SourcesPage()));
+                          }
+                        },
                       ),
                     ),
                   ],

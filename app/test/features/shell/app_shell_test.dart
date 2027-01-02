@@ -36,6 +36,7 @@ import 'package:minusic/features/player/ui/player_disc_flight.dart';
 import 'package:minusic/features/player/ui/player_page.dart';
 import 'package:minusic/features/player/ui/vinyl_disc.dart';
 import 'package:minusic/features/library/ui/track_edit_page.dart';
+import 'package:minusic/features/library/ui/track_info_page.dart';
 import 'package:minusic/shared/widgets/floating_nav_bar.dart';
 import 'package:minusic/shared/widgets/track_tile.dart';
 import 'package:minusic/ui/icons.dart';
@@ -2001,5 +2002,81 @@ void main() {
     await g.up();
     await settle(tester);
     expect(find.byType(PlayerPage), findsNothing);
+  });
+
+  testWidgets('mini disc player more menu opens edit and info without crashing', (tester) async {
+    final trackId = stableTrackIdForFile('media-store:1');
+    final track = testTrack(id: trackId);
+    final container = await pumpShell(
+      tester,
+      tracks: [track],
+      engine: FakePlaybackEngine(
+        PlaybackSnapshot(
+          currentTrackId: trackId,
+          status: PlaybackStatus.paused,
+          durationMs: 297000,
+        ),
+        currentTrack: track,
+      ),
+    );
+    await container
+        .read(appDatabaseProvider)
+        .libraryDao
+        .upsertAudio(scannedAudio(identityKey: 'track-1', title: '测试歌曲', artist: '测试歌手'));
+
+    for (final branch in ['/library', '/mine']) {
+      await goTo(tester, branch);
+      await tester.tap(find.byKey(navCenterKey));
+      await settle(tester);
+      expect(find.byType(PlayerPage), findsOneWidget);
+      expect(find.byKey(navPlayerButtonKey), findsOneWidget);
+
+      // More -> Edit track
+      await tester.tap(find.byKey(playerMoreKey));
+      await settle(tester);
+      await tester.tap(find.text('编辑歌曲'));
+      await settle(tester);
+      expect(find.byType(TrackEditPage), findsOneWidget);
+      expect(find.byType(TrackEditPage).hitTestable(), findsOneWidget);
+      expect(find.byKey(navDiscSurfaceKey), findsNothing);
+
+      Navigator.of(tester.element(find.byType(TrackEditPage))).pop();
+      await settle(tester);
+      expect(find.byType(TrackEditPage), findsNothing);
+      expect(find.byType(PlayerPage), findsOneWidget);
+      expect(find.byKey(navPlayerButtonKey), findsOneWidget);
+      expect(find.byKey(navDiscSurfaceKey), findsNothing);
+
+      // More -> Track info
+      await tester.tap(find.byKey(playerMoreKey));
+      await settle(tester);
+      await tester.tap(find.text('歌曲信息'));
+      await settle(tester);
+      expect(find.byType(TrackInfoPage), findsOneWidget);
+      expect(find.byKey(const Key('track-info-edit')).hitTestable(), findsOneWidget);
+
+      // Edit from song info stays above the local player and returns to it.
+      await tester.tap(find.byKey(const Key('track-info-edit')));
+      await settle(tester);
+      expect(find.byType(TrackEditPage).hitTestable(), findsOneWidget);
+      Navigator.of(tester.element(find.byType(TrackEditPage))).pop();
+      await settle(tester);
+      expect(find.byKey(const Key('track-info-edit')).hitTestable(), findsOneWidget);
+
+      Navigator.of(tester.element(find.byType(TrackInfoPage))).pop();
+      await settle(tester);
+      expect(find.byType(TrackInfoPage), findsNothing);
+      expect(find.byType(PlayerPage), findsOneWidget);
+      expect(find.byKey(navPlayerButtonKey), findsOneWidget);
+      expect(find.byKey(navDiscSurfaceKey), findsNothing);
+
+      // Dismiss player returns to the originating branch.
+      await tester.tap(find.byKey(playerBackKey));
+      await settle(tester);
+      expect(find.byType(PlayerPage), findsNothing);
+      expect(find.byKey(navDiscSurfaceKey), findsOneWidget);
+      final router = GoRouter.of(tester.element(find.byKey(navDiscSurfaceKey)));
+      expect(router.routerDelegate.currentConfiguration.uri.path, branch);
+    }
   });
 }

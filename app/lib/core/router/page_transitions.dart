@@ -108,6 +108,19 @@ Widget buildLayeredTransition(
   );
 }
 
+bool isGoRouterPage(BuildContext context) => (ModalRoute.of(context)?.settings) is Page<Object?>;
+
+PageRoute<T> buildLayeredRoute<T>({required WidgetBuilder builder}) {
+  final reduced =
+      WidgetsBinding.instance.platformDispatcher.accessibilityFeatures.disableAnimations;
+  return PageRouteBuilder<T>(
+    transitionDuration: reduced ? Duration.zero : layeredEnterDuration,
+    reverseTransitionDuration: reduced ? Duration.zero : layeredExitDuration,
+    pageBuilder: (context, animation, secondaryAnimation) => builder(context),
+    transitionsBuilder: buildLayeredTransition,
+  );
+}
+
 Page<void> buildLayeredPage(GoRouterState state, Widget child) {
   final reduced =
       WidgetsBinding.instance.platformDispatcher.accessibilityFeatures.disableAnimations;

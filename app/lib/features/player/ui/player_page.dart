@@ -11,8 +11,11 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/physics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:minusic/core/router/page_transitions.dart';
 import 'package:minusic/core/theme/app_theme.dart';
 import 'package:minusic/features/collections/data/playlist_repository.dart';
+import 'package:minusic/features/library/ui/track_edit_page.dart';
+import 'package:minusic/features/library/ui/track_info_page.dart';
 import 'package:minusic/features/library/ui/library_controller.dart';
 import 'package:minusic/features/player/domain/playback_models.dart';
 import 'package:minusic/features/player/ui/player_disc_flight.dart';
@@ -794,7 +797,18 @@ class _PlayerPageState extends ConsumerState<PlayerPage> with SingleTickerProvid
       await _showPlaylistPicker(context);
       return;
     }
-    final current = GoRouterState.of(context).uri.path;
+
+    if (!isGoRouterPage(context)) {
+      await Navigator.of(context).push(
+        buildLayeredRoute<void>(
+          builder: (_) =>
+              action == 'edit' ? TrackEditPage(trackId: trackId) : TrackInfoPage(trackId: trackId),
+        ),
+      );
+      return;
+    }
+
+    final current = GoRouter.maybeOf(context)?.state.uri.path ?? '/library';
     final prefix = current.startsWith('/mine') ? '/mine' : '/library';
     if (action == 'edit') {
       await context.push('$prefix/tracks/$trackId/edit');

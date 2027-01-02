@@ -56,7 +56,7 @@ double browseHorizontalInset(BuildContext context) =>
     MediaQuery.sizeOf(context).width < 375 ? 16 : 18;
 
 String browseBranchPrefix(BuildContext context) {
-  final path = GoRouterState.of(context).uri.path;
+  final path = GoRouter.maybeOf(context)?.state.uri.path ?? '/library';
   return path.startsWith('/mine') ? '/mine' : '/library';
 }
 
