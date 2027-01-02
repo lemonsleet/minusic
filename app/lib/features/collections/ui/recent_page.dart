@@ -53,6 +53,7 @@ class RecentPage extends ConsumerWidget {
                   error: (_, _) => Center(
                     child: UiButton(
                       label: l10n.retry,
+                      variant: UiButtonVariant.text,
                       onPressed: () => ref.invalidate(recentProvider),
                     ),
                   ),
@@ -103,18 +104,20 @@ class HistoryManagementPage extends ConsumerWidget {
               title: Text(l10n.recentTitle, style: const TextStyle(fontWeight: FontWeight.w800)),
               trailing: entries.isEmpty
                   ? null
-                  : TextButton(
+                  : UiButton(
                       onPressed: () => _clear(context, ref),
-                      child: Text(l10n.clearHistory),
+                      label: l10n.clearHistory,
+                      variant: UiButtonVariant.text,
                     ),
             ),
             Expanded(
               child: asyncEntries.when(
                 loading: () => const Center(child: CircularProgressIndicator()),
                 error: (_, _) => Center(
-                  child: TextButton(
+                  child: UiButton(
                     onPressed: () => ref.invalidate(recentProvider),
-                    child: Text(l10n.retry),
+                    label: l10n.retry,
+                    variant: UiButtonVariant.text,
                   ),
                 ),
                 data: (items) => items.isEmpty
@@ -147,10 +150,11 @@ class HistoryManagementPage extends ConsumerWidget {
                           if (items.length >= limit)
                             Padding(
                               padding: const EdgeInsets.all(12),
-                              child: TextButton(
+                              child: UiButton(
                                 onPressed: () =>
                                     ref.read(recentListLimitProvider.notifier).loadMore(),
-                                child: Text(l10n.loadMore),
+                                label: l10n.loadMore,
+                                variant: UiButtonVariant.text,
                               ),
                             ),
                         ],

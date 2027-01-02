@@ -8,6 +8,7 @@ import 'package:minusic/features/backup/ui/backup_providers.dart';
 import 'package:minusic/l10n/app_localizations.dart';
 import 'package:minusic/shared/feedback/undo_controller.dart';
 import 'package:minusic/shared/widgets/inline_feedback.dart';
+import 'package:minusic/ui/buttons.dart';
 import 'package:minusic/ui/icons.dart';
 
 /// Backup entry: export the five user-data sets or open restore. All results use
@@ -97,18 +98,19 @@ class _BackupPageState extends ConsumerState<BackupPage> {
               ),
             ),
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            child: FilledButton.icon(
-              style: FilledButton.styleFrom(minimumSize: const Size(64, 48)),
+            padding: const EdgeInsets.fromLTRB(16, 6, 16, 6),
+            child: UiButton(
+              expanded: true,
               onPressed: _busy ? null : _export,
-              icon: const MinusicIcon(MinusicIcons.upload, size: 20),
-              label: Text(_busy ? l10n.backupExporting : l10n.backupExport),
+              icon: MinusicIcons.upload,
+              label: _busy ? l10n.backupExporting : l10n.backupExport,
             ),
           ),
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: OutlinedButton.icon(
-              style: OutlinedButton.styleFrom(minimumSize: const Size(64, 48)),
+            padding: const EdgeInsets.fromLTRB(16, 6, 16, 4),
+            child: UiButton(
+              expanded: true,
+              variant: UiButtonVariant.secondary,
               onPressed: _busy
                   ? null
                   : () {
@@ -117,8 +119,8 @@ class _BackupPageState extends ConsumerState<BackupPage> {
                           : '/library';
                       context.push('$prefix/settings/restore');
                     },
-              icon: const MinusicIcon(MinusicIcons.download, size: 20),
-              label: Text(l10n.restoreTitle),
+              icon: MinusicIcons.download,
+              label: l10n.restoreTitle,
             ),
           ),
           Padding(

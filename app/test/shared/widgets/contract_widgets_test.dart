@@ -11,6 +11,7 @@ import 'package:minusic/shared/widgets/app_list_row.dart';
 import 'package:minusic/shared/widgets/app_message_overlay.dart';
 import 'package:minusic/shared/widgets/browse_cards.dart';
 import 'package:minusic/shared/widgets/confirm_dialog.dart';
+import 'package:minusic/ui/buttons.dart';
 import 'package:minusic/ui/icons.dart';
 
 Widget _app(Widget home) => MaterialApp(
@@ -203,7 +204,7 @@ void main() {
     await tester.pump();
     expect(find.text('撤销'), findsOneWidget);
     await tester.ensureVisible(find.text('撤销'));
-    await tester.tap(find.widgetWithText(TextButton, '撤销'));
+    await tester.tap(find.widgetWithText(UiButton, '撤销'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
     expect(attempts, 1);
@@ -211,7 +212,7 @@ void main() {
     expect(find.text('已取消收藏《夜航》'), findsOneWidget);
     expect(find.text('撤销'), findsOneWidget);
     await tester.ensureVisible(find.text('撤销'));
-    await tester.tap(find.widgetWithText(TextButton, '撤销'));
+    await tester.tap(find.widgetWithText(UiButton, '撤销'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
     expect(attempts, 2);

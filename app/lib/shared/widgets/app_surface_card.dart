@@ -36,7 +36,9 @@ class AppSurfaceCard extends StatelessWidget {
     final useBlur = style?.isGlass == true && (style?.blurSigma ?? 0) > 0 && allowBlur;
 
     final fill = UiColors.cardFill(context);
-    Widget content = UiCardScope(
+    Widget content = UiMistSurface(
+      context: context,
+      insideCard: true,
       child: Padding(padding: padding, child: child),
     );
     if (onTap != null) {

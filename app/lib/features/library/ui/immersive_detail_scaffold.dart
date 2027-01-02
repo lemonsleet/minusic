@@ -51,7 +51,6 @@ final immersiveNavHiddenProvider = Provider<ImmersiveNavVisibility>(
 /// selection circles and the current-track title share this bright jade so the
 /// near-black gradient keeps white text readable (prototype `#3E9C8F`).
 const immersiveAccent = Color(0xFF3E9C8F);
-const immersiveAccentInk = Color(0xFF0B1512);
 const immersiveCurrentTitle = Color(0xFF5FC9B8);
 const immersiveBottomBlack = Color(0xFF121212);
 
@@ -454,19 +453,27 @@ class ImmersiveDetailPageState extends ConsumerState<ImmersiveDetailPage> {
                     Positioned(
                       top: topInset + 8,
                       left: 16,
-                      child: _BareIconButton(
+                      child: UiIconButton(
+                        plain: true,
+                        iconSize: 24,
+                        color: Colors.white,
                         icon: MinusicIcons.back,
                         tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+                        semanticLabel: MaterialLocalizations.of(context).backButtonTooltip,
                         onPressed: () => Navigator.of(context).maybePop(),
                       ),
                     ),
                     Positioned(
                       top: topInset + 8,
                       right: 16,
-                      child: _BareIconButton(
+                      child: UiIconButton(
+                        plain: true,
+                        iconSize: 24,
+                        color: Colors.white,
                         focusNode: _searchButtonFocus,
                         icon: MinusicIcons.search,
                         tooltip: l10n.searchTitle,
+                        semanticLabel: l10n.searchTitle,
                         onPressed: () {
                           if (_selecting) _exitSelection();
                           setState(() => _searching = true);
@@ -502,9 +509,12 @@ class ImmersiveDetailPageState extends ConsumerState<ImmersiveDetailPage> {
   Widget _buildSearchBar(AppLocalizations l10n) {
     return Row(
       children: [
-        _BareIconButton(
+        UiIconButton(
+          plain: true,
+          color: Colors.white,
           icon: MinusicIcons.back,
           tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+          semanticLabel: MaterialLocalizations.of(context).backButtonTooltip,
           onPressed: _closeSearch,
         ),
         const SizedBox(width: 8),
@@ -539,9 +549,12 @@ class ImmersiveDetailPageState extends ConsumerState<ImmersiveDetailPage> {
             ),
           ),
         ),
-        _BareIconButton(
+        UiIconButton(
+          plain: true,
+          color: Colors.white,
           icon: MinusicIcons.close,
           tooltip: l10n.cancel,
+          semanticLabel: l10n.cancel,
           onPressed: () {
             if (_query.isEmpty) {
               _closeSearch();
@@ -666,23 +679,17 @@ class ImmersiveDetailPageState extends ConsumerState<ImmersiveDetailPage> {
                                   semanticLabel: allSelected ? l10n.clearSelection : l10n.selectAll,
                                 ),
                                 const SizedBox(width: 12),
-                                GestureDetector(
-                                  behavior: HitTestBehavior.opaque,
-                                  onTap: () => setState(() {
+                                UiButton(
+                                  label: allSelected ? l10n.clearSelection : l10n.selectAll,
+                                  variant: UiButtonVariant.text,
+                                  foregroundColor: immersiveCurrentTitle,
+                                  onPressed: () => setState(() {
                                     if (allSelected) {
                                       _selected.clear();
                                     } else {
                                       _selected.addAll(tracks.map((item) => item.track.id));
                                     }
                                   }),
-                                  child: Text(
-                                    allSelected ? l10n.clearSelection : l10n.selectAll,
-                                    style: const TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 15.5,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
                                 ),
                                 if (_selected.isNotEmpty) ...[
                                   const SizedBox(width: 10),
@@ -696,11 +703,13 @@ class ImmersiveDetailPageState extends ConsumerState<ImmersiveDetailPage> {
                                   ),
                                 ],
                                 const Spacer(),
-                                _BareIconButton(
+                                UiIconButton(
                                   key: const Key('detail-confirm-selection'),
+                                  plain: true,
                                   icon: MinusicIcons.check,
                                   color: immersiveCurrentTitle,
                                   tooltip: l10n.exitMultiSelect,
+                                  semanticLabel: l10n.exitMultiSelect,
                                   onPressed: _exitSelection,
                                 ),
                               ],
@@ -708,54 +717,28 @@ class ImmersiveDetailPageState extends ConsumerState<ImmersiveDetailPage> {
                           : Row(
                               children: [
                                 SizedBox(
+                                  key: widget.playAllKey,
                                   width: 132,
                                   height: 48,
-                                  child: GestureDetector(
-                                    key: const Key('detail-play-target'),
-                                    behavior: HitTestBehavior.opaque,
-                                    excludeFromSemantics: true,
-                                    onTap: tracks.isEmpty || _busy ? null : _playAll,
-                                    child: Center(
-                                      child: SizedBox(
-                                        width: 132,
-                                        height: 40,
-                                        child: FilledButton.icon(
-                                          key: widget.playAllKey,
-                                          onPressed: tracks.isEmpty || _busy ? null : _playAll,
-                                          style: FilledButton.styleFrom(
-                                            backgroundColor: immersiveAccent,
-                                            foregroundColor: immersiveAccentInk,
-                                            disabledBackgroundColor: immersiveAccent.withValues(
-                                              alpha: 0.45,
-                                            ),
-                                            shape: RoundedRectangleBorder(
-                                              borderRadius: BorderRadius.circular(999),
-                                            ),
-                                            elevation: 0,
-                                            padding: EdgeInsets.zero,
-                                            minimumSize: Size.zero,
-                                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                                            textStyle: const TextStyle(
-                                              fontSize: 15,
-                                              fontWeight: FontWeight.w700,
-                                            ),
-                                          ),
-                                          icon: const MinusicIcon(
-                                            MinusicIcons.play,
-                                            size: 18,
-                                            color: immersiveAccentInk,
-                                          ),
-                                          label: Text(l10n.playlistPlayAll),
-                                        ),
-                                      ),
+                                  child: Center(
+                                    child: UiButton(
+                                      key: const Key('detail-play-target'),
+                                      size: UiButtonSize.compact,
+                                      playAll: true,
+                                      icon: MinusicIcons.play,
+                                      label: l10n.playlistPlayAll,
+                                      onPressed: tracks.isEmpty || _busy ? null : _playAll,
                                     ),
                                   ),
                                 ),
                                 const Spacer(),
-                                _BareIconButton(
+                                UiIconButton(
                                   key: widget.multiSelectKey,
+                                  plain: true,
                                   icon: MinusicIcons.listCheck,
                                   tooltip: l10n.selectTrack,
+                                  semanticLabel: l10n.selectTrack,
+                                  color: Colors.white,
                                   onPressed: _toggleSelecting,
                                 ),
                               ],
@@ -872,49 +855,6 @@ class ImmersiveDetailPageState extends ConsumerState<ImmersiveDetailPage> {
             onTap: _deleteBatch,
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _BareIconButton extends StatelessWidget {
-  const _BareIconButton({
-    super.key,
-    required this.icon,
-    required this.tooltip,
-    required this.onPressed,
-    this.focusNode,
-    this.color = Colors.white,
-  });
-
-  final MinusicIconData icon;
-  final String tooltip;
-  final VoidCallback onPressed;
-  final FocusNode? focusNode;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    return Tooltip(
-      message: tooltip,
-      excludeFromSemantics: true,
-      child: Focus(
-        focusNode: focusNode,
-        child: UiPressable(
-          onTap: onPressed,
-          semanticLabel: tooltip,
-          builder: (context, pressed) => SizedBox(
-            width: 48,
-            height: 48,
-            child: Center(
-              child: MinusicIcon(
-                icon,
-                size: 22,
-                color: pressed ? color.withValues(alpha: 0.72) : color,
-              ),
-            ),
-          ),
-        ),
       ),
     );
   }
@@ -1081,9 +1021,12 @@ class _TrackRow extends StatelessWidget {
                 ),
                 if (!selecting && trailing != null) trailing!,
                 if (!selecting && onMenu != null)
-                  _BareIconButton(
+                  UiIconButton(
+                    plain: true,
+                    iconSize: 20,
                     onPressed: onMenu!,
                     tooltip: AppLocalizations.of(context)!.moreTrackActions,
+                    semanticLabel: AppLocalizations.of(context)!.moreTrackActions,
                     icon: MinusicIcons.more,
                     color: Colors.white.withValues(alpha: 0.75),
                   ),

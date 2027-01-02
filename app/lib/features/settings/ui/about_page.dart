@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:minusic/features/settings/data/app_version_repository.dart';
 import 'package:minusic/l10n/app_localizations.dart';
+import 'package:minusic/ui/buttons.dart';
 import 'package:minusic/ui/icons.dart';
 
 /// Fallback mirroring pubspec.yaml (0.2.0+4) before PackageInfo resolves.
@@ -32,15 +33,15 @@ class AboutPage extends ConsumerWidget {
           const SizedBox(height: 16),
           Text(l10n.privacyNote, style: Theme.of(context).textTheme.bodySmall),
           const SizedBox(height: 24),
-          OutlinedButton.icon(
-            style: OutlinedButton.styleFrom(minimumSize: const Size(64, 48)),
+          UiButton(
+            variant: UiButtonVariant.secondary,
             onPressed: () => showLicensePage(
               context: context,
               applicationName: l10n.appName,
               applicationVersion: version,
             ),
-            icon: const MinusicIcon(MinusicIcons.file, size: 18),
-            label: Text(l10n.thirdPartyLicenses),
+            icon: MinusicIcons.file,
+            label: l10n.thirdPartyLicenses,
           ),
         ],
       ),

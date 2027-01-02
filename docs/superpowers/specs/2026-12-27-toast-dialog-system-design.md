@@ -154,7 +154,7 @@ tags: [design, toast, dialog, overlay, feedback, accessibility, android]
 - **Toast 外观**：早期助手建议统一深色 vinyl 胶囊（跨背景对比稳但色调偏重）→ 维护者提出**亮色白 Toast、暗色暗 Toast** 主题自适应。助手认可并补齐防混淆（亮白 24dp 圆胶囊+浮影 vs 方角内嵌状态卡）和暗色抬升面 `#24323B` 细节后，经明暗及沉浸页视觉稿确认采纳。
 - **错误展示位置**：① 文档流持久内嵌错误槽（会推挤列表、产生布局跳动）→ 被维护者以「不要占用布局空间」否掉；② 底部与消息 Toast 挤同一槽位互斥（会抢成功提示位置）→ 被「顶部重要 / 底部消息」双槽位取代。最终采用 **顶部浮层重要卡（不自动消失）+ 底部浮层消息 Toast（自动消失）+ 严重阻断走 Dialog**。
 - **撤销策略**：候选含「部分 Toast 带撤销 4.5s」→ 与 2026-12-26 撤销功能整体取消的决定冲突，且短窗口对读屏用户不友好；最终确认**全部不带撤销**，靠「菜单原地再点取消」「重试」「安全备份」承担可逆性。
-- **Dialog 风格**：原生右对齐小 TextButton `AlertDialog`（危险确认弱、重名关框丢上下文）被否；采用 48dp 等宽双按钮 + 左取消默认聚焦 + 右后果文案 + 明暗双套 token，获维护者「dialog没问题」确认。
+- **Dialog 风格**：原生右对齐小 TextButton `AlertDialog`（危险确认弱、重名关框丢上下文）被否；采用 42dp 视觉胶囊 + 48dp 触控热区等宽双按钮（窄槽/大字纵排，取消浅底无描边）+ 左取消默认聚焦 + 右后果文案 + 明暗双套 token，获维护者「dialog没问题」确认。
 
 ## 10. 旧机制迁移映射（Flutter 实施阶段执行）
 
@@ -183,7 +183,7 @@ tags: [design, toast, dialog, overlay, feedback, accessibility, android]
 
 ### 12.1 本轮设计阶段验收（已执行，详见 QA 报告）
 - `python scripts/validate_design.py` 退出码 0；`prototype.html` 内联 JS 语法编译通过；`REQUIREMENTS.yaml` YAML 解析通过。
-- 无头 Chrome（HTML 原型，非 Flutter 真机证据）实测：顶部重要卡 `top:32px`、底部消息卡 `bottom:124px` 且不压小唱片进度环、设置页 `bottom:32px`、模拟键盘时 `bottom:304px`；列表首行纵向坐标在提示出现前后差值 **0px**；双通道同框不重叠；亮色白底 / 暗色 `#24323B` 计算样式；Dialog 320dp（窄屏槽位两侧各 24dp、卡宽 310dp）宽、24dp 圆角、48dp 等宽按钮、取消默认焦点、ESC 关闭并归还焦点；D2 重名内联报错且不外溢顶部 Toast；2.0× 字体 + 360dp 无横向溢出；系统减少动态纯淡入淡出。报告：[2026-12-27 弹窗系统设计验证](../../qa/reports/2026-12-27-toast-dialog-design.md)。
+- 无头 Chrome（HTML 原型，非 Flutter 真机证据）实测：顶部重要卡 `top:32px`、底部消息卡 `bottom:124px` 且不压小唱片进度环、设置页 `bottom:32px`、模拟键盘时 `bottom:304px`；列表首行纵向坐标在提示出现前后差值 **0px**；双通道同框不重叠；亮色白底 / 暗色 `#24323B` 计算样式；Dialog 320dp（窄屏槽位两侧各 24dp、卡宽 310dp）宽、24dp 圆角、42dp 视觉胶囊 / 48dp 触控热区等宽按钮、取消浅底无描边且默认焦点、ESC 关闭并归还焦点；D2 重名内联报错且不外溢顶部 Toast；2.0× 字体 + 360dp 无横向溢出；系统减少动态纯淡入淡出。报告：[2026-12-27 弹窗系统设计验证](../../qa/reports/2026-12-27-toast-dialog-design.md)。
 
 ### 12.2 后续 Flutter 实施必须补的测试（本轮未测）
 - **Unit/Notifier**：消息 Toast 新换旧重置 3s/4.5s Timer、按住暂停/恢复剩余时长、dispose 无 Timer 泄漏；顶部提示手动关闭后同 episode 不误重弹、错误解除自动收起；双槽位状态互不覆盖。

@@ -9,6 +9,7 @@ import 'package:minusic/l10n/app_localizations.dart';
 import 'package:minusic/shared/feedback/undo_controller.dart';
 import 'package:minusic/shared/widgets/app_dialog.dart';
 import 'package:minusic/shared/widgets/app_message_overlay.dart';
+import 'package:minusic/ui/buttons.dart';
 import 'package:minusic/features/collections/data/collections_failure.dart';
 import 'package:minusic/features/collections/ui/playlist_widgets.dart';
 
@@ -90,7 +91,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), '通勤');
     await tester.pump();
-    await tester.tap(find.widgetWithText(FilledButton, '创建'));
+    await tester.tap(find.widgetWithText(UiButton, '创建'));
     await tester.pump();
 
     await tester.tapAt(const Offset(4, 4));
@@ -102,17 +103,14 @@ void main() {
     final errorText = AppLocalizations.of(tester.element(find.byType(TextField)))!
         .playlistNameTaken;
     expect(find.text(errorText), findsOneWidget);
-    expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, '创建')).onPressed, isNull);
+    expect(tester.widget<UiButton>(find.widgetWithText(UiButton, '创建')).onPressed, isNull);
 
     await tester.enterText(find.byType(TextField), '夜行通勤');
     await tester.pump();
     expect(find.text(errorText), findsNothing);
-    expect(
-      tester.widget<FilledButton>(find.widgetWithText(FilledButton, '创建')).onPressed,
-      isNotNull,
-    );
+    expect(tester.widget<UiButton>(find.widgetWithText(UiButton, '创建')).onPressed, isNotNull);
 
-    await tester.tap(find.widgetWithText(FilledButton, '创建'));
+    await tester.tap(find.widgetWithText(UiButton, '创建'));
     await tester.pumpAndSettle();
     expect(find.text('新建歌单'), findsNothing);
     expect(attempts, 2);

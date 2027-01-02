@@ -18,6 +18,7 @@ import 'package:minusic/shared/widgets/track_tile.dart';
 import 'package:minusic/shared/widgets/app_surface_card.dart';
 import 'package:minusic/shared/widgets/bottom_clearance.dart';
 import 'package:minusic/ui/buttons.dart';
+import 'package:minusic/ui/tokens.dart';
 import 'package:minusic/ui/icons.dart';
 import 'package:minusic/ui/haptics.dart';
 
@@ -81,13 +82,11 @@ class _TrackInfoPageState extends ConsumerState<TrackInfoPage> {
                             label: l10n.editTrack,
                             icon: MinusicIcons.edit,
                             onPressed: _openEditor,
-                            padding: const EdgeInsets.all(10),
                           ),
                           UiButton(
                             label: l10n.addToPlaylist,
                             icon: MinusicIcons.listPlus,
                             variant: UiButtonVariant.secondary,
-                            padding: const EdgeInsets.all(10),
                             onPressed: () {
                               AppHaptics.selectionClick();
                               showPlaylistPicker(context, trackIds: [trackId]);
@@ -103,7 +102,7 @@ class _TrackInfoPageState extends ConsumerState<TrackInfoPage> {
                           );
                         }
                         return Row(
-                          spacing: 10,
+                          spacing: UiTokens.buttonGroupSpacing,
                           children: [for (final action in actions) Expanded(child: action)],
                         );
                       },

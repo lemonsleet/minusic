@@ -72,7 +72,7 @@ void main() {
         final button = tester.widget<AnimatedContainer>(
           find.ancestor(of: find.text(label), matching: find.byType(AnimatedContainer)).first,
         );
-        return (button.decoration! as BoxDecoration).color!;
+        return (button.decoration! as ShapeDecoration).color!;
       }
 
       expect(fill('Page'), isNot(fill('Card')));

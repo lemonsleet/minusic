@@ -39,9 +39,11 @@ class FavoritesPage extends ConsumerWidget {
           ? Padding(
               padding: const EdgeInsets.all(12),
               child: Center(
-                child: TextButton(
+                child: UiButton(
                   onPressed: () => ref.read(favoriteListLimitProvider.notifier).loadMore(),
-                  child: Text(l10n.loadMore),
+                  label: l10n.loadMore,
+                  variant: UiButtonVariant.text,
+                  foregroundColor: immersiveCurrentTitle,
                 ),
               ),
             )
@@ -49,20 +51,12 @@ class FavoritesPage extends ConsumerWidget {
       rowTrailing: (item) => Tooltip(
         message: l10n.unfavoriteTrack(item.track.title),
         excludeFromSemantics: true,
-        child: UiPressable(
-          onTap: () => _unfavorite(ref, item.track.id, item.track.title),
+        child: UiIconButton(
+          icon: MinusicIcons.heartFilled,
+          iconSize: 22,
+          color: immersiveAccent,
           semanticLabel: l10n.unfavoriteTrack(item.track.title),
-          builder: (context, pressed) => SizedBox(
-            width: 48,
-            height: 48,
-            child: Center(
-              child: MinusicIcon(
-                MinusicIcons.heartFilled,
-                size: 22,
-                color: pressed ? immersiveAccent.withValues(alpha: 0.72) : immersiveAccent,
-              ),
-            ),
-          ),
+          onPressed: () => _unfavorite(ref, item.track.id, item.track.title),
         ),
       ),
       header: Column(

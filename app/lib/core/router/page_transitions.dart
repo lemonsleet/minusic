@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:minusic/core/theme/mist_background.dart';
+import 'package:minusic/ui/tokens.dart';
 
 /// Layered page transition timing (MOTION.md 页面层级转场).
 const Duration layeredEnterDuration = Duration(milliseconds: 280);
@@ -36,7 +37,13 @@ class PageBackdrop extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Stack(fit: StackFit.expand, children: [const MistBackground(), child]);
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        const MistBackground(),
+        UiMistSurface(context: context, insideCard: false, child: child),
+      ],
+    );
   }
 }
 
