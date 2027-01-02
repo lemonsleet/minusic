@@ -297,6 +297,9 @@ class AppLocalizationsEn extends AppLocalizations {
       'Couldn\'t start playback; restored the previous track, paused';
 
   @override
+  String get manualTrackUnplayablePaused => 'This song can\'t be played; playback paused';
+
+  @override
   String get playbackPreparing => 'Preparing the player, then playing your song';
 
   @override

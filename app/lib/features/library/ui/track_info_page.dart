@@ -145,11 +145,12 @@ class _TrackInfoPageState extends ConsumerState<TrackInfoPage> {
                                 ? value.albumName!
                                 : '--',
                           ),
-                          _LabelValueRow(
-                            icon: MinusicIcons.clock,
-                            label: l10n.duration,
-                            value: _duration(value.durationMs),
-                          ),
+                          if ((value.durationMs ?? 0) > 0)
+                            _LabelValueRow(
+                              icon: MinusicIcons.clock,
+                              label: l10n.duration,
+                              value: _duration(value.durationMs!),
+                            ),
                           _LabelValueRow(
                             icon: MinusicIcons.disc,
                             label: l10n.format,
@@ -209,8 +210,7 @@ class _TrackInfoPageState extends ConsumerState<TrackInfoPage> {
     return '${(bytes / 1048576).toStringAsFixed(2)} MB';
   }
 
-  static String _duration(int? ms) {
-    if (ms == null || ms <= 0) return '--:--';
+  static String _duration(int ms) {
     final seconds = ms ~/ 1000;
     return '${seconds ~/ 60}:${(seconds % 60).toString().padLeft(2, '0')}';
   }
@@ -382,7 +382,8 @@ class _HeroCard extends StatelessWidget {
                       spacing: 6,
                       runSpacing: 6,
                       children: [
-                        _InfoTag(_TrackInfoPageState._duration(value.durationMs)),
+                        if ((value.durationMs ?? 0) > 0)
+                          _InfoTag(_TrackInfoPageState._duration(value.durationMs!)),
                         if (format != null && format.trim().isNotEmpty)
                           _InfoTag(format.toUpperCase()),
                         _StatusPill(

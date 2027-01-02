@@ -27,7 +27,7 @@ class UndoAction {
   bool get undoable => revert != null;
 }
 
-enum UndoTone { success, warning }
+enum UndoTone { success, warning, info }
 
 /// Holds at most one pending undo across the app surface that shows it.
 class UndoController extends Notifier<UndoAction?> {

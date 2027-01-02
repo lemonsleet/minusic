@@ -585,6 +585,12 @@ abstract class AppLocalizations {
   /// **'Couldn\'t start playback; restored the previous track, paused'**
   String get playbackFailedRestoredPaused;
 
+  /// No description provided for @manualTrackUnplayablePaused.
+  ///
+  /// In en, this message translates to:
+  /// **'This song can\'t be played; playback paused'**
+  String get manualTrackUnplayablePaused;
+
   /// No description provided for @playbackPreparing.
   ///
   /// In en, this message translates to:

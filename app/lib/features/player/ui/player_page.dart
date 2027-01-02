@@ -165,17 +165,23 @@ class _PlayerPageState extends ConsumerState<PlayerPage> with SingleTickerProvid
     final track = liveTrack ?? baseTrack;
     final legacy = ref.watch(legacyVinylProvider);
     final palette = legacy ? null : ref.watch(playerPaletteProvider(track?.artworkRef)).value;
-    final durationMs = state.snapshot.durationMs;
-    final positionMs = (_dragPosition ?? state.snapshot.positionMs.toDouble()).clamp(
-      0.0,
-      math.max(1, durationMs).toDouble(),
-    );
+    final displayingIncoming = state.snapshot.displayTrack != null;
+    final durationMs = displayingIncoming
+        ? (track?.durationMs ?? 0)
+        : (state.snapshot.durationMs > 0 ? state.snapshot.durationMs : (track?.durationMs ?? 0));
+    final positionMs = displayingIncoming
+        ? 0.0
+        : (_dragPosition ?? state.snapshot.positionMs.toDouble()).clamp(
+            0.0,
+            math.max(1, durationMs).toDouble(),
+          );
     final previewPositionMs = positionMs.round();
-    final isPlaying = state.snapshot.status == PlaybackStatus.playing;
-    final progressLabel = l10n.progressLabel(
-      _formatTime(previewPositionMs),
-      _formatTime(durationMs),
-    );
+    final isPlaying =
+        state.snapshot.status == PlaybackStatus.playing ||
+        state.snapshot.status == PlaybackStatus.loading;
+    final progressLabel = durationMs > 0
+        ? l10n.progressLabel(_formatPosition(previewPositionMs), _formatPosition(durationMs))
+        : _formatPosition(previewPositionMs);
     final playLabel = track == null
         ? l10n.openPlayerEmpty
         : (isPlaying ? l10n.pauseTrack(track.title) : l10n.playTrack(track.title));
@@ -340,7 +346,9 @@ class _PlayerPageState extends ConsumerState<PlayerPage> with SingleTickerProvid
                                                   )
                                                 : VinylDisc(
                                                     size: discSize,
-                                                    playing: isPlaying,
+                                                    playing:
+                                                        state.snapshot.status ==
+                                                        PlaybackStatus.playing,
                                                     artworkPath: track?.artworkRef,
                                                     semanticsLabel: track == null
                                                         ? l10n.openPlayerEmpty
@@ -515,10 +523,10 @@ class _PlayerPageState extends ConsumerState<PlayerPage> with SingleTickerProvid
                                         child: Slider(
                                           value: durationMs == 0 ? 0 : positionMs,
                                           max: math.max(1, durationMs).toDouble(),
-                                          onChanged: durationMs == 0
+                                          onChanged: durationMs == 0 || displayingIncoming
                                               ? null
                                               : (value) => setState(() => _dragPosition = value),
-                                          onChangeEnd: durationMs == 0
+                                          onChangeEnd: durationMs == 0 || displayingIncoming
                                               ? null
                                               : (value) async {
                                                   try {
@@ -543,21 +551,22 @@ class _PlayerPageState extends ConsumerState<PlayerPage> with SingleTickerProvid
                                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                       children: [
                                         Text(
-                                          _formatTime(previewPositionMs),
+                                          _formatPosition(previewPositionMs),
                                           style: TextStyle(
                                             color: Colors.white70,
                                             fontSize: 12,
                                             fontFeatures: const [FontFeature.tabularFigures()],
                                           ),
                                         ),
-                                        Text(
-                                          _formatTime(durationMs),
-                                          style: TextStyle(
-                                            color: Colors.white70,
-                                            fontSize: 12,
-                                            fontFeatures: const [FontFeature.tabularFigures()],
+                                        if (durationMs > 0)
+                                          Text(
+                                            _formatTime(durationMs),
+                                            style: TextStyle(
+                                              color: Colors.white70,
+                                              fontSize: 12,
+                                              fontFeatures: const [FontFeature.tabularFigures()],
+                                            ),
                                           ),
-                                        ),
                                       ],
                                     ),
                                   ),
@@ -923,8 +932,12 @@ class _SheetTitleRow extends StatelessWidget {
   }
 }
 
-String _formatTime(int? milliseconds) {
-  if (milliseconds == null || milliseconds <= 0) return '--:--';
+String _formatPosition(int milliseconds) {
+  if (milliseconds <= 0) return '0:00';
+  return _formatTime(milliseconds);
+}
+
+String _formatTime(int milliseconds) {
   final totalSeconds = milliseconds ~/ 1000;
   final minutes = totalSeconds ~/ 60;
   final seconds = totalSeconds % 60;
@@ -1135,7 +1148,9 @@ class _QueueSheetState extends ConsumerState<_QueueSheet> {
                               ].join(' · '),
                               availability: entry.track.availability,
                               artworkRef: entry.track.artworkRef,
-                              trailingText: _formatTime(entry.track.durationMs),
+                              trailingText: (entry.track.durationMs ?? 0) > 0
+                                  ? _formatTime(entry.track.durationMs!)
+                                  : null,
                             ),
                             isCurrent: isCurrent,
                             isPlaying: isPlaying,

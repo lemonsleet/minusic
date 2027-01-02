@@ -182,11 +182,9 @@ class _AppMessageOverlayState extends ConsumerState<AppMessageOverlay>
       _bottomActive = true;
     });
     final hasAction = action.undoable || action.viewLabel != null;
+    final durationMs = action.tone == UndoTone.info ? 2500 : (hasAction ? 4500 : 3000);
     final target = action;
-    _bottomCountdown.start(
-      Duration(milliseconds: hasAction ? 4500 : 3000),
-      () => _closeBottom(target),
-    );
+    _bottomCountdown.start(Duration(milliseconds: durationMs), () => _closeBottom(target));
     _syncBottomPause();
     _bottomAnim.forward(from: 0);
   }
@@ -431,7 +429,9 @@ class _AppMessageOverlayState extends ConsumerState<AppMessageOverlay>
                                       mainAxisSize: MainAxisSize.min,
                                       children: [
                                         MinusicIcon(
-                                          MinusicIcons.circleCheck,
+                                          bottomAction.tone == UndoTone.info
+                                              ? MinusicIcons.info
+                                              : MinusicIcons.circleCheck,
                                           size: 18,
                                           color: dark ? colors.accentFg : colors.accent,
                                         ),

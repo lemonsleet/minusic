@@ -128,7 +128,7 @@ class PlayerUiController extends Notifier<PlayerUiState> {
     final engine = ref.watch(playbackEngineProvider).value;
     final snapshot =
         ref.watch(playbackSnapshotProvider).value ?? engine?.snapshot ?? const PlaybackSnapshot();
-    final track = engine?.currentTrack;
+    final track = snapshot.displayTrack ?? engine?.currentTrack;
     final favorite = track == null
         ? false
         : (ref.watch(favoriteStreamProvider(track.id)).value ?? false);

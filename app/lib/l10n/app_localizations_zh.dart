@@ -293,6 +293,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get playbackFailedRestoredPaused => '起播失败，已恢复上一首并暂停';
 
   @override
+  String get manualTrackUnplayablePaused => '该歌曲无法播放，已暂停播放';
+
+  @override
   String get playbackPreparing => '正在准备播放器，随后播放所选歌曲';
 
   @override

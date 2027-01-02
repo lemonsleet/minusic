@@ -18,6 +18,9 @@ class PlaybackSnapshot {
     this.mode = PlaybackMode.sequence,
     this.error,
     this.notificationDenied = false,
+    this.notice,
+    this.noticeSerial = 0,
+    this.displayTrack,
   });
 
   final String requestId;
@@ -33,6 +36,12 @@ class PlaybackSnapshot {
   final PlaybackMode mode;
   final String? error;
   final bool notificationDenied;
+  final String? notice;
+  final int noticeSerial;
+
+  /// Track shown on the full player page while an unplayable candidate fails
+  /// underneath; null means the page shows the playing source.
+  final Track? displayTrack;
 
   PlaybackSnapshot copyWith({
     String? requestId,
@@ -45,6 +54,9 @@ class PlaybackSnapshot {
     PlaybackMode? mode,
     Object? error = _unchanged,
     bool? notificationDenied,
+    Object? notice = _unchanged,
+    int? noticeSerial,
+    Object? displayTrack = _unchanged,
   }) {
     return PlaybackSnapshot(
       requestId: requestId ?? this.requestId,
@@ -61,6 +73,11 @@ class PlaybackSnapshot {
       mode: mode ?? this.mode,
       error: identical(error, _unchanged) ? this.error : error as String?,
       notificationDenied: notificationDenied ?? this.notificationDenied,
+      notice: identical(notice, _unchanged) ? this.notice : notice as String?,
+      noticeSerial: noticeSerial ?? this.noticeSerial,
+      displayTrack: identical(displayTrack, _unchanged)
+          ? this.displayTrack
+          : displayTrack as Track?,
     );
   }
 

@@ -63,6 +63,10 @@ class FakePlayer implements PlaybackPlayer {
     PlaybackPlayerEvent(type: PlaybackAudioEventType.position, positionMs: positionMs),
   );
 
+  void emitFailure() => _events.add(
+    PlaybackPlayerEvent(type: PlaybackAudioEventType.failure, error: StateError('decode')),
+  );
+
   @override
   Future<int> setTrack(Track track, int initialPositionMs) async {
     setTrackCalls.add(LoadCall(track.id, initialPositionMs));
@@ -162,9 +166,12 @@ class FakeSession implements AudioSessionDriver {
 
 class FakePlaylistDeck extends FakePlayer implements PlaylistDeck {
   final staged = <String?>[];
+  FutureOr<void> Function(Track? next)? onStage;
+
   @override
   Future<void> stage(Track? next) async {
     staged.add(next?.id);
+    await onStage?.call(next);
   }
 
   void advance() => _events.add(
@@ -172,6 +179,13 @@ class FakePlaylistDeck extends FakePlayer implements PlaylistDeck {
       type: PlaybackAudioEventType.completed,
       advanced: true,
       durationMs: 10000,
+    ),
+  );
+
+  void fail() => _events.add(
+    PlaybackPlayerEvent(
+      type: PlaybackAudioEventType.failure,
+      error: Exception('boundary source decode'),
     ),
   );
 }
@@ -266,6 +280,79 @@ void main() {
       expect(first.staged.last, isNull);
       await sub.cancel();
     });
+    test('boundary failure prevents adopting a broken staged source', () async {
+      gateway.previewNext(track('b'));
+      await Future<void>.delayed(Duration.zero);
+      first.advance();
+      expect(gateway.handoffPending, isTrue);
+      first.fail();
+
+      first.failingTracks.add('b');
+      await expectLater(
+        gateway.load(track: track('b'), requestId: 'r2', queueVersion: 2),
+        throwsException,
+      );
+      expect(first.setTrackCalls, const [LoadCall('a', 0), LoadCall('b', 0), LoadCall('a', 0)]);
+    });
+    test('boundary failure reloads next source explicitly instead of silent adopt', () async {
+      gateway.previewNext(track('b'));
+      await Future<void>.delayed(Duration.zero);
+      first.advance();
+      first.fail();
+
+      await next('b');
+      expect(first.setTrackCalls, const [LoadCall('a', 0), LoadCall('b', 0)]);
+      expect(first.playing, isTrue);
+      expect(gateway.handoffPending, isFalse);
+    });
+    test('failure during boundary stage cleanup reloads without leaking bad event', () async {
+      final events = <PlaybackAudioEvent>[];
+      final sub = gateway.events.listen(events.add);
+      gateway.previewNext(track('b'));
+      await Future<void>.delayed(Duration.zero);
+      first.advance();
+
+      var failedDuringStage = false;
+      first.onStage = (nextTrack) {
+        if (nextTrack == null && !failedDuringStage) {
+          failedDuringStage = true;
+          first.fail();
+        }
+      };
+
+      await next('b');
+
+      expect(failedDuringStage, isTrue);
+      expect(first.setTrackCalls, const [LoadCall('a', 0), LoadCall('b', 0)]);
+      expect(first.playing, isTrue);
+      expect(gateway.handoffPending, isFalse);
+      expect(events.where((e) => e.type == PlaybackAudioEventType.failure), isEmpty);
+      await sub.cancel();
+    });
+    test('gapless adopt caches duration emitted during stage cleanup', () async {
+      gateway.previewNext(track('b'));
+      await Future<void>.delayed(Duration.zero);
+      first._events.add(
+        const PlaybackPlayerEvent(
+          type: PlaybackAudioEventType.completed,
+          advanced: true,
+          durationMs: 0,
+        ),
+      );
+      first.onStage = (nextTrack) {
+        if (nextTrack == null) {
+          first._events.add(
+            const PlaybackPlayerEvent(type: PlaybackAudioEventType.duration, durationMs: 23456),
+          );
+        }
+      };
+
+      final duration = await gateway.load(track: track('b'), requestId: 'r2', queueVersion: 2);
+
+      expect(duration, 23456);
+      expect(first.setTrackCalls, const [LoadCall('a', 0)]);
+    });
+
     test('mix begins at the configured boundary and seek retires the tail', () async {
       final second = await warm();
       expect(second.playing, isFalse);
@@ -611,6 +698,36 @@ void main() {
     playing.add(true);
     await waiting.timeout(const Duration(seconds: 1));
     await playing.close();
+  });
+
+  test('waitForPlaybackStart with already-playing flag fails on early error event', () async {
+    final playing = StreamController<bool>.broadcast();
+    final errors = StreamController<Object?>.broadcast();
+    addTearDown(playing.close);
+    addTearDown(errors.close);
+
+    final waiting = waitForPlaybackStart(
+      playingStream: playing.stream,
+      playFuture: Completer<void>().future,
+      isPlaying: () => true,
+      timeout: const Duration(seconds: 1),
+      errorStream: errors.stream,
+    );
+    final expectation = expectLater(waiting, throwsStateError);
+    errors.add(StateError('decode_failed_mid_start'));
+    await expectation;
+  });
+
+  test('waitForPlaybackStart with already-playing flag completes after quiet window', () async {
+    final playing = StreamController<bool>.broadcast();
+    addTearDown(playing.close);
+
+    await waitForPlaybackStart(
+      playingStream: playing.stream,
+      playFuture: Completer<void>().future,
+      isPlaying: () => true,
+      timeout: const Duration(seconds: 1),
+    ).timeout(const Duration(seconds: 1));
   });
 
   test('waitForPlaybackStart fails when play ends before starting', () async {
@@ -1382,4 +1499,59 @@ void main() {
     expect(player.setTrackCalls.map((c) => c.trackId), ['a', 'x', 'b', 'a']);
     expect(player.playing, isTrue);
   });
+
+  test('manual-style load restores previous source paused on failure', () async {
+    final player = FakePlayer();
+    final gateway = JustAudioPlaybackGateway(
+      factory: _SinglePlayerFactory(player),
+      session: FakeSession(),
+    );
+    addTearDown(gateway.dispose);
+
+    await gateway.load(track: track('a'), requestId: 'r1', queueVersion: 1, playAfterLoad: true);
+    expect(player.playing, isTrue);
+    player.pauseCalls = 0;
+    player.playCalls = 0;
+
+    player.failingTracks.add('b');
+    await expectLater(
+      gateway.load(track: track('b'), requestId: 'r2', queueVersion: 2),
+      throwsA(anything),
+    );
+    expect(player.setTrackCalls.map((call) => call.trackId), ['a', 'b', 'a']);
+    expect(player.playing, isFalse);
+  });
+
+  test('async failure during setTrack window is tagged with incoming track id', () async {
+    final player = FakePlayer();
+    final gateway = JustAudioPlaybackGateway(
+      factory: _SinglePlayerFactory(player),
+      session: FakeSession(),
+    );
+    addTearDown(gateway.dispose);
+
+    await gateway.load(track: track('a'), requestId: 'r1', queueVersion: 1);
+    final gate = Completer<void>();
+    player.loadGates['b'] = gate;
+    final seen = <PlaybackAudioEvent>[];
+    final sub = gateway.events.listen(seen.add);
+    addTearDown(sub.cancel);
+
+    final loading = gateway.load(track: track('b'), requestId: 'r2', queueVersion: 2);
+    await Future<void>.delayed(Duration.zero);
+    player.emitFailure();
+    gate.complete();
+    await loading;
+
+    final failures = seen.where((e) => e.type == PlaybackAudioEventType.failure).toList();
+    expect(failures, isNotEmpty);
+    expect(failures.last.trackId, 'b');
+  });
+}
+
+class _SinglePlayerFactory implements PlaybackPlayerFactory {
+  _SinglePlayerFactory(this.player);
+  final PlaybackPlayer player;
+  @override
+  PlaybackPlayer create() => player;
 }

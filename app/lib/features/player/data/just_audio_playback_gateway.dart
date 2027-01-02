@@ -46,6 +46,9 @@ class JustAudioPlayerFactory implements PlaybackPlayerFactory {
 class JustAudioPlayer implements PlaylistDeck {
   JustAudioPlayer(this._player) {
     _subscriptions = [
+      _player.errorStream.listen(
+        (error) => _emit(PlaybackPlayerEvent(type: PlaybackAudioEventType.failure, error: error)),
+      ),
       _player.currentIndexStream.listen((index) {
         if (index == 1 && _player.currentIndex == 1) {
           _emit(
@@ -66,7 +69,7 @@ class JustAudioPlayer implements PlaylistDeck {
         ),
       ),
       _player.durationStream.listen((duration) {
-        if (duration != null) {
+        if (duration != null && duration.inMilliseconds > 0) {
           _emit(
             PlaybackPlayerEvent(
               type: PlaybackAudioEventType.duration,
@@ -154,6 +157,7 @@ class JustAudioPlayer implements PlaylistDeck {
       playFuture: _player.play(),
       isPlaying: () => _player.playing,
       timeout: playStartTimeout,
+      errorStream: _player.errorStream,
     );
   }
 
@@ -277,6 +281,7 @@ class JustAudioPlaybackGateway implements PlaybackAudioGateway, SongTransitionGa
   PlaybackPlayer? _player;
   StreamSubscription<PlaybackPlayerEvent>? _playerSubscription;
   Track? _currentTrack;
+  Track? _loadingTrack;
   var _currentPositionMs = 0;
   var _playing = false;
   var _requestId = '';
@@ -771,6 +776,8 @@ class JustAudioPlaybackGateway implements PlaybackAudioGateway, SongTransitionGa
   }) async {
     if (_disposed) return;
     if (resumeIfPlaying && _playing) {
+      await _session.setActive(true);
+      if (_disposed || !_playing) return;
       await _playWithFade(player, _transportSerial);
       return;
     }
@@ -851,12 +858,17 @@ class JustAudioPlaybackGateway implements PlaybackAudioGateway, SongTransitionGa
     // transport command may have rewritten since it committed.
     final previousRequestId = _sourceOwnerRequestId ?? _requestId;
     final previousQueueVersion = _queueVersion;
+    _loadingTrack = track;
     try {
-      final (durationMs, sourceCall) = await _setTrackWithLoadTimeout(
-        player,
-        track,
-        initialPositionMs,
-      );
+      final int durationMs;
+      final int sourceCall;
+      try {
+        final loaded = await _setTrackWithLoadTimeout(player, track, initialPositionMs);
+        durationMs = loaded.$1;
+        sourceCall = loaded.$2;
+      } finally {
+        _loadingTrack = null;
+      }
       if (_disposed || loadSerial != _loadSerial) {
         throw StateError('stale_request');
       }
@@ -970,6 +982,8 @@ class JustAudioPlaybackGateway implements PlaybackAudioGateway, SongTransitionGa
         throw PlaybackSourceInvalidatedException(error);
       }
       rethrow;
+    } finally {
+      _loadingTrack = null;
     }
   }
 
@@ -1182,7 +1196,7 @@ class JustAudioPlaybackGateway implements PlaybackAudioGateway, SongTransitionGa
   }
 
   void _onPlayerEvent(PlaybackPlayerEvent event) {
-    final track = _currentTrack;
+    final track = _loadingTrack ?? _currentTrack;
     if (_disposed || track == null) return;
     _events.add(
       PlaybackAudioEvent(
@@ -1276,28 +1290,35 @@ Future<void> waitForPlaybackStart({
   required Future<void> playFuture,
   required bool Function() isPlaying,
   required Duration timeout,
+  Stream<Object?>? errorStream,
 }) async {
-  if (isPlaying()) {
-    unawaited(playFuture.catchError((Object _) {}));
-    return;
-  }
   final started = Completer<void>();
+  Timer? confirmTimer;
+  // A decoder can report playWhenReady=true while failing to decode its
+  // source (e.g. encrypted audio): never trust an already-true playing
+  // flag without a brief window that surfaces a platform decode error.
+  if (isPlaying()) {
+    confirmTimer = Timer(const Duration(milliseconds: 120), () {
+      if (!started.isCompleted) started.complete();
+    });
+  }
   final subscription = playingStream.listen(
     (playing) {
-      if (playing && !started.isCompleted) started.complete();
+      if (playing && !started.isCompleted && confirmTimer == null) {
+        started.complete();
+      }
     },
     onError: (Object error, StackTrace stackTrace) {
       if (!started.isCompleted) started.completeError(error, stackTrace);
     },
   );
+  final errorSubscription = errorStream?.listen((error) {
+    if (!started.isCompleted) started.completeError(error ?? StateError('playback_failed'));
+  });
   unawaited(
     playFuture.then(
       (_) {
-        // The play future completing before any playing=true means the
-        // request ended (paused/completed) without ever starting.
-        if (!started.isCompleted && !isPlaying()) {
-          started.completeError(StateError('playback_did_not_start'));
-        } else if (!started.isCompleted) {
+        if (!started.isCompleted && isPlaying() && confirmTimer == null) {
           started.complete();
         }
       },
@@ -1312,6 +1333,8 @@ Future<void> waitForPlaybackStart({
       onTimeout: () => throw StateError('playback_start_timeout'),
     );
   } finally {
+    confirmTimer?.cancel();
     await subscription.cancel();
+    await errorSubscription?.cancel();
   }
 }

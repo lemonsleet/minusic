@@ -7,6 +7,7 @@ import 'package:minusic/core/theme/app_theme.dart';
 import 'package:minusic/features/settings/data/app_settings_repository.dart';
 import 'package:minusic/l10n/app_localizations.dart';
 import 'package:minusic/shared/widgets/app_message_overlay.dart';
+import 'package:minusic/shared/feedback/undo_controller.dart';
 import 'package:minusic/ui/scroll_behavior.dart';
 import 'package:minusic/ui/haptics.dart';
 import 'package:minusic/shared/widgets/track_tile.dart';
@@ -118,7 +119,13 @@ class _MinusicAppState extends ConsumerState<MinusicApp> with WidgetsBindingObse
           child: FailedTrackScope(
             notifier: failedTracks,
             child: LockPlayerHost(
-              child: Stack(children: [child ?? const SizedBox.shrink(), const AppMessageOverlay()]),
+              child: Stack(
+                children: [
+                  child ?? const SizedBox.shrink(),
+                  const _PlaybackNoticeHost(),
+                  const AppMessageOverlay(),
+                ],
+              ),
             ),
           ),
         );
@@ -137,5 +144,30 @@ class _MinusicAppState extends ConsumerState<MinusicApp> with WidgetsBindingObse
         return content;
       },
     );
+  }
+}
+
+class _PlaybackNoticeHost extends ConsumerWidget {
+  const _PlaybackNoticeHost();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    ref.listen(playbackSnapshotProvider, (previous, next) {
+      final snapshot = next.value;
+      if (snapshot == null ||
+          snapshot.notice == null ||
+          snapshot.noticeSerial == previous?.value?.noticeSerial) {
+        return;
+      }
+      final l10n = AppLocalizations.of(context);
+      if (l10n == null) return;
+      final message = switch (snapshot.notice) {
+        'manual_track_unplayable_paused' => l10n.manualTrackUnplayablePaused,
+        _ => null,
+      };
+      if (message == null) return;
+      ref.read(undoControllerProvider.notifier).pushMessage(message, tone: UndoTone.info);
+    });
+    return const SizedBox.shrink();
   }
 }

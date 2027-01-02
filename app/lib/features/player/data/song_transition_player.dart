@@ -26,6 +26,8 @@ class SongTransitionPlayer implements PlaybackPlayer {
   double _volume = 1, _mix = 1;
   bool _playing = false, _disposed = false, _staged = false, _loaded = false;
   bool _boundary = false, _continuing = false;
+  bool _boundaryFailed = false;
+  bool _adopting = false;
   bool get handoffPending => _boundary;
   bool get continuing => _continuing;
   Timer? _timer;
@@ -33,7 +35,15 @@ class SongTransitionPlayer implements PlaybackPlayer {
 
   void _listen() {
     _subscription = _front.events.listen((event) {
-      if (_disposed || _boundary) return;
+      if (_disposed) return;
+      if (_boundary || _adopting) {
+        if (event.type == PlaybackAudioEventType.failure) _boundaryFailed = true;
+        if (event.type == PlaybackAudioEventType.duration && event.durationMs > 0) {
+          _nextDuration = event.durationMs;
+          if (_adopting) _duration = event.durationMs;
+        }
+        return;
+      }
       if (event.advanced) {
         if (!_staged || _next == null) return;
         _nextDuration = event.durationMs > 0 ? event.durationMs : _next!.durationMs ?? 0;
@@ -89,6 +99,7 @@ class SongTransitionPlayer implements PlaybackPlayer {
     _generation++;
     _next = next;
     _boundary = false;
+    _boundaryFailed = false;
     _window = 0;
     _discardReady();
     final stage = next != null && _mode == SongTransition.gapless;
@@ -149,11 +160,18 @@ class SongTransitionPlayer implements PlaybackPlayer {
   @override
   Future<int> setTrack(Track track, int initialPositionMs) async {
     final adopt =
-        _boundary && initialPositionMs == 0 && track.id == _next?.id && track.uri == _next?.uri;
+        _boundary &&
+        !_boundaryFailed &&
+        initialPositionMs == 0 &&
+        track.id == _next?.id &&
+        track.uri == _next?.uri;
+    final nextTrack = _next;
     _loaded = false;
     _generation++;
     _next = null;
     _boundary = false;
+    _boundaryFailed = false;
+    _adopting = false;
     _continuing = adopt;
     _finishMix();
     if (adopt && _ready != null && _loadedNext) {
@@ -172,12 +190,28 @@ class SongTransitionPlayer implements PlaybackPlayer {
     if (_disposed) throw StateError('disposed');
     if (adopt) {
       // Index 1 is already playing. Drop the old item without seeking.
-      if (wasStaged) await _front.stage(null);
-      _duration = _nextDuration;
-    } else {
-      _playing = false;
-      _duration = await _front.setTrack(track, initialPositionMs);
+      // The staged source can fail asynchronously before or during
+      // stage(null) removes the outgoing item; then reload explicitly.
+      _adopting = true;
+      try {
+        if (wasStaged) await _front.stage(null);
+      } finally {
+        _adopting = false;
+      }
+      if (!_boundaryFailed) {
+        final duration = _nextDuration > 0
+            ? _nextDuration
+            : (_duration > 0 ? _duration : nextTrack?.durationMs ?? 0);
+        _duration = duration;
+        _loaded = true;
+        return duration;
+      }
     }
+    _playing = false;
+    _boundary = false;
+    _boundaryFailed = false;
+    _adopting = false;
+    _duration = await _front.setTrack(track, initialPositionMs);
     _loaded = true;
     return _duration;
   }
