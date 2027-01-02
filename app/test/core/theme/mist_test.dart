@@ -86,7 +86,7 @@ void main() {
     }
   });
 
-  testWidgets('veil matches full-screen glows, fades above tabs and ignores taps', (tester) async {
+  testWidgets('veil leaves tracks visible, matches page glows and ignores taps', (tester) async {
     const key = ValueKey('screen');
     var taps = 0;
     await tester.pumpWidget(
@@ -130,9 +130,17 @@ void main() {
       final pixels = (await image.toByteData(format: ui.ImageByteFormat.rawRgba))!;
       int red(int x, int y) => pixels.getUint8((y * 320 + x) * 4);
       expect(red(0, 399), 0);
-      expect(red(0, 426), inInclusiveRange(90, 150));
-      expect(red(0, 559), closeTo(Color.alphaBlend(mist.haze, mist.bottom).r * 255, 3));
-      expect(red(319, 559), closeTo(mist.bottom.r * 255, 3));
+      // Safe-area bottom at y=540. A black song row reveals the overlay strength.
+      expect(red(0, 426), 0);
+      expect(red(0, 453), closeTo(10, 2));
+      expect(red(0, 478), closeTo(40, 3));
+      for (final x in [0, 319]) {
+        for (var y = 428; y < 560; y++) {
+          expect(red(x, y), lessThanOrEqualTo(82), reason: 'veil at ($x, $y)');
+        }
+      }
+      expect(red(0, 559), closeTo(Color.alphaBlend(mist.haze, mist.bottom).r * 82, 2));
+      expect(red(319, 559), closeTo(mist.bottom.r * 82, 2));
       image.dispose();
     });
   });

@@ -610,8 +610,9 @@ void main() {
     expect(find.byKey(const Key('nav-gradient')), findsNothing);
     final shellPaint =
         tester.widget<CustomPaint>(find.byKey(navShellKey)).painter! as NavShellPainter;
-    expect(shellPaint.shadowOffset, const Offset(0, 16));
-    expect(shellPaint.shadowColor, const Color(0x38243A36));
+    expect(shellPaint.shadowOffset, const Offset(0, 8));
+    expect(shellPaint.shadowColor, const Color(0x1F243A36));
+    expect(shellPaint.shadowSigma, 10);
     expect(libraryShell.width, 204);
     expect(libraryShell.height, 58);
     expect(libraryCenter.width, 56);

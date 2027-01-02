@@ -1,5 +1,11 @@
 # 项目跨会话交接
 
+> **底栏遮挡调整**　响应曲库截图反馈，一级底栏的渐隐从安全区底边上方 112dp 开始，12dp 处达到 32%，之后保持半透明。胶囊主投影由 22% 降到 12%，保留按钮热区、触感、转场、减少动态与 150dp 留白。按新视觉要求更新像素与阴影测试，先复现旧版两项失败，再验证通过。Flutter 测试渲染中，明暗模式的末行底部均比小唱片顶部高 63dp。真机未测，待检查滑动时的歌名、封面及菜单可见性。
+
+- `dart format --output=none --set-exit-if-changed $files` 输出 `Formatted 5 files (0 changed)`，`flutter analyze --no-pub` 输出 `No issues found! (ran in 87.5s)`。
+- `flutter test --no-pub --concurrency=3 -r expanded` 输出 `02:41 +817: All tests passed!`。
+- `./gradlew.bat :app:testDebugUnitTest --offline --max-workers=2` 输出 `BUILD SUCCESSFUL in 34s`，31 项测试通过。
+
 > **2027-01-02 · C 方案雾色背景**　`feat/minusic-mist` 基于 `bcfb844`。按 [C 方案](design/DESIGN.md) 实施，普通路由共用 `MistBackground`，弹层和沉浸页面保留专属表面。卡片内外分开计算次按钮对比度，底栏图标使用独立前景色。未改按钮尺寸、转场、触感或减少动态设置。已与 `main` 的统一按钮系统（`667146a`）整合，页面和卡片分别提供局部 `accentSoft`。合并验证记录（均退出 0）见下。Android 15 设备 2201122C 拒绝安装独立调试包（`INSTALL_FAILED_USER_RESTRICTED`），未覆盖原应用。待真机检查七色明暗切换、曲库滚动至末行、多选隐藏底栏和返回普通页时的状态栏。
 
 - `dart format --output=none --set-exit-if-changed $files`（变更的 Dart 文件）输出 `Formatted 17 files (0 changed)`。
