@@ -145,7 +145,7 @@ class LibraryController extends Notifier<LibraryState> {
     operation: 'mediaStore',
   );
 
-  Future<void> importFiles() async {
+  Future<void> importFiles({void Function(ScanProgress result)? onComplete}) async {
     final generation = ++_operationGeneration;
     try {
       final uris = await ref.read(libraryRepositoryProvider).pickAudioFiles();
@@ -155,6 +155,7 @@ class LibraryController extends Notifier<LibraryState> {
         (requestId) => ref.read(libraryRepositoryProvider).importSaf(requestId, uris),
         replace: true,
         generation: generation,
+        onComplete: onComplete,
       );
     } catch (error) {
       if (!_disposed && generation == _operationGeneration) {
@@ -163,7 +164,7 @@ class LibraryController extends Notifier<LibraryState> {
     }
   }
 
-  Future<void> importDirectory() async {
+  Future<void> importDirectory({void Function(ScanProgress result, String uri)? onComplete}) async {
     final generation = ++_operationGeneration;
     try {
       final uri = await ref.read(libraryRepositoryProvider).pickAudioDirectory();
@@ -173,6 +174,7 @@ class LibraryController extends Notifier<LibraryState> {
         (requestId) => ref.read(libraryRepositoryProvider).importSaf(requestId, [uri]),
         replace: true,
         generation: generation,
+        onComplete: onComplete == null ? null : (result) => onComplete(result, uri),
       );
     } catch (error) {
       if (!_disposed && generation == _operationGeneration) {
@@ -214,9 +216,16 @@ class LibraryController extends Notifier<LibraryState> {
     bool replace = false,
     String? operation,
     int? generation,
+    void Function(ScanProgress progress)? onComplete,
   }) {
     final queued = _queue.then(
-      (_) => _start(start, replace: replace, operation: operation, generation: generation),
+      (_) => _start(
+        start,
+        replace: replace,
+        operation: operation,
+        generation: generation,
+        onComplete: onComplete,
+      ),
     );
     _queue = queued.catchError((_) {});
     return queued;
@@ -227,6 +236,7 @@ class LibraryController extends Notifier<LibraryState> {
     bool replace = false,
     String? operation,
     int? generation,
+    void Function(ScanProgress progress)? onComplete,
   }) async {
     if (_disposed) return;
     if (generation != null && generation != _operationGeneration) return;
@@ -251,6 +261,7 @@ class LibraryController extends Notifier<LibraryState> {
     _activeRequestId = requestId;
     _activeOperation = operation ?? (replace ? 'saf' : 'mediaStore');
     state = const LibraryState();
+    var completeNotified = false;
     try {
       _subscription = start(requestId).listen(
         (progress) {
@@ -262,6 +273,10 @@ class LibraryController extends Notifier<LibraryState> {
             ref.invalidate(mediaIndexProvider);
           }
           state = LibraryState(progress: progress);
+          if (progress.isComplete && !completeNotified) {
+            completeNotified = true;
+            onComplete?.call(progress);
+          }
         },
         onError: (Object error) {
           if (_activeRequestId == requestId && !_disposed) {

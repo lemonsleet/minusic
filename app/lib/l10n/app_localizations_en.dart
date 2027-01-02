@@ -555,7 +555,100 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get sourcesTitle => 'Music sources';
+  String get sourcesTitle => 'Manage music';
+
+  @override
+  String get manageMusicNote => 'Import folders and filter by duration';
+
+  @override
+  String get importManualTitle => 'Manual import';
+
+  @override
+  String get importFolderSubtitle => 'Includes music in subfolders';
+
+  @override
+  String get folderImportedLabel => 'Selected folder';
+
+  @override
+  String get chooseFolder => 'Choose folder';
+
+  @override
+  String get importFilterGroup => 'Import filter';
+
+  @override
+  String get minDurationLabel => 'Minimum duration';
+
+  @override
+  String get durationNoFilter => 'No filter';
+
+  @override
+  String durationSeconds(int seconds) {
+    return '$seconds s';
+  }
+
+  @override
+  String get durationFilterNote =>
+      'Applies to auto scan, folder import, and individually added audio.';
+
+  @override
+  String get filterUnplayableLabel => 'Filter unplayable songs';
+
+  @override
+  String get filterUnplayableNote => 'Skip damaged audio or files with unreadable duration';
+
+  @override
+  String get sourcesAndScanGroup => 'Sources & scanning';
+
+  @override
+  String get mediaStoreConnected => 'MediaStore connected';
+
+  @override
+  String get mediaStoreUnavailable => 'MediaStore not connected';
+
+  @override
+  String indexedSummary(int count) {
+    return '$count songs indexed';
+  }
+
+  @override
+  String recentScanLabel(String time) {
+    return 'Last scan: $time';
+  }
+
+  @override
+  String get neverScanned => 'Never scanned';
+
+  @override
+  String get systemMediaLibrary => 'System media library';
+
+  @override
+  String get addAudioFilesAlone => 'Add audio files individually';
+
+  @override
+  String get pickAudioFilesHint => 'Choose music from this device';
+
+  @override
+  String get reconnect => 'Reconnect';
+
+  @override
+  String get failureDetails => 'Failure details';
+
+  @override
+  String get reconnectHint =>
+      'Rescanning only updates file availability. Favorites and playlist references are kept.';
+
+  @override
+  String get noFailures => 'No import failures recorded';
+
+  @override
+  String importSummary(int importable, int filtered) {
+    return '$importable importable · $filtered filtered';
+  }
+
+  @override
+  String importSummaryUnknown(int importable, int filtered, int unknown) {
+    return '$importable importable · $filtered filtered · $unknown unknown duration';
+  }
 
   @override
   String get sourcesEmpty => 'No playable sources yet. Scan again or add files manually.';

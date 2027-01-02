@@ -390,7 +390,62 @@
       }
     }
   },
-  "sourcesTitle": "Music sources",
+  "sourcesTitle": "Manage music",
+  "manageMusicNote": "Import folders and filter by duration",
+  "importManualTitle": "Manual import",
+  "importFolderSubtitle": "Includes music in subfolders",
+  "folderImportedLabel": "Selected folder",
+  "chooseFolder": "Choose folder",
+  "importFilterGroup": "Import filter",
+  "minDurationLabel": "Minimum duration",
+  "durationNoFilter": "No filter",
+  "durationSeconds": "{seconds} s",
+  "@durationSeconds": {
+    "placeholders": {
+      "seconds": { "type": "int" }
+    }
+  },
+  "durationFilterNote": "Applies to auto scan, folder import, and individually added audio.",
+"filterUnplayableLabel": "Filter unplayable songs",
+"filterUnplayableNote": "Skip damaged audio or files with unreadable duration",
+  "sourcesAndScanGroup": "Sources & scanning",
+  "mediaStoreConnected": "MediaStore connected",
+  "mediaStoreUnavailable": "MediaStore not connected",
+  "indexedSummary": "{count} songs indexed",
+  "@indexedSummary": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "recentScanLabel": "Last scan: {time}",
+  "@recentScanLabel": {
+    "placeholders": {
+      "time": { "type": "String" }
+    }
+  },
+  "neverScanned": "Never scanned",
+  "systemMediaLibrary": "System media library",
+  "addAudioFilesAlone": "Add audio files individually",
+  "pickAudioFilesHint": "Choose music from this device",
+  "reconnect": "Reconnect",
+  "failureDetails": "Failure details",
+  "reconnectHint": "Rescanning only updates file availability. Favorites and playlist references are kept.",
+  "noFailures": "No import failures recorded",
+  "importSummary": "{importable} importable · {filtered} filtered",
+  "importSummaryUnknown": "{importable} importable · {filtered} filtered · {unknown} unknown duration",
+  "@importSummary": {
+    "placeholders": {
+      "importable": { "type": "int" },
+      "filtered": { "type": "int" }
+    }
+  },
+  "@importSummaryUnknown": {
+    "placeholders": {
+      "importable": { "type": "int" },
+      "filtered": { "type": "int" },
+      "unknown": { "type": "int" }
+    }
+  },
   "sourcesEmpty": "No playable sources yet. Scan again or add files manually.",
   "sourcesRefresh": "Refresh",
   "sourcesAddFiles": "Add files",

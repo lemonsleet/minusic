@@ -6,6 +6,7 @@ import 'package:minusic/core/database/app_database.dart';
 import 'package:minusic/features/library/data/library_models.dart';
 import 'package:minusic/features/library/data/library_platform_gateway.dart';
 import 'package:minusic/features/library/data/library_repository.dart';
+import 'package:minusic/features/library/data/sources_repository.dart';
 
 import '../fixtures.dart';
 
@@ -134,6 +135,7 @@ void main() {
   });
 
   test('scan emits incremental progress and includes audio with unknown duration', () async {
+    await database.saveSetting('import_filter_unplayable', 'false');
     final repository = DriftLibraryRepository(
       database: database,
       gateway: FakeGateway([
@@ -153,6 +155,91 @@ void main() {
         .first
         .then((tracks) => tracks.single);
     expect(track.durationMs, isNull);
+  });
+
+  test('min duration filter keeps boundary and unknown, reports summary counts', () async {
+    await database.saveSetting('import_min_duration_seconds', '30');
+    await database.saveSetting('import_filter_unplayable', 'false');
+    final repository = DriftLibraryRepository(
+      database: database,
+      gateway: FakeGateway([
+        ScanEvent.batch(
+          items: [
+            scannedAudio(externalId: '29', identityKey: 'd29', durationMs: 29000),
+            scannedAudio(externalId: '30', identityKey: 'd30', durationMs: 30000),
+            scannedAudio(externalId: '31', identityKey: 'd31', durationMs: 31000),
+            scannedAudio(externalId: 'u', identityKey: 'du', durationMs: null),
+          ],
+          processedCount: 4,
+          totalCount: 4,
+        ),
+        const ScanEvent.complete(processedCount: 4, totalCount: 4),
+      ]),
+    );
+
+    final result = await repository.importSaf('filter-1', ['content://dir']).last;
+    expect(result.insertedCount, 3);
+    expect(result.filteredCount, 1);
+    expect(result.unknownDurationCount, 1);
+    final tracks = await repository.loadTracks(const TrackQuery());
+    expect(tracks.map((t) => t.durationMs), unorderedEquals([30000, 31000, null]));
+
+    await database.saveSetting('import_min_duration_seconds', '0');
+    final unfiltered = await repository.importSaf('filter-0', ['content://dir']).last;
+    expect(unfiltered.insertedCount, 4);
+    expect(unfiltered.filteredCount, 0);
+    expect(unfiltered.unknownDurationCount, 0);
+    expect(await repository.loadTracks(const TrackQuery()), hasLength(4));
+  });
+
+  test('unplayable filter skips unknown duration by default and counts filtered', () async {
+    final repository = DriftLibraryRepository(
+      database: database,
+      gateway: FakeGateway([
+        ScanEvent.batch(
+          items: [
+            scannedAudio(externalId: 'u', identityKey: 'du', durationMs: null),
+            scannedAudio(externalId: 'ok', identityKey: 'dok', durationMs: 60000),
+          ],
+          processedCount: 2,
+        ),
+        const ScanEvent.complete(processedCount: 2),
+      ]),
+    );
+
+    final result = await repository.scanAll('filter-unplayable').last;
+    expect(result.insertedCount, 1);
+    expect(result.filteredCount, 1);
+    expect(result.unknownDurationCount, 0);
+    expect(result.filteredFileIds, ['media-store:u']);
+    final tracks = await repository.loadTracks(const TrackQuery());
+    expect(tracks.single.durationMs, 60000);
+  });
+
+  test('min duration filter never marks already imported short tracks offline', () async {
+    final gateway = FakeGateway([
+      ScanEvent.batch(
+        items: [
+          scannedAudio(externalId: '29', identityKey: 'short', durationMs: 29000),
+          scannedAudio(externalId: '30', identityKey: 'long', durationMs: 30000),
+        ],
+        processedCount: 2,
+      ),
+      const ScanEvent.complete(processedCount: 2),
+    ]);
+    final library = DriftLibraryRepository(database: database, gateway: gateway);
+    await library.scanAll('seed').last;
+    await database.saveSetting('import_min_duration_seconds', '30');
+
+    await library.scanAll('filtered-scan').last;
+    final sources = DriftSourcesRepository(database: database, library: library);
+    await sources.reconcile('filtered-reconcile', 'media-store').last;
+
+    final tracks = await library.loadTracks(const TrackQuery());
+    expect(tracks, hasLength(2));
+    expect(tracks.map((t) => t.availability), everyElement('available'));
+    final snapshots = await database.libraryDao.watchSources().first;
+    expect(snapshots.single.status, 'online');
   });
 
   test('a native stream closing without completion still closes the scan job', () async {

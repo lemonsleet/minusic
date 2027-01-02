@@ -316,6 +316,9 @@ class ScanProgress {
     this.isComplete = false,
     this.isCancelled = false,
     this.isSuccessful = false,
+    this.filteredCount = 0,
+    this.unknownDurationCount = 0,
+    this.filteredFileIds = const [],
   });
 
   final String requestId;
@@ -329,4 +332,7 @@ class ScanProgress {
   /// True only for an authoritative, non-cancelled platform completion.
   /// A closed stream or caught I/O error is terminal but not successful.
   final bool isSuccessful;
+  final int filteredCount;
+  final int unknownDurationCount;
+  final List<String> filteredFileIds;
 }

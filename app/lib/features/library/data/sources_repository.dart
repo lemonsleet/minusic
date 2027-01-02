@@ -65,7 +65,7 @@ class DriftSourcesRepository implements SourcesRepository {
           .toSet();
       final lost = await _database.libraryDao.finalizePendingFiles(
         sourceId,
-        exceptFileIds: preserved,
+        exceptFileIds: {...preserved, ...last!.filteredFileIds},
       );
       // Failures are preserved, not treated as disappeared: restore their
       // pre-reconcile availability rather than leaving them pending forever.
@@ -78,9 +78,12 @@ class DriftSourcesRepository implements SourcesRepository {
       if (lost.isEmpty) return;
       yield ScanProgress(
         requestId: requestId,
-        processedCount: last!.processedCount,
+        processedCount: last.processedCount,
         insertedCount: last.insertedCount,
         totalCount: last.totalCount,
+        filteredCount: last.filteredCount,
+        unknownDurationCount: last.unknownDurationCount,
+        filteredFileIds: last.filteredFileIds,
         failures: [
           ...last.failures,
           for (final identity in lost) ScanFailure(uri: identity, reason: 'source_offline'),

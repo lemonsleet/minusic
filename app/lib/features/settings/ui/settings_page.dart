@@ -149,6 +149,12 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
           SettingsGroup(
             children: [
               SettingsEntry(
+                icon: MinusicIcons.music,
+                title: l10n.sourcesTitle,
+                note: l10n.manageMusicNote,
+                onTap: () => _push(context, '/sources'),
+              ),
+              SettingsEntry(
                 icon: MinusicIcons.history,
                 title: l10n.recentTitle,
                 note: l10n.clearHistory,

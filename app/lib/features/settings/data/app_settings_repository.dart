@@ -252,6 +252,8 @@ class AppSettings {
     this.transitionSeconds = 3,
     this.vinylNoiseEnabled = false,
     this.vinylNoisePercent = 30,
+    this.importMinDurationSeconds = 0,
+    this.importFilterUnplayable = true,
   });
 
   final LanguageChoice language;
@@ -282,6 +284,8 @@ class AppSettings {
 
   /// 0–100 in 5 steps.
   final int vinylNoisePercent;
+  final int importMinDurationSeconds;
+  final bool importFilterUnplayable;
 
   AccentPalette? get accentPalette =>
       followWallpaper || accent == AccentChoice.custom ? null : accent.palette;
@@ -317,7 +321,9 @@ class AppSettings {
       other.transition == transition &&
       other.transitionSeconds == transitionSeconds &&
       other.vinylNoiseEnabled == vinylNoiseEnabled &&
-      other.vinylNoisePercent == vinylNoisePercent;
+      other.vinylNoisePercent == vinylNoisePercent &&
+      other.importMinDurationSeconds == importMinDurationSeconds &&
+      other.importFilterUnplayable == importFilterUnplayable;
 
   @override
   int get hashCode => Object.hashAll([
@@ -343,6 +349,8 @@ class AppSettings {
     transitionSeconds,
     vinylNoiseEnabled,
     vinylNoisePercent,
+    importMinDurationSeconds,
+    importFilterUnplayable,
   ]);
 }
 
@@ -369,6 +377,8 @@ abstract interface class AppSettingsRepository {
     bool? vinylNoiseEnabled,
     int? vinylNoisePercent,
   });
+  Future<void> saveImportMinDurationSeconds(int seconds);
+  Future<void> saveImportFilterUnplayable(bool enabled);
 }
 
 double _stepped(String? raw, double fallback, double min, double max) {
@@ -403,6 +413,8 @@ class DriftAppSettingsRepository implements AppSettingsRepository {
   static const transitionSecondsKey = 'playback_transition_seconds';
   static const vinylNoiseEnabledKey = 'vinyl_noise_enabled';
   static const vinylNoisePercentKey = 'vinyl_noise_percent';
+  static const importMinDurationSecondsKey = 'import_min_duration_seconds';
+  static const importFilterUnplayableKey = 'import_filter_unplayable';
 
   static const _keys = [
     languageKey,
@@ -427,6 +439,8 @@ class DriftAppSettingsRepository implements AppSettingsRepository {
     transitionSecondsKey,
     vinylNoiseEnabledKey,
     vinylNoisePercentKey,
+    importMinDurationSecondsKey,
+    importFilterUnplayableKey,
   ];
 
   @override
@@ -469,9 +483,22 @@ class DriftAppSettingsRepository implements AppSettingsRepository {
         transitionSeconds: _stepped(v[transitionSecondsKey], 3, 1, 10),
         vinylNoiseEnabled: v[vinylNoiseEnabledKey] == 'true',
         vinylNoisePercent: ((noise.clamp(0, 100)) / 5).round() * 5,
+        importMinDurationSeconds: (int.tryParse(v[importMinDurationSecondsKey] ?? '') ?? 0).clamp(
+          0,
+          120,
+        ),
+        importFilterUnplayable: v[importFilterUnplayableKey] != 'false',
       );
     }).distinct();
   }
+
+  @override
+  Future<void> saveImportMinDurationSeconds(int seconds) =>
+      _database.saveSetting(importMinDurationSecondsKey, seconds.clamp(0, 120).toString());
+
+  @override
+  Future<void> saveImportFilterUnplayable(bool enabled) =>
+      _database.saveSetting(importFilterUnplayableKey, enabled.toString());
 
   @override
   Future<void> saveLanguage(LanguageChoice choice) =>

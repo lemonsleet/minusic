@@ -19,7 +19,7 @@ tags: [drift, sqlite, migration, backup, android]
 - 业务对象使用稳定 ID，路径/URI 只定位来源，不是曲目身份；列表下标不作为 ID。
 - Drift Stream 驱动曲库、收藏、最近和歌单 UI；所有写入使用 Drift API，保证流更新。
 - 扫描索引与用户数据分事务；重扫不覆盖收藏、歌单、手动元数据、最近和设置。
-- 首发全部音频入库，无时长过滤；durationMs 只用于展示和播放。
+- 最短时长过滤（`import_min_duration_seconds`，0–120 秒，默认 0 不过滤）在扫描/导入批次写入前生效：跳过 `durationMs` 严格小于阈值的曲目；另有「过滤无法播放歌曲」开关（`import_filter_unplayable`，默认开启并随备份导出），开启时 `durationMs == null`（无法读取时长/疑似损坏）一并跳过并计入 `filteredCount`，关闭时未知时长保留并在阈值 >0 时计 `unknownDurationCount`；被跳过文件记入 `filteredFileIds`，已入库曲目保持可用状态，重连对账将其列入保留集合不误标离线。
 
 ## 2. 表与职责
 

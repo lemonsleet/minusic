@@ -238,4 +238,48 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(BackupPage), findsOneWidget);
   });
+
+  testWidgets('data group manage music entry navigates to /mine/sources', (tester) async {
+    final db = AppDatabase.forTest(NativeDatabase.memory());
+    addTearDown(db.close);
+    final router = GoRouter(
+      initialLocation: '/mine/settings',
+      routes: [
+        GoRoute(
+          path: '/mine/settings',
+          builder: (context, state) => const Scaffold(body: SettingsPage()),
+        ),
+        GoRoute(
+          path: '/mine/sources',
+          builder: (context, state) => const Scaffold(body: Text('sources-destination')),
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [appDatabaseProvider.overrideWithValue(db)],
+        child: MaterialApp.router(
+          theme: AppTheme.light,
+          routerConfig: router,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          locale: const Locale('zh'),
+          supportedLocales: AppLocalizations.supportedLocales,
+        ),
+      ),
+    );
+    addTearDown(() async {
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump(const Duration(milliseconds: 100));
+    });
+    await tester.pump();
+
+    expect(find.text('管理音乐'), findsOneWidget);
+    expect(find.text('导入文件夹、时长过滤'), findsOneWidget);
+    await tester.ensureVisible(find.text('管理音乐'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('管理音乐'));
+    await tester.pumpAndSettle();
+    expect(find.text('sources-destination'), findsOneWidget);
+  });
 }

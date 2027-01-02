@@ -57,7 +57,7 @@ tags: [flows, acceptance, android, p0]
 | --- | --- | --- | --- |
 | 1 | PAGE-LIBRARY | 播放中来源变为离线 | 已有播放按真实能力处理，歌曲与收藏引用不删除 |
 | 2 | PAGE-FAVORITES / PAGE-TRACK-INFO | 查看失联歌曲 | 显示离线图标、原因和歌曲信息，不能仅置灰 |
-| 3 | PAGE-LIBRARY / PAGE-TRACK-INFO → PAGE-SOURCES | 从失败摘要或歌曲信息打开来源异常，点“重新连接” | 显示重连扫描和匹配进度，可取消；无设置页入口 |
+| 3 | PAGE-LIBRARY / PAGE-TRACK-INFO → PAGE-SOURCES | 从失败摘要或歌曲信息打开来源异常，点“重新连接” | 显示重连扫描和匹配进度，可取消；也可由设置页「管理音乐」进入 |
 | 4 | PAGE-SOURCES | 预览唯一匹配、冲突和未找到项 | 只自动关联可靠唯一匹配，冲突需用户选择 |
 | 5 | PAGE-FAVORITES / PAGE-PLAYER | 确认重连并手动续播 | 原收藏、歌单和顺序保留；重启默认不自动外放 |
 

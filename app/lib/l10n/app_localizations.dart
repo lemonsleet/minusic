@@ -1044,8 +1044,170 @@ abstract class AppLocalizations {
   /// No description provided for @sourcesTitle.
   ///
   /// In en, this message translates to:
-  /// **'Music sources'**
+  /// **'Manage music'**
   String get sourcesTitle;
+
+  /// No description provided for @manageMusicNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Import folders and filter by duration'**
+  String get manageMusicNote;
+
+  /// No description provided for @importManualTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Manual import'**
+  String get importManualTitle;
+
+  /// No description provided for @importFolderSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Includes music in subfolders'**
+  String get importFolderSubtitle;
+
+  /// No description provided for @folderImportedLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Selected folder'**
+  String get folderImportedLabel;
+
+  /// No description provided for @chooseFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose folder'**
+  String get chooseFolder;
+
+  /// No description provided for @importFilterGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'Import filter'**
+  String get importFilterGroup;
+
+  /// No description provided for @minDurationLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Minimum duration'**
+  String get minDurationLabel;
+
+  /// No description provided for @durationNoFilter.
+  ///
+  /// In en, this message translates to:
+  /// **'No filter'**
+  String get durationNoFilter;
+
+  /// No description provided for @durationSeconds.
+  ///
+  /// In en, this message translates to:
+  /// **'{seconds} s'**
+  String durationSeconds(int seconds);
+
+  /// No description provided for @durationFilterNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Applies to auto scan, folder import, and individually added audio.'**
+  String get durationFilterNote;
+
+  /// No description provided for @filterUnplayableLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Filter unplayable songs'**
+  String get filterUnplayableLabel;
+
+  /// No description provided for @filterUnplayableNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip damaged audio or files with unreadable duration'**
+  String get filterUnplayableNote;
+
+  /// No description provided for @sourcesAndScanGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'Sources & scanning'**
+  String get sourcesAndScanGroup;
+
+  /// No description provided for @mediaStoreConnected.
+  ///
+  /// In en, this message translates to:
+  /// **'MediaStore connected'**
+  String get mediaStoreConnected;
+
+  /// No description provided for @mediaStoreUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'MediaStore not connected'**
+  String get mediaStoreUnavailable;
+
+  /// No description provided for @indexedSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} songs indexed'**
+  String indexedSummary(int count);
+
+  /// No description provided for @recentScanLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Last scan: {time}'**
+  String recentScanLabel(String time);
+
+  /// No description provided for @neverScanned.
+  ///
+  /// In en, this message translates to:
+  /// **'Never scanned'**
+  String get neverScanned;
+
+  /// No description provided for @systemMediaLibrary.
+  ///
+  /// In en, this message translates to:
+  /// **'System media library'**
+  String get systemMediaLibrary;
+
+  /// No description provided for @addAudioFilesAlone.
+  ///
+  /// In en, this message translates to:
+  /// **'Add audio files individually'**
+  String get addAudioFilesAlone;
+
+  /// No description provided for @pickAudioFilesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose music from this device'**
+  String get pickAudioFilesHint;
+
+  /// No description provided for @reconnect.
+  ///
+  /// In en, this message translates to:
+  /// **'Reconnect'**
+  String get reconnect;
+
+  /// No description provided for @failureDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Failure details'**
+  String get failureDetails;
+
+  /// No description provided for @reconnectHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Rescanning only updates file availability. Favorites and playlist references are kept.'**
+  String get reconnectHint;
+
+  /// No description provided for @noFailures.
+  ///
+  /// In en, this message translates to:
+  /// **'No import failures recorded'**
+  String get noFailures;
+
+  /// No description provided for @importSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{importable} importable · {filtered} filtered'**
+  String importSummary(int importable, int filtered);
+
+  /// No description provided for @importSummaryUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'{importable} importable · {filtered} filtered · {unknown} unknown duration'**
+  String importSummaryUnknown(int importable, int filtered, int unknown);
 
   /// No description provided for @sourcesEmpty.
   ///

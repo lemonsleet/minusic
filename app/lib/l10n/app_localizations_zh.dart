@@ -549,7 +549,98 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get sourcesTitle => '音乐来源';
+  String get sourcesTitle => '管理音乐';
+
+  @override
+  String get manageMusicNote => '导入文件夹、时长过滤';
+
+  @override
+  String get importManualTitle => '手动导入';
+
+  @override
+  String get importFolderSubtitle => '包含子文件夹中的音乐';
+
+  @override
+  String get folderImportedLabel => '已选文件夹';
+
+  @override
+  String get chooseFolder => '选择文件夹';
+
+  @override
+  String get importFilterGroup => '导入过滤';
+
+  @override
+  String get minDurationLabel => '最短时长';
+
+  @override
+  String get durationNoFilter => '不过滤';
+
+  @override
+  String durationSeconds(int seconds) {
+    return '$seconds 秒';
+  }
+
+  @override
+  String get durationFilterNote => '适用于自动扫描、文件夹导入和单独添加的音频。';
+
+  @override
+  String get filterUnplayableLabel => '过滤无法播放歌曲';
+
+  @override
+  String get filterUnplayableNote => '跳过无法读取时长或损坏的音频文件';
+
+  @override
+  String get sourcesAndScanGroup => '来源与扫描';
+
+  @override
+  String get mediaStoreConnected => 'MediaStore 已连接';
+
+  @override
+  String get mediaStoreUnavailable => 'MediaStore 未连接';
+
+  @override
+  String indexedSummary(int count) {
+    return '$count 首已索引';
+  }
+
+  @override
+  String recentScanLabel(String time) {
+    return '最近扫描：$time';
+  }
+
+  @override
+  String get neverScanned => '尚未扫描';
+
+  @override
+  String get systemMediaLibrary => '系统媒体库';
+
+  @override
+  String get addAudioFilesAlone => '单独添加音频文件';
+
+  @override
+  String get pickAudioFilesHint => '从设备中选择音乐';
+
+  @override
+  String get reconnect => '重新连接';
+
+  @override
+  String get failureDetails => '失败明细';
+
+  @override
+  String get reconnectHint => '重新扫描只会更新文件可用状态，不会删除收藏或歌单引用。';
+
+  @override
+  String get noFailures => '暂无导入失败记录';
+
+  @override
+  String importSummary(int importable, int filtered) {
+    return '可导入 $importable 首 · 过滤 $filtered 首';
+  }
+
+  @override
+  String importSummaryUnknown(int importable, int filtered, int unknown) {
+    return '可导入 $importable 首 · 过滤 $filtered 首 · 时长未知 $unknown 首';
+  }
 
   @override
   String get sourcesEmpty => '还没有可播放的来源。可以重新扫描或手动添加文件。';

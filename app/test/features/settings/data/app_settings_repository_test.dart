@@ -38,6 +38,24 @@ void main() {
     expect((await repository.watch().first).lockScreenPlayer, isTrue);
   });
 
+  test('import min duration defaults to 0 and clamps to 0..120', () async {
+    expect((await repository.watch().first).importMinDurationSeconds, 0);
+    await repository.saveImportMinDurationSeconds(45);
+    expect((await repository.watch().first).importMinDurationSeconds, 45);
+    await repository.saveImportMinDurationSeconds(-5);
+    expect((await repository.watch().first).importMinDurationSeconds, 0);
+    await repository.saveImportMinDurationSeconds(200);
+    expect((await repository.watch().first).importMinDurationSeconds, 120);
+  });
+
+  test('import filter unplayable defaults to on and persists toggles', () async {
+    expect((await repository.watch().first).importFilterUnplayable, isTrue);
+    await repository.saveImportFilterUnplayable(false);
+    expect((await repository.watch().first).importFilterUnplayable, isFalse);
+    await repository.saveImportFilterUnplayable(true);
+    expect((await repository.watch().first).importFilterUnplayable, isTrue);
+  });
+
   test('defaults: system language/theme, 青玉案, gapless transition, skip on', () async {
     final s = await repository.watch().first;
     expect(s.language, LanguageChoice.system);

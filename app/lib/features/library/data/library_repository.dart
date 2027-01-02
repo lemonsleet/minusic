@@ -108,11 +108,21 @@ class DriftLibraryRepository implements LibraryRepository {
   }) async* {
     var processed = 0;
     var inserted = 0;
+    var filtered = 0;
+    var unknownDuration = 0;
     int? total;
     final failures = <ScanFailure>[];
     final seenFileIds = <String>{};
+    final filteredFileIds = <String>[];
     final seenSourceIds = <String>{};
     var receivedComplete = false;
+    final limitSeconds =
+        (int.tryParse(await _database.readSetting('import_min_duration_seconds') ?? '') ?? 0).clamp(
+          0,
+          120,
+        );
+    final limitMs = limitSeconds * 1000;
+    final filterUnplayable = await _database.readSetting('import_filter_unplayable') != 'false';
     await _database.libraryDao.beginScan(requestId);
     try {
       await for (final event in events) {
@@ -127,6 +137,27 @@ class DriftLibraryRepository implements LibraryRepository {
               if (offlineMissingSourceId != null && item.source.id == offlineMissingSourceId) {
                 seenFileIds.add('${item.source.id}:${item.file.externalId}');
               }
+              final durationMs = item.metadata.durationMs;
+              final tooShort = limitMs > 0 && durationMs != null && durationMs < limitMs;
+              final unplayable = filterUnplayable && durationMs == null;
+              if (unplayable || tooShort) {
+                filtered += 1;
+                filteredFileIds.add('${item.source.id}:${item.file.externalId}');
+                yield _record(
+                  ScanProgress(
+                    requestId: requestId,
+                    processedCount: processed,
+                    insertedCount: inserted,
+                    totalCount: total,
+                    failures: List.unmodifiable(failures),
+                    filteredCount: filtered,
+                    unknownDurationCount: unknownDuration,
+                    filteredFileIds: List.unmodifiable(filteredFileIds),
+                  ),
+                );
+                continue;
+              }
+              if (limitMs > 0 && durationMs == null) unknownDuration += 1;
               final write = _writeQueue.then((_) => _database.libraryDao.upsertAudio(item));
               _writeQueue = write.catchError((_) {});
               try {
@@ -142,6 +173,9 @@ class DriftLibraryRepository implements LibraryRepository {
                   insertedCount: inserted,
                   totalCount: total,
                   failures: List.unmodifiable(failures),
+                  filteredCount: filtered,
+                  unknownDurationCount: unknownDuration,
+                  filteredFileIds: List.unmodifiable(filteredFileIds),
                 ),
               );
             }
@@ -158,6 +192,9 @@ class DriftLibraryRepository implements LibraryRepository {
                 insertedCount: inserted,
                 totalCount: total,
                 failures: List.unmodifiable(failures),
+                filteredCount: filtered,
+                unknownDurationCount: unknownDuration,
+                filteredFileIds: List.unmodifiable(filteredFileIds),
               ),
             );
           case ScanEventType.complete:
@@ -169,6 +206,9 @@ class DriftLibraryRepository implements LibraryRepository {
                 insertedCount: inserted,
                 totalCount: total,
                 failures: List.unmodifiable(failures),
+                filteredCount: filtered,
+                unknownDurationCount: unknownDuration,
+                filteredFileIds: List.unmodifiable(filteredFileIds),
                 isComplete: true,
                 isCancelled: event.isCancelled || _cancelled.contains(requestId),
                 isSuccessful:
@@ -213,6 +253,9 @@ class DriftLibraryRepository implements LibraryRepository {
             insertedCount: inserted,
             totalCount: total,
             failures: List.unmodifiable(failures),
+            filteredCount: filtered,
+            unknownDurationCount: unknownDuration,
+            filteredFileIds: List.unmodifiable(filteredFileIds),
             isComplete: true,
             isCancelled: _cancelled.contains(requestId),
           ),
@@ -230,6 +273,9 @@ class DriftLibraryRepository implements LibraryRepository {
           insertedCount: inserted,
           totalCount: total,
           failures: List.unmodifiable(failures),
+          filteredCount: filtered,
+          unknownDurationCount: unknownDuration,
+          filteredFileIds: List.unmodifiable(filteredFileIds),
           isComplete: true,
         ),
       );
@@ -246,6 +292,9 @@ class DriftLibraryRepository implements LibraryRepository {
             insertedCount: previous?.insertedCount ?? 0,
             totalCount: previous?.totalCount,
             failures: previous?.failures ?? const [],
+            filteredCount: previous?.filteredCount ?? 0,
+            unknownDurationCount: previous?.unknownDurationCount ?? 0,
+            filteredFileIds: previous?.filteredFileIds ?? const [],
             isComplete: true,
             isCancelled: true,
           ),
@@ -292,6 +341,9 @@ class DriftLibraryRepository implements LibraryRepository {
         insertedCount: previous?.insertedCount ?? 0,
         totalCount: previous?.totalCount,
         failures: previous?.failures ?? const [],
+        filteredCount: previous?.filteredCount ?? 0,
+        unknownDurationCount: previous?.unknownDurationCount ?? 0,
+        filteredFileIds: previous?.filteredFileIds ?? const [],
         isComplete: true,
         isCancelled: true,
       ),
