@@ -122,7 +122,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 4900));
       expect(find.text('扫描失败'), findsOneWidget);
       await tester.pump(const Duration(milliseconds: 200));
-      await tester.pump(const Duration(milliseconds: 200));
+      await tester.pump(const Duration(milliseconds: 220));
       expect(find.text('扫描失败'), findsNothing);
       expect(tester.takeException(), isNull);
     });
@@ -152,7 +152,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 5500));
       expect(find.text('新警告'), findsOneWidget);
       await tester.pump(const Duration(milliseconds: 600));
-      await tester.pump(const Duration(milliseconds: 200));
+      await tester.pump(const Duration(milliseconds: 220));
       expect(find.text('新警告'), findsNothing);
       expect(tester.takeException(), isNull);
     });
@@ -174,8 +174,8 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 4900));
       expect(find.text('长按暂停'), findsOneWidget);
-      await tester.pump(const Duration(milliseconds: 200));
       await tester.pump();
+      await tester.pump(const Duration(milliseconds: 250));
       expect(find.text('长按暂停'), findsNothing);
       expect(tester.takeException(), isNull);
     });
@@ -198,12 +198,15 @@ void main() {
       await mouse.moveTo(const Offset(1, 1));
       await tester.pump();
       await tester.pump(const Duration(seconds: 5, milliseconds: 200));
-      await tester.pump(const Duration(milliseconds: 200));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 250));
       expect(find.text('悬停暂停'), findsNothing);
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('swipe left 90dp closes and swipe right 90dp closes', (tester) async {
+    testWidgets('swipe left exits further left and swipe right exits further right', (
+      tester,
+    ) async {
       final container = ProviderContainer();
       addTearDown(container.dispose);
       await tester.pumpWidget(_overlayApp(container));
@@ -211,18 +214,41 @@ void main() {
 
       notifier.pushMessage('左滑关闭', tone: UndoTone.warning);
       await tester.pump();
-      await tester.pump(const Duration(milliseconds: 200));
-      await tester.drag(find.text('左滑关闭'), const Offset(-90, 0));
+      await tester.pump(const Duration(milliseconds: 400));
+      final leftMessage = find.text('左滑关闭');
+      final leftRestingCenter = tester.getCenter(leftMessage);
+      final leftGesture = await tester.startGesture(tester.getCenter(leftMessage));
+      await leftGesture.moveBy(const Offset(-90, 0));
       await tester.pump();
+      final leftDragX = tester.getCenter(leftMessage).dx;
+      expect(leftDragX, lessThan(leftRestingCenter.dx - 70));
+      await leftGesture.up();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 70));
+      final leftExitX = tester.getCenter(leftMessage).dx;
+      expect(leftExitX, lessThan(leftDragX));
+      expect(tester.getCenter(leftMessage).dy, closeTo(leftRestingCenter.dy, 1.0));
       await tester.pump(const Duration(milliseconds: 200));
+      await tester.pump(const Duration(milliseconds: 300));
       expect(find.text('左滑关闭'), findsNothing);
 
       notifier.pushMessage('右滑关闭', tone: UndoTone.warning);
       await tester.pump();
-      await tester.pump(const Duration(milliseconds: 200));
-      await tester.drag(find.text('右滑关闭'), const Offset(90, 0));
+      await tester.pump(const Duration(milliseconds: 400));
+      final rightMessage = find.text('右滑关闭');
+      final rightRestingCenter = tester.getCenter(rightMessage);
+      final rightGesture = await tester.startGesture(tester.getCenter(rightMessage));
+      await rightGesture.moveBy(const Offset(90, 0));
       await tester.pump();
+      final rightDragX = tester.getCenter(rightMessage).dx;
+      expect(rightDragX, greaterThan(rightRestingCenter.dx + 70));
+      await rightGesture.up();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 70));
+      final rightExitX = tester.getCenter(rightMessage).dx;
+      expect(rightExitX, greaterThan(rightDragX));
       await tester.pump(const Duration(milliseconds: 200));
+      await tester.pump(const Duration(milliseconds: 300));
       expect(find.text('右滑关闭'), findsNothing);
       expect(tester.takeException(), isNull);
     });
@@ -270,7 +296,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 200));
       notifier.clear();
       await tester.pump();
-      await tester.pump(const Duration(milliseconds: 200));
+      await tester.pump(const Duration(milliseconds: 220));
       expect(find.text('外部清除'), findsNothing);
       await tester.pump(const Duration(seconds: 10));
       expect(tester.takeException(), isNull);
@@ -380,20 +406,24 @@ void main() {
       await tester.pump(const Duration(milliseconds: 30));
       final earlyTop = tester.getTopLeft(find.text('顶部滑入')).dy;
       expect(earlyTop, lessThan(0));
+      await tester.pump(const Duration(milliseconds: 80));
+      final midTop = tester.getTopLeft(find.text('顶部滑入')).dy;
+      expect(midTop, greaterThan(earlyTop));
+      expect(midTop, lessThan(92));
       expect(
         find.byWidgetPredicate((w) => w is MinusicIcon && w.icon == MinusicIcons.circleAlert),
         findsNothing,
       );
 
-      await tester.pump(const Duration(milliseconds: 200));
+      await tester.pump(const Duration(milliseconds: 250));
       final restingCenter = tester.getCenter(find.text('顶部滑入'));
-      expect(restingCenter.dy, greaterThan(90));
+      expect(restingCenter.dy, closeTo(28 + 64 + 36, 2));
 
       await tester.tap(_closeIconFinder());
       await tester.pump();
-      await tester.pump(const Duration(milliseconds: 50));
+      await tester.pump(const Duration(milliseconds: 60));
       expect(tester.getCenter(find.text('顶部滑入')).dy, lessThan(restingCenter.dy - 10));
-      await tester.pump(const Duration(milliseconds: 200));
+      await tester.pump(const Duration(milliseconds: 220));
       expect(find.text('顶部滑入'), findsNothing);
       expect(tester.takeException(), isNull);
     });
@@ -409,6 +439,22 @@ void main() {
       await tester.pump(const Duration(milliseconds: 120));
       final finalCenter = tester.getCenter(find.text('减少动态'));
       expect(earlyCenter.dy, closeTo(finalCenter.dy, 0.5));
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('reduced motion horizontal swipe dismisses without horizontal travel', (
+      tester,
+    ) async {
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      await tester.pumpWidget(_overlayApp(container, disableAnimations: true));
+      container.read(undoControllerProvider.notifier).pushMessage('减少动态横滑', tone: UndoTone.warning);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 120));
+      await tester.drag(find.text('减少动态横滑'), const Offset(-90, 0));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 120));
+      expect(find.text('减少动态横滑'), findsNothing);
       expect(tester.takeException(), isNull);
     });
   });
@@ -430,15 +476,25 @@ void main() {
       await tester.pump(const Duration(milliseconds: 200));
       await tester.drag(find.text('已收藏'), const Offset(90, 0));
       await tester.pump();
-      await tester.pump(const Duration(milliseconds: 200));
+      await tester.pump(const Duration(milliseconds: 220));
+      await tester.pump(const Duration(milliseconds: 220));
       expect(find.text('已收藏'), findsNothing);
 
       notifier.pushMessage('底部左滑', tone: UndoTone.success);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 200));
-      await tester.drag(find.text('底部左滑'), const Offset(-90, 0));
+      final bottomFinder = find.text('底部左滑');
+      final bottomRestingY = tester.getCenter(bottomFinder).dy;
+      final leftGesture = await tester.startGesture(tester.getCenter(bottomFinder));
+      await leftGesture.moveBy(const Offset(-90, 0));
       await tester.pump();
+      await leftGesture.up();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 70));
+      expect(tester.getCenter(bottomFinder).dx, lessThan(-100));
+      expect(tester.getCenter(bottomFinder).dy, closeTo(bottomRestingY, 1.0));
       await tester.pump(const Duration(milliseconds: 200));
+      await tester.pump(const Duration(milliseconds: 220));
       expect(find.text('底部左滑'), findsNothing);
       expect(tester.takeException(), isNull);
     });

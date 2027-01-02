@@ -14,8 +14,10 @@ import 'package:minusic/ui/tokens.dart';
 
 /// Root-overlay feedback with independent top and bottom slots.
 ///
-/// Top important card: slides in from above the screen (180ms) and exits to
-/// the top (140ms); reduced motion uses a 100ms pure fade. Bottom capsule:
+/// Top important card: slides in from above the screen (320ms easeOutCubic)
+/// and exits to the top (200ms); reduced motion uses a 100ms pure fade.
+/// Horizontal swipe dismiss slides out along the swipe direction (180ms)
+/// instead of snapping back first. Bottom capsule:
 /// pure fade in/out (180ms / 140ms; reduced 100ms), pauses while held or
 /// hovered, and sits 32dp above the bottom on pages without a mini disc and
 /// 124dp elsewhere (keyboard + 8dp when the keyboard is visible).
@@ -37,8 +39,8 @@ class _AppMessageOverlayState extends ConsumerState<AppMessageOverlay>
     with TickerProviderStateMixin {
   late final AnimationController _topAnim = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 180),
-    reverseDuration: const Duration(milliseconds: 140),
+    duration: const Duration(milliseconds: 320),
+    reverseDuration: const Duration(milliseconds: 200),
   );
   late final AnimationController _bottomAnim = AnimationController(
     vsync: this,
@@ -95,8 +97,8 @@ class _AppMessageOverlayState extends ConsumerState<AppMessageOverlay>
     super.didChangeDependencies();
     final reduced = MediaQuery.disableAnimationsOf(context);
     _topAnim
-      ..duration = Duration(milliseconds: reduced ? 100 : 180)
-      ..reverseDuration = Duration(milliseconds: reduced ? 100 : 140);
+      ..duration = Duration(milliseconds: reduced ? 100 : 320)
+      ..reverseDuration = Duration(milliseconds: reduced ? 100 : 200);
     _bottomAnim
       ..duration = Duration(milliseconds: reduced ? 100 : 180)
       ..reverseDuration = Duration(milliseconds: reduced ? 100 : 140);
@@ -263,9 +265,9 @@ class _AppMessageOverlayState extends ConsumerState<AppMessageOverlay>
         ? keyboard + 8
         : (_hasMiniDisc ? 124.0 : 32.0) + media.viewPadding.bottom;
     final topOffset = media.viewPadding.top + UiTokens.importantToastTopOffset;
-    // Travel far enough to stay partially offscreen early in the curve while
-    // keeping most of the 180ms slide visible on screen.
-    final slideDistance = topOffset + 320;
+    // Start just above the viewport (safeTop offset + card height margin) so
+    // most of the 320ms entry is visible travel rather than offscreen motion.
+    final slideDistance = topOffset + 160;
 
     return Positioned.fill(
       child: Stack(
@@ -282,7 +284,7 @@ class _AppMessageOverlayState extends ConsumerState<AppMessageOverlay>
                   final rawValue = _topAnim.value.clamp(0.0, 1.0);
                   final value = _topAnim.status == AnimationStatus.reverse
                       ? 1 - Curves.easeIn.transform(1 - rawValue)
-                      : const Cubic(0.23, 1, 0.32, 1).transform(rawValue);
+                      : Curves.easeOutCubic.transform(rawValue);
                   return Transform.translate(
                     offset: reduced ? Offset.zero : Offset(0, -(1 - value) * slideDistance),
                     child: Opacity(opacity: reduced ? value : 1, child: child),
@@ -295,6 +297,10 @@ class _AppMessageOverlayState extends ConsumerState<AppMessageOverlay>
                     child: _SwipeDismiss(
                       resetToken: topAction,
                       onDismiss: () => _closeTop(topAction),
+                      onSwipeExitStart: () {
+                        _topCountdown.cancel();
+                        _topPointerDown = false;
+                      },
                       onHoldChanged: (holding) {
                         _topPointerDown = holding;
                         _syncTopPause();
@@ -391,6 +397,10 @@ class _AppMessageOverlayState extends ConsumerState<AppMessageOverlay>
                                 child: _SwipeDismiss(
                                   resetToken: bottomAction,
                                   onDismiss: () => _closeBottom(bottomAction),
+                                  onSwipeExitStart: () {
+                                    _bottomCountdown.cancel();
+                                    _bottomPointerDown = false;
+                                  },
                                   onHoldChanged: (holding) {
                                     _bottomPointerDown = holding;
                                     _syncBottomPause();
@@ -517,9 +527,10 @@ class _PauseableCountdown {
   }
 }
 
-/// Shared horizontal swipe-to-dismiss wrapper: tracks finger 1:1 with zero
-/// duration while dragging, fades opacity with displacement, dismisses on
-/// |dx| >= 64 or |velocity| >= 500, otherwise springs back in 180ms easeOut.
+/// Shared horizontal swipe-to-dismiss wrapper: tracks finger 1:1 while
+/// dragging. Releasing past threshold slides out horizontally along the
+/// swipe direction (180ms easeOut) and fades out before calling [onDismiss];
+/// shorter drags spring back to center in 180ms easeOut.
 class _SwipeDismiss extends StatefulWidget {
   const _SwipeDismiss({
     required this.child,
@@ -527,6 +538,7 @@ class _SwipeDismiss extends StatefulWidget {
     this.resetToken,
     this.onHoldChanged,
     this.onHoverChanged,
+    this.onSwipeExitStart,
   });
 
   final Widget child;
@@ -534,44 +546,109 @@ class _SwipeDismiss extends StatefulWidget {
   final Object? resetToken;
   final ValueChanged<bool>? onHoldChanged;
   final ValueChanged<bool>? onHoverChanged;
+  final VoidCallback? onSwipeExitStart;
 
   @override
   State<_SwipeDismiss> createState() => _SwipeDismissState();
 }
 
-class _SwipeDismissState extends State<_SwipeDismiss> {
+class _SwipeDismissState extends State<_SwipeDismiss> with SingleTickerProviderStateMixin {
+  late final AnimationController _settleController = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 180),
+  );
+
   var _dx = 0.0;
-  var _dragging = false;
+  var _startDx = 0.0;
+  var _targetDx = 0.0;
+  Curve _curve = Curves.easeOut;
+  var _exiting = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _settleController.addListener(_onSettleTick);
+    _settleController.addStatusListener(_onSettleStatus);
+  }
+
+  @override
+  void dispose() {
+    _settleController.dispose();
+    super.dispose();
+  }
 
   @override
   void didUpdateWidget(covariant _SwipeDismiss oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (!identical(widget.resetToken, oldWidget.resetToken) && _dx != 0) {
-      _dx = 0;
-      _dragging = false;
+    if (!identical(widget.resetToken, oldWidget.resetToken)) {
+      _settleController.stop();
+      _exiting = false;
+      if (_dx != 0) _dx = 0;
     }
   }
 
+  void _onSettleTick() {
+    final t = _curve.transform(_settleController.value).clamp(0.0, 1.0);
+    setState(() => _dx = _startDx + (_targetDx - _startDx) * t);
+  }
+
+  void _onSettleStatus(AnimationStatus status) {
+    if (status == AnimationStatus.completed && _exiting && mounted) {
+      widget.onDismiss();
+    }
+  }
+
+  void _startSpringBack() {
+    _exiting = false;
+    _startDx = _dx;
+    _targetDx = 0;
+    _curve = Curves.easeOut;
+    _settleController.duration = const Duration(milliseconds: 180);
+    _settleController.forward(from: 0);
+  }
+
+  void _onDragStart() {
+    if (_exiting) return;
+    _settleController.stop();
+    setState(() {});
+  }
+
+  void _onDragUpdate(DragUpdateDetails details) {
+    if (_exiting) return;
+    setState(() => _dx += details.delta.dx);
+  }
+
   void _onDragEnd(DragEndDetails details) {
+    if (_exiting) return;
     final velocity = details.primaryVelocity ?? 0;
-    if (_dx.abs() >= 64 || velocity.abs() >= 500) {
-      if (mounted) {
-        setState(() {
-          _dragging = false;
-          _dx = 0;
-        });
-      }
+    if (_dx.abs() < 64 && velocity.abs() < 500) {
+      _startSpringBack();
+      return;
+    }
+    widget.onSwipeExitStart?.call();
+    if (MediaQuery.disableAnimationsOf(context)) {
       widget.onDismiss();
       return;
     }
-    setState(() {
-      _dragging = false;
-      _dx = 0;
-    });
+    final direction = velocity.abs() >= 500 ? velocity.sign : (_dx != 0 ? _dx.sign : 1.0);
+    _exiting = true;
+    _startDx = _dx;
+    _targetDx = direction * (MediaQuery.sizeOf(context).width + 64);
+    _curve = Curves.easeOut;
+    _settleController.duration = const Duration(milliseconds: 180);
+    _settleController.forward(from: 0);
+  }
+
+  void _onDragCancel() {
+    if (_exiting) return;
+    _startSpringBack();
   }
 
   @override
   Widget build(BuildContext context) {
+    final opacity = _exiting
+        ? (1 - _settleController.value).clamp(0.0, 1.0)
+        : 1 - (_dx.abs() / 180).clamp(0.0, 0.85);
     return MouseRegion(
       onEnter: widget.onHoverChanged == null ? null : (_) => widget.onHoverChanged!(true),
       onExit: widget.onHoverChanged == null ? null : (_) => widget.onHoverChanged!(false),
@@ -582,22 +659,13 @@ class _SwipeDismissState extends State<_SwipeDismiss> {
         onPointerCancel: widget.onHoldChanged == null ? null : (_) => widget.onHoldChanged!(false),
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
-          onHorizontalDragStart: (_) => setState(() => _dragging = true),
-          onHorizontalDragUpdate: (details) => setState(() => _dx += details.delta.dx),
+          onHorizontalDragStart: (_) => _onDragStart(),
+          onHorizontalDragUpdate: _onDragUpdate,
           onHorizontalDragEnd: _onDragEnd,
-          onHorizontalDragCancel: () => setState(() {
-            _dragging = false;
-            _dx = 0;
-          }),
-          child: TweenAnimationBuilder<double>(
-            tween: Tween<double>(begin: _dx, end: _dx),
-            duration: _dragging ? Duration.zero : const Duration(milliseconds: 180),
-            curve: Curves.easeOut,
-            builder: (context, dx, child) => Transform.translate(
-              offset: Offset(dx, 0),
-              child: Opacity(opacity: 1 - (dx.abs() / 180).clamp(0.0, 0.85), child: child),
-            ),
-            child: widget.child,
+          onHorizontalDragCancel: _onDragCancel,
+          child: Transform.translate(
+            offset: Offset(_dx, 0),
+            child: Opacity(opacity: opacity, child: widget.child),
           ),
         ),
       ),
