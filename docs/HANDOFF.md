@@ -1,13 +1,16 @@
 # 项目跨会话交接
 
-> **2027-01-02 · 坏歌处理统一与底部 Toast 重试（`main`，未提交收尾改动）**　`feat/playback-error-ux`（`16808ab`）已合并至 `main`（`bcfb844`）。随后按用户热重载反馈在 `main` 完成收尾改动（未提交 / 未推送、未打包 APK）：
+> **2027-01-02 · 坏歌处理统一与手动切歌连跳（`main`，承接 `16808ab` / `bcfb844` / `fb2d6f0`）**　`feat/playback-error-ux`（`16808ab`）已合并至 `main`（`bcfb844`），底部 toast 重试与高度修复已提交为 `fb2d6f0`（未推送、未打包 APK）。本次跟进放开 App 内手动切歌遵循 `skipErrors`：
 >
+> - `app/lib/features/player/domain/playback_controller.dart`：`next()`、`_previous()` 的 `autoSkip` 放宽为 `skipErrors && !isModeOne`；`_handleManualNavigationFailure()` 在 `skipErrors` 开启（非单曲循环）时沿原方向持续跳过连续坏歌并保留 `fromSystemControl` 标记，全部不可播时停在 `queue_all_unplayable`；关闭 `skipErrors` 或单曲循环时停在失败曲目并给出底部 toast 重试。
+> - `app/test/features/player/domain/playback_controller_test.dart`：新增/更新手动下一首/上一首连跳多首坏歌、跳过历史失败曲目、起播失败跳过、全不可播停止等用例；原「停在失败曲目」用例显式设 `skipErrors = false`。
+> - 验证已通过：`dart format --output=none --set-exit-if-changed`（2 files, 0 changed）、`flutter analyze --no-pub`（No issues found!）、`flutter test --no-pub test/features/player/domain/playback_controller_test.dart`（112/112 All tests passed!）。
+> - 此前 `fb2d6f0` 改动摘要：
 > - `app/lib/features/player/ui/player_page.dart`：移除播放页居中错误 toast 及 4.5s 自动关闭定时器；保留非错误 `state.actionFeedback` 与 `PlaybackStatus.deviceLost` 行内恢复。
 > - `app/lib/app.dart`：`_PlaybackNoticeHost` 对 `manual_track_unplayable_stopped` 改为推送带 `l10n.retry` 按钮的 `UndoAction`（调用 `playerUiControllerProvider.notifier.retry()`）。
 > - `app/lib/shared/widgets/app_message_overlay.dart`：底部 toast 含操作按钮时调整为 `EdgeInsets.fromLTRB(18, 0, 8, 0)`、文字补 `vertical: 8`，避免 `UiButton` 48dp 最小热区撑高 48dp 胶囊。
 > - `app/test/features/shell/app_shell_test.dart`、`app/test/shared/widgets/app_message_overlay_test.dart`：同步断言仅显示单个带重试的底部 toast、无居中错误 toast、`deviceLost` 恢复正常，且带按钮时胶囊高度 `<= 52`。
 > - 提示映射：`manual_track_unplayable_stopped`（失败文案 + 重试按钮）、`manual_track_unplayable_paused`（「该歌曲无法播放，已暂停播放」）、`skipped_single`（「已跳过《{title}》，无法播放」）、`skipped_multiple`（「已跳过 {count} 首无法播放的歌曲」）、`queue_all_unplayable`（「当前队列没有可播放的歌曲」）、`loop_one_failed_stopped`（「该歌曲无法播放，已停止循环」）、`natural_track_unplayable_stopped`（「无法播放该歌曲，已停止播放」）。
-> - 验证已通过：`dart format --output=none --set-exit-if-changed`（5 files, 0 changed）、`flutter analyze --no-pub lib/app.dart lib/features/player/ui/player_page.dart lib/shared/widgets/app_message_overlay.dart`（No issues found!）、`flutter test --no-pub test/features/shell/app_shell_test.dart test/shared/widgets/app_message_overlay_test.dart`（74/74 All tests passed!）。
 > - 本地既有未提交文件 `scripts/dev_hot_reload.ps1` 未改动。
 
 > **底栏遮挡调整**　响应曲库截图反馈，一级底栏的渐隐从安全区底边上方 112dp 开始，12dp 处达到 32%，之后保持半透明。胶囊主投影由 22% 降到 12%，保留按钮热区、触感、转场、减少动态与 150dp 留白。按新视觉要求更新像素与阴影测试，先复现旧版两项失败，再验证通过。Flutter 测试渲染中，明暗模式的末行底部均比小唱片顶部高 63dp。真机未测，待检查滑动时的歌名、封面及菜单可见性。
