@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:minusic/core/router/page_transitions.dart';
 
+part 'mist_palette.dart';
+
 double _srgbChannelToLinear(double value) =>
     value <= 0.04045 ? value / 12.92 : math.pow((value + 0.055) / 1.055, 2.4).toDouble();
 
@@ -89,6 +91,7 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.line,
     required this.accent,
     required this.accentFg,
+    required this.accentOnSoft,
     required this.accentSoft,
     required this.accentAux,
     required this.accentInk,
@@ -108,7 +111,10 @@ class AppColors extends ThemeExtension<AppColors> {
   /// Foreground accent for text/icons on current surfaces (contrast >= 4.5).
   final Color accentFg;
 
-  /// Soft accent badge background paired with [accentFg].
+  /// Accent on a tinted control with its own fill, independent of page glows.
+  final Color accentOnSoft;
+
+  /// Soft accent badge background paired with [accentOnSoft].
   final Color accentSoft;
   final Color accentAux;
   final Color accentInk;
@@ -130,6 +136,7 @@ class AppColors extends ThemeExtension<AppColors> {
     line: Color(0xFF2D3A43),
     accent: Color(0xFF206864),
     accentFg: Color(0xFF9FD3CE),
+    accentOnSoft: Color(0xFF9FD3CE),
     accentSoft: Color(0xFF1E3336),
     accentAux: Color(0xFF93B5CF),
     accentInk: Color(0xFF22363B),
@@ -145,6 +152,7 @@ class AppColors extends ThemeExtension<AppColors> {
     line: Color(0xFFE4E9EC),
     accent: Color(0xFF206864),
     accentFg: Color(0xFF206864),
+    accentOnSoft: Color(0xFF206864),
     accentSoft: Color(0xFFEAF2F1),
     accentAux: Color(0xFF93B5CF),
     accentInk: Color(0xFF22363B),
@@ -161,6 +169,7 @@ class AppColors extends ThemeExtension<AppColors> {
     Color? line,
     Color? accent,
     Color? accentFg,
+    Color? accentOnSoft,
     Color? accentSoft,
     Color? accentAux,
     Color? accentInk,
@@ -175,6 +184,7 @@ class AppColors extends ThemeExtension<AppColors> {
       line: line ?? this.line,
       accent: accent ?? this.accent,
       accentFg: accentFg ?? this.accentFg,
+      accentOnSoft: accentOnSoft ?? this.accentOnSoft,
       accentSoft: accentSoft ?? this.accentSoft,
       accentAux: accentAux ?? this.accentAux,
       accentInk: accentInk ?? this.accentInk,
@@ -194,6 +204,7 @@ class AppColors extends ThemeExtension<AppColors> {
       line: Color.lerp(line, other.line, t)!,
       accent: Color.lerp(accent, other.accent, t)!,
       accentFg: Color.lerp(accentFg, other.accentFg, t)!,
+      accentOnSoft: Color.lerp(accentOnSoft, other.accentOnSoft, t)!,
       accentSoft: Color.lerp(accentSoft, other.accentSoft, t)!,
       accentAux: Color.lerp(accentAux, other.accentAux, t)!,
       accentInk: Color.lerp(accentInk, other.accentInk, t)!,
@@ -215,14 +226,15 @@ class AppMaterialStyle extends ThemeExtension<AppMaterialStyle> {
     required this.cardShadows,
     required this.blurSigma,
     required this.hasBorder,
-    this.pageGradient,
+    required this.mist,
   });
 
   final AppMaterial material;
   final List<BoxShadow> cardShadows;
   final double blurSigma;
   final bool hasBorder;
-  final List<Color>? pageGradient;
+  final MistPalette mist;
+  List<Color>? get pageGradient => [mist.top, mist.bottom];
 
   bool get isGlass => material == AppMaterial.glass;
 
@@ -232,14 +244,14 @@ class AppMaterialStyle extends ThemeExtension<AppMaterialStyle> {
     List<BoxShadow>? cardShadows,
     double? blurSigma,
     bool? hasBorder,
-    List<Color>? pageGradient,
+    MistPalette? mist,
   }) {
     return AppMaterialStyle(
       material: material ?? this.material,
       cardShadows: cardShadows ?? this.cardShadows,
       blurSigma: blurSigma ?? this.blurSigma,
       hasBorder: hasBorder ?? this.hasBorder,
-      pageGradient: pageGradient ?? this.pageGradient,
+      mist: mist ?? this.mist,
     );
   }
 
@@ -251,7 +263,7 @@ class AppMaterialStyle extends ThemeExtension<AppMaterialStyle> {
       cardShadows: t < 0.5 ? cardShadows : other.cardShadows,
       blurSigma: blurSigma + (other.blurSigma - blurSigma) * t,
       hasBorder: t < 0.5 ? hasBorder : other.hasBorder,
-      pageGradient: other.pageGradient ?? pageGradient,
+      mist: mist.lerp(other.mist, t),
     );
   }
 }
@@ -275,30 +287,18 @@ abstract final class AppTheme {
     final base = dark ? AppColors.dark : AppColors.light;
     final accentFill = palette?.main ?? normalizeAccentFill(accent);
 
-    var background = base.background;
+    final mist = MistPalette.fromAccent(accentFill, dark);
+    final background = mist.top;
     var surface = base.surface;
     var muted = base.muted;
     var shadows = const <BoxShadow>[];
     var blurSigma = 0.0;
     var hasBorder = true;
-    List<Color>? pageGradient;
 
-    final softLight =
-        palette?.soft ?? Color.alphaBlend(accentFill.withValues(alpha: 0.12), base.background);
-    final softDark =
-        palette?.darkSoft ?? Color.alphaBlend(accentFill.withValues(alpha: 0.26), base.background);
     switch (material) {
       case AppMaterial.standard:
-        // Palette-linked page background: changing accent visibly tints the
-        // whole app background in both light and dark themes (maintainer P0-2).
-        background = dark
-            ? Color.alphaBlend(softDark.withValues(alpha: 0.50), base.background)
-            : Color.alphaBlend(softLight.withValues(alpha: 0.52), base.background);
         break;
       case AppMaterial.neumorphic:
-        background = dark
-            ? Color.alphaBlend(softDark.withValues(alpha: 0.45), base.background)
-            : Color.alphaBlend(softLight.withValues(alpha: 0.45), base.background);
         surface = background;
         muted = ensureAccentContrast(dark ? base.muted : const Color(0xFF59656D), background, 4.6);
         hasBorder = false;
@@ -313,19 +313,10 @@ abstract final class AppTheme {
               ];
         break;
       case AppMaterial.glass:
-        background = Color.alphaBlend(
-          accentFill.withValues(alpha: dark ? 0.24 : 0.16),
-          base.background,
-        );
         surface = base.surface.withValues(alpha: 0.88);
         muted = dark ? base.muted : const Color(0xFF59656D);
         blurSigma = 14;
         shadows = const [BoxShadow(color: Color(0x1A192B33), blurRadius: 20, offset: Offset(0, 8))];
-        pageGradient = [
-          Color.lerp(accentFill, base.background, dark ? 0.72 : 0.76)!,
-          background,
-          Color.lerp(palette?.aux ?? accentFill, base.background, dark ? 0.66 : 0.84)!,
-        ];
         break;
     }
 
@@ -350,16 +341,18 @@ abstract final class AppTheme {
       }
     }
 
+    final textBackground = dark ? mist.onCard : mist.strong;
     final colors = base.copyWith(
       background: background,
       surface: surface,
       accent: accentFill,
-      accentFg: ensureAccentContrast(accentFg, background, 4.6),
+      accentFg: ensureAccentContrast(accentFg, textBackground, 4.6),
+      accentOnSoft: accentFg,
       accentSoft: accentSoft,
       accentAux: palette?.aux ?? accentFill,
       accentInk: palette?.ink ?? base.accentInk,
       text: palette != null && !dark ? palette.ink : base.text,
-      muted: ensureAccentContrast(muted, background, 4.6),
+      muted: ensureAccentContrast(muted, textBackground, 4.6),
     );
 
     return ThemeData(
@@ -376,9 +369,7 @@ abstract final class AppTheme {
         },
       ),
       brightness: brightness,
-      scaffoldBackgroundColor: material == AppMaterial.glass
-          ? Colors.transparent
-          : colors.background,
+      scaffoldBackgroundColor: Colors.transparent,
       colorScheme: ColorScheme.fromSeed(seedColor: accentFill, brightness: brightness).copyWith(
         primary: accentFill,
         onPrimary: Colors.white,
@@ -392,7 +383,7 @@ abstract final class AppTheme {
           cardShadows: shadows,
           blurSigma: blurSigma,
           hasBorder: hasBorder,
-          pageGradient: pageGradient,
+          mist: mist,
         ),
       ],
     );

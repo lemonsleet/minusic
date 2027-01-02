@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:minusic/core/router/player_open_route.dart';
+import 'package:minusic/core/theme/mist_background.dart';
 import 'package:minusic/features/player/ui/player_disc_flight.dart';
 import 'package:minusic/features/library/ui/library_controller.dart';
 import 'package:minusic/features/library/ui/immersive_detail_scaffold.dart';
@@ -136,6 +137,13 @@ class _AppShellState extends ConsumerState<AppShell> {
       body: Stack(
         children: [
           Positioned.fill(child: widget.shell),
+          if (mode == NavMode.tabbar)
+            Positioned.fill(
+              child: ValueListenableBuilder<int>(
+                valueListenable: immersiveNav,
+                builder: (_, count, _) => count == 0 ? const TabBarVeil() : const SizedBox.shrink(),
+              ),
+            ),
           // MOTION.md 设置页小唱片显隐: 140ms opacity, hidden side is
           // non-focusable / non-tappable / excluded from semantics at once.
           ValueListenableBuilder<int>(

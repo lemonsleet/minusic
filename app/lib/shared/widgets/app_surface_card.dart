@@ -35,7 +35,12 @@ class AppSurfaceCard extends StatelessWidget {
     final borderRadius = BorderRadius.circular(radius);
     final useBlur = style?.isGlass == true && (style?.blurSigma ?? 0) > 0 && allowBlur;
 
-    Widget content = Padding(padding: padding, child: child);
+    final fill = UiColors.cardFill(context);
+    Widget content = UiMistSurface(
+      context: context,
+      insideCard: true,
+      child: Padding(padding: padding, child: child),
+    );
     if (onTap != null) {
       final pressableChild = content;
       content = UiPressable(
@@ -57,11 +62,11 @@ class AppSurfaceCard extends StatelessWidget {
             borderRadius: borderRadius,
             child: BackdropFilter(
               filter: ImageFilter.blur(sigmaX: style!.blurSigma, sigmaY: style.blurSigma),
-              child: ColoredBox(color: colors.surface, child: content),
+              child: ColoredBox(color: fill, child: content),
             ),
           )
         : Material(
-            color: colors.surface,
+            color: fill,
             borderRadius: borderRadius,
             clipBehavior: Clip.antiAlias,
             child: content,
@@ -72,8 +77,11 @@ class AppSurfaceCard extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         borderRadius: borderRadius,
-        border: (selected || (style?.hasBorder ?? true))
-            ? Border.all(color: selected ? colors.accentFg : colors.line, width: selected ? 1.6 : 1)
+        border: (selected || style == null || (style.hasBorder && style.mist.needsOutline))
+            ? Border.all(
+                color: selected ? colors.accentFg : UiColors.cardLine(context),
+                width: selected ? 1.6 : 1,
+              )
             : null,
         boxShadow: style?.cardShadows,
       ),

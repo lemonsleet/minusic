@@ -217,7 +217,7 @@ class _UiButtonSpec {
 ///
 /// Uses only semantic [AppColors] tokens: primary uses `accent` (light) or
 /// `accentFg` (dark) with the paired `onAccentButton` foreground, secondary
-/// uses `accentSoft` + `accentFg` without border, text is transparent with
+/// uses a surface-adjusted soft fill without border, text is transparent with
 /// `accentFg`, and `danger` uses solid `danger` + `onDanger`.
 class UiButton extends StatelessWidget {
   const UiButton({
@@ -311,6 +311,8 @@ class UiButton extends StatelessWidget {
         ? colors.muted
         : solid
         ? (danger ? UiColors.onDanger(context) : UiColors.onAccentButton(context))
+        : variant == UiButtonVariant.secondary
+        ? UiColors.secondaryText(context, fill)
         : (foregroundColor ?? colors.accentFg);
 
     final minVisualWidth = textLike

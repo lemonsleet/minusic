@@ -1,5 +1,13 @@
 # 项目跨会话交接
 
+> **2027-01-02 · C 方案雾色背景**　`feat/minusic-mist` 基于 `bcfb844`。按 [C 方案](design/DESIGN.md) 实施，普通路由共用 `MistBackground`，弹层和沉浸页面保留专属表面。卡片内外分开计算次按钮对比度，底栏图标使用独立前景色。未改按钮尺寸、转场、触感或减少动态设置。已与 `main` 的统一按钮系统（`667146a`）整合，页面和卡片分别提供局部 `accentSoft`。合并验证记录（均退出 0）见下。Android 15 设备 2201122C 拒绝安装独立调试包（`INSTALL_FAILED_USER_RESTRICTED`），未覆盖原应用。待真机检查七色明暗切换、曲库滚动至末行、多选隐藏底栏和返回普通页时的状态栏。
+
+- `dart format --output=none --set-exit-if-changed $files`（变更的 Dart 文件）输出 `Formatted 17 files (0 changed)`。
+- `flutter analyze --no-pub` 输出 `No issues found! (ran in 71.9s)`。
+- `flutter test --no-pub --concurrency=3 -r expanded` 输出 `02:50 +817: All tests passed!`。
+- `app/android` 下 `./gradlew.bat :app:testDebugUnitTest --offline --max-workers=2` 输出 `BUILD SUCCESSFUL in 54s`，XML 汇总 31 项，失败、错误、跳过均为 0。
+- 合并前独立分支 `flutter build apk --debug --no-pub` 输出 `√ Built build\app\outputs\flutter-apk\app-debug.apk`，最终包名 `com.lemonsleet.minusic`，版本 `0.2.0+9`。
+
 > **2027-01-02 · BUG-060 状态栏配色可读性修复（`main`，未 commit / 未 push）**：独立修复，不改动前述 BUG-055~059 播放行为。根因为全局缺少 `SystemUiOverlayStyle` 兜底，普通页面可能继承播放页浅色图标；玻璃页面还需按实际顶部渐变而非透明 scaffold 判断。实现：`app_theme.dart` 新增 `statusBarStyleForBackground`，按背景与黑/白对比度设置 Android 图标及 iOS 状态栏亮度；`app.dart` 根级 `AnnotatedRegion` 使用 `pageGradient.first ?? AppColors.background`；`library_page.dart` 同样按顶部背景计算并保留透明导航栏；`immersive_detail_scaffold.dart` 与 `track_edit_page.dart` 按 palette 首色局部覆盖。测试覆盖黑白背景、全部明暗材质、App 普通页面、播放页返回设置页恢复、沉浸详情与歌曲编辑。门禁：先运行失败测试（缺少 helper、普通页面无覆盖），实现后 `flutter analyze --no-pub` 0 issues、全量 `flutter test --no-pub` 791/791。待真机验收不同配色与沉浸页的状态栏实际显示。
 
 > **2027-01-02 · 按钮系统**　按维护者要求仅保留[评审稿](design/button-system.html)与[按钮规范](design/button-system.md)，暂不实施。标准和紧凑按钮分别调至 42 和 38 dp，文字和图标按钮保持 40 dp，热区至少 48 × 48 dp。浏览器检查覆盖 7 种宽度、两档字号及删除文件勾选前后。Flutter 和真机未测。对话框、备份等存量测试直接查找 Material 控件类型，实施时使用统一样式并保留既有断言。

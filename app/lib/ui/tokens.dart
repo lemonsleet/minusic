@@ -108,14 +108,55 @@ abstract final class UiTokens {
       MediaQuery.disableAnimationsOf(context) ? Duration.zero : press;
 }
 
+/// The nearest mist surface controls the contrast of secondary buttons.
+/// Standalone buttons and modal routes keep the standard soft fill.
+class UiMistSurface extends InheritedWidget {
+  UiMistSurface({
+    super.key,
+    required BuildContext context,
+    required bool insideCard,
+    required super.child,
+  }) : colors = UiColors._surfaceColors(context, insideCard);
+
+  final AppColors colors;
+
+  @override
+  bool updateShouldNotify(UiMistSurface oldWidget) => oldWidget.colors != colors;
+}
+
 /// Semantic color helpers built strictly on [AppColors] and [ThemeData].
 abstract final class UiColors {
-  static AppColors of(BuildContext context) => appColorsOf(context);
+  static AppColors of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<UiMistSurface>()?.colors ?? appColorsOf(context);
 
   static AppMaterialStyle? materialOf(BuildContext context) =>
       Theme.of(context).extension<AppMaterialStyle>();
 
   static bool isDark(BuildContext context) => Theme.of(context).brightness == Brightness.dark;
+
+  static Color cardFill(BuildContext context) {
+    final style = materialOf(context);
+    return style == null || !style.hasBorder ? of(context).surface : style.mist.card;
+  }
+
+  static Color cardLine(BuildContext context) =>
+      of(context).text.withValues(alpha: isDark(context) ? .18 : .15);
+
+  static AppColors _surfaceColors(BuildContext context, bool insideCard) {
+    final style = materialOf(context);
+    final base = appColorsOf(context);
+    if (style == null) return base;
+    return base.copyWith(
+      accentSoft: style.mist.secondaryFill(
+        base,
+        insideCard: style.hasBorder && insideCard,
+        dark: isDark(context),
+      ),
+    );
+  }
+
+  static Color secondaryText(BuildContext context, Color fill) =>
+      ensureAccentContrast(of(context).accentFg, fill, 4.55);
 
   /// Foreground on solid [AppColors.accent] fill (used by segmented controls
   /// whose selected segment keeps `accent` in both light and dark themes).
